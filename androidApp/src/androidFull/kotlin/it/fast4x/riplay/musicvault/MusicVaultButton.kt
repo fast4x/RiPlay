@@ -76,7 +76,7 @@ fun MusicVaultButton(
                 MusicVaultState.NONE,
                 MusicVaultState.FAILED,
                 MusicVaultState.FILE_MISSING -> MusicVaultService.enqueue(context, song)
-                MusicVaultState.RUNNING,
+                MusicVaultState.RUNNING, MusicVaultState.DOWNLOADING,
                 MusicVaultState.QUEUED -> MusicVaultService.cancel(context, song.id)
                 MusicVaultState.COMPLETED -> {
                     Timber.d("MusicVaultButton COMPLETED > deleteSong ${song.id}")
@@ -99,7 +99,7 @@ fun MusicVaultButton(
                 modifier = sizeModifier
                 )
 
-            MusicVaultState.RUNNING -> Icon(
+            MusicVaultState.RUNNING, MusicVaultState.DOWNLOADING -> Icon(
                     painter = painterResource(R.drawable.ic_musicvault_downloading),
                     contentDescription = "Salvo in MusicVault",
                     tint = colorPalette().accent,
