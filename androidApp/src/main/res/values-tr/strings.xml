@@ -1761,7 +1761,7 @@
     <string name="zoundhub_resolver_confirm">Öneriyi onayla ve aç</string>
     <string name="zoundhub_resolver_confirm_paste">Bu bağlantıyı kullanın</string>
     <string name="zoundhub_resolver_saved">Spotify kimliği kaydedildi: Bir dahaki sefere tekrar kullanılacak</string>
-    <string name="settings_plugins_no_plugins_detected">No plugins detected</string>
-    <string name="settings_plugins_click_to_visit_the_github_plugins_page">Click to visit the GitHub plugins page</string>
-    <string name="settings_plugins_title">Plugins</string>
+    <string name="settings_plugins_no_plugins_detected">Eklentiler tespit edilmedi</string>
+    <string name="settings_plugins_click_to_visit_the_github_plugins_page">GitHub eklentileri sayfasını ziyaret etmek için tıklayın</string>
+    <string name="settings_plugins_title">Eklentiler</string>
 </resources>
