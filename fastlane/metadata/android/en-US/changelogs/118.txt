@@ -1,0 +1,2 @@
+* Disable plugin support for foss version
+* Updated translations
