@@ -5447,10 +5447,11 @@ class PlayerService : MediaLibraryService(),
                     ?.getString("musicVaultFileName")
 
                 val uri = when {
-                    isMusicVault && musicVaultFileName != null -> {
-                        if (musicVaultFileName.startsWith("content://")) musicVaultFileName.toUri()
-                        else File(MusicVaultRepository.getOutputDir(), musicVaultFileName).toUri()
-                    }
+                    isMusicVault && musicVaultFileName != null ->
+                        // Risoluzione unica: content:// SAF, path assoluto o nome
+                        // nella cartella Vault (default/handoff).
+                        MusicVaultRepository.resolveMusicVaultUri(musicVaultFileName)
+                            ?: song.mediaId.toUri()
                     // r4 (coda on device): i brani on device (mediaId "local:<id>") prima
                     // ricevevano la pseudo-URI "local:<id>" (scheme inventato): il relay e il
                     // cast la considerano non servibile, la playlist M3U escludeva i brani
@@ -5517,12 +5518,9 @@ class PlayerService : MediaLibraryService(),
                     // Aggiorno il mediaitem in coda ma solo se non è in riproduzione
                     if (itemId == songId && currentSong.value?.mediaId != songId ) {
                         if (fileName.isNotEmpty()) {
-                            // Costruzione URI corretto
-                            val uri = if (fileName.startsWith("content://")) {
-                                fileName.toUri()
-                            } else {
-                                File(MusicVaultRepository.getOutputDir(), fileName).toUri()
-                            }
+                            // Costruzione URI tramite la risoluzione unica del Repository
+                            val uri = MusicVaultRepository.resolveMusicVaultUri(fileName)
+                                ?: songId.toUri()
 
                             // Aggiornamento extras
                             val updatedExtras = mediaItem.mediaMetadata.extras?.apply {

@@ -67,125 +67,144 @@ object MusicVaultRepository {
         }
     }
 
-    // Usare questo metodo per caricare le canzoni nel vault
-    // val songs by MusicVaultRepository.getSongs()
-    //    .collectAsState(initial = emptyList())
+    /**
+     * Risolve la localizzazione fisica di un file del Vault.
+     *
+     * È l'UNICA fonte di verità per capire dove si trova un file scaricato dal
+     * plugin: va usata da riproduzione, UI, coda, cast e bridge invece di
+     * comporre a mano `File(getOutputDir(), fileName)`.
+     *
+     * Ordine di ricerca per i nomi file relativi:
+     *  1. cartella privata di default (`filesDir/MusicVault`, modalità handoff);
+     *  2. path pubblico derivato dalla cartella SAF configurata
+     *     (retrocompatibilità con i download in modalità "direct");
+     *  3. ricerca per nome dentro la cartella SAF configurata
+     *     (retrocompatibilità con i download "direct" scritti dal plugin).
+     *
+     * @return [Uri] per i documenti SAF, [File] per i file su filesystem,
+     *         `null` se il file non esiste o non è accessibile.
+     */
+    fun resolveMusicVaultLocation(fileName: String?): Any? {
+        if (fileName.isNullOrBlank()) return null
+        val context = appContext()
+
+        return when {
+            fileName.startsWith("content://") -> runCatching {
+                DocumentFile.fromSingleUri(context, fileName.toUri())
+                    ?.takeIf { it.exists() }
+                    ?.uri
+            }.getOrNull()
+
+            fileName.startsWith("file://") -> runCatching {
+                fileName.toUri().path?.let { path -> File(path).takeIf { it.exists() } }
+            }.getOrNull()
+
+            fileName.startsWith("/") -> File(fileName).takeIf { it.exists() }
+
+            else -> {
+                // 1) cartella privata di default (handoff)
+                File(getSafeDefaultDir(context, DEFAULT_MUSICVAULT_DIRECTORY), fileName)
+                    .takeIf { it.exists() }
+                // 2) path pubblico risolto dalla cartella SAF configurata
+                    ?: runCatching {
+                        File(getOutputDir(), fileName).takeIf { it.exists() }
+                    }.getOrNull()
+                // 3) ricerca nel tree SAF configurato
+                    ?: findInVaultTree(context, fileName)
+            }
+        }
+    }
+
+    /** Variante [Uri] di [resolveMusicVaultLocation] per MediaItem/ExoPlayer. */
+    fun resolveMusicVaultUri(fileName: String?): Uri? =
+        when (val location = resolveMusicVaultLocation(fileName)) {
+            is Uri -> location
+            is File -> Uri.fromFile(location)
+            else -> null
+        }
+
+    fun resolveMusicVaultUri(song: Song): Uri? =
+        resolveMusicVaultUri(song.musicVaultFileName)
+
+    /** true se il file audio del brano è presente e leggibile. */
+    fun fileExists(song: Song): Boolean =
+        resolveMusicVaultLocation(song.musicVaultFileName) != null
 
     fun getSongs(): Flow<List<Song>> =
         Database.musicVaultSongs()
             .map { songs ->
                 songs.filter { song ->
-                    song.musicVaultFileName?.let { fileName ->
-                        File(
-                            getOutputDir(),
-                            fileName
-                        ).exists()
-                    } ?: false
+                    resolveMusicVaultLocation(song.musicVaultFileName) != null
                 }
             }
 
-    fun resolveThumbnail(song: Song): Any? {
-        song.musicVaultThumbnailFileName?.let { fileName ->
-            if (fileName.startsWith("content://")) {
-                return fileName.toUri()
-            }
-            val file = File(getOutputDir(), fileName)
-            if (file.exists()) return file
-        }
-        return song.thumbnailUrl
-    }
-
-    fun delete(song: Song) {
-        // Cancella i file fisici
-        song.musicVaultFileName?.let { fileName ->
-            File(
-                getOutputDir(),
-                fileName
-            ).delete()
-        }
-        song.musicVaultThumbnailFileName?.let { fileName ->
-            File(
-                getOutputDir(),
-                fileName
-            ).delete()
-        }
-    }
-
-    fun fileExists(context: Context, song: Song): Boolean {
-        val fileName = song.musicVaultFileName ?: return false
-
-        return when {
-            fileName.startsWith("content://") -> {
-                // È un URI SAF esatto: lo controlliamo direttamente (velocissimo)
-                try {
-                    DocumentFile.fromSingleUri(context, fileName.toUri())?.exists() ?: false
-                } catch (e: Exception) {
-                    false // Il permesso SAF potrebbe essere stato revocato dall'utente
-                }
-            }
-            fileName.startsWith("/") || fileName.startsWith("file://") -> {
-                // Percorso assoluto (per retrocompatibilità con vecchie versioni dell'app)
-                val file = if (fileName.startsWith("file://")) File(fileName.toUri().path!!) else File(fileName)
-                file.exists()
-            }
-            else -> {
-                // È un nome file relativo (es. "song.mp3"): è per forza nella cartella di default
-                File(getSafeDefaultDir(context, DEFAULT_MUSICVAULT_DIRECTORY), fileName).exists()
-            }
-        }
-    }
+    /** Uri della thumbnail locale del Vault, se presente (altrimenti null). */
+    fun resolveThumbnailUri(song: Song): Uri? =
+        resolveMusicVaultUri(song.musicVaultThumbnailFileName)
 
     fun deleteFiles(song: Song) {
         deleteFile(song.musicVaultFileName)
         deleteFile(song.musicVaultThumbnailFileName)
     }
 
-    fun resolveAudioFile(song: Song): Any? {
-        val fileName = song.musicVaultFileName ?: return null
-
-        return when {
-            fileName.startsWith("content://") -> {
-                // URI SAF esatto
-                try {
-                    if (DocumentFile.fromSingleUri(appContext(), fileName.toUri())?.exists() == true)
-                        fileName.toUri()
-                    else null
-                } catch(e: Exception) { null }
-            }
-            fileName.startsWith("/") || fileName.startsWith("file://") -> {
-                // Path assoluto
-                val file = if (fileName.startsWith("file://")) File(fileName.toUri().path!!) else File(fileName)
-                if (file.exists()) file else null
-            }
-            else -> {
-                // Nome file relativo -> Cartella di default
-                val file = File(getSafeDefaultDir(appContext(), DEFAULT_MUSICVAULT_DIRECTORY), fileName)
-                if (file.exists()) file else null
-            }
-        }
-    }
+    /** Usato dal DataSource ExoPlayer: ritorna [Uri] o [File] (o null). */
+    fun resolveAudioFile(song: Song): Any? =
+        resolveMusicVaultLocation(song.musicVaultFileName)
 
     fun deleteFile(fileName: String?) {
         if (fileName.isNullOrEmpty()) return
+        val context = appContext()
 
         when {
             fileName.startsWith("content://") -> {
                 // Cancella tramite SAF
                 try {
-                    DocumentFile.fromSingleUri(appContext(), fileName.toUri())?.delete()
+                    DocumentFile.fromSingleUri(context, fileName.toUri())?.delete()
                 } catch (e: Exception) {
                     Timber.e("MusicVault deleteFile SAF error: ${e.message}")
                 }
             }
             fileName.startsWith("/") || fileName.startsWith("file://") -> {
                 // Cancella path assoluto
-                val file = if (fileName.startsWith("file://")) File(fileName.toUri().path!!) else File(fileName)
-                file.delete()
+                runCatching {
+                    val file = if (fileName.startsWith("file://")) File(fileName.toUri().path!!) else File(fileName)
+                    file.delete()
+                }
             }
             else -> {
-                // Cancella dalla cartella di default
-                File(getSafeDefaultDir(appContext(), DEFAULT_MUSICVAULT_DIRECTORY), fileName).delete()
+                // Cartella di default (handoff)
+                runCatching {
+                    File(getSafeDefaultDir(context, DEFAULT_MUSICVAULT_DIRECTORY), fileName).delete()
+                }
+                // Retrocompatibilità: download "direct" nella cartella pubblica/SAF
+                runCatching {
+                    File(getOutputDir(), fileName).delete()
+                }
+                runCatching {
+                    findInVaultTree(context, fileName)?.let { uri ->
+                        DocumentFile.fromSingleUri(context, uri)?.delete()
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * Cerca un documento per nome dentro la cartella SAF configurata.
+     * Serve solo per i download "direct" legacy, in cui il plugin scriveva il
+     * file direttamente nella cartella pubblica e RiPlay memorizzava il solo nome.
+     */
+    private fun findInVaultTree(context: Context, fileName: String): Uri? {
+        val savedPath = getSavedPath() ?: return null
+        if (!savedPath.startsWith("content://")) return null
+
+        return runCatching {
+            DocumentFile.fromTreeUri(context, savedPath.toUri())
+                ?.findFile(fileName)
+                ?.takeIf { it.exists() && it.isFile }
+                ?.uri
+        }.onFailure {
+            Timber.e("MusicVault findInVaultTree error: ${it.message}")
+        }.getOrNull()
     }
 }

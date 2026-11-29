@@ -2978,6 +2978,21 @@ interface Database {
         thumbnailFileName: String
     )
 
+    /**
+     * Reset completo dello stato Music Vault per un brano (annullamento o
+     * rimozione): stato NONE e nomi file azzerati. Senza questa query il
+     * chiamante rischia di usare [updateMusicVaultCompleted] con il suo
+     * default COMPLETED, lasciando il brano "completato" senza file.
+     */
+    @Query("""
+    UPDATE Song
+    SET musicVaultState = 'NONE',
+        musicVaultFileName = NULL,
+        musicVaultThumbnailFileName = NULL
+    WHERE id = :id
+""")
+    suspend fun clearMusicVault(id: String)
+
     @Query("SELECT * FROM Song WHERE musicVaultState = 'COMPLETED'")
     fun musicVaultSongs(): Flow<List<Song>>
 

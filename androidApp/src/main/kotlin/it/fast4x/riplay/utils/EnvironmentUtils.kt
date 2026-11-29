@@ -55,7 +55,6 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
-import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.absoluteValue
 import kotlin.random.Random
@@ -121,14 +120,8 @@ suspend fun Environment.SongItem.toMediaItem(): MediaItem {
     val musicVaultFileName = localSong?.musicVaultFileName
 
     val finalUri = when {
-        musicVaultState == MusicVaultState.COMPLETED -> {
-            val fileName = musicVaultFileName ?: key
-            if (fileName.startsWith("content://")) {
-                fileName.toUri()
-            } else {
-                File(MusicVaultRepository.getOutputDir(), fileName).toUri()
-            }
-        }
+        musicVaultState == MusicVaultState.COMPLETED ->
+            MusicVaultRepository.resolveMusicVaultUri(musicVaultFileName) ?: key.toUri()
         isLocal -> ContentUris.withAppendedId(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             key.substringAfter(LOCAL_KEY_PREFIX).toLong()

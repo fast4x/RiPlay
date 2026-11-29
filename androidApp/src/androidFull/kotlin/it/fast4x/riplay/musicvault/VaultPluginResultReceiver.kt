@@ -59,12 +59,24 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
             return
         }
 
+        // Anti-spoof + anti-esiti-tardivi: il request_id è un UUID generato da
+        // RiPlay e inviato SOLO al service esplicito del plugin, quindi un'altra
+        // app non può conoscerlo. Gli esiti di richieste annullate o vecchie
+        // (request_id non più pendente) vengono scartati.
+        if (!MusicVaultRequestStore.isPending(songId, requestId)) {
+            Timber.w("VaultPluginResultReceiver ${intent.action} ignorato: request_id non pendente (song=$songId)")
+            return
+        }
+
         when (intent.action) {
             VaultPluginContract.ACTION_RESULT_STARTED -> onStarted(songId, requestId)
             VaultPluginContract.ACTION_RESULT_PROGRESS -> onProgress(songId, intent)
             VaultPluginContract.ACTION_RESULT_COMPLETED -> onCompleted(context, songId, requestId, intent)
             VaultPluginContract.ACTION_RESULT_FAILED -> onFailed(songId, requestId, intent)
-            else -> Timber.d("VaultPluginResultReceiver: azione ignota ${intent.action}")
+            else -> {
+                Timber.d("VaultPluginResultReceiver: azione ignota ${intent.action}")
+                MusicVaultRequestStore.clear(songId)
+            }
         }
     }
 
@@ -73,7 +85,10 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
 
     private suspend fun onStarted(songId: String, requestId: String) {
         val state = currentState(songId)
-        if (state != MusicVaultState.QUEUED && state != MusicVaultState.RUNNING) {
+        // DOWNLOADING è incluso per retrocompatibilità con le righe lasciate
+        // dal vecchio worker interno.
+        if (state != MusicVaultState.QUEUED && state != MusicVaultState.RUNNING &&
+            state != MusicVaultState.DOWNLOADING) {
             Timber.d("VaultPluginResultReceiver STARTED ignorato ($songId stato=$state)")
             return
         }
@@ -94,8 +109,10 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
         intent: Intent
     ) {
         val state = currentState(songId)
-        if (state != MusicVaultState.QUEUED && state != MusicVaultState.RUNNING) {
+        if (state != MusicVaultState.QUEUED && state != MusicVaultState.RUNNING &&
+            state != MusicVaultState.DOWNLOADING) {
             Timber.d("VaultPluginResultReceiver COMPLETED ignorato ($songId stato=$state)")
+            MusicVaultRequestStore.clear(songId)
             return
         }
 
@@ -103,29 +120,50 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
         val resultArtist = intent.getStringExtra(VaultPluginContract.EXTRA_RESULT_ARTIST).orEmpty()
         val durationSeconds = intent.getIntExtra(VaultPluginContract.EXTRA_DURATION_SECONDS, 0)
 
-        val remoteFileName = intent.getStringExtra(VaultPluginContract.EXTRA_FILE_NAME).orEmpty()
-        val remoteThumbnailName = intent.getStringExtra(VaultPluginContract.EXTRA_THUMBNAIL_FILE_NAME).orEmpty()
+        // I nomi arrivano dal plugin: sanificati (niente separatori/traversal)
+        // prima di essere usati su filesystem o SAF.
+        val remoteFileName = sanitizeFileName(intent.getStringExtra(VaultPluginContract.EXTRA_FILE_NAME).orEmpty())
+        val remoteThumbnailName = sanitizeFileName(intent.getStringExtra(VaultPluginContract.EXTRA_THUMBNAIL_FILE_NAME).orEmpty())
         val remoteFileUri = intent.getStringExtra(VaultPluginContract.EXTRA_FILE_URI).orEmpty()
         val remoteThumbnailUri = intent.getStringExtra(VaultPluginContract.EXTRA_THUMBNAIL_URI).orEmpty()
 
         // Modalita' handoff: import dei file dal FileProvider del plugin nella
-        // cartella Vault di RiPlay. In modalita' direct i nomi arrivano gia' pronti.
+        // cartella Vault di RiPlay (SAF -> content://, default -> nome file).
+        // Direct legacy: i nomi arrivano gia' pronti e vengono validati sotto.
         val finalFileName = if (remoteFileUri.isNotBlank())
             importIntoVault(context, remoteFileUri.toUri(), remoteFileName, isThumbnail = false)
-        else remoteFileName
+        else remoteFileName.takeIf { it.isNotBlank() }
 
         val finalThumbnailName = if (remoteThumbnailUri.isNotBlank())
             importIntoVault(context, remoteThumbnailUri.toUri(), remoteThumbnailName, isThumbnail = true)
-        else remoteThumbnailName
+        else remoteThumbnailName.takeIf { it.isNotBlank() }
 
-        if (finalFileName.isNullOrBlank()) {
-            Timber.e("VaultPluginResultReceiver COMPLETED senza file per $songId: segno FAILED")
+        // Validazione con la STESSA logica usata in riproduzione: se il file
+        // non e' risolvibile non marchiamo COMPLETED (niente brani "fantasma").
+        if (finalFileName.isNullOrBlank() ||
+            MusicVaultRepository.resolveMusicVaultLocation(finalFileName) == null) {
+            Timber.e("VaultPluginResultReceiver COMPLETED senza file valido per $songId: segno FAILED")
+            MusicVaultRequestStore.clear(songId)
             Database.updateMusicVaultState(songId, MusicVaultState.FAILED)
             return
         }
 
-        // Stessa operazione che svolgeva MusicVaultWorker: inserisce/aggiorna il
-        // brano con i metadati reali e marca il download completato.
+        // Se il brano aveva gia' un download con nomi diversi, elimina i file
+        // precedenti per non lasciare orfani nella cartella Vault.
+        val previous = Database.song(songId).firstOrNull()
+        if (previous != null) {
+            if (!previous.musicVaultFileName.isNullOrBlank() &&
+                previous.musicVaultFileName != finalFileName) {
+                MusicVaultRepository.deleteFile(previous.musicVaultFileName)
+            }
+            if (!previous.musicVaultThumbnailFileName.isNullOrBlank() &&
+                previous.musicVaultThumbnailFileName != finalThumbnailName) {
+                MusicVaultRepository.deleteFile(previous.musicVaultThumbnailFileName)
+            }
+        }
+
+        // Stessa operazione che svolgeva MusicVaultWorker: inserisce (se
+        // mancante) il brano con i metadati reali e marca il download completato.
         val song = Song(
             id = songId,
             title = resultTitle.ifBlank { songId },
@@ -133,14 +171,13 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
             thumbnailUrl = null,
             artistsText = resultArtist
         )
-        Database.asyncTransaction {
-            insert(song) // E' gia' nel db? Forzo..
-            updateMusicVaultCompleted(
-                id = songId,
-                fileName = finalFileName,
-                thumbnailFileName = finalThumbnailName.orEmpty()
-            )
-        }
+        Database.insert(song) // @Insert(IGNORE): non sovrascrive brani esistenti
+        Database.updateMusicVaultCompleted(
+            id = songId,
+            fileName = finalFileName,
+            thumbnailFileName = finalThumbnailName.orEmpty()
+        )
+        MusicVaultRequestStore.clear(songId)
 
         Timber.i("VaultPluginResultReceiver COMPLETED $songId fileName=$finalFileName requestId=$requestId")
         MusicVaultEvents.emit(
@@ -154,21 +191,27 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
 
     private suspend fun onFailed(songId: String, requestId: String, intent: Intent) {
         val state = currentState(songId)
-        if (state != MusicVaultState.QUEUED && state != MusicVaultState.RUNNING) {
+        if (state != MusicVaultState.QUEUED && state != MusicVaultState.RUNNING &&
+            state != MusicVaultState.DOWNLOADING) {
             Timber.d("VaultPluginResultReceiver FAILED ignorato ($songId stato=$state)")
+            MusicVaultRequestStore.clear(songId)
             return
         }
         val message = intent.getStringExtra(VaultPluginContract.EXTRA_ERROR_MESSAGE).orEmpty()
         Timber.e("VaultPluginResultReceiver FAILED $songId requestId=$requestId message=$message")
         Database.updateMusicVaultState(songId, MusicVaultState.FAILED)
+        MusicVaultRequestStore.clear(songId)
     }
 
     /**
      * Copia un file consegnato dal plugin (uri content:// del suo FileProvider)
-     * nella cartella Music Vault configurata, replicando la logica di
-     * MusicVaultWorker.moveToUserFolder:
+     * nella cartella Music Vault configurata:
      *  - cartella SAF (content://): crea il documento e copia, ritorna l'uri stringa;
      *  - cartella file: copia nel directory sicuro e ritorna il solo nome file.
+     *
+     * Il nome viene sanificato (niente separatori/traversal) e il file viene
+     * scritto in modo "atomico" (tmp + rename) con verifica dei byte copiati:
+     * un fallimento non lascia file troncati nella Vault.
      */
     private fun importIntoVault(
         context: Context,
@@ -176,18 +219,14 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
         suggestedName: String,
         isThumbnail: Boolean
     ): String? {
-        if (suggestedName.isBlank()) {
-            Timber.e("VaultPluginResultReceiver importIntoVault: nome file mancante")
+        val safeName = sanitizeFileName(suggestedName)
+        if (safeName.isBlank()) {
+            Timber.e("VaultPluginResultReceiver importIntoVault: nome file mancante/non valido")
             return null
         }
 
+        var createdDocument: DocumentFile? = null
         try {
-            val input = context.contentResolver.openInputStream(sourceUri)
-                ?: run {
-                    Timber.e("VaultPluginResultReceiver importIntoVault: openInputStream null ($sourceUri)")
-                    return null
-                }
-
             val savedPath = runCatching {
                 (context.applicationContext as MainApplication)
                     .appSettingsManager.activeSettings.value.musicVaultPath
@@ -198,44 +237,76 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
                 val destDir = DocumentFile.fromTreeUri(context, savedPath.toUri())
                 if (destDir == null || !destDir.exists() || !destDir.canWrite()) {
                     Timber.e("VaultPluginResultReceiver importIntoVault: cartella SAF non accessibile")
-                    input.close()
                     return null
                 }
 
-                val mimeType = mimeTypeFor(suggestedName, isThumbnail)
-                val baseName = suggestedName.substringBeforeLast('.')
-                val extension = suggestedName.substringAfterLast('.')
-                val destFile = destDir.createFile(mimeType, "$baseName.$extension")
+                val destFile = destDir.createFile(mimeTypeFor(safeName, isThumbnail), safeName)
                 if (destFile == null) {
                     Timber.e("VaultPluginResultReceiver importIntoVault: createFile null")
-                    input.close()
+                    return null
+                }
+                createdDocument = destFile
+
+                val copied = context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                    context.contentResolver.openOutputStream(destFile.uri)?.use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: 0L
+
+                if (copied <= 0L) {
+                    Timber.e("VaultPluginResultReceiver importIntoVault: copia SAF vuota, elimino ${destFile.uri}")
+                    runCatching { destFile.delete() }
+                    createdDocument = null
                     return null
                 }
 
-                context.contentResolver.openOutputStream(destFile.uri)?.use { output ->
-                    input.use { it.copyTo(output) }
-                } ?: run {
-                    Timber.e("VaultPluginResultReceiver importIntoVault: openOutputStream null")
-                    input.close()
-                    return null
-                }
-                input.close()
-                Timber.d("VaultPluginResultReceiver importIntoVault: copiato (SAF) -> ${destFile.uri}")
+                createdDocument = null
+                Timber.d("VaultPluginResultReceiver importIntoVault: copiato $copied byte (SAF) -> ${destFile.uri}")
                 return destFile.uri.toString()
             } else {
                 // CASO file: cartella di default (privata) di RiPlay
                 val destDir = getSafeDefaultDir(context, DEFAULT_MUSICVAULT_DIRECTORY)
-                val destFile = File(destDir, suggestedName)
-                destFile.outputStream().use { output ->
-                    input.use { it.copyTo(output) }
+                val destFile = File(destDir, safeName)
+                val tmpFile = File(destDir, "$safeName.part")
+
+                val copied = context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                    tmpFile.outputStream().use { output -> input.copyTo(output) }
+                } ?: 0L
+
+                if (copied <= 0L) {
+                    Timber.e("VaultPluginResultReceiver importIntoVault: copia vuota, elimino ${tmpFile.name}")
+                    runCatching { tmpFile.delete() }
+                    return null
                 }
-                Timber.d("VaultPluginResultReceiver importIntoVault: copiato -> ${destFile.absolutePath}")
-                return suggestedName
+
+                // Sostituzione atomica del file finale
+                runCatching { if (destFile.exists()) destFile.delete() }
+                if (!tmpFile.renameTo(destFile)) {
+                    tmpFile.copyTo(destFile, overwrite = true)
+                    tmpFile.delete()
+                }
+
+                Timber.d("VaultPluginResultReceiver importIntoVault: copiato $copied byte -> ${destFile.absolutePath}")
+                return safeName
             }
         } catch (e: Exception) {
+            // Non lasciare documenti parziali nella cartella SAF
+            runCatching { createdDocument?.delete() }
             Timber.e("VaultPluginResultReceiver importIntoVault error: ${e.message}")
             return null
         }
+    }
+
+    /**
+     * Riduce il nome ricevuto dal plugin al solo basename, scartando path
+     * traversal: il plugin (o un'app che si spaccia per lui) non deve poter
+     * scrivere/cancellare fuori dalla cartella Vault.
+     */
+    private fun sanitizeFileName(raw: String): String {
+        if (raw.isBlank()) return ""
+        val base = raw.replace('\\', '/').substringAfterLast('/').trim()
+        if (base.isEmpty() || base == "." || base == "..") return ""
+        return base
     }
 
     private fun mimeTypeFor(fileName: String, isThumbnail: Boolean): String {

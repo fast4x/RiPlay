@@ -2,7 +2,6 @@ package it.fast4x.riplay.utils
 
 import it.fast4x.riplay.data.insert
 import android.content.ContentUris
-import android.net.Uri
 import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -25,7 +24,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.io.File
 
 
 val MediaItem.isVideo: Boolean
@@ -103,12 +101,17 @@ val Song.asMediaItem: MediaItem
 
         Timber.d("createLocalDataSourceFactory Song.asMediaItem id=${this.id} mediaId=${this.mediaId} musicVaultState=${this.musicVaultState.name} musicVaultFileName ${this.musicVaultFileName}")
 
+        // Risoluzione unica (Repository): content:// SAF, path assoluto o nome
+        // nella cartella Vault. Evita di comporre a mano File(getOutputDir(), ...).
+        val vaultUri = MusicVaultRepository.resolveMusicVaultUri(this)
+        val vaultThumbnailUri = MusicVaultRepository.resolveThumbnailUri(this)
+
         return MediaItem.Builder()
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(title)
                     .setArtist(artistsText)
-                    .setArtworkUri(thumbnailUrl?.toUri())
+                    .setArtworkUri(vaultThumbnailUri ?: thumbnailUrl?.toUri())
                     .setExtras(
                         bundleOf(
                             "durationText" to durationText,
@@ -129,18 +132,8 @@ val Song.asMediaItem: MediaItem
             .setMediaId(id)
             .setUri(
                 when {
-                    // Canzone MusicVault — usa URI SAF o path fisico
-                    musicVaultState == MusicVaultState.COMPLETED -> {
-                        val fileName = musicVaultFileName ?: id.toUri().toString()
-                        if (fileName.startsWith("content://")) {
-                            fileName.toUri()
-                        } else {
-                            File(
-                                MusicVaultRepository.getOutputDir(),
-                                fileName
-                            ).toUri()
-                        }
-                    }
+                    // Canzone MusicVault — URI risolto dal Repository
+                    musicVaultState == MusicVaultState.COMPLETED -> vaultUri ?: id.toUri()
                     // Canzone locale da MediaStore
                     isLocal && !isWebDav -> ContentUris.withAppendedId(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -228,7 +221,7 @@ val SongEntity.asMediaItem: MediaItem
                 .setTitle(song.title)
                 .setArtist(song.artistsText)
                 .setAlbumTitle(albumTitle)
-                .setArtworkUri(song.thumbnailUrl?.toUri())
+                .setArtworkUri(MusicVaultRepository.resolveThumbnailUri(song) ?: song.thumbnailUrl?.toUri())
                 .setExtras(
                     bundleOf(
                         "durationText" to song.durationText,
@@ -246,18 +239,9 @@ val SongEntity.asMediaItem: MediaItem
         .setMediaId(song.id)
         .setUri(
             when {
-                // Canzone MusicVault
-                song.isMusicVault -> {
-                    val fileName = song.musicVaultFileName ?: song.id.toUri().toString()
-                    if (fileName.startsWith("content://")) {
-                        Uri.parse(fileName)
-                    } else {
-                        File(
-                            MusicVaultRepository.getOutputDir(),
-                            fileName
-                        ).toUri()
-                    }
-                }
+                // Canzone MusicVault — URI risolto dal Repository
+                song.isMusicVault ->
+                    MusicVaultRepository.resolveMusicVaultUri(song) ?: song.id.toUri()
                 // Canzone locale da MediaStore
                 song.isLocal && !song.isWebDav -> ContentUris.withAppendedId(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,

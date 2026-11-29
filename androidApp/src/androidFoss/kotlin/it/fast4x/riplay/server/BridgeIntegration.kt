@@ -76,7 +76,6 @@ import it.fast4x.riplay.musicvault.MusicVaultRepository
 import it.fast4x.riplay.enums.MusicVaultState
 import it.fast4x.riplay.utils.localMediaStoreUriOrNull
 import kotlinx.coroutines.runBlocking
-import java.io.File
 import timber.log.Timber
 
 /**
@@ -303,9 +302,8 @@ class RelayStreamUrlResolver(
 internal fun androidSongUriFor(song: Song): String? {
     // Music Vault: file scaricato sul device
     if (song.musicVaultState == MusicVaultState.COMPLETED && !song.musicVaultFileName.isNullOrBlank()) {
-        val fileName = song.musicVaultFileName!!
-        return if (fileName.startsWith("content://")) fileName
-        else File(MusicVaultRepository.getOutputDir(), fileName).toUri().toString()
+        // Risoluzione unica del Repository (null nel flavor foss: Vault assente)
+        return MusicVaultRepository.resolveMusicVaultUri(song.musicVaultFileName)?.toString()
     }
     // Brani on device: mediaId "local:<id>" -> URI MediaStore content://
     val mediaId = song.mediaId ?: song.id

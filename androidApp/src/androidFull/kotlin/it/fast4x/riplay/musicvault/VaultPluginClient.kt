@@ -5,11 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
-import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.data.models.Song
-import it.fast4x.riplay.utils.appContext
 import timber.log.Timber
-import java.util.UUID
 
 /**
  * Client del plugin esterno "MusicVault" se installato.
@@ -39,9 +36,6 @@ object VaultPluginClient {
         data class NoPlugin(val reason: String) : DispatchResult()
         data class Error(val reason: String) : DispatchResult()
     }
-
-    private fun appSettings() =
-        (appContext() as MainApplication).appSettingsManager.activeSettings.value
 
     /** TTL della cache di disponibilita': evita queryIntentServices ad ogni recomposition. */
     private const val AVAILABILITY_CACHE_TTL_MS = 5_000L
@@ -115,37 +109,42 @@ object VaultPluginClient {
 
     /**
      * Invia la richiesta al plugin.
-     * Lo stato QUEUED viene scritto dal chiamante (MusicVaultService.enqueue);
-     * l'evento STARTED del plugin fara' passare lo stato a DOWNLOADING.
-     * Il formato (audio/video) NON viene inviato: e' configurazione del plugin.
+     * Lo stato QUEUED viene scritto dal chiamante prima del dispatch;
+     * l'evento STARTED del plugin farà passare lo stato a RUNNING.
+     * Il formato (audio/video) NON viene inviato: è configurazione del plugin.
+     *
+     * @param requestId UUID generato dal chiamante: viene inviato al plugin e
+     *        deve tornare identico negli esiti (vedi [MusicVaultRequestStore]).
      */
     fun dispatchDownload(
         context: Context,
-        song: Song
+        song: Song,
+        requestId: String
     ): DispatchResult {
         val plugin = resolvePlugin(context)
             ?: return DispatchResult.NoPlugin(
                 "Nessuna app MusicVault compatibile installata"
             )
 
-        val settings = runCatching { appSettings() }.getOrNull()
-        val savedVaultPath = settings?.musicVaultPath.orEmpty()
-
-        // Cartella Vault risolta (same logic as the old internal worker)
+        // Cartella Vault risolta (solo informativa: il file viene sempre
+        // consegnato in handoff e importato da RiPlay stesso).
         val targetDir = MusicVaultRepository.getOutputDir()
         val targetUri = MusicVaultRepository.getOutputUri()?.toString().orEmpty()
 
-        // La cartella di default e' il filesDir PRIVATO di RiPlay: nessuna app
-        // esterna puo' scriverla -> consegna in handoff (FileProvider).
-        // Con una cartella scelta dall'utente (pubblica/SAF) si tenta il direct.
-        val delivery =
-            if (savedVaultPath.isBlank()) VaultPluginContract.DELIVERY_HANDOFF
-            else VaultPluginContract.DELIVERY_DIRECT
+        // DELIVERY_HANDOFF SEMPRE.
+        // La modalità "direct" (plugin che scrive nella cartella dell'utente)
+        // è stata dismessa: RiPlay può comunque non avere accesso in lettura a
+        // quel path (scoped storage / permessi SAF) e il protocollo restituisce
+        // solo il nome file, rendendo impossibile ricostruire il percorso.
+        // Con l'handoff RiPlay importa il file nella propria cartella Vault
+        // (SAF -> URI content://, default -> nome file in filesDir) e salva nel
+        // DB una localizzazione che sa risolvere.
+        val delivery = VaultPluginContract.DELIVERY_HANDOFF
 
         val intent = Intent(VaultPluginContract.ACTION_ENQUEUE).apply {
             setClassName(plugin.packageName, plugin.serviceClassName)
             putExtra(VaultPluginContract.EXTRA_PROTOCOL_VERSION, VaultPluginContract.PROTOCOL_VERSION)
-            putExtra(VaultPluginContract.EXTRA_REQUEST_ID, UUID.randomUUID().toString())
+            putExtra(VaultPluginContract.EXTRA_REQUEST_ID, requestId)
             putExtra(VaultPluginContract.EXTRA_SONG_ID, song.id)
             putExtra(VaultPluginContract.EXTRA_URL, "https://youtube.com/watch?v=${song.id}")
             putExtra(VaultPluginContract.EXTRA_TITLE, song.title.orEmpty())
@@ -158,7 +157,7 @@ object VaultPluginClient {
 
         return try {
             context.startForegroundService(intent)
-            Timber.i("VaultPluginClient dispatchDownload ${song.id} -> ${plugin.packageName} ($delivery)")
+            Timber.i("VaultPluginClient dispatchDownload ${song.id} -> ${plugin.packageName} ($delivery, requestId=$requestId)")
             DispatchResult.Sent(plugin)
         } catch (e: Exception) {
             Timber.e("VaultPluginClient dispatchDownload failed: ${e.message}")

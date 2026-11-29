@@ -59,10 +59,10 @@ fun MusicVaultButton(
     val dbState = songState?.musicVaultState ?: MusicVaultState.NONE
 
     // Verifica file fisico e se lo stato a db è COMPLETED
-    val state = remember(dbState, song.musicVaultFileName) {
+    val state = remember(dbState, songState?.musicVaultFileName) {
         when (dbState) {
             MusicVaultState.COMPLETED -> {
-                val fileExists = MusicVaultRepository.fileExists(context, songState!!)
+                val fileExists = MusicVaultRepository.fileExists(songState!!)
                 if (!fileExists) MusicVaultState.FILE_MISSING else dbState
             }
             // Per tutti gli altri stati (DOWNLOADING, QUEUED, ecc.)

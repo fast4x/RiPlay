@@ -110,13 +110,27 @@ Plugin -> RiPlay: broadcast **espliciti** (`setPackage(callback_package)`) verso
 
 ### Modalita' di consegna del file
 
-- **direct** (cartella Vault scelta dall'utente: pubblica o SAF risolta):
-  il plugin scrive direttamente in `target_dir` e restituisce i nomi file;
-- **handoff** (cartella Vault di default = `filesDir` privato di RiPlay, o
-  qualunque fallimento di scrittura diretta): il plugin scarica nel proprio
-  storage, espone il file via FileProvider, chiama `grantUriPermission` verso
-  RiPlay e RiPlay importa il file nella cartella Vault (stessa logica di
-  `moveToUserFolder` del vecchio worker: SAF -> DocumentFile, altrimenti file).
+- **handoff (SEMPRE, unica modalita' richiesta da RiPlay)**: il plugin scarica nel
+  proprio storage, espone il file via FileProvider, chiama `grantUriPermission`
+  verso RiPlay e RiPlay importa il file nella cartella Vault (stessa logica di
+  `moveToUserFolder` del vecchio worker: SAF -> DocumentFile con URI
+  `content://` memorizzato nel DB, altrimenti nome file in `filesDir/MusicVault`).
+  RiPlay salva quindi nel DB una localizzazione che sa risolvere.
+- **direct (deprecata, non piu' richiesta)**: il plugin scrive in `target_dir` e
+  restituisce i nomi file. Era fragile: RiPlay puo' non avere accesso in lettura
+  a quel path (scoped storage / permessi SAF) e con il solo nome file non e'
+  possibile ricostruire il percorso. Le righe gia' presenti nel DB di utenti
+  aggiornati vengono comunque risolte: `MusicVaultRepository` cerca il nome
+  nella cartella privata, nel path pubblico derivato dalla SAF e, per ultimo,
+  nel tree SAF configurato.
+
+### Risoluzione del file in RiPlay (unica fonte di verita')
+
+Tutte le componenti (playback ExoPlayer, UI del pulsante, ripristino coda, cast,
+bridge Music Assistant) usano `MusicVaultRepository.resolveMusicVaultLocation`/
+`resolveMusicVaultUri`, che accetta:
+URI `content://` (documento SAF), path assoluto o `file://`, nome file relativo.
+Non va mai composto a mano `File(getOutputDir(), fileName)`.
 
 ### Stati Music Vault (invariati)
 
@@ -148,14 +162,26 @@ tutte le locale: la configurazione e i testi correlati vivono nell'app plugin.
 - **Annullamento**: la chiamata Python yt-dlp non e' interrompibile; un lavoro
   in corso "annullato" viene lasciato finire dal plugin ma i file prodotti
   vengono eliminati e nessun esito viene notificato (stato RiPlay torna NONE).
+- **File in handoff**: dopo l'import RiPlay elimina le proprie copie quando il
+  brano viene rimosso, ma il file originale nella cartella `handoff` del plugin
+  resta di competenza del plugin (il protocollo v1 non ha un'azione di delete).
+- **Cartella Vault personalizzata**: RiPlay usa sempre l'handoff e importa il
+  file via SAF (URI `content://` salvato nel DB); il vecchio flusso "direct" non
+  viene piu' richiesto, ma i download diretti gia' fatti restano risolvibili
+  grazie alla ricerca per nome nel tree SAF.
 - **Dispositivi 32 bit**: ora funzionano, perche' il Python gira nel processo
   del plugin, che puo' pubblicare i propri ABI (RiPlay non contiene piu' Python).
 - **Android 15**: il foreground service `dataSync` del plugin ha il limite di
   ~6h/giorno; per code molto lunghe documentare nel plugin.
 - **Sicurezza**: il protocollo e' aperto a qualunque app che dichiari l'azione
-  (scelta esplicita di progetto); il receiver RiPlay valida la versione del
-  protocollo e lo stato del brano prima di toccare il DB. Un plugin puo'
-  inviare broadcast solo verso package che conosce (`callback_package` e'
+  (scelta esplicita di progetto). Gli esiti (`RESULT_*`) vengono accettati solo
+  se il `request_id` corrisponde alla richiesta pendente per quel brano
+  (`MusicVaultRequestStore`, persistito su SharedPreferences): l'UUID e' noto
+  solo al plugin chiamato e vale quindi da token anti-spoof e anti-esiti
+  tardivi. RiPlay valida inoltre la versione del protocollo, lo stato del
+  brano, sanifica i nomi file ricevuti (niente path traversal) e verifica che
+  il file importato sia risolvibile prima di marcare `COMPLETED`. Un plugin
+  puo' inviare broadcast solo verso package che conosce (`callback_package` e'
   firmato dalla richiesta).
 - **FOSS**: la variante `foss` resta senza Music Vault (stub). Volendo, il
   protocollo consentirebbe di abilitare il Vault anche in FOSS senza Python

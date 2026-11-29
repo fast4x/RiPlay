@@ -374,7 +374,7 @@ fun HomeSongs(
 
     if (showMyTopPlaylist && isNetworkConnected) buttonsList += BuiltInPlaylist.Top to String.format(stringResource(R.string.my_playlist_top), maxTopPlaylistItems.number)
 
-    if (BuildConfig.FLAVOR == "full")
+    if (BuildConfig.FLAVOR == "full" && appSettings.musicVaultEnabled)
         buttonsList += BuiltInPlaylist.MusicVault to stringResource(R.string.settings_music_vault_title)
 
     if (showOnDevicePlaylist) buttonsList += BuiltInPlaylist.OnDevice to stringResource(R.string.on_device)
