@@ -336,7 +336,7 @@ fun SongItem(
         modifier = modifier
             .padding(end = 8.dp)
             .applyIf(isUnplayableTrack) {
-                background(colorPalette.red.copy(alpha = 0.55f), shape) // Rosso tenue non stancante
+                background(colorPalette.background2, shape)
             }
             .applyIf(isNowPlaying) {
                 background(colorPalette.favoritesOverlay, shape)
@@ -424,7 +424,8 @@ fun SongItem(
 
                 BasicText(
                     text = title,
-                    style = typography().xs.semiBold,
+                    style = typography().xs.semiBold
+                        .copy(color = colorPalette.text.copy(alpha = if (isUnplayableTrack) 0.55f else 1f)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -442,7 +443,8 @@ fun SongItem(
 
                 BasicText(
                     text = authors,
-                    style = typography().xs.semiBold.secondary,
+                    style = typography().xs.semiBold.secondary
+                        .copy(color = colorPalette.textSecondary.copy(alpha = if (isUnplayableTrack) 0.40f else 1f)),
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier
@@ -453,7 +455,8 @@ fun SongItem(
                 duration?.let {
                     BasicText(
                         text = it,
-                        style = typography().xxs.secondary.medium,
+                        style = typography().xxs.secondary.medium
+                            .copy(color = colorPalette.textSecondary.copy(alpha = if (isUnplayableTrack) 0.40f else 1f)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp)
@@ -471,8 +474,8 @@ fun SongItem(
                     val song = mediaItem.asSong
                     when {
                         isUnplayableTrack -> IconButton(
-                            icon = R.drawable.alert_circle,
-                            color = colorPalette.red.copy(alpha = 0.55f),
+                            icon = R.drawable.music_off,
+                            color = colorPalette.textDisabled,
                             enabled = true,
                             onClick = noOp,
                         )
