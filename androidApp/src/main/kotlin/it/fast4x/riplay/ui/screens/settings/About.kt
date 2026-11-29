@@ -101,15 +101,16 @@ fun About(
                 icon = R.drawable.information_circle,
             )
 
-            SettingsEntry(
-                title = if (musicVaultPluginAvailable) stringResource(R.string.settings_plugins_title) else stringResource(R.string.settings_plugins_no_plugins_detected),
-                text = if (musicVaultPluginAvailable) stringResource(R.string.settings_music_vault_title) else "",
-                onClick = {
-                    if (!musicVaultPluginAvailable)
-                        uriHandler.openUri("https://github.com/fast4x/MusicVault")
-                },
-                icon = R.drawable.cd
-            )
+            if (BuildConfig.FLAVOR == "full")
+                SettingsEntry(
+                    title = if (musicVaultPluginAvailable) stringResource(R.string.settings_plugins_title) else stringResource(R.string.settings_plugins_no_plugins_detected),
+                    text = if (musicVaultPluginAvailable) stringResource(R.string.settings_music_vault_title) else "",
+                    onClick = {
+                        if (!musicVaultPluginAvailable)
+                            uriHandler.openUri("https://github.com/fast4x/MusicVault")
+                    },
+                    icon = R.drawable.cd
+                )
         }
 
         if (search.matchesAny(R.string.social, R.string.social_telegram, R.string.social_telegram_info, R.string.social_reddit, R.string.social_reddit_info)) {
