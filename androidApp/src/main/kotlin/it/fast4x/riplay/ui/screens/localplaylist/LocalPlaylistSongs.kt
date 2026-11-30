@@ -2,7 +2,6 @@ package it.fast4x.riplay.ui.screens.localplaylist
 
 
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -94,8 +93,6 @@ import it.fast4x.environment.utils.completed
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.data.Database
-import it.fast4x.riplay.data.Database.Companion.songAlbumInfo
-import it.fast4x.riplay.data.Database.Companion.songArtistInfo
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.LocalSelectedQueue
 import it.fast4x.riplay.R
@@ -178,7 +175,7 @@ import it.fast4x.riplay.utils.addToYtLikedSongs
 import it.fast4x.riplay.utils.addToYtPlaylist
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.formatAsDuration
-import it.fast4x.riplay.utils.matchSongInPlaylist
+import it.fast4x.riplay.utils.matchSong
 import it.fast4x.riplay.utils.isExplicit
 import it.fast4x.riplay.utils.mediaItemToggleLike
 import it.fast4x.riplay.utils.move
@@ -807,7 +804,7 @@ fun LocalPlaylistSongs(
                 playlistSongsSortByPosition.forEachIndexed { index, video ->
                     if (video.song.id == (cleanPrefix(video.song.title)+video.song.artistsText).filter{it.isLetterOrDigit()}){
                         jobs.add(coroutineScope.launch(Dispatchers.IO) {
-                            matchSongInPlaylist(
+                            matchSong(
                                 song = video.song,
                                 playlistId = playlistId,
                                 position = index,
@@ -839,7 +836,7 @@ fun LocalPlaylistSongs(
             playlistSongsSortByPosition.forEachIndexed { index, video ->
                 if (!(video.song.id.startsWith(LOCAL_KEY_PREFIX))) {
                     jobs.add(coroutineScope.launch(Dispatchers.IO) {
-                        matchSongInPlaylist(
+                        matchSong(
                             song = video.song,
                             playlistId = playlistId,
                             position = index,

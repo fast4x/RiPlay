@@ -346,7 +346,10 @@ suspend fun Result<LibraryPage?>.completed(): Result<LibraryPage> = runCatching 
 
 @ExperimentalSerializationApi
 @OptIn(UnstableApi::class)
-suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, playlist : Playlist?) {
+suspend fun matchSong(song: Song, playlistId : Long = -1L, position : Int = -1, playlist : Playlist? = null) {
+
+    Timber.d("matchSong called: song = $song playlistId = $playlistId position = $position playlist = $playlist")
+
     val isExtPlaylist = (song.thumbnailUrl == "") && (song.durationText != "0:00")
     val random4Digit  = Random.nextInt(1000, 10000)
 
@@ -374,6 +377,8 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
     )
 
     val searchResults = searchQuery?.getOrNull()?.items
+
+    Timber.d("matchSong: $searchResults")
 
     val sourceSongWords = filteredText(cleanPrefix(song.title))
         .split(" ").filter { it.isNotEmpty() }
@@ -447,10 +452,14 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
             }
         }
 
+    Timber.d("matchSong: $matchedIndex $matchedSong $matchedSongId $artistNameString $realAlbumId $artistPairs")
+
     Database.asyncTransaction {
         try {
             if (matchedIndex != -1 && matchedSong != null && matchedSongId != null) {
                 val ytSync = isYtSyncEnabled() && playlist != null && playlist.isYoutubePlaylist && playlist.isEditable
+
+                Timber.d("matchSong: ytSync $ytSync")
 
                 // 1) PADRE PRIMA DEI FIGLI: insert atteso (suspend) del brano matchato.
                 //    Prima: Database.insert(matchedSong.asMediaItem) è fire-and-forget
@@ -468,18 +477,29 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
                 }
                 insert(matchedSongData)
 
-                // 2) rimozione LOCALE e sincrona della vecchia traccia dalla playlist
-                //    (è una riga figlia: sempre FK-safe, e deve avvenire prima della delete)
-                deleteSongFromPlaylist(song.id, playlistId)
+                Timber.d("matchSong: insert matchedSongData $matchedSongData")
 
-                // 3) ora che il padre esiste, la mappa playlist -> brano matchato
-                insert(
-                    SongPlaylistMap(
-                        songId = matchedSongId,
-                        playlistId = playlistId,
-                        position = position
-                    ).default()
-                )
+                playlistId.let { plistId ->
+                    if (playlistId == -1L || position == -1) return@let
+
+                    // 2) rimozione LOCALE e sincrona della vecchia traccia dalla playlist
+                    //    (è una riga figlia: sempre FK-safe, e deve avvenire prima della delete)
+
+                    deleteSongFromPlaylist(song.id, plistId)
+
+                    Timber.d("matchSong: deleteSongFromPlaylist ${song.id} $plistId")
+
+                    // 3) ora che il padre esiste, la mappa playlist -> brano matchato
+                    insert(
+                        SongPlaylistMap(
+                            songId = matchedSongId,
+                            playlistId = plistId,
+                            position = position
+                        ).default()
+                    )
+
+                    Timber.d("matchSong: insert SongPlaylistMap ${matchedSongId} $plistId")
+                }
 
                 // 4) album solo se c'è un browseId reale (niente Album con id = ""),
                 //    thumbnail aggiornata in sequenza, senza coroutine parallele
@@ -488,9 +508,14 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
                         Album(id = albumId, title = matchedSong.asMediaItem.mediaMetadata.albumTitle?.toString()),
                         SongAlbumMap(songId = matchedSongId, albumId = albumId, position = null)
                     )
+
+                    Timber.d("matchSong: insert Album $albumId con AongAlbumMap")
+
                     Database.album(albumId).firstOrNull()?.let { album ->
                         update(album.copy(thumbnailUrl = matchedSong.thumbnail?.url))
                     }
+
+                    Timber.d("matchSong: update Album $albumId")
                 }
 
                 // 5) artisti solo con browseId reale (niente Artist con id = "")
@@ -503,32 +528,83 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
                             SongArtistMap(songId = matchedSongId, artistId = artistId)
                         }
                     )
+
+                    Timber.d("matchSong: insert Artists $artistPairs")
                 }
 
                 Database.updateSongArtist(matchedSongId, artistNameString)
 
-                // 6) cancellazione del brano Spotify originale: SOLO dopo aver staccato la
+                Timber.d("matchSong: updateSongArtist $matchedSongId $artistNameString")
+
+                // 5b) MATCH SINGOLO (nessuna playlist nel contesto).
+                //     Quando la funzione è invocata senza playlist (playlistId = -1,
+                //     es. icona "match" di SongItem su un brano Spotify/Deezer) il brano
+                //     esterno va SOSTITUITO dal brano matchato: spostiamo su quest'ultimo
+                //     tutte le SongPlaylistMap (posizione e data di aggiunta comprese) e
+                //     conserviamo like e tempo di ascolto del brano originale.
+                //     Senza questo passaggio il match "singolo" non produceva alcun
+                //     effetto visibile: le mappe restavano legate al brano esterno e,
+                //     alla cancellazione dello stesso, venivano rimosse dal CASCADE.
+                val standaloneMatch = playlistId == -1L && position == -1
+
+                if (standaloneMatch && song.id != matchedSongId) {
+                    val originalSong = Database.getSong(song.id)
+
+                    transferSongPlaylistMaps(song.id, matchedSongId)
+
+                    originalSong?.likedAt?.let { likedAt ->
+                        Database.like(matchedSongId, likedAt)
+
+                        Timber.d("matchSong: preserved likedAt $likedAt on $matchedSongId")
+                    }
+
+                    originalSong?.totalPlayTimeMs?.takeIf { it > 0 }?.let { playTime ->
+                        Database.incrementTotalPlayTimeMs(matchedSongId, playTime)
+
+                        Timber.d("matchSong: preserved totalPlayTimeMs $playTime on $matchedSongId")
+                    }
+                }
+
+
+                // 6) cancellazione del brano originale: SOLO dopo aver staccato la
                 //    sua SongPlaylistMap (punto 2) e mai se coincide con il brano matchato
                 //    (evita di cancellare il brano a cui le mappe appena scritte referenziano)
-                if (song.thumbnailUrl == "" && song.id != matchedSongId) {
+                if (song.id != matchedSongId && (standaloneMatch || song.thumbnailUrl == "")) {
                     Database.delete(song)
+
+                    Timber.d("matchSong: delete original song $song")
                 }
 
                 // 7) operazioni remote YouTube: SOLO rete + eventuale delete di una riga
                 //    figlia (FK-safe). Nessuna scrittura locale da cui altro codice dipenda.
-                if (ytSync && playlist != null) {
+                if (ytSync && playlist != null && playlistId != -1L) {
                     CoroutineScope(Dispatchers.IO).launch {
                         if (removeYTSongFromPlaylist(song.id, playlist.browseId ?: "", playlist.id))
                             deleteSongFromPlaylist(song.id, playlistId)
                         addToPlaylist(playlist.browseId ?: "", matchedSongId)
                     }
+
+                    Timber.d("matchSong: addToPlaylist $matchedSongId")
                 }
 
+            } else if (playlistId == -1L && position == -1) {
+
+                // Match singolo senza playlist e nessun risultato: il brano resta
+                // invariato. Prima questo caso finiva nel ramo sottostante, che
+                // cancellava il brano (rimuovendolo con il CASCADE da tutte le
+                // playlist) e lo reinseriva con un id casuale SENZA SongPlaylistMap.
+                Timber.d("matchSong: standalone match without results, song left untouched ${song.id}")
             } else if (song.id == ((cleanPrefix(song.title) + song.artistsText).filter { it.isLetterOrDigit() })) {
+
+                Timber.d("matchSong: song not matched")
+
                 // Brano non trovato su YouTube: ordine corretto
                 // mappa -> brano vecchio -> brano rimpiazzo -> nuova mappa.
                 // Prima Database.delete(song) veniva eseguito con la SongPlaylistMap ancora attaccata.
-                deleteSongFromPlaylist(song.id, playlistId)
+                playlistId.let { plistId ->
+                    if (plistId == -1L) return@let
+                    deleteSongFromPlaylist(song.id, plistId)
+                }
 
                 val songNotFound = song.copy(
                     id = shuffle(song.artistsText + random4Digit + cleanPrefix(song.title) + "56Music")
@@ -536,13 +612,16 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
                 )
                 Database.delete(song)
                 insert(songNotFound)
-                insert(
-                    SongPlaylistMap(
-                        songId = songNotFound.id,
-                        playlistId = playlistId,
-                        position = position
-                    ).default()
-                )
+                playlistId.let { plistId ->
+                    if (plistId == -1L || position == -1) return@let
+                    insert(
+                        SongPlaylistMap(
+                            songId = songNotFound.id,
+                            playlistId = plistId,
+                            position = position
+                        ).default()
+                    )
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -550,6 +629,36 @@ suspend fun matchSongInPlaylist(song: Song, playlistId : Long, position : Int, p
             // Nessun errore DB deve più crashare l'app durante l'import
             Timber.e(e, "matchSongInPlaylist: db write failed for song ${song.id} (playlist $playlistId)")
         }
+    }
+}
+
+/**
+ * Sposta su un altro brano TUTTI i riferimenti alle playlist di un brano.
+ *
+ * Serve al match di una canzone "singola" (chiamata senza playlist, ovvero con
+ * `playlistId = -1`): il brano esterno (Spotify/Deezer/ecc.) deve essere
+ * sostituito dal brano trovato su YouTube in tutte le playlist in cui è già
+ * presente, mantenendo posizione, data di aggiunta e setVideoId della mappa
+ * originale.
+ *
+ * Le righe figlie vengono rimosse prima di essere reinserite con il nuovo
+ * `songId`: `insert(songPlaylistMap)` è `@Insert(IGNORE)`, quindi se il brano
+ * matchato è già presente in quella playlist la riga preesistente non viene
+ * duplicata né sovrascritta.
+ *
+ * Deve essere invocata PRIMA di cancellare il brano originale: a valle il
+ * CASCADE della foreign key non deve toccare le mappe appena spostate.
+ */
+private suspend fun Database.transferSongPlaylistMaps(fromSongId: String, toSongId: String) {
+    if (fromSongId == toSongId) return
+
+    Database.songPlaylistMaps(fromSongId).forEach { map ->
+        // la riga figlia va staccata dal vecchio padre prima di ricrearla
+        deleteSongFromPlaylist(fromSongId, map.playlistId)
+
+        insert(map.copy(songId = toSongId))
+
+        Timber.d("matchSong: moved SongPlaylistMap $fromSongId -> $toSongId (playlist ${map.playlistId}, position ${map.position})")
     }
 }
 

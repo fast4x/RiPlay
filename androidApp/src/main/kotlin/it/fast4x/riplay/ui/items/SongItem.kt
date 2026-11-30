@@ -44,6 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import it.fast4x.environment.Environment
+import it.fast4x.riplay.Dependencies
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.LocalPlayerServiceBinder
@@ -86,8 +87,9 @@ import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.utils.isRelated
 import it.fast4x.riplay.utils.isSpotifyTrack
 import it.fast4x.riplay.utils.isWebDav
+import it.fast4x.riplay.utils.matchSong
+import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
-import timber.log.Timber
 
 
 @UnstableApi
@@ -485,20 +487,20 @@ fun SongItem(
                             enabled = true,
                             onClick = noOp,
                         )
-                        song.isSpotifyTrack -> IconButton(
+                        song.isSpotifyTrack || song.isDeezerTrack -> IconButton(
                             icon = R.drawable.alert,
                             color = colorPalette.accent,
                             enabled = true,
-                            onClick = noOp,
+                            onClick = {
+                                Dependencies.application.appScopeIO.launch {
+                                    matchSong(
+                                        song = mediaItem.asSong
+                                    )
+                                }
+                            },
                         )
                         song.isWebDav -> IconButton(
                             icon = R.drawable.cloud,
-                            color = colorPalette.accent,
-                            enabled = true,
-                            onClick = noOp,
-                        )
-                        song.isDeezerTrack -> IconButton(
-                            icon = R.drawable.alert,
                             color = colorPalette.accent,
                             enabled = true,
                             onClick = noOp,

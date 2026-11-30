@@ -2765,6 +2765,9 @@ interface Database {
     @Query("DELETE FROM SongPlaylistMap WHERE songId = :id and playlistId = :playlistId")
     suspend fun deleteSongFromPlaylist(id: String, playlistId: Long)
 
+    @Query("SELECT * FROM SongPlaylistMap WHERE songId = :songId")
+    suspend fun songPlaylistMaps(songId: String): List<SongPlaylistMap>
+
     @Query("SELECT setVideoId FROM SongPlaylistMap WHERE songId = :id and playlistId = :playlistId")
     fun getSetVideoIdFromPlaylist(id: String, playlistId: Long): Flow<String?>
 
