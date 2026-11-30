@@ -1761,7 +1761,7 @@
     <string name="zoundhub_resolver_confirm">Conferma e apri suggerimento</string>
     <string name="zoundhub_resolver_confirm_paste">Usa questo link</string>
     <string name="zoundhub_resolver_saved">ID Spotify salvato: verrà riutilizzato la prossima volta</string>
-    <string name="settings_plugins_no_plugins_detected">No plugins detected</string>
-    <string name="settings_plugins_click_to_visit_the_github_plugins_page">Click to visit the GitHub plugins page</string>
+    <string name="settings_plugins_no_plugins_detected">Nessun plugin rilevato</string>
+    <string name="settings_plugins_click_to_visit_the_github_plugins_page">Clicca per visitare la pagina dei plugin su GitHub</string>
     <string name="settings_plugins_title">Plugins</string>
 </resources>
