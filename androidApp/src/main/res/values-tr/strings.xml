@@ -1394,9 +1394,9 @@
     <string name="upnp_relay_server_url">Sunucu adresi (kopyalamak için dokunun)</string>
     <string name="upnp_relay_server_playlist">Şu anki kuyruk çalma listesi (M3U, kopyalamak için dokunun)</string>
     <string name="upnp_relay_server_copied">Bağlantı kopyalandı</string>
-    <string name="upnp_relay_server_inactive">Akış sunucusu devre dışı: Ayarlar &gt; Genel &gt; Oyuncu bölümünden etkinleştirin.</string>
+    <string name="upnp_relay_server_inactive">Akış sunucusu devre dışı: Ayarlar &gt; Genel &gt; Oyuncular bölümünden etkinleştirin.</string>
     <string name="upnp_relay_server_no_ip">Sunucu dinleme modunda ancak herhangi bir LAN IP adresi algılanmadı: Telefonun Wi-Fi ağına bağlı olup olmadığını kontrol edin, ardından bu sayfayı yeniden açın.</string>
-    <string name="upnp_local_content_no_relay">Akış sunucusu devre dışı bırakılmıştır: Yerel dosyaları aktarmak için Ayarlar &gt; Genel &gt; Oyuncu seçeneğinden bu özelliği etkinleştirin.</string>
+    <string name="upnp_local_content_no_relay">Akış sunucusu devre dışı bırakılmıştır: Yerel dosyaları aktarmak için Ayarlar &gt; Genel &gt; Oyuncular bölümünden bu özelliği etkinleştirin.</string>
     <string name="upnp_relay_unavailable">Akış sunucusuna erişilemiyor: Telefonun Wi-Fi ağına bağlı olup olmadığını kontrol edin.</string>
     <string name="audio">Ses</string>
     <string name="settings_disable_audio_drc">Ses DRC\'sini devre dışı bırak</string>
