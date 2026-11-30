@@ -132,6 +132,7 @@ import it.fast4x.riplay.ui.components.tab.ToolbarMenuButton
 import it.fast4x.riplay.ui.components.themed.EnumsMenu
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.PlaylistsItemMenu
+import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.CheckAndCreateMonthlyPlaylist
 import it.fast4x.riplay.utils.LazyListContainer
@@ -156,6 +157,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.collections.map
 import kotlinx.coroutines.runBlocking
+import timber.log.Timber
 
 @ExperimentalSerializationApi
 @OptIn(ExperimentalTextApi::class)
@@ -297,6 +299,8 @@ fun HomePlaylists(
                 runBlocking { Database.playlistExistByName(it) }
             }
 
+            SmartMessage( context.resources.getString(R.string.info_import_importing, playlistName), context = context)
+
             if (plistId == 0L)
                 plistId = playlistName.let {
                     runBlocking { Database.insert(Playlist(plistId, it, row["PlaylistBrowseId"])) }
@@ -353,6 +357,8 @@ fun HomePlaylists(
                 runBlocking { Database.playlistExistByName(it) }
             }
 
+            SmartMessage( context.resources.getString(R.string.info_import_importing, playlistName), context = context)
+
             if (plistId == 0L)
                 plistId = playlistName.let {
                     runBlocking { Database.insert(Playlist(plistId, it)) }
@@ -401,6 +407,8 @@ fun HomePlaylists(
             plistId = playlistName.let {
                 runBlocking { Database.playlistExistByName(it) }
             }
+
+            SmartMessage( context.resources.getString(R.string.info_import_importing, playlistName), context = context)
 
             if (plistId == 0L)
                 plistId = playlistName.let {

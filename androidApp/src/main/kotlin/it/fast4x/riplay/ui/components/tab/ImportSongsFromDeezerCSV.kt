@@ -233,17 +233,17 @@ class ImportSongsFromDeezerCSV private constructor(
                 withContext(Dispatchers.Main) {
                     val failureResId = errorResId
                     val message = when {
-                        failureResId != null -> context.getString(failureResId)
+                        failureResId != null -> context.resources.getString(failureResId)
                         importedCount > 0 && (skippedCount + failedCount) > 0 ->
-                            context.getString(
+                            context.resources.getString(
                                 R.string.info_import_completed_with_skipped,
                                 importedCount,
                                 skippedCount + failedCount
                             )
                         importedCount > 0 ->
-                            context.getString(R.string.info_import_completed, importedCount)
+                            context.resources.getString(R.string.info_import_completed, importedCount)
                         else ->
-                            context.getString(R.string.error_import_invalid_structure)
+                            context.resources.getString(R.string.error_import_invalid_structure)
                     }
                     SmartMessage(message, type = if (importedCount > 0) PopupType.Success else PopupType.Warning, context = context)
                 }
