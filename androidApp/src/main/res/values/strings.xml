@@ -1088,6 +1088,14 @@
     <string name="rw_your_badge">your BADGE</string>
     <string name="rw_ready_to_know">ready to know</string>
     <string name="rw_your_music_level">your music level</string>
+    <string name="rw_your_rhythm">Your rhythm</string>
+    <string name="rw_your_favourite_hour">your favourite hour</string>
+    <string name="rw_days_with_music">%1$d days with music</string>
+    <string name="rw_your_year_in_numbers">Your year in numbers</string>
+    <string name="rw_hours_listened">%1$d hours</string>
+    <string name="rw_of_music">of music</string>
+    <string name="rw_minutes_per_day">%1$d minutes per day</string>
+    <string name="rw_on_average">on average</string>
     <string name="snow_effect">Snow effect</string>
     <string name="at_tap_to_identify_a_song">Tap to identify a song</string>
     <string name="at_start_listening">Start Listening</string>

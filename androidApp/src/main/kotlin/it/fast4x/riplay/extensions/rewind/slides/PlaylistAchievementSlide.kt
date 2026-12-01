@@ -72,7 +72,10 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(GradientFlow),
+                .shaderBackground(
+                    shader = GradientFlow,
+                    fallback = { slide.backgroundBrush }
+                ),
 //            .shaderBackground(
 //                MeshGradient(
 //                    arrayOf(Color(0xFFFF15E5), Color(0xFFFAAEF7), Color(0xFF6903F9)),

@@ -33,42 +33,61 @@ private suspend fun generateBitmapHardwareAccelerated(view: View): Bitmap =
     withContext(Dispatchers.Main) {
         suspendCancellableCoroutine { continuation ->
 
-            val renderNode = RenderNode("HardwareBitmapCreator")
-            renderNode.setPosition(0, 0, view.width, view.height)
+            val width = view.width
+            val height = view.height
+            var released = false
 
-            val canvas = renderNode.beginRecording()
-            view.draw(canvas)
-            renderNode.endRecording()
+            // Releasing twice (we can be cancelled while a PixelCopy is in flight)
+            // crashed the app on some devices.
+            fun release(
+                hardwareRenderer: HardwareRenderer?,
+                surface: Surface?,
+                surfaceTexture: SurfaceTexture?
+            ) {
+                if (released) return
+                released = true
+                runCatching { hardwareRenderer?.destroy() }
+                runCatching { surface?.release() }
+                runCatching { surfaceTexture?.release() }
+            }
 
-            val surfaceTexture = SurfaceTexture(false)
-            surfaceTexture.setDefaultBufferSize(view.width, view.height)
-            val surface = Surface(surfaceTexture)
+            try {
+                val renderNode = RenderNode("HardwareBitmapCreator")
+                renderNode.setPosition(0, 0, width, height)
 
-            val hardwareRenderer = HardwareRenderer()
-            hardwareRenderer.setSurface(surface)
-            hardwareRenderer.setContentRoot(renderNode)
+                val canvas = renderNode.beginRecording()
+                view.draw(canvas)
+                renderNode.endRecording()
 
-            val bitmap = createBitmap(view.width, view.height)
+                val surfaceTexture = SurfaceTexture(false)
+                surfaceTexture.setDefaultBufferSize(width, height)
+                val surface = Surface(surfaceTexture)
 
-            hardwareRenderer.createRenderRequest().syncAndDraw()
+                val hardwareRenderer = HardwareRenderer()
+                hardwareRenderer.setSurface(surface)
+                hardwareRenderer.setContentRoot(renderNode)
 
-            PixelCopy.request(surface, bitmap, { result ->
-                hardwareRenderer.destroy()
-                surface.release()
-                surfaceTexture.release()
+                val bitmap = createBitmap(width, height)
 
-                if (result == PixelCopy.SUCCESS) {
-                    continuation.resume(bitmap)
-                } else {
-                    Timber.e("VisualBitmapCreator: PixelCopy failed with code $result")
-                    continuation.resume(createBitmap(1, 1))
+                hardwareRenderer.createRenderRequest().syncAndDraw()
+
+                PixelCopy.request(surface, bitmap, { result ->
+                    release(hardwareRenderer, surface, surfaceTexture)
+                    if (!continuation.isActive) return@request
+                    if (result == PixelCopy.SUCCESS) {
+                        continuation.resume(bitmap)
+                    } else {
+                        Timber.e("VisualBitmapCreator: PixelCopy failed with code $result")
+                        continuation.resume(createBitmap(1, 1))
+                    }
+                }, Handler(Looper.getMainLooper()))
+
+                continuation.invokeOnCancellation {
+                    release(hardwareRenderer, surface, surfaceTexture)
                 }
-            }, Handler(Looper.getMainLooper()))
-
-            continuation.invokeOnCancellation {
-                hardwareRenderer.destroy()
-                surface.release()
-                surfaceTexture.release()
+            } catch (e: Exception) {
+                Timber.e(e, "VisualBitmapCreator: hardware capture failed")
+                if (continuation.isActive) continuation.resume(createBitmap(1, 1))
             }
         }
     }

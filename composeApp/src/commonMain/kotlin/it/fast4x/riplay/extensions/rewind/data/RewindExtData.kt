@@ -55,3 +55,9 @@ data class PlaylistsListenedCount(
     val playlists: Int,
     val minutes: Long,
 )
+
+@Immutable
+data class ListeningHour(
+    val hour: Int,
+    val playTime: Long,
+)

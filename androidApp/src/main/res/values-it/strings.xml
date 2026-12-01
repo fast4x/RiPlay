@@ -1088,6 +1088,14 @@
     <string name="rw_your_badge">il tuo DISTINTIVO</string>
     <string name="rw_ready_to_know">per scoprire</string>
     <string name="rw_your_music_level">il tuo stile musicale</string>
+    <string name="rw_your_rhythm">Il tuo ritmo</string>
+    <string name="rw_your_favourite_hour">la tua ora preferita</string>
+    <string name="rw_days_with_music">%1$d giorni con la musica</string>
+    <string name="rw_your_year_in_numbers">Il tuo anno in numeri</string>
+    <string name="rw_hours_listened">%1$d ore</string>
+    <string name="rw_of_music">di musica</string>
+    <string name="rw_minutes_per_day">%1$d minuti al giorno</string>
+    <string name="rw_on_average">in media</string>
     <string name="snow_effect">Effetto Neve</string>
     <string name="at_tap_to_identify_a_song">Tocca per identificare un brano</string>
     <string name="at_start_listening">Inizia ad ascoltare</string>

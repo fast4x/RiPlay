@@ -17,7 +17,11 @@ data class RewindUiState(
 
 
     val totals: TotalsData? = null,
-    val year: Int? = null
+    val year: Int? = null,
+
+    // extra "fun" data shown in the summary
+    val daysListened: Int = 0,
+    val peakHour: Int? = null
 )
 
 data class AchievementData(

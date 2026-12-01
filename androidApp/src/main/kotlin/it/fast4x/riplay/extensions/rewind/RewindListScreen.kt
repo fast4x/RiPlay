@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,11 +43,11 @@ import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.extensions.rewind.utils.getRewindYears
+import it.fast4x.riplay.extensions.rewind.utils.rewindFallbackBrush
 import it.fast4x.riplay.extensions.rewind.utils.shadersList
 import it.fast4x.riplay.ui.items.RewindItem
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.LazyListContainer
-import kotlin.random.Random
 
 @ExperimentalTextApi
 @UnstableApi
@@ -131,6 +132,9 @@ fun RewindListScreen(
                         items = years,
                         key = { it }
                     ) { year ->
+                        // Remembered per year: creating the shader in the composition
+                        // recompiled the AGSL program on every recomposition.
+                        val shader = remember(year) { shadersList().random() }
                         RewindItem(
                             name = year.toString(),
                             showName = false,
@@ -138,7 +142,10 @@ fun RewindListScreen(
                             thumbnailContent = {
                                 Box(
                                     modifier = Modifier.fillMaxSize()
-                                        .shaderBackground(shadersList()[Random.nextInt(0, shadersList().size-1)])
+                                        .shaderBackground(
+                                            shader = shader,
+                                            fallback = { rewindFallbackBrush() }
+                                        )
                                 ) {
                                     Text(
                                         text = year.toString(),

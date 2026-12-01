@@ -63,10 +63,15 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
             }
         }
 
+        val shader = remember { Stripy() }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(Stripy()),
+                .shaderBackground(
+                    shader = shader,
+                    fallback = { slide.backgroundBrush }
+                ),
             contentAlignment = Alignment.Center
         ) {
 

@@ -7,8 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,7 +50,10 @@ fun OutroSlideComposable(slide: RewindSlide.OutroSlide, isPageActive: Boolean) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(BubbleRings),
+                .shaderBackground(
+                    shader = BubbleRings,
+                    fallback = { slide.backgroundBrush }
+                ),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -66,7 +69,10 @@ fun OutroSlideComposable(slide: RewindSlide.OutroSlide, isPageActive: Boolean) {
                         tint = Color.White,
                         modifier = Modifier
                             .size(80.dp)
-                            .scale(scale)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
                     )
                 }
 

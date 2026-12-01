@@ -54,17 +54,22 @@ fun TopAlbumsSlide(slide: RewindSlide.TopAlbums, isPageActive: Boolean = false) 
             }
         }
 
+        val shader = remember {
+            MeshGradient(
+                colors = arrayOf(
+                    Color.Red.copy(alpha = 0.5f),
+                    Color.Green,
+                    Color.Magenta.copy(alpha = 0.5f)
+                )
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .shaderBackground(
-                    MeshGradient(
-                        colors = listOf(
-                            Color.Red.copy(alpha = 0.5f),
-                            Color.Green,
-                            Color.Magenta.copy(alpha = 0.5f)
-                        ).toTypedArray()
-                    )
+                    shader = shader,
+                    fallback = { slide.backgroundBrush }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -94,7 +99,7 @@ fun TopAlbumsSlide(slide: RewindSlide.TopAlbums, isPageActive: Boolean = false) 
 
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 2000,
+                    delay = 900,
                     animationType = AnimationType.SPRING_SCALE_IN
                 ) {
                     Card(

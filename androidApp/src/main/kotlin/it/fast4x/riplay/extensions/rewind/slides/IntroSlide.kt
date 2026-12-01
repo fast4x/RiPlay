@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -70,7 +71,10 @@ fun IntroSlide(slide: RewindSlide.IntroSlide, isPageActive: Boolean) {
                             tint = colorPalette().accent,
                             modifier = Modifier
                                 .size(40.dp)
-                                .scale(scale)
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
                         )
                     }
                     AnimatedContent(isVisible = isContentVisible, delay = 200) {
@@ -155,7 +159,10 @@ fun IntroSlide(slide: RewindSlide.IntroSlide, isPageActive: Boolean) {
                             tint = Color.White,
                             modifier = Modifier
                                 .size(56.dp)
-                                .scale(scale)
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
                         )
                     }
                 }

@@ -62,6 +62,7 @@ import it.fast4x.riplay.extensions.rewind.slides.TopArtistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopPlaylistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopSongsSlide
 import it.fast4x.riplay.extensions.rewind.utils.getRewindYears
+import it.fast4x.riplay.extensions.rewind.utils.rewindFallbackBrush
 import it.fast4x.riplay.extensions.rewind.utils.shadersList
 import it.fast4x.riplay.extensions.visualbitmap.VisualBitmapCreator
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
@@ -70,7 +71,6 @@ import it.fast4x.riplay.ui.items.RewindItem
 import it.fast4x.riplay.utils.colorPalette
 import kotlinx.coroutines.delay
 import java.util.Calendar
-import kotlin.random.Random
 
 
 @Composable
@@ -99,10 +99,13 @@ fun DynamicRewindSlide(slide: RewindSlide, isPageActive: Boolean) {
 @Composable
 fun RewindScreen(year: Int? = null) {
 
-    val factory = remember {
+    val factory = remember(year) {
         RewindViewModelFactory(year)
     }
-    val viewModel = viewModel(RewindViewModel::class.java, factory = factory)
+    val viewModel = viewModel<RewindViewModel>(
+        key = "rewind_${year ?: "default"}",
+        factory = factory
+    )
 
     val state by viewModel.uiState.collectAsState()
 
@@ -121,27 +124,31 @@ fun RewindScreen(year: Int? = null) {
             HorizontalPager(
                 userScrollEnabled = !autoSwipe,
                 state = pagerState,
+                beyondViewportPageCount = 0,
                 modifier = Modifier.fillMaxSize()
             ) { pageIndex ->
+                val slide = pages.getOrNull(pageIndex) ?: return@HorizontalPager
                 val isPageActive = pagerState.currentPage == pageIndex
                 VisualBitmapCreator(modifier = Modifier.fillMaxSize()) {
                     DynamicRewindSlide(
-                        slide = pages[pageIndex],
+                        slide = slide,
                         isPageActive = isPageActive
                     )
                 }
             }
 
 
-            LaunchedEffect(Unit, autoSwipe) {
+            LaunchedEffect(autoSwipe, pages.size) {
                 if (!autoSwipe) return@LaunchedEffect
-                for (i in pagerState.currentPage until pagerState.pageCount) {
-                    pagerState.animateScrollToPage(i)
+                while (true) {
                     delay(autoSwipeDelay)
-                    if (i==pagerState.pageCount-1) {
+                    val nextPage = pagerState.currentPage + 1
+                    if (nextPage >= pagerState.pageCount) {
                         pagerState.animateScrollToPage(0)
                         autoSwipe = false
+                        return@LaunchedEffect
                     }
+                    pagerState.animateScrollToPage(nextPage)
                 }
             }
 
@@ -238,14 +245,15 @@ fun HomepageRewind(
                     showName = false,
                     thumbnailSizeDp = playlistThumbnailSizeDp,
                     thumbnailContent = {
+                        // The shader is created only once per year: building it in the
+                        // composition recompiled the AGSL shader on every recomposition.
+                        val shader = remember(year) { shadersList().random() }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .shaderBackground(
-                                    shadersList()[Random.nextInt(
-                                        0,
-                                        shadersList().size - 1
-                                    )]
+                                    shader = shader,
+                                    fallback = { rewindFallbackBrush() }
                                 )
                         ) {
                             Text(

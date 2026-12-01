@@ -50,10 +50,15 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
             }
         }
 
+        val shader = remember { Heat() }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(Heat()),
+                .shaderBackground(
+                    shader = shader,
+                    fallback = { slide.backgroundBrush }
+                ),
             contentAlignment = Alignment.Center
         ) {
             Column(

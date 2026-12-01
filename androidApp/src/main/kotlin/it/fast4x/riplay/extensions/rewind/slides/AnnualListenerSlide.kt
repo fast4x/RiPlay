@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +44,7 @@ import com.mikepenz.hypnoticcanvas.shaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.listenerlevel.AnnualLevelChart
+import it.fast4x.riplay.extensions.listenerlevel.AnnualListenerLevel
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
@@ -68,20 +70,20 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
             }
         }
 
-        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-        val scale by infiniteTransition.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.2f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(800, easing = EaseInOutCubic),
-                repeatMode = RepeatMode.Reverse
-            ), label = "scale"
-        )
+        // The badge is computed from the minutes of the selected year, not from the
+        // current year (as annualListenerLevel() did): the previous implementation
+        // always showed the level of the ongoing year.
+        val level = remember(slide.minutesListened) {
+            AnnualListenerLevel.getLevelByMinutes(slide.minutesListened.toInt())
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(GradientFlow),
+                .shaderBackground(
+                    shader = GradientFlow,
+                    fallback = { slide.backgroundBrush }
+                ),
             contentAlignment = Alignment.Center
         ) {
 
@@ -126,8 +128,21 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
                     delay = 500,
                     animationType = AnimationType.SLIDE_FROM_UP
                 ) {
+                    Text(
+                        text = stringResource(R.string.rw_minutes, slide.minutesListened.toString()),
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+
+                AnimatedContent(
+                    isVisible = isContentVisible,
+                    delay = 500,
+                    animationType = AnimationType.SLIDE_FROM_UP
+                ) {
                     Column {
-                        AnnualLevelChart()
+                        AnnualLevelChart(level = level)
                     }
                 }
 

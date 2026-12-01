@@ -57,7 +57,10 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(GradientFlow),
+                .shaderBackground(
+                    shader = GradientFlow,
+                    fallback = { slide.backgroundBrush }
+                ),
             contentAlignment = Alignment.Center
         ) {
 
@@ -86,7 +89,7 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
 
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 2000,
+                    delay = 900,
                     animationType = AnimationType.SPRING_SCALE_IN
                 ) {
                     Card(

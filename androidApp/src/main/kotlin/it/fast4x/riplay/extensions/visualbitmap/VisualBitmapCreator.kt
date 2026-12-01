@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -88,15 +89,28 @@ fun VisualBitmapCreator(
                     if (!isGenerating.value && bitmap.value == null) {
                         IconButton(
                             onClick = {
+                                if (isGenerating.value) return@IconButton
                                 isGenerating.value = true
                                 coroutineScope.launch {
-                                    delay(1000)
-                                    val generatedBitmap = generateBitmapFromViewSafely(view)
+                                    try {
+                                        delay(300)
+                                        val generatedBitmap = runCatching {
+                                            withTimeoutOrNull(CAPTURE_TIMEOUT_MS) {
+                                                generateBitmapFromViewSafely(view)
+                                            }
+                                        }.onFailure {
+                                            Timber.e(it, "VisualBitmapCreator: unable to capture the slide")
+                                        }.getOrNull()
+                                            ?.scaledDownTo(MAX_CAPTURE_WIDTH)
+                                            ?.takeIf { it.width > 1 && it.height > 1 }
 
-                                    bitmap.value = generatedBitmap
-                                    isGenerating.value = false
-                                    bitmap.value?.width?.let { isGenerated.value = it > 1 }
-                                    Timber.d("VisualBitmapCreator: Generated bitmap: ${isGenerated.value}")
+                                        bitmap.value = generatedBitmap
+                                        isGenerated.value = generatedBitmap != null
+                                        Timber.d("VisualBitmapCreator: generated bitmap ${generatedBitmap?.width}x${generatedBitmap?.height}")
+                                    } finally {
+                                        // always release the button, even if the capture fails
+                                        isGenerating.value = false
+                                    }
                                 }
                             },
                         ) {
@@ -198,6 +212,22 @@ fun VisualBitmapCreator(
         }
     }
 }
+
+private const val MAX_CAPTURE_WIDTH = 1080
+private const val CAPTURE_TIMEOUT_MS = 5_000L
+
+/**
+ * Capturing a full screen bitmap can easily exhaust the heap on low end devices,
+ * so the result is scaled down to a reasonable width.
+ */
+private fun Bitmap.scaledDownTo(maxWidth: Int): Bitmap =
+    if (width <= maxWidth) this
+    else Bitmap.createScaledBitmap(
+        this,
+        maxWidth,
+        (height.toFloat() * maxWidth / width).toInt().coerceAtLeast(1),
+        true
+    )
 
 suspend fun saveBitmapToFile(bitmap: Bitmap, file: File): Boolean {
     return withContext(Dispatchers.IO) {

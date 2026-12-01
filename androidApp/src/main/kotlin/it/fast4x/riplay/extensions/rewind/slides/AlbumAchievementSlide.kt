@@ -67,7 +67,10 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(Stage),
+                .shaderBackground(
+                    shader = Stage,
+                    fallback = { slide.backgroundBrush }
+                ),
             contentAlignment = Alignment.Center
         ) {
 
