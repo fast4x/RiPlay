@@ -1,2 +1,5 @@
+* Improve visibility for unplayable track, updated background and text opacity
+* Add notification during playlist import
+* Improve match song logic on playlist imported
 * Fix Rewind, your year in music
 * Updated translations
