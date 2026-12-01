@@ -1,0 +1,2 @@
+* Fix Rewind, your year in music
+* Updated translations
