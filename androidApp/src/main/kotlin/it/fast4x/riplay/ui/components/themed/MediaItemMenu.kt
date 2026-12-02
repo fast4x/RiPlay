@@ -80,6 +80,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import it.fast4x.riplay.extensions.persist.persistList
 import it.fast4x.environment.models.NavigationEndpoint
+import it.fast4x.environment.Environment
+import it.fast4x.environment.requests.song
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.data.Database
@@ -948,13 +950,13 @@ fun MediaItemMenu(
         mutableStateOf(0.dp)
     }
 
-    var albumInfo by remember {
+    var albumInfo by remember(mediaItem.mediaId) {
         mutableStateOf(mediaItem.mediaMetadata.extras?.getString("albumId")?.let { albumId ->
             Info(albumId, null)
         })
     }
 
-    var artistsInfo by remember {
+    var artistsInfo by remember(mediaItem.mediaId) {
         mutableStateOf(
             mediaItem.mediaMetadata.extras?.getStringArrayList("artistNames")?.let { artistNames ->
                 mediaItem.mediaMetadata.extras?.getStringArrayList("artistIds")?.let { artistIds ->
@@ -966,13 +968,74 @@ fun MediaItemMenu(
         )
     }
 
+    var artistLookupRequested by remember(mediaItem.mediaId) { mutableStateOf(false) }
+    var artistChoices by remember(mediaItem.mediaId) { mutableStateOf<List<Info>>(emptyList()) }
+
+    LaunchedEffect(mediaItem.mediaId, artistLookupRequested) {
+        if (!artistLookupRequested || isLocal || onGoToArtist == null) return@LaunchedEffect
+        val artists = try {
+            withContext(Dispatchers.IO) {
+                val extras = mediaItem.mediaMetadata.extras
+                val ids = extras?.getStringArrayList("artistIds").orEmpty()
+                val names = extras?.getStringArrayList("artistNames").orEmpty()
+                val fromMetadata = ids.mapIndexedNotNull { index, id ->
+                    id.takeIf { it.isNotBlank() }?.let {
+                        Info(it, if (ids.size == names.size) names[index] else null)
+                    }
+                }.distinctBy { it.id }
+                if (fromMetadata.size == 1 ||
+                    (fromMetadata.isNotEmpty() && fromMetadata.all { !it.name.isNullOrBlank() })) {
+                    fromMetadata
+                } else {
+                    val fromDatabase = Database.songArtistInfo(mediaItem.mediaId).orEmpty()
+                        .filter { it.id.isNotBlank() }.distinctBy { it.id }
+                    if (fromDatabase.size == 1 ||
+                        (fromDatabase.isNotEmpty() && fromDatabase.all { !it.name.isNullOrBlank() })) {
+                        fromDatabase
+                    } else {
+                        // Some songs only have the artist display name locally.
+                        // Resolve the original song ID using RiPlay's existing YouTube Music API.
+                        kotlinx.coroutines.withTimeoutOrNull(8000L) {
+                            Environment.song(mediaItem.mediaId)?.getOrNull()?.authors
+                                ?.mapNotNull { author ->
+                                    author.endpoint?.browseId?.takeIf { it.isNotBlank() }?.let {
+                                        Info(it, author.name)
+                                    }
+                                }?.distinctBy { it.id }.orEmpty()
+                        }.orEmpty()
+                    }
+                }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.w(error, "Artist lookup failed")
+            emptyList()
+        }
+        artistLookupRequested = false
+        when (artists.size) {
+            0 -> SmartMessage(
+                context.resources.getString(R.string.song_menu_artist_unavailable),
+                context = context,
+                type = PopupType.Error
+            )
+            1 -> {
+                onDismiss()
+                onGoToArtist(artists.first().id)
+            }
+            else -> artistChoices = artists.map { info ->
+                if (info.name.isNullOrBlank()) info.copy(name = info.id) else info
+            }
+        }
+    }
+
     var likedAt by remember {
         mutableStateOf<Long?>(null)
     }
 
 
     var artistsList by persistList<Artist?>("home/artists")
-    var artistIds = remember { mutableListOf("") }
+    var artistIds = remember(mediaItem.mediaId) { mutableListOf("") }
 
     LaunchedEffect(Unit, mediaItem.mediaId) {
         withContext(Dispatchers.IO) {
@@ -1576,6 +1639,43 @@ fun MediaItemMenu(
                     )
                 }
 
+                // Resolve the artist only when requested.
+                if (!isLocal && onGoToArtist != null) {
+                    MenuEntry(
+                        icon = R.drawable.music_artist,
+                        text = stringResource(
+                            if (artistLookupRequested) R.string.song_menu_artist_loading
+                            else R.string.song_menu_view_artist
+                        ),
+                        onClick = { artistLookupRequested = true }
+                    )
+                    if (artistChoices.isNotEmpty()) {
+                        SelectorDialog(
+                            title = stringResource(R.string.song_menu_choose_artist),
+                            onDismiss = { artistChoices = emptyList() },
+                            values = artistChoices,
+                            onValueSelected = { artistId ->
+                                artistChoices = emptyList()
+                                onDismiss()
+                                onGoToArtist(artistId)
+                            }
+                        )
+                    }
+                }
+
+                if (!isLocal) onGoToAlbum?.let { onGoToAlbum ->
+                    albumInfo?.let { (albumId) ->
+                        MenuEntry(
+                            icon = R.drawable.music_album,
+                            text = stringResource(R.string.go_to_album),
+                            onClick = {
+                                onDismiss()
+                                onGoToAlbum(albumId)
+                            }
+                        )
+                    }
+                }
+
                 if (!isLocal) {
                     MenuEntry(
                         icon = R.drawable.get_app,
@@ -1975,31 +2075,7 @@ fun MediaItemMenu(
                 //println("mediaItem in MediaItemMenu onGoToAlbum  ALBUMiD ${mediaItem.mediaMetadata.extras?.getString("albumId")}")
                 //println("mediaItem in MediaItemMenu onGoToAlbum  albumInfo ${albumInfo?.id}")
 
-                if (!isLocal) onGoToAlbum?.let { onGoToAlbum ->
-                    albumInfo?.let { (albumId) ->
-                        MenuEntry(
-                            icon = R.drawable.music_album,
-                            text = stringResource(R.string.go_to_album),
-                            onClick = {
-                                onDismiss()
-                                onGoToAlbum(albumId)
-                            }
-                        )
-                    }
-                }
 
-                if (!isLocal) onGoToArtist?.let { onGoToArtist ->
-                    artistsInfo?.forEach { (authorId, authorName) ->
-                        MenuEntry(
-                            icon = R.drawable.music_artist,
-                            text = stringResource(R.string.more_of) + " $authorName",
-                            onClick = {
-                                onDismiss()
-                                onGoToArtist(authorId)
-                            }
-                        )
-                    }
-                }
 
                 if (!isLocal) MenuEntry(
                     icon = R.drawable.play,
