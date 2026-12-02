@@ -45,6 +45,26 @@ suspend fun getBitmapFromUrl(context: Context, url: String): Bitmap {
 }
 
 
+// normalize only Google/YouTube artwork hosts we can identify.
+internal fun String.mediaSessionArtworkUrl(size: Int): String {
+    val uri = runCatching { java.net.URI(this) }.getOrNull() ?: return this
+    if (uri.scheme != "https" && uri.scheme != "http") return this
+    val host = uri.host?.lowercase() ?: return this
+    if (host !in setOf("lh3.googleusercontent.com", "yt3.googleusercontent.com", "yt3.ggpht.com")) return this
+    if (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") return this
+    val base = substringBefore('#').substringBefore('?')
+    val tail = substring(base.length)
+    val dimension = Regex("[whs][0-9]+")
+    val eq = base.lastIndexOf('=')
+    if (eq <= base.lastIndexOf('/')) return "$base=w$size-h$size$tail"
+    val options = base.substring(eq + 1).split('-')
+    // Unknown parameter formats: preserve the URL instead of guessing.
+    if (options.none { dimension.matches(it) }) return this
+    val keep = options.filterNot { dimension.matches(it) }
+    val newOptions = (listOf("w$size", "h$size") + keep).joinToString("-")
+    return base.substring(0, eq + 1) + newOptions + tail
+}
+
 @UnstableApi
 class BitmapLoader(
     private val context: Context,
@@ -61,7 +81,7 @@ class BitmapLoader(
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
-            val targetUrl = uri.toString().toThumbnail(bitmapSize)
+            val targetUrl = uri.toString().mediaSessionArtworkUrl(bitmapSize)
 
             val result = context.imageLoader.execute(
                 ImageRequest.Builder(context)
@@ -69,7 +89,8 @@ class BitmapLoader(
                     .size(bitmapSize)
                     .bitmapConfig(Bitmap.Config.ARGB_8888)
                     .allowHardware(false) // Mantiene la bitmap software per Android Auto
-                    .diskCacheKey(targetUrl)
+                    .diskCacheKey("media-session-artwork-v1:$targetUrl")
+                    .memoryCacheKey("media-session-artwork-v1:$bitmapSize:$targetUrl")
                     .build()
             )
 
@@ -81,13 +102,15 @@ class BitmapLoader(
             // 2. ESTRAZIONE SICURA DELLA BITMAP: Evita il ClassCastException con i Drawable complessi
             try {
                 val drawable = result.drawable
-                if (drawable is BitmapDrawable) {
+                val bitmap = if (drawable is BitmapDrawable) {
                     drawable.bitmap
                 } else {
                     // Se Coil restituisce un CrossfadeDrawable o altro, lo convertiamo in modo sicuro in Bitmap
                     drawable?.toBitmap(width = bitmapSize, height = bitmapSize, config = Bitmap.Config.ARGB_8888)
                         ?: error("Drawable convertito è nullo")
                 }
+                Timber.d("MediaSession Artwork: host=%s actual=%dx%d target=%d", uri.host, bitmap.width, bitmap.height, bitmapSize)
+                bitmap
             } catch (e: Exception) {
                 // Lanciamo l'eccezione nativa, ci penserà la coroutine a impacchettarla per Media3
                 throw e
