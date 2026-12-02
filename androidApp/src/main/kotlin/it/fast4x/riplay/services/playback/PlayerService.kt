@@ -6050,128 +6050,166 @@ class PlayerService : MediaLibraryService(),
         }
     }
 
-    fun handlePlayNextRequestedByUser(source: String) {
-        overlapCrossfadeJob?.cancel()
-        activeCrossfadeTargetMediaId = null
-        // Alziamo SUBITO il semaforo prima di fare qualsiasi controllo.
-        // Questo congela istantaneamente i controlli del Watchdog supremo perenne!
-        isFading = true
-        //hybridPlayer.setFadeVolume(0f)
+    // prevent overlapping user skip fades before touching audio state.
+    private val userSkipPending = java.util.concurrent.atomic.AtomicBoolean(false)
 
-
-        // Se l'app non sta suonando o è in pausa, cambiamo subito senza aspettare i 250ms
-        if (!_playerState.value.isPlaying) {
-            isFading = false // Resettiamo prima di cambiare traccia
-            handlePlayNext(source)
-            return
+    private fun beginUserSkip(source: String, next: Boolean): Boolean {
+        val direction = if (next) "NEXT" else "PREVIOUS"
+        if (!userSkipPending.compareAndSet(false, true)) {
+            Timber.d("PlayerService UserSkip: rejected pending direction=%s source=%s", direction, source)
+            return false
         }
+        val last = if (next) lastPlayNextTime else lastPlayPreviousTime
+        // Preserve the upstream 2 s debounce; apply it before starting a fade.
+        if (System.currentTimeMillis() - last < debounceDelayMs) {
+            userSkipPending.set(false)
+            Timber.d("PlayerService UserSkip: rejected existing debounce direction=%s source=%s", direction, source)
+            return false
+        }
+        Timber.d("PlayerService UserSkip: accepted direction=%s source=%s", direction, source)
+        return true
+    }
 
-        // Avviamo la dissolvenza lampo sul Thread Principale
-        this@PlayerService.serviceScope.launch(Dispatchers.Main) {
-            Timber.d("PlayerService: Svuotamento buffer in corso per $source (volume silenziato)")
+    fun handlePlayNextRequestedByUser(source: String) {
+        if (!beginUserSkip(source, next = true)) return
+        var handedOff = false
+        try {
+            overlapCrossfadeJob?.cancel()
+            activeCrossfadeTargetMediaId = null
+            // Alziamo SUBITO il semaforo prima di fare qualsiasi controllo.
+            // Questo congela istantaneamente i controlli del Watchdog supremo perenne!
+            isFading = true
+            //hybridPlayer.setFadeVolume(0f)
 
-            hybridPlayer.setFadeVolume(0f)
-            //delay(150.milliseconds) // Tempo sufficiente per non far sentire il pop, ma invisibile per l'utente
 
-            val steps = 6
-            val quickFadeDurationMs = 250
-            val stepDelay = quickFadeDurationMs / steps
-
-            Timber.d("PlayerService: Quick Fade-Out UTENTE (Avanti) avviato da $source")
-
-            for (i in 1..steps) {
-                val progress = 1f - (i.toFloat() / steps)
-                hybridPlayer.setFadeVolume(progress * progress)
-                delay(stepDelay.milliseconds)
+            // Se l'app non sta suonando o è in pausa, cambiamo subito senza aspettare i 250ms
+            if (!_playerState.value.isPlaying) {
+                isFading = false // Resettiamo prima di cambiare traccia
+                handlePlayNext(source)
+                return
             }
 
-            // Garantiamo il silenzio assoluto prima dello switch hardware
-            hybridPlayer.setFadeVolume(0f)
+            // Avviamo la dissolvenza lampo sul Thread Principale
+            val userSkipJob = this@PlayerService.serviceScope.launch(Dispatchers.Main) {
+                Timber.d("PlayerService: Svuotamento buffer in corso per $source (volume silenziato)")
 
-            // Mettiamo a false un istante prima di muovere la timeline,
-            // così il brano successivo partirà con la lavagna pulita
-            //isFading = false
+                hybridPlayer.setFadeVolume(0f)
+                //delay(150.milliseconds) // Tempo sufficiente per non far sentire il pop, ma invisibile per l'utente
 
-            // Lanciamo finalmente il cambio canzone reale
-            handlePlayNext(source)
+                val steps = 6
+                val quickFadeDurationMs = 250
+                val stepDelay = quickFadeDurationMs / steps
+
+                Timber.d("PlayerService: Quick Fade-Out UTENTE (Avanti) avviato da $source")
+
+                for (i in 1..steps) {
+                    val progress = 1f - (i.toFloat() / steps)
+                    hybridPlayer.setFadeVolume(progress * progress)
+                    delay(stepDelay.milliseconds)
+                }
+
+                // Garantiamo il silenzio assoluto prima dello switch hardware
+                hybridPlayer.setFadeVolume(0f)
+
+                // Mettiamo a false un istante prima di muovere la timeline,
+                // così il brano successivo partirà con la lavagna pulita
+                //isFading = false
+
+                // Lanciamo finalmente il cambio canzone reale
+                handlePlayNext(source)
+            }
+            handedOff = true
+            userSkipJob.invokeOnCompletion { userSkipPending.set(false) }
+        } finally {
+            // Includes the synchronous (paused) path and exceptions before launch.
+            if (!handedOff) userSkipPending.set(false)
         }
     }
 
     fun handlePlayPreviousRequestedByUser(source: String) {
-        overlapCrossfadeJob?.cancel()
-        activeCrossfadeTargetMediaId = null
-        // Alziamo subito lo scudo protettivo contro il Watchdog perenne
-        isFading = true
+        if (!beginUserSkip(source, next = false)) return
+        var handedOff = false
+        try {
+            overlapCrossfadeJob?.cancel()
+            activeCrossfadeTargetMediaId = null
+            // Alziamo subito lo scudo protettivo contro il Watchdog perenne
+            isFading = true
 
-        if (!_playerState.value.isPlaying) {
-            isFading = false
-            handlePlayPrevious()
-            return
-        }
-
-        // Estraiamo la posizione attuale PRIMA di avviare la coroutine
-        val currentPositionMs = hybridPlayer.currentPosition
-
-        // Leggiamo il tempo di riavvolgimento impostato dall'utente
-        val rewindThreshold = appSettings.rewindThresholdDuration.milliSeconds
-
-        // Dissolvenza lampo simmetrica per il tasto "Indietro"
-        this@PlayerService.serviceScope.launch(Dispatchers.Main) {
-            val steps = 6
-            val quickFadeDurationMs = 250
-            val stepDelay = quickFadeDurationMs / steps
-
-            Timber.d("PlayerService: Quick Fade-Out UTENTE (Indietro) avviato da $source")
-
-            for (i in 1..steps) {
-                val progress = 1f - (i.toFloat() / steps)
-                hybridPlayer.setFadeVolume(progress * progress)
-                delay(stepDelay.milliseconds)
+            if (!_playerState.value.isPlaying) {
+                isFading = false
+                handlePlayPrevious()
+                return
             }
 
-            // Silenzio assoluto garantito sui buffer
-            hybridPlayer.setFadeVolume(0f)
+            // Estraiamo la posizione attuale PRIMA di avviare la coroutine
+            val currentPositionMs = hybridPlayer.currentPosition
 
-            if (currentPositionMs > rewindThreshold) {
-                Timber.d("PlayerService UX: Canzone avviata da >$rewindThreshold Eseguo il riavvolgimento morbido dello stesso brano.")
+            // Leggiamo il tempo di riavvolgimento impostato dall'utente
+            val rewindThreshold = appSettings.rewindThresholdDuration.milliSeconds
 
-                // Diciamo a Media3 di resettare il tempo della canzone corrente
-                hybridPlayer.seekTo(0L)
+            // Dissolvenza lampo simmetrica per il tasto "Indietro"
+            val userSkipJob = this@PlayerService.serviceScope.launch(Dispatchers.Main) {
+                val steps = 6
+                val quickFadeDurationMs = 250
+                val stepDelay = quickFadeDurationMs / steps
 
-                // Resettiamo la timeline storicizzata così il Watchdog perenne sa che il salto a zero è voluto
-                lastWatchdogPosition = -1L
+                Timber.d("PlayerService: Quick Fade-Out UTENTE (Indietro) avviato da $source")
 
-                // Facciamo ripartire la rampa di risalita morbida dell'audio!
-                // Questa funzione al termine della risalita metterà regolarmente 'isFading = false', sbloccando l'app!
-                // Parte solo se fade è abilitato
-                startFadeIn()
-
-                // FIX volume azzerato sul riavvio del brano (playPrevious online):
-                // con crossfade OFF startFadeIn() esce subito senza toccare nulla, quindi
-                // il volume DEVE essere ripristinato ATTRAVERSO HybridPlayer con
-                // setFadeVolume(1.0f), che riallinea fadeMultiplier, rispetta la
-                // normalizzazione (ytLoudnessDb) e vale per entrambi i motori.
-                if (appSettings.crossfadeDuration == CrossfadeDuration.Off) {
-                    // FIX: ripristino via pipeline invece di una forzatura al 100%:
-                    // applyCurrentVolume() applica 1.0 × fattore di normalizzazione del brano
-                    // corrente (in un riavvio dello STESSO brano è già quello giusto), quindi
-                    // nessun picco al riavvio con normalizzazione attiva. Vale anche per
-                    // ExoPlayer, che altrimenti resta a volume 0 dopo il quick-fade.
-                    hybridPlayer.setFadeVolume(1.0f)
-                    isFading = false
-                    Timber.d("PlayerService UX: riavvio brano senza crossfade, volume ripristinato via HybridPlayer (fadeMultiplier=1.0, isFading=false)")
+                for (i in 1..steps) {
+                    val progress = 1f - (i.toFloat() / steps)
+                    hybridPlayer.setFadeVolume(progress * progress)
+                    delay(stepDelay.milliseconds)
                 }
 
-            } else {
-                Timber.d("PlayerService UX: Canzone all'inizio (<$rewindThreshold). Salto regolarmente al BRANO PRECEDENTE.")
+                // Silenzio assoluto garantito sui buffer
+                hybridPlayer.setFadeVolume(0f)
 
-                // In questo caso NON mettiamo isFading = false qui!
-                // Lasciamo lo scudo alzato (true) per proteggere il transitorio di handlePlayPrevious().
-                // Sarà startFadeIn() del brano precedente, quando si sveglierà in PLAYING, a rimetterlo a false!
+                if (currentPositionMs > rewindThreshold) {
+                    Timber.d("PlayerService UX: Canzone avviata da >$rewindThreshold Eseguo il riavvolgimento morbido dello stesso brano.")
 
-                // Torniamo alla traccia precedente reale
-                handlePlayPrevious()
+                    // Diciamo a Media3 di resettare il tempo della canzone corrente
+                    hybridPlayer.seekTo(0L)
+
+                    // Resettiamo la timeline storicizzata così il Watchdog perenne sa che il salto a zero è voluto
+                    lastWatchdogPosition = -1L
+
+                    // Facciamo ripartire la rampa di risalita morbida dell'audio!
+                    // Questa funzione al termine della risalita metterà regolarmente 'isFading = false', sbloccando l'app!
+                    // Parte solo se fade è abilitato
+                    startFadeIn()
+
+                    // FIX volume azzerato sul riavvio del brano (playPrevious online):
+                    // con crossfade OFF startFadeIn() esce subito senza toccare nulla, quindi
+                    // il volume DEVE essere ripristinato ATTRAVERSO HybridPlayer con
+                    // setFadeVolume(1.0f), che riallinea fadeMultiplier, rispetta la
+                    // normalizzazione (ytLoudnessDb) e vale per entrambi i motori.
+                    if (appSettings.crossfadeDuration == CrossfadeDuration.Off) {
+                        // FIX: ripristino via pipeline invece di una forzatura al 100%:
+                        // applyCurrentVolume() applica 1.0 × fattore di normalizzazione del brano
+                        // corrente (in un riavvio dello STESSO brano è già quello giusto), quindi
+                        // nessun picco al riavvio con normalizzazione attiva. Vale anche per
+                        // ExoPlayer, che altrimenti resta a volume 0 dopo il quick-fade.
+                        hybridPlayer.setFadeVolume(1.0f)
+                        isFading = false
+                        Timber.d("PlayerService UX: riavvio brano senza crossfade, volume ripristinato via HybridPlayer (fadeMultiplier=1.0, isFading=false)")
+                    }
+
+                } else {
+                    Timber.d("PlayerService UX: Canzone all'inizio (<$rewindThreshold). Salto regolarmente al BRANO PRECEDENTE.")
+
+                    // In questo caso NON mettiamo isFading = false qui!
+                    // Lasciamo lo scudo alzato (true) per proteggere il transitorio di handlePlayPrevious().
+                    // Sarà startFadeIn() del brano precedente, quando si sveglierà in PLAYING, a rimetterlo a false!
+
+                    // Torniamo alla traccia precedente reale
+                    handlePlayPrevious()
+                }
             }
+            handedOff = true
+            userSkipJob.invokeOnCompletion { userSkipPending.set(false) }
+        } finally {
+            // Includes the synchronous (paused) path and exceptions before launch.
+            if (!handedOff) userSkipPending.set(false)
         }
     }
 

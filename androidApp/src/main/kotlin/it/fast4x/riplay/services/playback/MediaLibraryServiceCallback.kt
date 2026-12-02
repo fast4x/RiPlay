@@ -1000,49 +1000,51 @@ class MediaLibraryServiceCallback(
         intent: Intent
     ): Boolean {
         HybridPlayer.CommandTracker.set(controllerInfo) // Tracciamo il controller
+        // clear tracker also on early returns.
+        try {
 
-        val keyEvent = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT) as? KeyEvent
+            val keyEvent = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT) as? KeyEvent
 
-        if (keyEvent != null && keyEvent.action == KeyEvent.ACTION_UP) {
-            val hybridPlayer = playerService.hybridPlayer
+            if (keyEvent != null && keyEvent.action == KeyEvent.ACTION_UP) {
+                val hybridPlayer = playerService.hybridPlayer
 
-            when (keyEvent.keyCode) {
-                KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                    hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PLAY")
-                    hybridPlayer.play()
-                    return true
-                }
-                KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                    hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PAUSE")
-                    playerService.userInitiatedPause = true
-                    hybridPlayer.pause()
-                    return true
-                }
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                    hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PLAY/PAUSE")
-                    if (hybridPlayer.isPlaying) {
+                when (keyEvent.keyCode) {
+                    KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                        hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PLAY")
+                        hybridPlayer.play()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                        hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PAUSE")
                         playerService.userInitiatedPause = true
                         hybridPlayer.pause()
-                    } else hybridPlayer.play()
-                    return true
-                }
-                KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                    hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent NEXT")
-                    hybridPlayer.seekToNext()
-                    return true
-                }
-                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                    hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PREVIOUS")
-                    hybridPlayer.seekToPrevious()
-                    return true
+                        return true
+                    }
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PLAY/PAUSE")
+                        if (hybridPlayer.isPlaying) {
+                            playerService.userInitiatedPause = true
+                            hybridPlayer.pause()
+                        } else hybridPlayer.play()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                        hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent NEXT")
+                        hybridPlayer.seekToNext()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                        hybridPlayer.tracciaSorgenteComando("onMediaButtonEvent PREVIOUS")
+                        hybridPlayer.seekToPrevious()
+                        return true
+                    }
                 }
             }
+
+            return super.onMediaButtonEvent(session, controllerInfo, intent)
+        } finally {
+            HybridPlayer.CommandTracker.clear()
         }
-
-        val handled = super.onMediaButtonEvent(session, controllerInfo, intent)
-        HybridPlayer.CommandTracker.clear() // Puliamo prima di comunicare al prossimo gestore
-
-        return handled
     }
 
     private fun uriFor(@DrawableRes id: Int) = Uri.Builder()
