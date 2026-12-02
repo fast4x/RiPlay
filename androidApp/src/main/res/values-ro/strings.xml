@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Setează temporizatorul de somn</string>
     <string name="add_to_playlist">Adaugă la playlist</string>
     <string name="go_to_album">Accesează albumul</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">Elimină din coadă</string>
     <string name="remove_from_playlist">Elimină din playlist</string>
     <string name="hide">Ascunde</string>
