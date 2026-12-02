@@ -1089,6 +1089,14 @@ Volume BAS : titre précédent</string>
     <string name="rw_your_badge">votre BADGE</string>
     <string name="rw_ready_to_know">prêt à découvrir</string>
     <string name="rw_your_music_level">votre niveau musical</string>
+    <string name="rw_your_rhythm">Your rhythm</string>
+    <string name="rw_your_favourite_hour">your favourite hour</string>
+    <string name="rw_days_with_music">%1$d days with music</string>
+    <string name="rw_your_year_in_numbers">Your year in numbers</string>
+    <string name="rw_hours_listened">%1$d hours</string>
+    <string name="rw_of_music">of music</string>
+    <string name="rw_minutes_per_day">%1$d minutes per day</string>
+    <string name="rw_on_average">on average</string>
     <string name="snow_effect">Effet chute de neige</string>
     <string name="at_tap_to_identify_a_song">Appuyez pour identifier un titre</string>
     <string name="at_start_listening">Commencez à écouter</string>
@@ -1640,6 +1648,7 @@ Volume BAS : titre précédent</string>
     <string name="error_import_failed">Impossible de mener l\'opération à bien : une erreur inattendue s\'est produite lors de l\'importation.</string>
     <string name="info_import_completed">Importation terminée. Titres importés : %1$d</string>
     <string name="info_import_completed_with_skipped">Importation terminée avec des avertissements. Titres importés : %1$d, ignorés : %2$d</string>
+    <string name="info_import_importing">Importing: %1$s</string>
     <string name="error_song_rematch_failed">Impossible d\'effectuer l\'opération : une erreur s\'est produite lors de la mise à jour du morceau.</string>
     <string name="info_song_rematch_completed">Le morceau a été mis à jour avec succès.</string>
     <!-- Alarm (Sveglia) -->
