@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">קביעת טיימר שינה</string>
     <string name="add_to_playlist">הוספה לרשימת השמעה</string>
     <string name="go_to_album">מעבר לאלבום</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">הסרה מהתור</string>
     <string name="remove_from_playlist">הסרה מרשימת ההשמעה</string>
     <string name="hide">הסתרה</string>
