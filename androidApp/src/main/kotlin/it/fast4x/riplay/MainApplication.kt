@@ -112,6 +112,13 @@ class MainApplication : Application(), ImageLoaderFactory {
 
         Dependencies.init(this)
 
+        // === AMLL TTML DB (lyrics parola per parola) =========================
+        // Cache su disco del modulo condiviso con il desktop: indici di
+        // piattaforma (ncm/qq/am/spotify) e file TTML gia' scaricati. Nessuna
+        // rete all'avvio: il modulo tocca la rete solo alla prima richiesta.
+        it.fast4x.amlldb.AmllTtmlDb.cacheDir = cacheDir.resolve("amlldb")
+        it.fast4x.amlldb.AmllTtmlDb.logger = { Timber.d(it) }
+
         // === Ottimizzazione avvio Android TV =========================================
         // Rileva il device una sola volta (isTVDevice usa globalContext(), cioè
         // Dependencies.application, disponibile da questo punto in poi).

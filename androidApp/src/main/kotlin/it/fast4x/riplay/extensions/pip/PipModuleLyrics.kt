@@ -37,6 +37,7 @@ import it.fast4x.riplay.services.playback.PlayerService
 import it.fast4x.riplay.ui.screens.player.common.fetchLyricsIfNeeded
 import it.fast4x.riplay.ui.screens.player.common.launchLyricsFetch
 import it.fast4x.riplay.utils.LatestValueProvider
+import it.fast4x.riplay.utils.needsSpaceBetweenWords
 import it.fast4x.riplay.utils.SynchronizedLyricsLines
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.isLocal
@@ -189,7 +190,7 @@ private fun PipKaraokeLine(
     val annotated = if (isActive && line?.words?.isNotEmpty() == true) {
         val progress = positionMs - line.timeMs
         buildAnnotatedString {
-            line.words.forEach { word ->
+            line.words.forEachIndexed { index, word ->
                 val sung = progress >= word.startTimeInTheLineMs + word.durationMs
                 val singing = !sung && progress >= word.startTimeInTheLineMs
                 withStyle(
@@ -202,8 +203,10 @@ private fun PipKaraokeLine(
                         fontWeight = if (singing) FontWeight.Bold else null
                     )
                 ) {
+                    if (index > 0 &&
+                        needsSpaceBetweenWords(line.words[index - 1].text, word.text)
+                    ) append(" ")
                     append(word.text)
-                    append(" ")
                 }
             }
         }

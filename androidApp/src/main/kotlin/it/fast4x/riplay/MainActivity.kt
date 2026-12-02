@@ -777,6 +777,15 @@ class MainActivity : AppCompatActivity() {
                     if (hostName.isNotBlank() && proxyPort != 0)
                         ProxyPreferences.preference =
                             ProxyPreferenceItem(hostName, proxyPort, proxyMode)
+                    // Il client della AMLL TTML DB (modulo amlldb) ha un proprio
+                    // client HTTP: riceve lo stesso proxy dell'app.
+                    if (hostName.isNotBlank() && proxyPort != 0)
+                        it.fast4x.amlldb.AmllTtmlDb.proxy =
+                            if (proxyMode == java.net.Proxy.Type.DIRECT) java.net.Proxy.NO_PROXY
+                            else java.net.Proxy(
+                                proxyMode,
+                                java.net.InetSocketAddress(hostName, proxyPort)
+                            )
                 } else {
                     SmartMessage(
                         "Your Proxy Hostname is invalid, please check it",

@@ -53,6 +53,8 @@ import it.fast4x.riplay.extensions.lyricshelper.parsers.LRCLyricsKaraokeParser
 import it.fast4x.riplay.ui.screens.player.common.fetchLyricsIfNeeded
 import it.fast4x.riplay.ui.screens.player.common.launchLyricsFetch
 import it.fast4x.riplay.utils.LatestValueProvider
+import it.fast4x.riplay.utils.joinWordsText
+import it.fast4x.riplay.utils.needsSpaceBetweenWords
 import it.fast4x.riplay.utils.SynchronizedLyricsLines
 import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.utils.toLyricLine
@@ -288,7 +290,7 @@ private fun OverlayKaraokeLine(
     // Con il parser karaoke il testo sta nelle parole: ricostruito qui per
     // il fallback a riga e per la stima dei tempi
     val text = l?.text.orEmpty()
-        .ifBlank { l?.words?.joinToString(" ") { it.text }.orEmpty() }
+        .ifBlank { joinWordsText(l?.words?.map { it.text }.orEmpty()) }
         .trim()
 
     // Altezza riservata a due righe di testo: la finestra non collassa su
@@ -304,7 +306,7 @@ private fun OverlayKaraokeLine(
             val progress = positionMs - l.timeMs
             buildAnnotatedString {
                 words.forEachIndexed { i, w ->
-                    if (i > 0) append(" ")
+                    if (i > 0 && needsSpaceBetweenWords(words[i - 1].text, w.text)) append(" ")
                     val sung = progress >= w.startTimeInTheLineMs + w.durationMs
                     val singing = !sung && progress >= w.startTimeInTheLineMs
                     withStyle(

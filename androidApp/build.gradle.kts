@@ -417,6 +417,8 @@ dependencies {
     implementation(projects.lastfm)
     implementation(projects.listenbrainz)
     implementation(projects.simpmusiclyrics)
+    // AMLL TTML DB: lyrics TTML parola per parola (modulo JVM condiviso con il desktop)
+    implementation(projects.amlldb)
     implementation(projects.spotifymeta)
     implementation(projects.zoundhub)
     implementation(projects.relayserver)

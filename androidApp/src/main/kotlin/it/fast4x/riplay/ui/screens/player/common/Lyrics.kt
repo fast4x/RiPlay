@@ -128,6 +128,7 @@ import it.fast4x.riplay.ui.styling.PureBlackColorPalette
 import it.fast4x.riplay.ui.styling.center
 import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.utils.languageDestination
+import it.fast4x.riplay.utils.needsSpaceBetweenWords
 import it.fast4x.riplay.utils.languageToName
 import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.copyTextToClipboard
@@ -171,6 +172,9 @@ import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.rememberPrecisePositionAndDurationState
 import it.fast4x.simpmusiclyrics.SimpMusicClient
+import it.fast4x.simpmusiclyrics.SimpMusicThrottledException
+import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
+import it.fast4x.amlldb.AmllTtmlDb
 
 
 val RainbowColors = listOf(Color.Red, Color.Magenta, Color.Blue, Color.Cyan, Color.Green, Color.Yellow, Color.Red)
@@ -510,8 +514,31 @@ fun Lyrics(
     }
 
 
-    if (lyricsText.isEmpty() && !checkedLyricsLrc && !checkedLyricsKugou && !checkedLyricsInnertube && !checkedLyricsSimpLrc)
+    // Un solo "riprova" automatico se, all'avvio, non c'e' testo e nessun
+    // provider risulta ancora consultato (es. player non pronto al primo giro).
+    //
+    // PRIMA qui c'era `checkLyrics = !checkLyrics` scritto DURANTE la
+    // composizione: con un provider che non marcava "checked" in caso negativo
+    // la condizione restava vera per sempre e ogni ricomposizione rilanciava
+    // fetchLyricsIfNeeded -> loop infinito di richieste e di log.
+    var autoRetried by remember(mediaId, isShowingSynchronizedLyrics) { mutableStateOf(false) }
+    LaunchedEffect(
+        mediaId,
+        isShowingSynchronizedLyrics,
+        isShowingSynchronizedWordByWordLyrics,
+        lyricsText,
+        checkedLyricsLrc,
+        checkedLyricsKugou,
+        checkedLyricsInnertube,
+        checkedLyricsSimpLrc
+    ) {
+        if (autoRetried) return@LaunchedEffect
+        if (lyricsText.isNotEmpty()) return@LaunchedEffect
+        if (checkedLyricsLrc || checkedLyricsKugou || checkedLyricsInnertube || checkedLyricsSimpLrc) return@LaunchedEffect
+        delay(700)
+        autoRetried = true
         checkLyrics = !checkLyrics
+    }
 
 
     AnimatedVisibility(visible = isDisplayed, enter = fadeIn(), exit = fadeOut()) {
@@ -2012,18 +2039,73 @@ private fun getRainbowBrush(params: LyricsStyleParams, isActive: Boolean): Shade
 private const val LYRICS_FETCH_TIMEOUT = 15_000L
 
 /**
+ * Limite piu' generoso per la AMLL TTML DB: alla prima richiesta il modulo
+ * scarica l'indice di piattaforma (JSONL compresso, ~0.5 MB) e poi il file
+ * TTML; le richieste successive leggono tutto dalla cache su disco.
+ */
+private const val LYRICS_AMLL_TIMEOUT = 90_000L
+
+/**
  * Invoca un provider di testi con un limite di attesa: al timeout
  * restituisce null invece di bloccare la catena dei fallback.
  */
-private suspend fun <T> withLyricsTimeout(block: suspend () -> T?): T? =
+private suspend fun <T> withLyricsTimeout(
+    timeoutMs: Long = LYRICS_FETCH_TIMEOUT,
+    block: suspend () -> T?
+): T? =
     try {
-        withTimeout(LYRICS_FETCH_TIMEOUT) { block() }
+        withTimeout(timeoutMs) { block() }
     } catch (_: TimeoutCancellationException) {
         null
     }
 
 /** Recuperi di testi in corso: evita di ripetere lo stesso download. */
 private val lyricsFetchInFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+/**
+ * Esiti NEGATIVI per "brano + modalita'" (es. `videoid|word`): quando nessun
+ * provider conosce la canzone non ha senso ritentare a ogni ricomposizione del
+ * player, del PiP o dell'overlay. Scaduto il TTL si riprova.
+ */
+private val lyricsNoMatchUntil = ConcurrentHashMap<String, Long>()
+private const val LYRICS_NO_MATCH_TTL_MS = 10 * 60_000L
+
+/**
+ * Istante di inizio del tentativo in corso per la stessa chiave: se la UI
+ * richiede di nuovo i testi mentre la catena e' gia' in volo, la nuova
+ * richiesta esce subito (un solo giro di provider per volta).
+ */
+private val lyricsAttemptStartedAt = ConcurrentHashMap<String, Long>()
+private const val LYRICS_ATTEMPT_STALE_MS = 3 * 60_000L
+
+/** Chiave della richiesta: identifica brano + tipo di testo cercato. */
+private fun lyricsAttemptKey(
+    mediaId: String,
+    isShowingSynchronizedLyrics: Boolean,
+    isShowingSynchronizedWordByWordLyrics: Boolean
+): String = buildString {
+    append(mediaId)
+    append('|')
+    append(
+        when {
+            isShowingSynchronizedLyrics && isShowingSynchronizedWordByWordLyrics -> "word"
+            isShowingSynchronizedLyrics -> "line"
+            else -> "plain"
+        }
+    )
+}
+
+/** Ricorda che per questa chiave non esiste alcun testo (evita retry infiniti). */
+private fun markLyricsNoMatch(attemptKey: String) {
+    val now = System.currentTimeMillis()
+    lyricsNoMatchUntil[attemptKey] = now + LYRICS_NO_MATCH_TTL_MS
+    lyricsAttemptStartedAt.remove(attemptKey)
+    // manutenzione opportunistica: niente timer in background
+    if (lyricsNoMatchUntil.size > 128) {
+        lyricsNoMatchUntil.entries.removeAll { it.value <= now }
+        lyricsAttemptStartedAt.entries.removeAll { now - it.value > LYRICS_ATTEMPT_STALE_MS }
+    }
+}
 
 /**
  * Esegue il recupero in uno scope applicativo: prosegue anche se la UI
@@ -2058,45 +2140,127 @@ suspend fun fetchLyricsIfNeeded(
     onError: (Boolean) -> Unit
 ) {
     withContext(Dispatchers.IO) {
+        val attemptKey = lyricsAttemptKey(
+            mediaId = mediaId,
+            isShowingSynchronizedLyrics = isShowingSynchronizedLyrics,
+            isShowingSynchronizedWordByWordLyrics = isShowingSynchronizedWordByWordLyrics
+        )
+        val now = System.currentTimeMillis()
+
+        // 1) gia' provato senza esito: nessun provider conosce questo brano.
+        //    Senza questo controllo la UI (player + PiP + overlay) rilanciava la
+        //    catena a ogni ricomposizione: richieste e log senza fine.
+        lyricsNoMatchUntil[attemptKey]?.let { expiresAt ->
+            if (expiresAt > now) {
+                Timber.d(
+                    "fetchLyricsIfNeeded: nessun testo per '$attemptKey', non ritento " +
+                            "(${(expiresAt - now) / 1000}s)"
+                )
+                onError(true)
+                return@withContext
+            }
+            lyricsNoMatchUntil.remove(attemptKey)
+        }
+
+        // 2) tentativo gia' in corso per lo stesso brano/modalita'
+        val startedAt = lyricsAttemptStartedAt[attemptKey]
+        if (startedAt != null && now - startedAt < LYRICS_ATTEMPT_STALE_MS) {
+            Timber.d("fetchLyricsIfNeeded: tentativo gia' in corso per '$attemptKey'")
+            onError(true)
+            return@withContext
+        }
+        lyricsAttemptStartedAt[attemptKey] = now
+
+        var foundAnything = false
+        var attempted = false
+
         //Timber.d("fetchLyricsIfNeeded currentLyrics?.lrcSynced ${currentLyrics?.lrcSynced}")
         if (isShowingSynchronizedLyrics && isShowingSynchronizedWordByWordLyrics && currentLyrics?.lrcSynced == null) {
-            runCatching {
-                withLyricsTimeout { SimpMusicClient.lyrics(mediaId) }?.onSuccess { response ->
-                    Timber.d("fetchLyricsIfNeeded success $response")
-                    if (!response.success) {
-                        if (playerEnableLyricsPopupMessage)
-                            SmartMessage(
-                                "Lyrics Karaoke not available",
-                                type = PopupType.Warning,
-                                context = context
+            attempted = true
+            var foundWordByWord = false
+
+            // 1) SimpMusic: rich sync indicizzato per videoId (match esatto).
+            //    Sulle tracce locali il videoId non esiste: si passa ad AMLL.
+            if (mediaId.startsWith(LOCAL_KEY_PREFIX)) {
+                Timber.d("fetchLyricsIfNeeded brano locale: SimpMusic saltato")
+            } else {
+                runCatching {
+                    withLyricsTimeout { SimpMusicClient.lyrics(mediaId) }?.onSuccess { response ->
+                        Timber.d("fetchLyricsIfNeeded success ${response.success}")
+                        val lyricsData = if (response.success) response.data.firstOrNull() else null
+                        if (lyricsData != null && lyricsData.richSyncLyrics.isNotBlank()) {
+                            val lyricsToUpdate = Lyrics(
+                                songId = mediaId,
+                                fixed = lyricsData.plainLyric,
+                                synced = lyricsData.syncedLyrics,
+                                lrcSynced = lyricsData.richSyncLyrics
                             )
-                        onError(true)
-                        onCheckedSimpLrc(false)
-                        return@runCatching
+
+                            Timber.d("fetchLyricsIfNeeded upsert lyricsToUpdate $lyricsToUpdate")
+                            Database.upsert(lyricsToUpdate)
+                            foundWordByWord = true
+                        } else {
+                            Timber.d("fetchLyricsIfNeeded SimpMusic senza rich sync")
+                        }
+                    }?.onFailure { error ->
+                        // Il throttling significa che la richiesta NON e' stata
+                        // fatta (429 recente o brano in cooldown): caso atteso.
+                        if (error is SimpMusicThrottledException)
+                            Timber.i("fetchLyricsIfNeeded SimpMusic non disponibile: ${error.message}")
+                        else
+                            Timber.d("fetchLyricsIfNeeded error $error")
                     }
-                    val lyricsData = response.data.firstOrNull() ?: return@runCatching
-                    val lyricsToUpdate = Lyrics(
-                        songId = mediaId,
-                        fixed = lyricsData.plainLyric,
-                        synced = lyricsData.syncedLyrics,
-                        lrcSynced = lyricsData.richSyncLyrics
-                    )
+                }.onFailure { Timber.e("fetchLyricsIfNeeded Simpmusic get error ${it.stackTraceToString()}") }
+            }
 
-                    Timber.d("fetchLyricsIfNeeded upsert lyricsToUpdate $lyricsToUpdate")
-                    lyricsToUpdate.let {
-                        Database.upsert(it)
+            // 2) AMLL TTML DB: database comunitario con tempi REALI per parola
+            //    (https://github.com/amll-dev/amll-ttml-db). La ricerca e' per
+            //    titolo + artista sull'indice di piattaforma, con cache su disco.
+            if (!foundWordByWord) {
+                Timber.i("fetchLyricsIfNeeded AMLL: cerco title='$title' artist='$artistName'")
+                runCatching {
+                    withLyricsTimeout(LYRICS_AMLL_TIMEOUT) {
+                        AmllTtmlDb.lyrics(
+                            title = title,
+                            artist = artistName,
+                            album = mediaMetadata.albumTitle?.toString()
+                        )
+                    }?.let { amll ->
+                        if (amll.enhancedLrc.isNotBlank()) {
+                            Timber.i("fetchLyricsIfNeeded AMLL ${amll.platform}/${amll.id} '${amll.title}' autore=${amll.author}")
+                            Database.upsert(
+                                Lyrics(
+                                    songId = mediaId,
+                                    fixed = currentLyrics?.fixed ?: amll.plain,
+                                    synced = amll.lrc,
+                                    lrcSynced = amll.enhancedLrc
+                                )
+                            )
+                            foundWordByWord = true
+                        }
                     }
+                }.onFailure { Timber.e("fetchLyricsIfNeeded AMLL error ${it.stackTraceToString()}") }
+                if (!foundWordByWord) Timber.i("fetchLyricsIfNeeded AMLL: nessun testo per '$title' - '$artistName'")
+            }
 
-                    onCheckedSimpLrc(true)
-                }?.onFailure {
-                    Timber.d("fetchLyricsIfNeeded error $it")
-                    onError(true)
-                }
-            }.onFailure { Timber.e("fetchLyricsIfNeeded Simpmusic get error ${it.stackTraceToString()}"); onError(true) }
-
+            // "checked" significa PROVIDER CONSULTATO, non "ha trovato": e' anche
+            // il segnale che spegne il retry automatico della UI.
             onCheckedSimpLrc(true)
+            foundAnything = foundWordByWord
+            if (foundWordByWord) {
+                onError(false)
+            } else {
+                if (playerEnableLyricsPopupMessage)
+                    SmartMessage(
+                        "Lyrics Karaoke not available",
+                        type = PopupType.Warning,
+                        context = context
+                    )
+                onError(true)
+            }
 
         } else if (isShowingSynchronizedLyrics && !isShowingSynchronizedWordByWordLyrics && currentLyrics?.synced == null) {
+            attempted = true
             Timber.d("fetchLyricsIfNeeded inizio ricerca lyrics")
             // Attende la durata al massimo per ~2 secondi, poi prosegue senza filtro
             var duration = withContext(Dispatchers.Main) { durationProvider() }
@@ -2116,23 +2280,38 @@ suspend fun fetchLyricsIfNeeded(
                     Timber.d("fetchLyricsIfNeeded trovato su lrclib")
                     onError(false)
                     Database.upsert(Lyrics(songId = mediaId, fixed = currentLyrics?.fixed, synced = lrcLyrics.text))
+                    foundAnything = true
                 } else {
                     Timber.d("fetchLyricsIfNeeded lrclib vuoto o fallito, provo su kugou")
-                    fetchFromKugou(mediaMetadata, duration, playerEnableLyricsPopupMessage, context, mediaId, currentLyrics, onError = onError, onCheckedKugou = onCheckedKugou)
+                    foundAnything = fetchFromKugou(
+                        mediaMetadata, duration, playerEnableLyricsPopupMessage, context, mediaId,
+                        currentLyrics, onError = onError, onCheckedKugou = onCheckedKugou
+                    )
                 }
             }.onFailure { Timber.e("fetchLyricsIfNeeded get error ${it.stackTraceToString()}") }
 
             onCheckedLrc(true)
 
         } else if (!isShowingSynchronizedLyrics && currentLyrics?.fixed == null) {
+            attempted = true
             onError(false)
             runCatching {
                 withLyricsTimeout { Environment.lyrics(NextBody(videoId = mediaId)) }?.onSuccess { fixedLyrics ->
-                    Database.upsert(Lyrics(songId = mediaId, fixed = fixedLyrics ?: "", synced = currentLyrics?.synced))
+                    if (!fixedLyrics.isNullOrBlank()) {
+                        Database.upsert(Lyrics(songId = mediaId, fixed = fixedLyrics, synced = currentLyrics?.synced))
+                        foundAnything = true
+                    } else {
+                        onError(true)
+                    }
                 }?.onFailure { onError(true) }
             }.onFailure { Timber.e("fetchLyricsIfNeeded Innertube error ${it.stackTraceToString()}"); onError(true) }
             onCheckedInnertube(true)
         }
+
+        // Tentativo concluso: se nessun provider aveva il testo, la chiave va in
+        // "no match" per un po' e la UI non rilancia la catena a ogni ricomposizione.
+        lyricsAttemptStartedAt.remove(attemptKey)
+        if (attempted && !foundAnything) markLyricsNoMatch(attemptKey)
     }
 }
 
@@ -2145,16 +2324,23 @@ suspend fun fetchFromKugou(
     currentLyrics: Lyrics?,
     onError: (Boolean) -> Unit,
     onCheckedKugou: (Boolean) -> Unit
-) {
+): Boolean {
+    var found = false
     runCatching {
-        withLyricsTimeout { KuGou.lyrics(artist = mediaMetadata.artist?.toString() ?: "", title = cleanPrefix(mediaMetadata.title?.toString() ?: ""), duration = duration / 1000) }?.onSuccess {
+        withLyricsTimeout { KuGou.lyrics(artist = mediaMetadata.artist?.toString() ?: "", title = cleanPrefix(mediaMetadata.title?.toString() ?: ""), duration = duration / 1000) }?.onSuccess { lyrics ->
 //            if ((it?.value?.isNotEmpty() == true || it?.sentences?.isNotEmpty() == true) && playerEnableLyricsPopupMessage)
 //                SmartMessage(context.resources.getString(R.string.info_lyrics_found_on_s).format("KuGou.com"), type = PopupType.Success, context = context)
 //            else if (playerEnableLyricsPopupMessage)
 //                SmartMessage(context.resources.getString(R.string.info_lyrics_not_found_on_s).format("KuGou.com"), type = PopupType.Error, durationLong = true, context = context)
 
-            onError(false)
-            Database.upsert(Lyrics(songId = mediaId, fixed = currentLyrics?.fixed, synced = it?.value.orEmpty()))
+            val text = lyrics?.value.orEmpty()
+            if (text.isNotBlank()) {
+                found = true
+                onError(false)
+                Database.upsert(Lyrics(songId = mediaId, fixed = currentLyrics?.fixed, synced = text))
+            } else {
+                onError(true)
+            }
             onCheckedKugou(true)
         }?.onFailure {
 //            if (playerEnableLyricsPopupMessage)
@@ -2163,6 +2349,7 @@ suspend fun fetchFromKugou(
         }
     }.onFailure { Timber.e("Lyrics Kugou error ${it.stackTraceToString()}"); onError(true) }
     onCheckedKugou(true)
+    return found
 }
 
 fun getFontSize(fontSize: LyricsFontSize, customSize: Float): TextUnit {
@@ -2410,7 +2597,7 @@ fun LyricRow(
     val isLineStarted = progressMs >= 0
 
     val annotatedString = buildAnnotatedString {
-        line.words.forEach { word ->
+        line.words.forEachIndexed { index, word ->
 
             val wordEndTime = word.startTimeInTheLineMs + word.durationMs
 
@@ -2444,8 +2631,12 @@ fun LyricRow(
             }
 
             withStyle(style) {
+                // niente spazio tra due unita' CJK consecutive: i provider
+                // parola-per-parola spezzano il giapponese in sillabe
+                if (index > 0 &&
+                    needsSpaceBetweenWords(line.words[index - 1].text, word.text)
+                ) append(" ")
                 append(word.text)
-                append(" ")
             }
         }
     }

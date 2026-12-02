@@ -1085,6 +1085,8 @@ kotlin {
 
             implementation(libs.coil.network.okhttp)
             implementation(projects.simpmusiclyrics)
+            // AMLL TTML DB: lyrics TTML parola per parola (stesso modulo usato da Android)
+            implementation(projects.amlldb)
             runtimeOnly(libs.kotlinx.coroutines.swing)
 
         }

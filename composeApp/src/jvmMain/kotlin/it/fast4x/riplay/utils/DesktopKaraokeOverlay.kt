@@ -574,7 +574,7 @@ private fun CurrentLineText(
 ) {
     if (!wordMode || words.size <= 1) {
         Text(
-            text = words.joinToString(" ") { it.text }.ifBlank { "\u266A" },
+            text = joinWordsText(words.map { it.text }).ifBlank { "\u266A" },
             color = RiPlayAccent.copy(alpha = if (playing) 1f else 0.7f),
             fontSize = fontSize,
             fontWeight = FontWeight.SemiBold,
@@ -587,7 +587,7 @@ private fun CurrentLineText(
     val accent = RiPlayAccent
     val annotated = buildAnnotatedString {
         words.forEachIndexed { i, w ->
-            if (i > 0) append(" ")
+            if (i > 0 && needsSpaceBetweenWords(words[i - 1].text, w.text)) append(" ")
             val from = length
             append(w.text)
             addStyle(

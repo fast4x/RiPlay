@@ -4,6 +4,10 @@ import it.fast4x.lrclib.utils.runCatchingCancellable
 import it.fast4x.kugou.KuGou
 import it.fast4x.lrclib.LrcLib
 import it.fast4x.simpmusiclyrics.SimpMusicClient
+import it.fast4x.simpmusiclyrics.SimpMusicThrottledException
+import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
+import it.fast4x.amlldb.AmllTtmlDb
+import it.fast4x.riplay.utils.joinWordsText
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Lyrics
 import it.fast4x.riplay.data.models.Song
@@ -31,6 +35,12 @@ data class LyricWord(
 
 /** limite di attesa per il provider rich sync */
 private const val RICH_SYNC_TIMEOUT_MS = 15_000L
+
+/**
+ * Limite per la AMLL TTML DB: alla prima richiesta il modulo scarica l'indice
+ * della piattaforma (JSONL compresso) e il file TTML, poi usa la cache su disco.
+ */
+private const val AMLL_TIMEOUT_MS = 90_000L
 
 /** stato del testo per un brano (osservato dalla UI del player full) */
 sealed interface LyricsUiState {
@@ -89,11 +99,17 @@ object DesktopLyricsRepository {
         if (artist.isBlank() || title.isBlank())
             return LyricsUiState.NotFound
 
-        // 2) SIMPMUSIC: rich sync parola per parola con tempi reali; senza
-        //    match o senza rich si prosegue con la catena a righe
-        val simp = runCatchingCancellable {
+        // 2) SIMPMUSIC: rich sync parola per parola con tempi reali; senza match
+        //    o senza rich si prosegue con la catena a righe. Sui brani locali il
+        //    videoId non esiste: la richiesta sarebbe inutile (e farebbe 429).
+        val simpResponse = if (song.id.startsWith(LOCAL_KEY_PREFIX)) null else runCatchingCancellable {
             withTimeout(RICH_SYNC_TIMEOUT_MS) { SimpMusicClient.lyrics(song.id) }
-        }?.getOrNull()?.getOrNull()?.data?.firstOrNull()
+        }?.getOrNull()
+        simpResponse?.exceptionOrNull()?.let { error ->
+            if (error is SimpMusicThrottledException)
+                println("[RiPlay-Lyrics] SimpMusic non disponibile: ${error.message}")
+        }
+        val simp = simpResponse?.getOrNull()?.data?.firstOrNull()
         if (simp != null && simp.richSyncLyrics.isNotBlank()) {
             val rich = parseRichSyncLyrics(simp.richSyncLyrics)
             if (rich.isNotEmpty()) {
@@ -102,7 +118,28 @@ object DesktopLyricsRepository {
             }
         }
 
-        // 3) LRCLIB: ricerca completa (restituisce tutti i brani trovati con
+        // 3) AMLL TTML DB: database comunitario di lyrics TTML con tempi REALI
+        //    per parola (https://github.com/amll-dev/amll-ttml-db). La ricerca e'
+        //    per titolo + artista sull'indice di piattaforma (cache su disco, si
+        //    scarica solo la prima volta), quindi il match non e' per videoId.
+        val amll = runCatchingCancellable {
+            withTimeout(AMLL_TIMEOUT_MS) {
+                AmllTtmlDb.lyrics(title = title, artist = artist)
+            }
+        }?.getOrNull()
+        if (amll != null && amll.enhancedLrc.isNotBlank()) {
+            val rich = parseRichSyncLyrics(amll.enhancedLrc)
+            if (rich.isNotEmpty()) {
+                println(
+                    "[RiPlay-Lyrics] AMLL TTML DB ${amll.platform}/${amll.id} " +
+                            "'${amll.title}' autore=${amll.author}"
+                )
+                save(song, amll.plain, amll.lrc, amll.enhancedLrc)
+                return LyricsUiState.Synced(rich)
+            }
+        }
+
+        // 4) LRCLIB: ricerca completa (restituisce tutti i brani trovati con
         //    plain e synced); si sceglie il migliore: sincronizzato > fisso
         val lrclib = runCatchingCancellable {
             LrcLib.lyrics(artist = artist, title = title)
@@ -119,7 +156,7 @@ object DesktopLyricsRepository {
             }
         }
 
-        // 4) KUGOU: fallback (ricerca keyword + durata; il modulo restituisce
+        // 5) KUGOU: fallback (ricerca keyword + durata; il modulo restituisce
         //    gia' LRC normalizzato)
         val durationSec = song.durationText?.toSecondsOrNull() ?: 0L
         val kugou = runCatchingCancellable {
@@ -299,7 +336,7 @@ object DesktopLyricsRepository {
                 )
             }.filter { it.text.isNotEmpty() }.toList()
             val text = if (words.isEmpty()) decodeEntities(body.replace(wordRegex, "")).trim()
-            else words.joinToString(" ") { it.text }
+            else joinWordsText(words.map { it.text })
             val timeMs = toMs(head.groupValues[1], head.groupValues[2], head.groupValues[3])
             parsed.add(LyricLine(timeMs = timeMs, text = text, words = words))
         }

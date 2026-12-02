@@ -57,6 +57,14 @@ include(":listenbrainz")
 project(":listenbrainz").projectDir = file("modules/listenbrainz")
 include(":simpmusiclyrics")
 project(":simpmusiclyrics").projectDir = file("modules/simpmusiclyrics")
+// AMLL TTML DB (https://github.com/amll-dev/amll-ttml-db): database comunitario
+// di lyrics TTML con tempi REALI parola per parola. Modulo JVM puro condiviso da
+// androidApp (player, PiP, overlay) e desktop (pannello testi, overlay karaoke).
+// Ricerca per titolo+artista sull'indice di piattaforma, download TTML, cache
+// su disco e conversione nei formati LRC gia' usati dalla pipeline lyrics.
+include(":amlldb")
+project(":amlldb").projectDir = file("modules/amlldb")
+
 include(":spotifymeta")
 project(":spotifymeta").projectDir = file("modules/spotifymeta")
 

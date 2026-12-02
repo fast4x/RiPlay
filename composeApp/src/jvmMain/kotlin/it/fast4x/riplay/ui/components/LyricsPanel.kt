@@ -5,6 +5,7 @@ import it.fast4x.riplay.player.lyrics.LyricLine
 import it.fast4x.riplay.player.lyrics.LyricWord
 import it.fast4x.riplay.player.lyrics.LyricsUiState
 import it.fast4x.riplay.utils.DesktopKaraokeOverlay
+import it.fast4x.riplay.utils.needsSpaceBetweenWords
 import it.fast4x.riplay.utils.KaraokeMode
 import it.fast4x.riplay.utils.OverlayChip
 import it.fast4x.riplay.utils.karaokeWords
@@ -309,7 +310,7 @@ private fun WordByWordText(
     val accent = RiPlayAccent
     val annotated = buildAnnotatedString {
         words.forEachIndexed { i, w ->
-            if (i > 0) append(" ")
+            if (i > 0 && needsSpaceBetweenWords(words[i - 1].text, w.text)) append(" ")
             val from = length
             append(w.text)
             addStyle(

@@ -288,6 +288,13 @@ private fun bootstrapDesktopApp() {
 
     initializeEnvironment()
 
+    // AMLL TTML DB (modulo amlldb): cache su disco degli indici di piattaforma
+    // (ncm/qq/am/spotify) e dei file TTML gia' scaricati. Stessa cartella dei
+    // dati desktop (~/.riplay), cosi' gli aggiornamenti non la toccano.
+    it.fast4x.amlldb.AmllTtmlDb.cacheDir =
+        java.io.File(System.getProperty("user.home"), ".riplay").resolve("amlldb")
+    it.fast4x.amlldb.AmllTtmlDb.logger = { println(it) }
+
     // Server di streaming locale (Relay, modulo condiviso relayserver):
     // wiring desktop (sorgente file, token in ~/.riplay/relay.properties)
     // e, se l'interruttore era attivo alla chiusura precedente, avvio
