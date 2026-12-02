@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">수면 타이머 설정</string>
     <string name="add_to_playlist">재생목록에 추가</string>
     <string name="go_to_album">앨범으로 이동</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">대기열에서 삭제</string>
     <string name="remove_from_playlist">재생목록에서 삭제</string>
     <string name="hide">숨기기</string>
