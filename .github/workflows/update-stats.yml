@@ -1,0 +1,210 @@
+name: Update Project Stats and Chart
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */2 * * *' # Ogni 2 ore
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: true
+
+jobs:
+  update-card:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          # Con il trigger "release published" il checkout avviene sul tag
+          # (HEAD detached): per poter committare e fare push serve il branch.
+          ref: ${{ github.event.release.target_commitish || github.ref }}
+
+      - name: Fetch Data and Update History
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO="repos/${GITHUB_REPOSITORY}"
+
+          STARS=$(gh api "$REPO" --jq '.stargazers_count' 2>/dev/null || echo 0)
+          FORKS=$(gh api "$REPO" --jq '.forks_count' 2>/dev/null || echo 0)
+
+          # Bootstrap dello storico
+          if [ ! -f history.json ]; then
+            echo "[]" > history.json
+          fi
+
+          # Verifica se esistono release
+          RELEASE_COUNT=$(gh api "$REPO/releases" --jq 'length' 2>/dev/null || echo 0)
+
+          if [ "$RELEASE_COUNT" -eq 0 ]; then
+            LATEST_VERSION="n/a"
+            LATEST_DOWNLOADS=0
+          else
+            LATEST_VERSION=$(gh api "$REPO/releases/latest" --jq '.tag_name' 2>/dev/null || echo "n/a")
+            LATEST_DOWNLOADS=$(gh api "$REPO/releases/latest" --jq '[.assets[].download_count] | add // 0' 2>/dev/null || echo 0)
+          fi
+
+          # Totale: somma su TUTTE le release, di TUTTE le pagine
+          # (una sola chiamata paginate: prima veniva eseguita due volte)
+          TOTAL_DOWNLOADS=$(gh api --paginate "$REPO/releases" \
+            --jq '.[].assets[]?.download_count // 0' 2>/dev/null \
+            | jq -s 'add // 0' 2>/dev/null || echo 0)
+
+          # Formatta numeri per la Card
+          format_number() {
+            awk -v n="$1" 'BEGIN {
+              if (n >= 1000000) printf "%.1fM", n / 1000000;
+              else if (n >= 1000) printf "%.1fk", n / 1000;
+              else printf "%d", n;
+            }'
+          }
+
+          TOTAL_FMT=$(format_number "$TOTAL_DOWNLOADS")
+          LATEST_FMT=$(format_number "$LATEST_DOWNLOADS")
+          STARS_FMT=$(format_number "$STARS")
+          FORKS_FMT=$(format_number "$FORKS")
+
+          LAST_SAVED=$(jq '.[-1].downloads // 0' history.json)
+
+          # Un record viene aggiunto solo se il totale e' cresciuto
+          if [ "$TOTAL_DOWNLOADS" -gt "$LAST_SAVED" ]; then
+            TIMESTAMP=$(date -u +"%Y-%m-%d %H:%M")
+            jq --arg time "$TIMESTAMP" --argjson dl "$TOTAL_DOWNLOADS" \
+               '. += [{"time": $time, "downloads": $dl}]' history.json > tmp.json && mv tmp.json history.json
+            echo "UPDATE_NEEDED=true" >> "$GITHUB_ENV"
+          else
+            echo "UPDATE_NEEDED=false" >> "$GITHUB_ENV"
+          fi
+
+          # Genera la Card principale (sempre aggiornata per sicurezza)
+          cat > download-card.svg << EOF
+          <svg width="600" height="120" viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="shadow" x="-2%" y="-2%" width="104%" height="108%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1" />
+              </filter>
+              <linearGradient id="headerGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#2b3137" />
+                <stop offset="100%" stop-color="#383e45" />
+              </linearGradient>
+            </defs>
+            <rect width="600" height="120" rx="12" fill="#ffffff" filter="url(#shadow)" stroke="#e1e4e8" stroke-width="1"/>
+            <rect width="600" height="35" rx="12" fill="url(#headerGrad)" />
+            <rect y="20" width="600" height="15" fill="url(#headerGrad)" />
+            <text x="20" y="24" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600">📊 Project Stats</text>
+            <text x="30" y="60" fill="#586069" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="500">TOTAL DOWNLOADS</text>
+            <text x="30" y="85" fill="#1B5E20" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="24" font-weight="700">${TOTAL_FMT}</text>
+            <line x1="210" y1="45" x2="210" y2="110" stroke="#e1e4e8" stroke-width="1" />
+            <text x="230" y="60" fill="#586069" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="500">LATEST RELEASE</text>
+            <text x="230" y="85" fill="#6f42c1" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="700">${LATEST_VERSION}</text>
+            <text x="230" y="108" fill="#28a745" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600">📥 ${LATEST_FMT} downloads</text>
+            <line x1="410" y1="45" x2="410" y2="110" stroke="#e1e4e8" stroke-width="1" />
+            <text x="430" y="60" fill="#586069" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="500">COMMUNITY</text>
+            <text x="430" y="85" fill="#e3b341" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="700">⭐ ${STARS_FMT}</text>
+            <text x="430" y="108" fill="#586069" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600">🍽️ ${FORKS_FMT} forks</text>
+          </svg>
+          EOF
+
+      - name: Generate History Chart
+        run: |
+          cat > plot_chart.py << 'PYEOF'
+          import json
+
+          with open('history.json', 'r') as f:
+              data = json.load(f)
+
+          width, height, padding = 600, 150, 30
+          chart_w = width - 2 * padding
+          chart_h = height - 2 * padding
+
+          def fmt(n):
+              if n >= 1000000: return f"{n/1000000:.1f}M"
+              if n >= 1000: return f"{n/1000:.1f}k"
+              return str(n)
+
+          FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+          HEADER = '📈 Download Growth'
+
+          # ---- Caso 1: nessun dato ancora (repo nuovo / nessun download) ----
+          if not data:
+              svg = f'''<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <filter id="shadow2" x="-2%" y="-2%" width="104%" height="108%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1" />
+                  </filter>
+                </defs>
+                <rect width="{width}" height="{height}" rx="12" fill="#ffffff" filter="url(#shadow2)" stroke="#e1e4e8" stroke-width="1"/>
+                <text x="20" y="24" fill="#2b3137" font-family="{FONT}" font-size="14" font-weight="600">{HEADER}</text>
+                <text x="{width//2}" y="{height//2 + 10}" text-anchor="middle" fill="#586069" font-family="{FONT}" font-size="12">No data yet — statistics will appear after the first download</text>
+              </svg>'''
+
+          # ---- Caso 2: un solo punto (primo download registrato) ----
+          elif len(data) == 1:
+              v = data[0]['downloads']
+              y = padding + chart_h // 2
+              svg = f'''<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <filter id="shadow2" x="-2%" y="-2%" width="104%" height="108%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1" />
+                  </filter>
+                </defs>
+                <rect width="{width}" height="{height}" rx="12" fill="#ffffff" filter="url(#shadow2)" stroke="#e1e4e8" stroke-width="1"/>
+                <text x="20" y="24" fill="#2b3137" font-family="{FONT}" font-size="14" font-weight="600">{HEADER} (Actual: {fmt(v)})</text>
+                <line x1="{padding}" y1="{y}" x2="{width - padding}" y2="{y}" stroke="#1B5E20" stroke-width="2.5" stroke-linecap="round" />
+                <circle cx="{width // 2}" cy="{y}" r="4" fill="#ffffff" stroke="#1B5E20" stroke-width="2.5" />
+                <text x="{width // 2}" y="{y - 12}" text-anchor="middle" fill="#1B5E20" font-family="{FONT}" font-size="12" font-weight="700">{fmt(v)}</text>
+              </svg>'''
+
+          # ---- Caso 3: due o più punti → grafico vero e proprio ----
+          else:
+              values = [d['downloads'] for d in data]
+              min_v, max_v = min(values), max(values)
+              if min_v == max_v: max_v += 1
+              range_v = max_v - min_v
+
+              points = []
+              for i, d in enumerate(data):
+                  x = padding + (i / (len(data) - 1)) * chart_w
+                  y = padding + chart_h - ((d['downloads'] - min_v) / range_v) * chart_h
+                  points.append(f"{x:.1f},{y:.1f}")
+
+              # FIX: la base del poligono deve usare le coordinate x e y
+              # SEPARATE: prima points[0] veniva concatenato all'ordinata
+              # della base ("x,y,120" -> tripla, poligono invalido).
+              first_x = points[0].split(',')[0]
+              last_x, last_y = points[-1].split(',')
+
+              svg = f'''<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <filter id="shadow2" x="-2%" y="-2%" width="104%" height="108%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1" />
+                  </filter>
+                  <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1B5E20" stop-opacity="0.3"/>
+                    <stop offset="100%" stop-color="#1B5E20" stop-opacity="0.02"/>
+                  </linearGradient>
+                </defs>
+                <rect width="{width}" height="{height}" rx="12" fill="#ffffff" filter="url(#shadow2)" stroke="#e1e4e8" stroke-width="1"/>
+                <text x="20" y="24" fill="#2b3137" font-family="{FONT}" font-size="14" font-weight="600">{HEADER} (Actual: {fmt(values[-1])})</text>
+                <polygon fill="url(#fillGrad)" points="{first_x},{height - padding} {' '.join(points)} {last_x},{height - padding}" />
+                <polyline fill="none" stroke="#1B5E20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{' '.join(points)}" />
+                <circle cx="{last_x}" cy="{last_y}" r="4" fill="#ffffff" stroke="#1B5E20" stroke-width="2.5" />
+              </svg>'''
+
+          with open('chart.svg', 'w') as f:
+              f.write(svg)
+          PYEOF
+
+          python3 plot_chart.py
+
+      - name: Commit and Push Updates
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Update stats and chart [skip ci]"
+          file_pattern: download-card.svg chart.svg history.json
