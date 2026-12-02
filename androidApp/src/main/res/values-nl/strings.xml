@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Slaaptimer instellen</string>
     <string name="add_to_playlist">Toevoegen aan afspeellijst</string>
     <string name="go_to_album">Ga naar album</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">Verwijderen uit wachtrij</string>
     <string name="remove_from_playlist">Verwijderen uit afspeellijst</string>
     <string name="hide">Verbergen</string>
