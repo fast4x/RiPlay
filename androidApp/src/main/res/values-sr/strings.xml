@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Подесите тајмер за спавање</string>
     <string name="add_to_playlist">Додај у плејлисту</string>
     <string name="go_to_album">Иди на Албум</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">Уклони из редоследа</string>
     <string name="remove_from_playlist">Уклони из плејлисте</string>
     <string name="hide">Сакриј</string>
