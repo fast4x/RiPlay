@@ -130,24 +130,50 @@ RiPlay is a powerful, open-source music player designed for music lovers who wan
 ## 📲 Installation
 **What version to use?**
 - Full, all features
-- Base, as Full but without check update
+- Foss, as Full but without check update
 
 <div align="center">
-  <a href="https://github.com/fast4x/RiPlay/releases/latest">
-    <img src="./assets/images/getItGithub.png" alt="Download from GitHub" height="80">
-  </a>
-  <a href="https://f-droid.org/packages/it.fast4x.riplay">
-    <img src="./assets/images/getItf-droid.png" alt="Download from F-Droid" height="80">
-  </a>
-  <a href="https://apt.izzysoft.de/fdroid/index/apk/it.fast4x.riplay">
-    <img src="./assets/images/getItIzzyOnDroid.png" alt="Download from IzzyOnDroid" height="80">
-  </a>
-  <a href="https://accrescent.app/app/it.fast4x.riplay">
-    <img src="./assets/images/getItAccrescent.png" alt="Download from Accrescent" height="80">
-  </a>
- <a href="https://www.openapk.net/riplay/it.fast4x.riplay/">
-    <img src="./assets/images/getItOpenapk.png" alt="Download from OpenAPK" height="80">
-  </a>
+  <table border="0" cellspacing="0" cellpadding="0">
+    <tr>
+      <td>
+        <a href="https://github.com/fast4x/RiPlay/releases/latest" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/getItGithub.png" alt="Download from GitHub" height="80">
+        </a>
+      </td>
+      <td>
+        <a href="https://f-droid.org/packages/it.fast4x.riplay" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/getItf-droid.png" alt="Download from F-Droid" height="80">
+        </a>
+      </td>
+      <td>
+        <a href="https://apt.izzysoft.de/fdroid/index/apk/it.fast4x.riplay" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/getItIzzyOnDroid.png" alt="Download from IzzyOnDroid" height="80">
+        </a>
+      </td>
+      <td>
+        <a href="https://accrescent.app/app/it.fast4x.riplay" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/getItAccrescent.png" alt="Download from Accrescent" height="80">
+        </a>
+      </td>
+      <td>
+        <a href="https://www.openapk.net/riplay/it.fast4x.riplay/" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/getItOpenapk.png" alt="Download from OpenAPK" height="80">
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <a href="https://rookieenough.github.io/Orion-Data/app/?id=riplay" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/orion-badge.png" alt="Download from Orion Store" height="45">
+        </a>
+      </td>
+       <td>
+        <a href="https://www.opensourceplaystore.com/app/riplay/" target="_blank" rel="noopener noreferrer">
+          <img src="./assets/images/opensourceplaystore.png" alt="Download from Opensource Play Store" height="80">
+        </a>
+      </td>
+    </tr>
+  </table>
 </div>
 
 ---
