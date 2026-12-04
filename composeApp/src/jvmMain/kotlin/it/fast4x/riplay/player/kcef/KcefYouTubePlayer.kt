@@ -25,7 +25,17 @@ private data class KcefJsState(
     val v: Int = 100,
     val m: Boolean = false,
     // Ultimo codice onError del player YT (0 = nessun errore)
-    val err: Int = 0
+    val err: Int = 0,
+    // Campi del RECUPERO STALL (pagina con rilevatore; default = pagina vecchia):
+    // p = ancora di posizione (s, consapevole dei seek), sk = seek in sospeso
+    // (-1 nessuno), be = buffer in secondi, cap = tetto ~60 s rilevato,
+    // pl = il caricamento corrente ha riprodotto, pa = pausa richiesta dall'host
+    val p: Float = 0f,
+    val sk: Float = -1f,
+    val be: Float = 0f,
+    val cap: Int = 0,
+    val pl: Int = 0,
+    val pa: Int = 0
 )
 
 /**
@@ -106,6 +116,40 @@ class KcefYouTubePlayer(
     private val browserLock = Any()
     @Volatile private var lastRawYtState: Int = -99
     private var kickJob: Job? = null
+
+    // ---- RECUPERO STALL a meta' brano (dopo PLAYING) ----
+    // Il watchdog di avvio (armWatchdog) si disarma al primo stato 1. Questo
+    // secondo watchdog resta vivo per tutto il brano e agisce su: errore 5
+    // dopo PLAYING inoltrato dalla pagina (budget in pagina esaurito),
+    // "buffer fermo a ~60 s" (cap) segnalato dalla pagina, e timestamp fermo
+    // >= STALL_FROZEN_MS in stato 1/3 con poll vivo. Scala: L1 = riplayLoad
+    // in pagina alla posizione corrente (solo per timestamp fermo), L2 =
+    // ricreazione del browser con ripresa alla posizione (+ azzeramento
+    // cookie YouTube SE opt-in, v. KcefEngine.stallResetClearsCookies),
+    // poi rinuncia (errore 5 mostrato). Tutto con budget per brano e log
+    // in kcef-boot.log.
+    private var stallJob: Job? = null
+    @Volatile private var stallVideoId: String? = null
+    @Volatile private var stallL1 = 0
+    @Volatile private var stallL2 = 0
+    @Volatile private var stallGaveUp = false
+    @Volatile private var stallOkAt = 0L
+    @Volatile private var lastAdvanceAt = 0L
+    @Volatile private var lastAdvanceTs = -1L
+    @Volatile private var recoveryAt = 0L
+    @Volatile private var recoveryResumeMs = 0L
+    @Volatile private var recoveryTrigger = ""
+    @Volatile private var bakedResumeSec = -1f
+    @Volatile private var restoreSettingsPending = false
+    @Volatile private var savedVolumePct = 100
+    @Volatile private var savedRate = 1f
+    @Volatile private var pageErr = 0
+    @Volatile private var pageAnchor = 0f
+    @Volatile private var pageSeek = -1f
+    @Volatile private var pageCap = false
+    @Volatile private var pageBe = 0f
+    @Volatile private var pagePlayed = false
+    @Volatile private var pagePaused = false
 
     init {
         // v46 (jcefmaven): collegamento al bridge di stato standard CEF
@@ -293,7 +337,13 @@ class KcefYouTubePlayer(
      * Ricostruzione del browser (STESSO pannello ospite) quando la
      * pagina risulta morta o mai attiva: il videoId viene ri-cotto nell'HTML
      */
-    private fun recreateBrowser(reason: String, videoId: String, attempt: Int, allowPlayRecovery: Boolean = true) {
+    private fun recreateBrowser(
+        reason: String,
+        videoId: String,
+        attempt: Int,
+        allowPlayRecovery: Boolean = true,
+        resumeSec: Float = -1f
+    ) {
         if (recreatingBrowser) {
             // rientro (es. un secondo watchdog armato dal play): riprova piu'
             // tardi invece di far morire la catena in silenzio
@@ -317,6 +367,14 @@ class KcefYouTubePlayer(
                 pollJob?.cancel()
                 pollJob = null
                 pendingVideoId = videoId
+                // recupero stall: la nuova pagina riprende dalla posizione
+                // (baked nell'HTML) e un eventuale re-invio del watchdog di
+                // avvio usa la stessa posizione, non 0
+                if (resumeSec >= 0f) {
+                    bakedResumeSec = resumeSec
+                    pendingStart = resumeSec
+                    pendingIsCue = false
+                }
                 java.awt.EventQueue.invokeAndWait {
                     runCatching { old?.closeBrowserCompat() }
                     PlayerHtmlServer.resetPageSession()
@@ -440,7 +498,12 @@ class KcefYouTubePlayer(
                 "pagina player: videoId='$id' sostituito nell'HTML (meccanismo Android" +
                         ", autoplay=" + if (wasCue) "0 = cue" else "1" + ")"
             )
-            return PlayerHtmlServer.playerPageHtml("'$id'", autoplay = !wasCue)
+            // ripresa del recupero stall: consumata una sola volta
+            val resume = bakedResumeSec
+            bakedResumeSec = -1f
+            return PlayerHtmlServer.playerPageHtml(
+                "'$id'", autoplay = !wasCue, startSeconds = if (resume > 0f) resume else 0f
+            )
         }
         return PlayerHtmlServer.playerPageHtml(null)
     }
@@ -496,6 +559,9 @@ class KcefYouTubePlayer(
         pollJob = null
         hiddenEndJob?.cancel()
         hiddenEndJob = null
+        stallJob?.cancel()
+        stallJob = null
+        stallVideoId = null
         stateForVideoId = null
         consecutiveTimeReached = 0
         val b = browser
@@ -516,6 +582,7 @@ class KcefYouTubePlayer(
 
     override fun setVolume(value: Float) {
         val v = (value * 100).toInt().coerceIn(0, 100)
+        savedVolumePct = v
         evaluate("window.riplaySetVolume && riplaySetVolume($v)")
         if (v > 0) muted = false
     }
@@ -550,6 +617,7 @@ class KcefYouTubePlayer(
         consecutiveTimeReached = 0
         stateForVideoId = null
         lastVideoId = id
+        resetStallState(id)
         dispatchLoad(id, startSeconds, cue = false)
         // kick autoplay a 3 s (il video caricato su pagina attiva
         // parte da solo SOLO se la policy lo consente: l'esperienza dice di
@@ -577,6 +645,7 @@ class KcefYouTubePlayer(
         consecutiveTimeReached = 0
         stateForVideoId = null
         lastVideoId = id
+        resetStallState(id)
         dispatchLoad(id, startSeconds, cue = true)
         // anche il cue e' vigilato, ma in modalita' CUE-SAFE:
         // "caricato ma non avviato" e' lo stato ATTESO (il brano aspetta il
@@ -625,8 +694,10 @@ class KcefYouTubePlayer(
 
     override fun getVolume(): Float = _state.value.volume
 
-    override fun setPlaybackRate(rate: Float) =
+    override fun setPlaybackRate(rate: Float) {
+        savedRate = rate
         evaluate("window.riplaySetRate && riplaySetRate($rate)")
+    }
 
     // ---- Interni ----
 
@@ -667,6 +738,9 @@ class KcefYouTubePlayer(
         // PERCORSO 2 - watchdog a finestra nascosta (stesso ciclo
         // vitale del poll: parte/riparte con lui, muore col dispose)
         startHiddenEndWatch()
+        // watchdog stall a meta' brano: idempotente e MAI cancellato da qui
+        // (la ricreazione del browser lo invoca da dentro: v. runStallRecovery)
+        startStallWatch()
     }
 
     /**
@@ -683,10 +757,21 @@ class KcefYouTubePlayer(
         // esposizione alla UI (una sola volta per codice).
         if (s.err != 0 && s.err != lastLoggedYtErr) {
             lastLoggedYtErr = s.err
-            _ytError.value = s.err
             KcefEngine.logKcef(
-                "YouTube player ERROR code=${s.err} (${KcefEngine.ytErrorMeaning(s.err)})"
+                "YouTube player ERROR code=${s.err} (${KcefEngine.ytErrorMeaning(s.err)})" +
+                        " pos=${s.p} pl=${s.pl} be=${s.be} cap=${s.cap}"
             )
+            if (s.err == 5 && stallRecoveryEligible(s)) {
+                // errore 5 DOPO PLAYING (budget in pagina esaurito): non va alla
+                // UI subito, lo gestisce il recupero stall (la UI lo riceve solo
+                // se il recupero e' esaurito)
+                pageErr = 5
+                KcefEngine.logKcef(
+                    "recupero stall: errore 5 dopo PLAYING non esposto alla UI, in gestione"
+                )
+            } else {
+                _ytError.value = s.err
+            }
         }
         _state.value = PlayerState(
             isPlaying = s.s == 1,
@@ -700,6 +785,7 @@ class KcefYouTubePlayer(
         lastPollOkAt = System.currentTimeMillis()
 
         lastRawYtState = s.s
+        updateStallObservation(s)
         if (s.s == 1) disarmWatchdog()
         // STEP 3i: FINE BRANO NATURALE (stato YT 0 = ENDED): una sola volta
         // per video (lo stato puo' restare 0 per minuti).
@@ -718,6 +804,201 @@ class KcefYouTubePlayer(
         } else {
             consecutiveTimeReached = 0
         }
+    }
+
+    // ------------------------------------------------------------------
+    // RECUPERO STALL a meta' brano
+    // ------------------------------------------------------------------
+
+    private fun f1(x: Float): String = String.format(java.util.Locale.ROOT, "%.1f", x)
+
+    private fun stallMaxRecreates(): Int = if (KcefEngine.stallResetClearsCookies) 3 else 1
+
+    private fun resetStallState(id: String) {
+        stallVideoId = id
+        stallL1 = 0
+        stallL2 = 0
+        stallGaveUp = false
+        stallOkAt = 0L
+        recoveryAt = 0L
+        pageErr = 0
+        pageCap = false
+        pagePlayed = false
+        pagePaused = false
+        pageSeek = -1f
+        pageAnchor = 0f
+        lastAdvanceAt = System.currentTimeMillis()
+        lastAdvanceTs = -1L
+    }
+
+    /** L'errore 5 puo' essere gestito dal recupero (dopo PLAYING, non in pausa, budget residuo). */
+    private fun stallRecoveryEligible(s: KcefJsState): Boolean =
+        s.pl == 1 && s.pa == 0 && !stallGaveUp && lastVideoId != null &&
+                stallVideoId == lastVideoId && stallL2 < stallMaxRecreates()
+
+    /**
+     * Osservazione dello stato pushato: avanzamento del timestamp (per il
+     * "timestamp fermo"), campi del rilevatore della pagina e verifica del
+     * recupero in corso. Chiamata da [handleStatePush].
+     */
+    private fun updateStallObservation(s: KcefJsState) {
+        val now = System.currentTimeMillis()
+        val ts = (s.t * 1000).toLong()
+        val playingish = s.s == 1 || s.s == 3
+        if (!playingish || lastAdvanceTs < 0L || kotlin.math.abs(ts - lastAdvanceTs) >= 50L) {
+            lastAdvanceAt = now
+            lastAdvanceTs = ts
+        }
+        pageAnchor = s.p
+        pageSeek = s.sk
+        pageCap = s.cap == 1
+        pageBe = s.be
+        pagePlayed = s.pl == 1
+        pagePaused = s.pa == 1 || s.s == 2
+        if (s.err == 0) pageErr = 0
+
+        // il player della pagina ricreata esiste: ripristina volume/muto/velocita'
+        // (la nuova pagina nasce a volume 100, non-muto, velocita' 1)
+        if (restoreSettingsPending && s.s != -99) {
+            restoreSettingsPending = false
+            evaluate("window.riplaySetVolume && riplaySetVolume($savedVolumePct)")
+            if (muted) evaluate("window.riplaySetMuted && riplaySetMuted(true)")
+            if (savedRate != 1f) evaluate("window.riplaySetRate && riplaySetRate($savedRate)")
+        }
+
+        // verifica del recupero: riproduce e il timestamp e' avanzato >= 6 s
+        // oltre la ripresa
+        if (recoveryAt != 0L && s.s == 1 && s.pl == 1 && ts >= recoveryResumeMs + 6_000L) {
+            KcefEngine.logKcef(
+                "recupero stall RIUSCITO (${recoveryTrigger}): riproduce a ${ts / 1000}s " +
+                        "dopo ${(now - recoveryAt) / 1000}s (L1=$stallL1 L2=$stallL2)"
+            )
+            recoveryAt = 0L
+            stallOkAt = now
+        }
+    }
+
+    private fun startStallWatch() {
+        if (stallJob?.isActive == true) return
+        stallJob = scope.launch {
+            while (isActive) {
+                delay(1_000L)
+                runCatching { stallTick() }.onFailure {
+                    KcefEngine.logKcef("watchdog stall: eccezione ${it.javaClass.simpleName}: ${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun stallTick() {
+        val id = lastVideoId
+        if (id == null || id.isBlank() || stallVideoId != id) return
+        if (recreatingBrowser || stallGaveUp) return
+        val now = System.currentTimeMillis()
+        val st = _state.value
+
+        // il budget si rinnova dopo 90 s di riproduzione continua dopo un successo
+        if (recoveryAt == 0L && stallOkAt != 0L && lastRawYtState == 1 && now - stallOkAt >= 90_000L) {
+            stallL1 = 0
+            stallL2 = 0
+            stallOkAt = 0L
+        }
+
+        // recupero in corso: attesa del risultato (max 20 s), poi si scala
+        if (recoveryAt != 0L) {
+            if (now - recoveryAt >= 20_000L) {
+                KcefEngine.logKcef(
+                    "recupero stall FALLITO (${recoveryTrigger}): nessuna riproduzione dopo 20 s " +
+                            "(statoYT=$lastRawYtState)"
+                )
+                recoveryAt = 0L
+                runStallRecovery("recupero-fallito", id)
+            }
+            return
+        }
+
+        // il poll deve essere vivo (a finestra nascosta il poll muore: niente
+        // stime) e non in pausa
+        if (now - lastPollOkAt >= 3_000L) return
+        if (pagePaused || lastRawYtState == 2 || !pagePlayed) return
+
+        // errore 5 dopo PLAYING inoltrato dalla pagina
+        if (pageErr == 5) {
+            pageErr = 0
+            runStallRecovery("errore5", id)
+            return
+        }
+        val dur = st.duration
+        val ts = st.timestamp
+        if (dur <= 0L || ts >= dur - 3_000L) return
+        // buffer fermo a ~60 s: la pagina lo segnala 9-11 s prima dell'errore 5,
+        // con 25-29 s di audio ancora in buffer
+        if (pageCap && lastRawYtState == 1) {
+            runStallRecovery("buffer-fermo-60s", id)
+            return
+        }
+        // timestamp fermo >= 12 s in riproduzione/buffering
+        if ((lastRawYtState == 1 || lastRawYtState == 3) && now - lastAdvanceAt >= STALL_FROZEN_MS) {
+            runStallRecovery("timestamp-fermo", id)
+        }
+    }
+
+    /**
+     * Scala bounded: L1 (solo timestamp fermo) = riplayLoad in pagina alla
+     * posizione corrente; L2 = ricreazione del browser (+ cookie YouTube
+     * azzerati se opt-in) con ripresa alla posizione; poi rinuncia (errore 5
+     * mostrato). Posizione di ripresa = ancora della pagina - 1 s; con un seek
+     * in sospeso che non atterra, al primo tentativo si riprova il bersaglio,
+     * dopo si torna alla posizione precedente al seek.
+     */
+    private fun runStallRecovery(trigger: String, id: String) {
+        val now = System.currentTimeMillis()
+        val anchor = if (pageAnchor > 0f) pageAnchor else (_state.value.timestamp / 1000f)
+        val resume = if (pageSeek >= 0f && stallL1 == 0 && stallL2 == 0 && trigger == "timestamp-fermo")
+            pageSeek else (anchor - 1f).coerceAtLeast(0f)
+        recoveryTrigger = trigger
+        recoveryResumeMs = (resume * 1000).toLong()
+        lastAdvanceAt = now
+        if (trigger == "timestamp-fermo" && stallL1 == 0) {
+            stallL1++
+            recoveryAt = now
+            KcefEngine.logKcef(
+                "recupero stall L1 ($trigger): riplayLoad('$id', ${f1(resume)}) in pagina; " +
+                        "ts=${_state.value.timestamp / 1000}s statoYT=$lastRawYtState sk=$pageSeek be=${f1(pageBe)}"
+            )
+            evaluate("window.riplayLoad && riplayLoad('$id', $resume)")
+            return
+        }
+        if (stallL2 >= stallMaxRecreates()) {
+            stallGaveUp = true
+            recoveryAt = 0L
+            KcefEngine.logKcef(
+                "recupero stall ESAURITO ($trigger): L1=$stallL1 L2=$stallL2 (max ricreazioni=" +
+                        "${stallMaxRecreates()}); mostro l'errore 5 e smetto di insistere su '$id'"
+            )
+            // con il cap (audio ancora in buffer) l'errore arrivera' da solo dalla
+            // pagina, come prima: non si copre la riproduzione residua con l'overlay
+            if (trigger != "buffer-fermo-60s" && _ytError.value == 0) _ytError.value = 5
+            return
+        }
+        stallL2++
+        recoveryAt = now
+        KcefEngine.logKcef(
+            "recupero stall L2 ($trigger): ricreo il browser, ripresa a " +
+                    "${f1(resume)}s (ricreazione $stallL2/${stallMaxRecreates()}, " +
+                    "cookie=${KcefEngine.stallResetClearsCookies})"
+        )
+        savedVolumePct = (_state.value.volume * 100).toInt().coerceIn(0, 100)
+        restoreSettingsPending = true
+        lastRawYtState = -99
+        lastLoggedYtErr = 0
+        pageErr = 0
+        pageCap = false
+        if (KcefEngine.stallResetClearsCookies) KcefEngine.resetYoutubeCookiesForStall(trigger)
+        recreateBrowser("stall a meta' brano ($trigger)", id, 0, true, resumeSec = resume)
+        // niente gesto utente nel browser nuovo: se non parte da solo, click di
+        // attivazione + play dopo 3 s (stesso meccanismo del load normale)
+        scheduleAutoplayKick(id)
     }
 
     /**
@@ -772,6 +1053,7 @@ class KcefYouTubePlayer(
 
     companion object {
         private val VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
+        private const val STALL_FROZEN_MS = 12_000L
     }
 }
 

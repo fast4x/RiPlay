@@ -127,10 +127,20 @@ object PlayerHtmlServer {
      * chiama playVideo: il brano resta pronto in attesa del play
      * dell'utente (stessa semantica del riplayCue sulle pagine attive).
      */
-    fun playerPageHtml(injectedVideoId: String?, autoplay: Boolean = true): String =
+    fun playerPageHtml(
+        injectedVideoId: String?,
+        autoplay: Boolean = true,
+        startSeconds: Float = 0f
+    ): String =
         PLAYER_HTML
             .replace("<<injectedVideoId>>", injectedVideoId ?: "undefined")
             .replace("<<injectedAutoplay>>", if (autoplay) "1" else "0")
+            // posizione di ripresa del RECUPERO STALL (0 = dall'inizio): numero
+            // finito e non negativo, mai testo libero dentro il JS della pagina
+            .replace(
+                "<<injectedStart>>",
+                (if (startSeconds.isFinite() && startSeconds > 0f) startSeconds.toInt() else 0).toString()
+            )
             .replace("<<injectedPlayerVars>>", AYP_PLAYER_VARS_JSON)
 
     // ------------------------------------------------------------------
@@ -326,6 +336,9 @@ private val PLAYER_HTML = """
   // 0 = il video nel documento e' stato arrivato come CUE (caricato ma
   // NON avviato: all'avvio dell'app il primo brano della coda salvata).
   var bakedAutoplay = <<injectedAutoplay>>;
+  // Posizione (secondi) da cui riprende il video nel documento: usata solo
+  // dal RECUPERO STALL di Kotlin (ricreazione del browser a meta' brano).
+  var bakedStart = <<injectedStart>>;
 
   var player = null;
   var apiReady = false;
@@ -338,6 +351,141 @@ private val PLAYER_HTML = """
   var lastState = -99;
   var lastErr = 0;
   var activationLogged = false;
+
+  // === RECUPERO STALL / ERRORE 5 A META' BRANO (porting desktop della patch
+  // Android; gli stessi numeri sono stati misurati in laboratorio) ===
+  // Sintomo: a volte YouTube (stream protection lato server) serve solo i
+  // primi ~60 s del brano: il buffer si ferma a 60.0 s, dopo ~25 s da inizio
+  // sessione arrivano risposte senza media e l'IFrame lancia onError(5) a
+  // ct ~40-45 s; i seek oltre il buffer restano appesi. Qui: (1) un'ancora
+  // di posizione consapevole dei seek, (2) un recupero IN PAGINA limitato
+  // (loadVideoById alla posizione corrente) all'errore 5 dopo PLAYING,
+  // (3) il rilevatore "buffer fermo a ~60 s" che avvisa Kotlin tramite il
+  // campo cap di riplayState. La decisione di ricreare il browser e' di Kotlin.
+  var REC_MAX_ATTEMPTS = 2;   // recuperi in pagina per caricamento
+  var REC_MIN_PROGRESS = 5;   // secondi di avanzamento perche' un recupero valga
+  var rec = {
+    pos: 0,            // ultima posizione "buona" (ct mentre PLAYING)
+    seekTarget: -1,    // seek richiesto e non ancora atterrato (-1 = nessuno)
+    played: false,     // questo caricamento e' arrivato a PLAYING
+    paused: false,     // pausa richiesta dall'host (l'errore non si recupera)
+    att: 0,            // recuperi in pagina eseguiti
+    resumeAt: 0,       // posizione dell'ultimo recupero
+    count: 0,          // recuperi totali (riportato a Kotlin)
+    capBe: 0,          // buffer a cui e' stato visto il tetto (0 = mai)
+    cap: 0,            // 1 = rilevato "buffer fermo a ~60 s"
+    suspectLogged: false,
+    beMax: 0, beSince: 0, ctAtBeSince: 0, be: 0,
+    lastTick: 0
+  };
+  function recReset(startSec) {
+    rec.pos = startSec || 0; rec.seekTarget = -1; rec.played = false; rec.paused = false;
+    rec.att = 0; rec.resumeAt = startSec || 0; rec.count = 0; rec.capBe = 0; rec.cap = 0;
+    rec.suspectLogged = false; rec.beMax = 0; rec.beSince = Date.now();
+    rec.ctAtBeSince = startSec || 0; rec.be = 0;
+  }
+  function recNoteState(st) {
+    if (st === 1) rec.played = true;
+  }
+  function recPosUpdate(ct) {
+    if (lastState !== 1) return;
+    if (rec.seekTarget >= 0) {
+      // il seek e' atterrato quando il player riproduce vicino al bersaglio;
+      // finche' non atterra l'ancora resta la posizione PRIMA del seek
+      if (Math.abs(ct - rec.seekTarget) < 6) { rec.pos = ct; rec.seekTarget = -1; }
+      return;
+    }
+    rec.pos = ct;
+  }
+  // rec.pos viene dal polling di riplayState (puo' rallentare a finestra nascosta mentre l'audio continua):
+  // all'errore si rilegge la posizione dal player (query sincrona), mai all'indietro. Seek non atterrato: non si tocca.
+  function recSyncPos() {
+    if (rec.seekTarget >= 0 || !player || !player.getCurrentTime) return;
+    try {
+      var c = player.getCurrentTime();
+      if (typeof c === 'number' && c === c && c > rec.pos) rec.pos = c;
+    } catch (e) {}
+  }
+  // Firma del tetto letta AL MOMENTO DELL'ERRORE (il timer recTick puo' essere fermo a finestra nascosta):
+  // buffer a ~60 s e posizione a meno di 3 s dalla sua fine. Imposta capBe/cap come il rilevatore a timer.
+  function recCapAtError() {
+    if (rec.capBe > 0 || !player) return;
+    try {
+      var dur = player.getDuration() || 0;
+      var be = (player.getVideoLoadedFraction ? (player.getVideoLoadedFraction() || 0) : 0) * dur;
+      var at = rec.pos; // con un seek non atterrato rec.pos e' ancora la posizione pre-seek
+      if (dur > 0 && be >= 59 && be <= 61.5 && be < dur - 2 && at >= be - 3) {
+        rec.capBe = be; rec.cap = 1;
+        console.log('[RiPlay-YT][REC] STALL-SUSPECT cap-at-error be=' + be.toFixed(1) + ' ct=' + at.toFixed(1));
+      }
+    } catch (e) {}
+  }
+  function recVideoId() {
+    try {
+      var vd = player && player.getVideoData ? player.getVideoData() : null;
+      if (vd && vd.video_id) return vd.video_id;
+    } catch (e) {}
+    if (lastRequested && lastRequested.id) return lastRequested.id;
+    return bakedVideoId || null;
+  }
+  function recShouldRecover() {
+    if (!rec.played || rec.paused) return false;            // avvio a freddo e pausa: invariati
+    if (rec.att >= REC_MAX_ATTEMPTS) return false;
+    if (rec.att > 0 && (rec.pos - rec.resumeAt) < REC_MIN_PROGRESS) return false;
+    if (rec.capBe > 0 && rec.pos >= rec.capBe - 3) return false; // al tetto: stessa iframe inutile
+    return true;
+  }
+  function recTryRecover(why) {
+    var id = recVideoId();
+    if (!id || !player || !player.loadVideoById) return false;
+    var resume = Math.max(0, rec.pos - 1);
+    rec.att++; rec.count++; rec.resumeAt = resume; rec.seekTarget = -1;
+    rec.cap = 0; rec.suspectLogged = false;
+    rec.beMax = 0; rec.beSince = Date.now(); rec.ctAtBeSince = resume;
+    lastRequested = { id: id, start: resume };
+    console.log('[RiPlay-YT][REC] RECOVER ' + why + ' video=' + id + ' resume=' + resume.toFixed(1)
+      + ' att=' + rec.att + '/' + REC_MAX_ATTEMPTS);
+    try { player.loadVideoById({ videoId: id, startSeconds: resume }); } catch (e) {
+      console.error('[RiPlay-YT][REC] loadVideoById fallito: ' + e);
+      return false;
+    }
+    return true;
+  }
+  // Rilevatore del tetto: buffer (loadedFraction * durata) fermo a ~60 s per
+  // >=10 s mentre ct avanza di >=6 s, con 5-40 s di audio ancora davanti.
+  function recTick() {
+    var now = Date.now();
+    if (now - rec.lastTick < 900) return;
+    rec.lastTick = now;
+    if (!player || !player.getCurrentTime || !rec.played) return;
+    var ct = 0, dur = 0, fr = 0;
+    try {
+      ct = player.getCurrentTime() || 0;
+      dur = player.getDuration() || 0;
+      fr = player.getVideoLoadedFraction ? (player.getVideoLoadedFraction() || 0) : 0;
+    } catch (e) { return; }
+    var be = fr * dur;
+    rec.be = be;
+    if (be > rec.beMax + 0.5) {
+      rec.beMax = be; rec.beSince = now; rec.ctAtBeSince = ct;
+      if (rec.cap && be > 61.5) { rec.cap = 0; rec.suspectLogged = false; }
+      return;
+    }
+    var frozenFor = now - rec.beSince;
+    var adv = ct - rec.ctAtBeSince;
+    var ahead = be - ct;
+    if (lastState === 1 && frozenFor >= 10000 && adv >= 6
+        && be >= 59 && be <= 61.5 && ahead >= 5 && ahead <= 40 && dur > 0 && be < dur - 2) {
+      rec.cap = 1;
+      rec.capBe = be;
+      if (!rec.suspectLogged) {
+        rec.suspectLogged = true;
+        console.log('[RiPlay-YT][REC] STALL-SUSPECT buffer fermo a ' + be.toFixed(1) + 's da '
+          + (frozenFor / 1000).toFixed(0) + 's, ct=' + ct.toFixed(1) + ' dur=' + dur.toFixed(0));
+      }
+    }
+  }
+  setInterval(recTick, 1000);
 
   console.log('[RiPlay-YT] pagina inizializzata, origine=' + location.origin
     + ', videoId nel documento=' + (bakedVideoId ? bakedVideoId : 'NESSUNO'));
@@ -418,6 +566,7 @@ private val PLAYER_HTML = """
     }
     // STEP 3p: autoplay solo se il video nel documento NON e' un cue
     // (bakedAutoplay=0: il player nasce col brano caricato e fermo).
+    if (bakedVideoId) recReset(bakedStart);
     createPlayer(bakedVideoId || null, bakedVideoId && bakedAutoplay);
     if (pendingLoad) { var r = pendingLoad; pendingLoad = null; window.riplayLoad(r.id, r.start); }
     else if (pendingCue) { var c = pendingCue; pendingCue = null; window.riplayCue(c.id, c.start); }
@@ -474,8 +623,19 @@ private val PLAYER_HTML = """
               + '  (-1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued)');
             lastState = e.data;
           }
+          recNoteState(e.data);
         },
         onError: function(e) {
+          // recupero in pagina dell'errore 5 dopo PLAYING (limitato): l'errore
+          // viene INGHIOTTITO e Kotlin non lo vede; se il budget e' finito, se
+          // la pausa e' dell'utente o se la posizione e' al tetto, passa
+          // invariato a Kotlin, che ricrea il browser.
+          if ((e.data || 0) === 5 && rec.played) { recSyncPos(); recCapAtError(); }
+          if ((e.data || 0) === 5 && recShouldRecover()) {
+            console.error('[RiPlay-YT] ERRORE PLAYER YT code=5 dopo PLAYING a ct=' + rec.pos.toFixed(1)
+              + ': recupero in pagina');
+            if (recTryRecover('error5')) return;
+          }
           lastErr = e.data || 0;
           console.error('[RiPlay-YT] ERRORE PLAYER YT code=' + lastErr
             + ' (2=parametro invalido, 5=errore html5/codec/rete, 100=video inesistente/privato,'
@@ -485,6 +645,12 @@ private val PLAYER_HTML = """
       }
     };
     if (id) { playerConfig.videoId = id; }
+    // ripresa dopo ricreazione del browser: playerVars.start (solo per il
+    // video cotto nel documento, solo alla prima creazione)
+    if (id && id === bakedVideoId && bakedStart > 0) {
+      playerConfig.playerVars.start = bakedStart;
+      console.log('[RiPlay-YT] ripresa a ' + bakedStart + ' s (playerVars.start)');
+    }
     console.log('[RiPlay-YT] creo YT.Player videoId=' + (id ? id : 'NESSUNO (pagina senza video)')
       + ' autoplay=' + (autoplay ? 1 : 0)
       + ' playerVars=' + JSON.stringify(playerConfig.playerVars));
@@ -494,6 +660,7 @@ private val PLAYER_HTML = """
   function riplayLoad(id, start) {
     lastErr = 0;
     lastRequested = { id: id, start: start || 0 };
+    recReset(start || 0);
     console.log('[RiPlay-YT] load videoId=' + id + ' start=' + (start || 0));
     if (!apiReady) { pendingLoad = { id: id, start: start || 0 }; console.log('[RiPlay-YT] load in attesa della API'); return; }
     if (!player) { console.log('[RiPlay-YT] load senza player: creo il player con autoplay'); createPlayer(id, true); return; }
@@ -503,6 +670,7 @@ private val PLAYER_HTML = """
 
   function riplayCue(id, start) {
     lastRequested = { id: id, start: start || 0 };
+    recReset(start || 0);
     console.log('[RiPlay-YT] cue videoId=' + id + ' start=' + (start || 0));
     if (!apiReady) { pendingCue = { id: id, start: start || 0 }; return; }
     if (!player) { createPlayer(id, false); return; }
@@ -525,6 +693,7 @@ private val PLAYER_HTML = """
           + (navigator.userActivation ? navigator.userActivation.hasBeenActive : 'n/d'));
       } catch (e) {}
     }
+    rec.paused = false;
     if (player && player.playVideo) { player.playVideo(); return; }
     console.log('[RiPlay-YT] play senza player attivo: recupero con il video richiesto in precedenza');
     if (lastRequested) {
@@ -536,9 +705,11 @@ private val PLAYER_HTML = """
       console.log('[RiPlay-YT] play senza player e senza video richiesto: nulla da recuperare');
     }
   }
-  function riplayPause() { if (player && player.pauseVideo) player.pauseVideo(); }
-  function riplayStop()  { if (player && player.stopVideo)  player.stopVideo(); }
-  function riplaySeekTo(sec) { if (player && player.seekTo) player.seekTo(sec, true); }
+  function riplayPause() { rec.paused = true; if (player && player.pauseVideo) player.pauseVideo(); }
+  function riplayStop()  { rec.paused = true; if (player && player.stopVideo)  player.stopVideo(); }
+  function riplaySeekTo(sec) {
+    if (player && player.seekTo) { rec.seekTarget = sec; player.seekTo(sec, true); }
+  }
 
   function riplaySetVolume(v) {
     if (player && player.setVolume) {
@@ -564,7 +735,15 @@ private val PLAYER_HTML = """
       v = player.getVolume() || 0;
       m = !!player.isMuted();
     } catch (e) {}
-    return JSON.stringify({ s: lastState, t: t, d: d, v: v, m: m, err: lastErr });
+    recPosUpdate(t);
+    recTick();
+    // campi di recupero (ignorati dai Kotlin che non li conoscono):
+    // p = ancora di posizione, sk = seek in sospeso (-1 nessuno), be = buffer
+    // in secondi, cap = tetto ~60 s rilevato, pl = questo caricamento ha
+    // riprodotto, pa = pausa host, rc = recuperi in pagina eseguiti
+    return JSON.stringify({ s: lastState, t: t, d: d, v: v, m: m, err: lastErr,
+      p: rec.pos, sk: rec.seekTarget, be: rec.be, cap: rec.cap,
+      pl: rec.played ? 1 : 0, pa: rec.paused ? 1 : 0, rc: rec.count });
   }
 </script>
 </body>
