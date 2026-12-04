@@ -1088,14 +1088,14 @@
     <string name="rw_your_badge">Senin rozetin</string>
     <string name="rw_ready_to_know">Öğrenmeye hazır</string>
     <string name="rw_your_music_level">Müzik Seviyeniz</string>
-    <string name="rw_your_rhythm">Your rhythm</string>
-    <string name="rw_your_favourite_hour">your favourite hour</string>
-    <string name="rw_days_with_music">%1$d days with music</string>
-    <string name="rw_your_year_in_numbers">Your year in numbers</string>
-    <string name="rw_hours_listened">%1$d hours</string>
-    <string name="rw_of_music">of music</string>
-    <string name="rw_minutes_per_day">%1$d minutes per day</string>
-    <string name="rw_on_average">on average</string>
+    <string name="rw_your_rhythm">Senin ritmin</string>
+    <string name="rw_your_favourite_hour">senin favori saatin</string>
+    <string name="rw_days_with_music">%1$d gün müzik eşliğinde</string>
+    <string name="rw_your_year_in_numbers">Senin yılın sayılarla</string>
+    <string name="rw_hours_listened">%1$d saat</string>
+    <string name="rw_of_music">müzik</string>
+    <string name="rw_minutes_per_day">Günde %1$d dakika</string>
+    <string name="rw_on_average">ortalama olarak</string>
     <string name="snow_effect">Kar efekti</string>
     <string name="at_tap_to_identify_a_song">Bir şarkıyı tanımlamak için dokunun</string>
     <string name="at_start_listening">Dinlemeye Başla</string>
@@ -1647,7 +1647,7 @@
     <string name="error_import_failed">İşlem tamamlanamadı: içe aktarma sırasında beklenmedik bir hata oluştu.</string>
     <string name="info_import_completed">İçe aktarma işlemi tamamlandı. İçe aktarılan parçalar: %1$d</string>
     <string name="info_import_completed_with_skipped">İçe aktarma uyarılarla birlikte tamamlandı. İçe aktarılan parçalar: %1$d, atlananlar: %2$d</string>
-    <string name="info_import_importing">Importing: %1$s</string>
+    <string name="info_import_importing">İçe aktarma: %1$s</string>
     <string name="error_song_rematch_failed">İşlem tamamlanamadı: şarkıyı güncellerken bir hata oluştu.</string>
     <string name="info_song_rematch_completed">Şarkı başarıyla güncellendi.</string>
     <!-- Alarm (Sveglia) -->

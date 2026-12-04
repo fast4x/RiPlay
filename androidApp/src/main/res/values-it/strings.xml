@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Timer spegnimento</string>
     <string name="add_to_playlist">Aggiungi alla playlist</string>
     <string name="go_to_album">Visualizza album</string>
+    <string name="song_menu_view_artist">Visualizza artista</string>
+    <string name="song_menu_choose_artist">Scegli artista</string>
+    <string name="song_menu_artist_loading">Ricerca artista...</string>
+    <string name="song_menu_artist_unavailable">Artista non disponibile. Controlla la connessione o prova ad aggiornare le informazioni del brano.</string>
     <string name="remove_from_queue">Rimuovi dalla coda</string>
     <string name="remove_from_playlist">Rimuovi dalla playlist</string>
     <string name="hide">Nascondi</string>
