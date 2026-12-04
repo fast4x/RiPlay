@@ -83,6 +83,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import it.fast4x.androidyoutubeplayer.core.player.PlayerConstants
+import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerUserAgent
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayer
 import it.fast4x.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import it.fast4x.androidyoutubeplayer.core.player.options.IFramePlayerOptions
@@ -747,7 +748,7 @@ class PlayerService : MediaLibraryService(),
                 Timber.d("PlayerService: Avvio inizializzazione sequenziale sicura di YouTube")
 
                 // Facciamo l'inflate della View
-                logWebViewInfo()
+                applyWebViewUserAgentPolicy()
                 val inflatedView = LayoutInflater.from(this)
                     .inflate(R.layout.youtube_player, null, false) as YouTubePlayerView
 
@@ -1561,12 +1562,25 @@ class PlayerService : MediaLibraryService(),
         currentMediaItemState.value = exoPlayer.currentMediaItem
     }
 
+    /**
+     * UA della WebView dell'IFrame: di default invariato (UA desktop Windows/Chrome 134 forzato dal modulo ayp);
+     * l'UA nativo Android e' un'opzione sperimentale (impostazione). Va letto PRIMA dell'inflate: lo applica il
+     * costruttore della view. Log diagnostico: provider/versione della WebView (nessun cookie/token).
+     */
+    private fun applyWebViewUserAgentPolicy() {
+        val mode = if (appSettings.youtubeNativeUserAgent)
+            YouTubePlayerUserAgent.Mode.NATIVE
+        else YouTubePlayerUserAgent.Mode.FORCED_DESKTOP
+        YouTubePlayerUserAgent.mode = mode
+        logWebViewInfo()
+    }
+
     /** Log diagnostico: provider/versione della WebView (nessun cookie/token). */
     private fun logWebViewInfo() {
         val info = runCatching { getWebViewInfo(this) }.getOrNull()
         Timber.i(
-            "PlayerService WEBVIEW provider=${info?.provider} version=${info?.version} " +
-                    "code=${info?.code} sdk=${Build.VERSION.SDK_INT}"
+            "PlayerService WEBVIEW uaMode=${YouTubePlayerUserAgent.mode} provider=${info?.provider} " +
+                    "version=${info?.version} code=${info?.code} sdk=${Build.VERSION.SDK_INT}"
         )
     }
 
@@ -1585,7 +1599,7 @@ class PlayerService : MediaLibraryService(),
                     "wasPlaying=$wasPlaying skipOnError=${appSettings.skipMediaOnError} " +
                     "recoveryAttempts=${streamRecoveryState.attempts} stallSuspected=${streamStallSuspectedMediaId == currentSong.value?.id} " +
                     "screenInteractive=$isScreenInteractive foreground=${AppForegroundTracker.isAppInForeground} " +
-                    "networkDownRecently=${isNetworkDownRecently()}"
+                    "networkDownRecently=${isNetworkDownRecently()} uaMode=${YouTubePlayerUserAgent.mode}"
         )
     }
 
@@ -1701,7 +1715,7 @@ class PlayerService : MediaLibraryService(),
         }
 
         // Ora creiamo la nuova View in uno stato di memoria pulito
-        logWebViewInfo()
+        applyWebViewUserAgentPolicy()
         _internalYouTubePlayerView.value = LayoutInflater.from(this)
             .inflate(R.layout.youtube_player, null, false) as YouTubePlayerView
     }

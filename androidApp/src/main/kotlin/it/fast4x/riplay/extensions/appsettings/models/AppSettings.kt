@@ -286,6 +286,11 @@ data class AppSettings(
     val enableVoiceInput: Boolean = true,
     val voiceCommandsHandsFree: Boolean = false,
     val skipMediaOnError: Boolean = false,
+    /**
+     * Opt-in sperimentale: UA nativo Android sulla WebView YouTube. Default false = invariato (UA desktop forzato
+     * Windows/Chrome 134 da v0.7.91). Vedi YouTubePlayerUserAgent per le evidenze (solo laboratorio desktop).
+     */
+    val youtubeNativeUserAgent: Boolean = false,
     val dnsOverHttpsType: DnsOverHttpsType = DnsOverHttpsType.None,
     val handleAudioFocusEnabled: Boolean = true,
     val showShuffleSongsAA: Boolean = true,
