@@ -804,6 +804,10 @@ Volume BAS : titre précédent</string>
     <string name="skip_media_on_error">Ignorer automatiquement en cas d\'erreur</string>
     <string name="skip_media_on_error_description">Si une erreur survient, le média est changé</string>
     <string name="skip_media_on_error_message">Le média %1$s a mal fonctionné</string>
+    <string name="youtube_stream_blocked">YouTube a interrompu la lecture pour cette session. Votre position est conservée.</string>
+    <string name="youtube_stream_blocked_retry">Réessayer</string>
+    <string name="youtube_native_user_agent">Agent utilisateur Android pour le lecteur YouTube</string>
+    <string name="youtube_native_user_agent_description">Activé par défaut : le lecteur utilise l\'identité Android WebView standard, ce qui évite que les morceaux en ligne ne s\'arrêtent au bout d\'environ une minute. Désactivez cette option pour que le lecteur s\'identifie comme un navigateur de bureau. Si l\'intégration d\'une vidéo échoue, une nouvelle tentative est effectuée une fois avec l\'identité de navigateur de bureau. Redémarre le lecteur</string>
     <string name="login_required_to_play_this_media">Connexion nécessaire pour lire ce média</string>
     <string name="skip_media_on_notavailable_message">Le média précédent n\'est pas disponible, le lecteur est passé au suivant</string>
     <string name="search_results_for">Résultats de la recherche pour :</string>
