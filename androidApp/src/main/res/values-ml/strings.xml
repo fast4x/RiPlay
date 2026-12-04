@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">സ്ലീപ്പ് ടൈമർ ക്രമീകരിക്കുക</string>
     <string name="add_to_playlist">പ്ലേലിസ്റ്റിൽ ചേർക്കുക</string>
     <string name="go_to_album">ആൽബത്തിലേക്ക് പോകുക</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">ക്യൂവിൽ നിന്ന് നീക്കംചെയ്യുക</string>
     <string name="remove_from_playlist">പ്ലേലിസ്റ്റിൽ നിന്ന് നീക്കംചെയ്യുക</string>
     <string name="hide">മറയ്ക്കുക</string>

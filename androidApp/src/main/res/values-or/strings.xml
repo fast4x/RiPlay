@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">ଶୋଇବା ସମୟ ସ୍ଥିର କରନ୍ତୁ</string>
     <string name="add_to_playlist">ନାଟକ ତାଲିକାରେ ଯୋଗ କରନ୍ତୁ</string>
     <string name="go_to_album">ଆଲବମକୁ ଯାଆନ୍ତୁ</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">ଧାଡ଼ିରୁ ହଟାନ୍ତୁ</string>
     <string name="remove_from_playlist">ପ୍ଲେଲିଷ୍ଟ‌ରୁ ଅପସାରଣ କରନ୍ତୁ</string>
     <string name="hide">ଲୁଚାନ୍ତୁ</string>

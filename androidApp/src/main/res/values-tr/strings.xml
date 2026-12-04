@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Uyku zamanlayıcısını ayarla</string>
     <string name="add_to_playlist">Oynatma listesine ekle</string>
     <string name="go_to_album">Albüme git</string>
+    <string name="song_menu_view_artist">Sanatçıyı görüntüle</string>
+    <string name="song_menu_choose_artist">Sanatçıyı seçin</string>
+    <string name="song_menu_artist_loading">Sanatçı aranıyor...</string>
+    <string name="song_menu_artist_unavailable">Sanatçı bulunamadı. İnternet bağlantınızı kontrol edin veya şarkı bilgilerini güncellemeyi deneyin.</string>
     <string name="remove_from_queue">Sıradan kaldır</string>
     <string name="remove_from_playlist">Oynatma listesinden kaldır</string>
     <string name="hide">Gizle</string>

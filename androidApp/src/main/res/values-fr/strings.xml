@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Régler la minuterie de mise en veille</string>
     <string name="add_to_playlist">Ajouter à la playlist</string>
     <string name="go_to_album">Accéder à l\'album</string>
+    <string name="song_menu_view_artist">Voir l\'artiste</string>
+    <string name="song_menu_choose_artist">Choisir un artiste</string>
+    <string name="song_menu_artist_loading">Recherche de l\'artiste...</string>
+    <string name="song_menu_artist_unavailable">Artiste indisponible. Vérifiez votre connexion ou essayez de mettre à jour les informations relatives au morceau.</string>
     <string name="remove_from_queue">Supprimer de la file d\'attente</string>
     <string name="remove_from_playlist">Supprimer de la playlist</string>
     <string name="hide">Masquer</string>

@@ -11,6 +11,10 @@
     <string name="set_sleep_timer">Установить таймер сна</string>
     <string name="add_to_playlist">Добавить в плейлист</string>
     <string name="go_to_album">Перейти в альбом</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">Удалить из очереди</string>
     <string name="remove_from_playlist">Удалить из плейлиста</string>
     <string name="hide">Удалить</string>

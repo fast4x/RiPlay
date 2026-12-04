@@ -10,6 +10,10 @@
     <string name="set_sleep_timer">Definir temporizador de suspensão</string>
     <string name="add_to_playlist">Adicionar à lista de reprodução</string>
     <string name="go_to_album">Ir para o álbum</string>
+    <string name="song_menu_view_artist">View artist</string>
+    <string name="song_menu_choose_artist">Choose artist</string>
+    <string name="song_menu_artist_loading">Looking up artist...</string>
+    <string name="song_menu_artist_unavailable">Artist unavailable. Check your connection or try updating the song information.</string>
     <string name="remove_from_queue">Remover da fila</string>
     <string name="remove_from_playlist">Remover da Lista de Produção</string>
     <string name="hide">Ocultar</string>
