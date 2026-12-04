@@ -161,6 +161,7 @@ import it.fast4x.riplay.services.playback.common.EndOfSongAction
 import it.fast4x.riplay.services.playback.common.STREAM_RECOVERY_BREAKER_MS
 import it.fast4x.riplay.services.playback.common.STREAM_RECOVERY_READY_TIMEOUT_MS
 import it.fast4x.riplay.services.playback.common.NativeUaFallbackState
+import it.fast4x.riplay.services.playback.common.keepStreamBlockedError
 import it.fast4x.riplay.services.playback.common.StreamRecoveryState
 import it.fast4x.riplay.services.playback.common.decideNativeUaFallback
 import it.fast4x.riplay.services.playback.common.decideStreamRecovery
@@ -1642,6 +1643,19 @@ class PlayerService : MediaLibraryService(),
     }
 
     /**
+     * Retry dell'utente dal banner "stream bloccato": azzera budget e breaker della recovery, ricrea la WebView e
+     * riprende dalla posizione raggiunta (mai da 0). Se YouTube blocca di nuovo la sessione il banner ricompare.
+     */
+    fun retryAfterStreamBlocked() {
+        val song = currentSong.value ?: return
+        if (song.isLocal) return
+        Timber.w("PlayerService STREAM-BLOCKED user retry id=${song.id} resume=${recoveryPositionSecond()}")
+        streamRecoveryState = StreamRecoveryState()
+        _playerState.value = _playerState.value.copy(playbackState = PlaybackState.BUFFERING, errorMessage = null)
+        recreateOnlinePlayerAndResume(song, recoveryPositionSecond(), true, "user-retry")
+    }
+
+    /**
      * Errore embed (101/150/153) con l'UA nativo: il video viene riprovato UNA volta con l'UA desktop storico
      * (ricreando la WebView). Il fallback vale per quel solo video: al brano successivo si azzera e la prossima
      * ricreazione della WebView torna all'UA nativo. Vedi NativeUaFallbackPolicy.
@@ -2910,7 +2924,9 @@ class PlayerService : MediaLibraryService(),
                     }
                     PlayerConstants.PlayerState.BUFFERING,
                     PlayerConstants.PlayerState.UNSTARTED -> {
-                        setLoadPending(LoadPhase.PENDING, "onStateChange BUFFERING OR UNSTARTED")
+                        // Stream bloccato: l'errore visibile resta, niente spinner di caricamento.
+                        val streamBlockedShown = _playerState.value.let { it.playbackState == PlaybackState.ERROR && it.errorMessage != null }
+                        if (!streamBlockedShown) setLoadPending(LoadPhase.PENDING, "onStateChange BUFFERING OR UNSTARTED")
                     }
                     PlayerConstants.PlayerState.VIDEO_CUED -> {
                         setLoadPending(LoadPhase.NONE, "onStateChange VIDEO_CUED")
@@ -2955,9 +2971,19 @@ class PlayerService : MediaLibraryService(),
                 hybridPlayer.invalidateYouTubePlayPause()
 
                 val currentState = _playerState.value
+                // Sessione bloccata da YouTube (errore stream dopo recovery esaurita): errore VISIBILE + Retry in UI,
+                // niente spinner perenne. Gli altri errori mantengono il comportamento storico.
+                val streamBlocked = error == PlayerConstants.PlayerError.HTML_5_PLAYER &&
+                        currentSong.value?.isLocal == false &&
+                        !isNetworkDownRecently()
                 _playerState.value = currentState.copy(
-                    playbackState = PlaybackState.ERROR
+                    playbackState = PlaybackState.ERROR,
+                    errorMessage = if (streamBlocked) getString(R.string.youtube_stream_blocked) else currentState.errorMessage,
                 )
+                if (streamBlocked) {
+                    setLoadPending(LoadPhase.NONE, "stream-blocked")
+                    Timber.w("PlayerService STREAM-BLOCKED visible error shown id=${currentSong.value?.id} pos=${recoveryPositionSecond()}")
+                }
 
                 if (currentSong.value == null || currentSong.value?.isLocal == true) return
 
@@ -3233,8 +3259,18 @@ class PlayerService : MediaLibraryService(),
 
     private fun updatePlayerState(state: PlayerConstants.PlayerState) {
         val currentState = _playerState.value
+        val incoming = when (state) {
+            PlayerConstants.PlayerState.PLAYING -> PlaybackState.PLAYING
+            PlayerConstants.PlayerState.UNSTARTED -> PlaybackState.UNSTARTED
+            PlayerConstants.PlayerState.PAUSED, PlayerConstants.PlayerState.VIDEO_CUED,
+            PlayerConstants.PlayerState.UNKNOWN -> PlaybackState.PAUSED
+            PlayerConstants.PlayerState.ENDED -> PlaybackState.ENDED
+            PlayerConstants.PlayerState.BUFFERING -> PlaybackState.BUFFERING
+        }
+        // "Stream bloccato": il BUFFERING/PAUSED che l'iframe emette dopo il nostro pause non deve cancellare l'errore.
+        if (keepStreamBlockedError(currentState, incoming)) return
         _playerState.value = when (state) {
-            PlayerConstants.PlayerState.PLAYING -> currentState.copy(playbackState = PlaybackState.PLAYING)
+            PlayerConstants.PlayerState.PLAYING -> currentState.copy(playbackState = PlaybackState.PLAYING, errorMessage = null)
             PlayerConstants.PlayerState.UNSTARTED -> currentState.copy(playbackState = PlaybackState.UNSTARTED)
             PlayerConstants.PlayerState.PAUSED,
             PlayerConstants.PlayerState.VIDEO_CUED,
@@ -5912,6 +5948,9 @@ class PlayerService : MediaLibraryService(),
         // del player, cosi' l'Activity puo' richiederlo a ogni (ri)connessione
         // indipendentemente da quale percorso ha avviato la riproduzione.
         fun reconcileState(reason: String) = this@PlayerService.reconcileState(reason)
+
+        /** Retry dal banner "YouTube ha bloccato la riproduzione" (riprende dalla posizione raggiunta). */
+        fun retryAfterStreamBlocked() = this@PlayerService.retryAfterStreamBlocked()
 
         val youtubePlayerBufferedFraction: StateFlow<Float>
             get() = this@PlayerService.internalYoutubeBufferedFraction
