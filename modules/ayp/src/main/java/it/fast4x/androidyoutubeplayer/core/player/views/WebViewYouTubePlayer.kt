@@ -45,6 +45,7 @@ private class YouTubePlayerImpl(
   override fun cueVideo(videoId: String, startSeconds: Float) = webView.invoke("cueVideo", videoId, startSeconds)
   override fun preloadVideo(videoId: String, startSeconds: Float) = webView.invoke("preloadVideo", videoId, startSeconds)
   override fun startCrossfade(nextVideoId: String, durationMs: Int) = webView.invoke("startCrossfade", nextVideoId, durationMs)
+  override fun suspendStreamRecoveryFor(videoId: String) = webView.invoke("suspendStreamRecoveryFor", videoId)
   override fun play() = webView.invoke("playVideo")
   override fun pause() {
 //    val caller = Exception().stackTraceToString()
@@ -162,6 +163,8 @@ internal class WebViewYouTubePlayer (
 
       val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
       userAgentString = userAgent
+      // Diagnostica: UA effettivo (nessun dato personale, nessun cookie/token)
+      Log.i("AYP-UA", "WebView user agent ua=${userAgentString}")
 
     }
 

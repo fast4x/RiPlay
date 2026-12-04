@@ -103,6 +103,24 @@ class YouTubePlayerBridge(private val youTubePlayerOwner: YouTubePlayerBridgeCal
     }
   }
 
+  /**
+   * Optional page hook (see ayp_youtube_player.html recTick): the buffer is frozen at the ~60 s horizon while
+   * playback advances. Numbers arrive as JS doubles.
+   */
+  @JavascriptInterface
+  fun sendStreamStall(videoId: String, currentSecond: Double, bufferedEndSecond: Double) {
+    mainThreadHandler.post {
+      youTubePlayerOwner.listeners.forEach {
+        it.onStreamStall(
+          youTubePlayerOwner.getInstance(),
+          videoId,
+          currentSecond.toFloat(),
+          bufferedEndSecond.toFloat()
+        )
+      }
+    }
+  }
+
   @JavascriptInterface
   fun sendApiChange() = mainThreadHandler.post {
     youTubePlayerOwner.listeners.forEach { it.onApiChange(youTubePlayerOwner.getInstance()) }

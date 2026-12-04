@@ -29,6 +29,7 @@ import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.PresetReverb
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -141,6 +142,7 @@ import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.globalContext
 import it.fast4x.riplay.utils.forcePlayFromBeginning
+import it.fast4x.riplay.utils.getWebViewInfo
 import it.fast4x.riplay.utils.isOfficialContent
 import it.fast4x.riplay.utils.isUserGeneratedContent
 import it.fast4x.riplay.utils.PrincipalCache
@@ -155,6 +157,10 @@ import it.fast4x.riplay.extensions.lastfm.sendScrobble
 import it.fast4x.riplay.extensions.listenbrainz.sendListenBrainzNowPlaying
 import it.fast4x.riplay.extensions.listenbrainz.sendListenBrainzScrobble
 import it.fast4x.riplay.services.playback.common.EndOfSongAction
+import it.fast4x.riplay.services.playback.common.STREAM_RECOVERY_BREAKER_MS
+import it.fast4x.riplay.services.playback.common.STREAM_RECOVERY_READY_TIMEOUT_MS
+import it.fast4x.riplay.services.playback.common.StreamRecoveryState
+import it.fast4x.riplay.services.playback.common.decideStreamRecovery
 import it.fast4x.riplay.services.playback.common.evaluateEndOfSongAction
 import it.fast4x.riplay.services.playback.common.evaluateWatchdogTransition
 import it.fast4x.riplay.services.playback.common.shouldDeferOnlineFadeInUntilPlaying
@@ -636,6 +642,17 @@ class PlayerService : MediaLibraryService(),
     // mai raggiunto, mai da una posizione vecchia.
     @Volatile private var maxObservedSecond = 0f
 
+    // Retry budget per traccia per l'errore IFrame 5 dopo l'avvio (vedi OnlineStreamRecoveryPolicy).
+    private var streamRecoveryState = StreamRecoveryState()
+    // Id della traccia per cui la pagina ha segnalato "buffer fermo a ~60 s": la recovery del service non parte
+    // (decideStreamRecovery, stall-suspected): una nuova WebView nello stesso cookie jar resta nella sessione bad.
+    @Volatile private var streamStallSuspectedMediaId: String? = null
+    // true dalla ricreazione della WebView per recovery stream fino al suo onReady (o al timeout): in questa
+    // finestra play/pause/seek dell'utente non vanno alla WebView gia' rilasciata ma aggiornano l'intenzione.
+    @Volatile private var streamRecoveryPending = false
+    @Volatile private var streamRecoveryStartedAtMs = 0L
+    private var streamRecoveryReadyJob: Job? = null
+
     // Stato schermo: gli eventi JS della WebView vengono throttled a schermo spento,
     // quindi il watchdog anti-stallo non può valutare stalli reali in quel contesto.
     @Volatile private var isScreenInteractive = true
@@ -730,6 +747,7 @@ class PlayerService : MediaLibraryService(),
                 Timber.d("PlayerService: Avvio inizializzazione sequenziale sicura di YouTube")
 
                 // Facciamo l'inflate della View
+                logWebViewInfo()
                 val inflatedView = LayoutInflater.from(this)
                     .inflate(R.layout.youtube_player, null, false) as YouTubePlayerView
 
@@ -1543,6 +1561,130 @@ class PlayerService : MediaLibraryService(),
         currentMediaItemState.value = exoPlayer.currentMediaItem
     }
 
+    /** Log diagnostico: provider/versione della WebView (nessun cookie/token). */
+    private fun logWebViewInfo() {
+        val info = runCatching { getWebViewInfo(this) }.getOrNull()
+        Timber.i(
+            "PlayerService WEBVIEW provider=${info?.provider} version=${info?.version} " +
+                    "code=${info?.code} sdk=${Build.VERSION.SDK_INT}"
+        )
+    }
+
+    private fun isNetworkDownRecently(): Boolean =
+        !onlineConnectivityMonitor.isNetworkAvailable ||
+                System.currentTimeMillis() - lastNetworkLostAtMs in 0..TRANSIENT_ERROR_WINDOW_MS
+
+    /** Diagnostica di ogni errore IFrame: codici/tempi/stato, nessun cookie, token o URL. */
+    private fun logOnlinePlayerError(error: PlayerConstants.PlayerError, wasPlaying: Boolean) {
+        val duration = _currentDuration.value
+        val bufferedEnd = _internalBufferedFraction.value * duration
+        Timber.w(
+            "PlayerService STREAM-ERR code=${error.code}($error) id=${currentSong.value?.id} " +
+                    "ct=${_currentSecond.value} maxObserved=$maxObservedSecond dur=$duration " +
+                    "loadedFraction=${_internalBufferedFraction.value} bufferedEnd=$bufferedEnd " +
+                    "wasPlaying=$wasPlaying skipOnError=${appSettings.skipMediaOnError} " +
+                    "recoveryAttempts=${streamRecoveryState.attempts} stallSuspected=${streamStallSuspectedMediaId == currentSong.value?.id} " +
+                    "screenInteractive=$isScreenInteractive foreground=${AppForegroundTracker.isAppInForeground} " +
+                    "networkDownRecently=${isNetworkDownRecently()}"
+        )
+    }
+
+    /**
+     * Ripresa limitata dopo un errore stream (IFrame 5) a brano avviato. Ricrea la WebView e riprende da
+     * [recoveryPositionSecond] tramite il percorso gia' esistente (pendingRecoveryLoad* + onReady).
+     * Event-driven: funziona anche a schermo spento o in background (non dipende dal watchdog a 2 s).
+     * Ritorna true se l'errore e' stato assorbito.
+     */
+    private fun tryRecoverOnlineStreamError(
+        error: PlayerConstants.PlayerError,
+        wasPlayingWhenError: Boolean
+    ): Boolean {
+        val song = currentSong.value
+        val now = System.currentTimeMillis()
+        val decision = decideStreamRecovery(
+            state = streamRecoveryState,
+            mediaId = song?.id,
+            isStreamError = error == PlayerConstants.PlayerError.HTML_5_PLAYER,
+            isOnlineYoutubeTrack = song != null && !song.isLocal &&
+                    hybridPlayer.activeEngine == ActiveEngine.YOUTUBE,
+            castDriving = isCastDrivingPlayback(),
+            networkDownRecently = isNetworkDownRecently(),
+            playedSeconds = recoveryPositionSecond(),
+            durationSeconds = _currentDuration.value,
+            stallSuspected = song != null && streamStallSuspectedMediaId == song.id,
+            crossfadeActive = isFading || activeCrossfadeTargetMediaId != null,
+            nowMs = now,
+        )
+        streamRecoveryState = decision.nextState
+        Timber.w("PlayerService STREAM-RECOVERY ${decision.reason} resume=${decision.resumeSecond}s recover=${decision.recover}")
+        if (!decision.recover || song == null) return false
+
+        // Stato del dual-deck/crossfade/preload: appartiene alla WebView che stiamo per distruggere. Senza questo
+        // reset onMediaItemTransition tratterebbe il prossimo brano come "gia' precaricato sul deck standby".
+        overlapCrossfadeJob?.cancel()
+        preloadNextTrackJob?.cancel()
+        fadeInJob?.cancel()
+        activeCrossfadeTargetMediaId = null
+        lastPreloadedYtMediaId = null
+        pendingOnlineFadeIn = false
+
+        // L'intenzione di riproduzione viene preservata: se suonava, onReady fa loadVideo (autoplay);
+        // se era in pausa, cueVideo (il play dell'utente poi funziona su un player vivo). Un pause dell'utente
+        // durante la ricreazione viene riletto in onReady (streamRecoveryStartedAtMs).
+        pendingRecoveryLoadVideoId = song.id
+        pendingRecoveryLoadSecond = decision.resumeSecond
+        resumeDesiredAfterConnectivity = wasPlayingWhenError
+        streamRecoveryPending = true
+        streamRecoveryStartedAtMs = now
+        lastProgressSecond = -1f
+        lastProgressAtMs = now
+        setLoadPending(LoadPhase.PENDING, "stream-error recovery")
+
+        // La nuova WebView deve diventare pronta in tempo, altrimenti il loader resterebbe per sempre.
+        val recoveringId = song.id
+        streamRecoveryReadyJob?.cancel()
+        streamRecoveryReadyJob = serviceScope.launch(Dispatchers.Main) {
+            delay(STREAM_RECOVERY_READY_TIMEOUT_MS.milliseconds)
+            if (!streamRecoveryPending || pendingRecoveryLoadVideoId != recoveringId) return@launch
+            if (currentSong.value?.id != recoveringId) {
+                // L'utente ha cambiato brano durante l'attesa: il load di recovery non serve piu'.
+                pendingRecoveryLoadVideoId = null
+                streamRecoveryPending = false
+                return@launch
+            }
+            giveUpStreamRecovery("ready-timeout (WebView non pronta in ${STREAM_RECOVERY_READY_TIMEOUT_MS}ms)")
+        }
+        recreateOnlinePlayerView()
+        return true
+    }
+
+    /**
+     * La recovery non e' andata a buon fine (WebView mai pronta): si chiude lo stato di attesa e si applica la
+     * policy storica dell'errore (stop; skip se skipMediaOnError e' attivo). Il breaker di sessione si arma.
+     */
+    private fun giveUpStreamRecovery(reason: String) {
+        Timber.w("PlayerService STREAM-RECOVERY give-up: $reason")
+        streamRecoveryPending = false
+        streamRecoveryReadyJob?.cancel()
+        pendingRecoveryLoadVideoId = null
+        pendingRecoveryLoadSecond = 0f
+        resumeDesiredAfterConnectivity = false
+        streamRecoveryState = streamRecoveryState.copy(
+            breakerUntilMs = System.currentTimeMillis() + STREAM_RECOVERY_BREAKER_MS
+        )
+        hybridPlayer.youtubePlayWhenReady = false
+        hybridPlayer.invalidateYouTubePlayPause()
+        _playerState.value = _playerState.value.copy(playbackState = PlaybackState.ERROR)
+        setLoadPending(LoadPhase.NONE, "stream-recovery give-up")
+        if (!appSettings.skipMediaOnError) return
+        val prev = hybridPlayer.currentMediaItem ?: return
+        handlePlayNext("stream recovery give-up with skip on error enabled")
+        SmartMessage(
+            message = getString(R.string.skip_media_on_error_message, cleanPrefix(prev.mediaMetadata.title.toString())),
+            context = this,
+        )
+    }
+
     fun replaceOnlinePlayerView() {
 //        _internalYouTubePlayer.value?.pause()
 //        _internalYouTubePlayer.value = null
@@ -1559,6 +1701,7 @@ class PlayerService : MediaLibraryService(),
         }
 
         // Ora creiamo la nuova View in uno stato di memoria pulito
+        logWebViewInfo()
         _internalYouTubePlayerView.value = LayoutInflater.from(this)
             .inflate(R.layout.youtube_player, null, false) as YouTubePlayerView
     }
@@ -2362,7 +2505,22 @@ class PlayerService : MediaLibraryService(),
                 _currentSecond.value = resumeSecond
                 if (resumeSecond > maxObservedSecond) maxObservedSecond = resumeSecond
 
-                currentSong.value?.id?.let{
+                // Load di recovery in sospeso (errore stream / watchdog L3 / rete): se riguarda il brano corrente
+                // e' il blocco dedicato piu' sotto a caricare/cuare UNA sola volta alla posizione di recovery.
+                // Prima il blocco qui sotto eseguiva un loadVideo (warm resume) e poi il blocco di recovery un
+                // cueVideo: lab c1, load seguito da cue = iframe fermo in CUED. Un pending riferito a un altro
+                // brano (cambio traccia durante la ricreazione) viene scartato, non caricato.
+                val pendingForCurrent = pendingRecoveryLoadVideoId != null &&
+                        pendingRecoveryLoadVideoId == currentSong.value?.id &&
+                        currentSong.value?.isLocal == false
+                if (pendingRecoveryLoadVideoId != null && !pendingForCurrent) {
+                    Timber.w("PlayerService onReady: load di recovery scartato (id=$pendingRecoveryLoadVideoId, corrente=${currentSong.value?.id})")
+                    pendingRecoveryLoadVideoId = null
+                    streamRecoveryPending = false
+                    streamRecoveryReadyJob?.cancel()
+                }
+
+                if (!pendingForCurrent) currentSong.value?.id?.let{
                     // SVEGLIA: durante l'avvio di una sveglia non ripartire in automatico
                     // con la vecchia coda persistente (a freddo, prima che la sveglia
                     // sostituisca la coda, onReady qui farebbe esplodere il brano vecchio).
@@ -2393,14 +2551,32 @@ class PlayerService : MediaLibraryService(),
                 if (pendingRecoveryId != null && currentSong.value?.isLocal == false) {
                     pendingRecoveryLoadVideoId = null
                     val pendingSecond = pendingRecoveryLoadSecond
-                    Timber.i("PlayerService Connettività: onReady esegue il load di recovery id=$pendingRecoveryId second=$pendingSecond resumeDesired=$resumeDesiredAfterConnectivity")
-                    if (resumeDesiredAfterConnectivity) {
+                    // Recovery di errore stream: l'intenzione di pausa dell'utente DURANTE la ricreazione prevale
+                    // su quella catturata al momento dell'errore (pause/play non raggiungevano la WebView vecchia).
+                    val isStreamRecovery = streamRecoveryPending
+                    streamRecoveryPending = false
+                    streamRecoveryReadyJob?.cancel()
+                    val userPausedDuringRecreate = isStreamRecovery && userInitiatedPause &&
+                            userPauseRequestedAtMs >= streamRecoveryStartedAtMs
+                    val playNow = resumeDesiredAfterConnectivity && !userPausedDuringRecreate
+                    if (userPausedDuringRecreate) resumeDesiredAfterConnectivity = false
+                    Timber.i("PlayerService Connettività: onReady esegue il load di recovery id=$pendingRecoveryId second=$pendingSecond resumeDesired=$resumeDesiredAfterConnectivity streamRecovery=$isStreamRecovery userPausedDuringRecreate=$userPausedDuringRecreate")
+                    _currentSecond.value = pendingSecond
+                    if (pendingSecond > maxObservedSecond) maxObservedSecond = pendingSecond
+                    // La pagina ha gia' esaurito il proprio budget in-page: non si impila un secondo giro identico.
+                    if (isStreamRecovery) youTubePlayer.suspendStreamRecoveryFor(pendingRecoveryId)
+                    if (playNow) {
                         youTubePlayer.loadVideo(pendingRecoveryId, pendingSecond)
                         hybridPlayer.youtubePlayWhenReady = true
                         hybridPlayer.invalidateYouTubePlayPause()
                     } else {
                         youTubePlayer.cueVideo(pendingRecoveryId, pendingSecond)
                     }
+                    // La nuova WebView riparte con velocita' e volume di default: si riapplicano quelli impostati
+                    // (velocita', fade multiplier e normalizzazione loudness) e si ripianifica il preload.
+                    applyPlaybackParameters()
+                    hybridPlayer.applyCurrentVolume()
+                    if (isStreamRecovery) schedulePreloadNextTrack(4000L)
                 }
 
                 // ── SVEGLIA: load pendente della sveglia (WebView non era pronta
@@ -2697,6 +2873,21 @@ class PlayerService : MediaLibraryService(),
                 // prima in BUFFERING (isPlaying=false) e poi emette l'errore.
                 val wasPlayingWhenError = _playerState.value.isPlaying || hybridPlayer.youtubePlayWhenReady
 
+                // Errore di una WebView gia' sostituita (recovery in corso): ignorato, non deve ne' mettere in
+                // pausa il player nuovo ne' avviare skip.
+                if (youTubePlayerView !== _internalYouTubePlayerView.value) {
+                    Timber.w("PlayerService onError: errore $error di una WebView obsoleta ignorato")
+                    return
+                }
+
+                logOnlinePlayerError(error, wasPlayingWhenError)
+
+                // Errore stream (IFrame 5) DOPO che il brano ha suonato: prima di ogni pausa/skip si tenta una
+                // ripresa limitata alla posizione raggiunta, ricreando la WebView. In questo ramo NON si chiama
+                // pause() sull'iframe (la corsa con il RESCUE della pagina che rilancia il load) e il brano non
+                // viene mai marcato non riproducibile. Esaurito il budget, vale la policy storica (pausa/skip).
+                if (tryRecoverOnlineStreamError(error, wasPlayingWhenError)) return
+
                 // Nessun errore può lasciare la sessione "playing"
                 hybridPlayer.youtubePlayWhenReady = false
                 hybridPlayer.invalidateYouTubePlayPause()
@@ -2739,8 +2930,7 @@ class PlayerService : MediaLibraryService(),
                 // HTML_5_PLAYER durante (o poco dopo) un'interruzione NON è un problema
                 // del brano: niente skip, niente marcatura "unplayable". Mettiamo in pausa
                 // e lasciamo che la ripresa della rete riavvii il playback.
-                val networkDownRecently = !onlineConnectivityMonitor.isNetworkAvailable ||
-                        System.currentTimeMillis() - lastNetworkLostAtMs in 0..TRANSIENT_ERROR_WINDOW_MS
+                val networkDownRecently = isNetworkDownRecently()
                 if (networkDownRecently && error == PlayerConstants.PlayerError.HTML_5_PLAYER) {
                     Timber.w("PlayerService Connettività: errore $error TRANSITORIO (rete assente o appena rientrata). Pausa + attesa ripresa, nessuno skip")
                     pausedForConnectivity = true
@@ -2881,6 +3071,24 @@ class PlayerService : MediaLibraryService(),
                 loadedFraction: Float
             ) {
                 _internalBufferedFraction.value = loadedFraction
+            }
+
+            override fun onStreamStall(
+                youTubePlayer: YouTubePlayer,
+                videoId: String,
+                currentSecond: Float,
+                bufferedEndSecond: Float
+            ) {
+                if (youTubePlayerView !== _internalYouTubePlayerView.value) return
+                // Solo diagnostica: il buffer e' fermo all'orizzonte (~60 s) mentre la riproduzione avanza, di
+                // solito l'errore 5 arriva ~10 s dopo. Nessuna azione automatica (ricreare la WebView non cambia
+                // l'identita' della sessione YouTube).
+                streamStallSuspectedMediaId = videoId
+                Timber.w(
+                    "PlayerService STREAM-STALL buffer fermo a ${bufferedEndSecond}s con ct=${currentSecond}s id=$videoId " +
+                            "maxObserved=$maxObservedSecond screenInteractive=$isScreenInteractive " +
+                            "foreground=${AppForegroundTracker.isAppInForeground}"
+                )
             }
 
         }
@@ -3557,6 +3765,8 @@ class PlayerService : MediaLibraryService(),
                 updateExoPauseAtEndOfMediaItems()
                 playFromSecond = 0f // Resettiamo la posizione iniziale perchè passiamo al successivo
                 maxObservedSecond = 0f // FIX: e anche il punto massimo raggiunto del brano precedente
+                streamRecoveryState = streamRecoveryState.forNewTrack() // nuovo brano: budget nuovo, breaker di sessione no
+                streamStallSuspectedMediaId = null
                 if (!firstTimeStarted) {
                     _currentDuration.value = 0f
                     _currentSecond.value = 0f
@@ -4060,13 +4270,18 @@ class PlayerService : MediaLibraryService(),
     // ===================================================================
     private inner class YouTubeControlImpl : YouTubeControl {
 
+        // Durante la ricreazione della WebView per recovery stream _internalYouTubePlayer punta ancora alla WebView
+        // rilasciata: i comandi non vi vanno inviati (l'intenzione resta registrata, vedi onReady).
+        private fun liveYouTubePlayer(): YouTubePlayer? =
+            if (streamRecoveryPending) null else _internalYouTubePlayer.value
+
         override fun play() {
-            _internalYouTubePlayer.value?.play()
+            liveYouTubePlayer()?.play()
         }
 
         override fun pause() {
             markUserPauseRequested()
-            _internalYouTubePlayer.value?.pause()
+            liveYouTubePlayer()?.pause()
         }
 
         override fun seekTo(positionMs: Long) {
@@ -4083,8 +4298,13 @@ class PlayerService : MediaLibraryService(),
             }
             // ATTENZIONE: L'API di YouTube IFrame usa i SECONDI (Float), non i millisecondi!
             val seconds = positionMs.toFloat() / 1000f
-            _internalYouTubePlayer.value?.seekTo(seconds)
+            if (streamRecoveryPending) pendingRecoveryLoadSecond = seconds // il load di recovery parte dal seek
+            liveYouTubePlayer()?.seekTo(seconds)
             _currentSecond.value = seconds
+            // Seek all'indietro: il "punto piu' avanti" non vale piu' per la recovery (altrimenti un recovery dopo
+            // un seek indietro salterebbe in avanti). Un seek in avanti NON lo alza: lo alzano solo i secondi
+            // realmente riprodotti (un seek oltre l'orizzonte bloccato non e' mai atterrato).
+            if (seconds < maxObservedSecond) maxObservedSecond = seconds
             schedulePreloadNextTrack(500L)
         }
 
@@ -4109,7 +4329,7 @@ class PlayerService : MediaLibraryService(),
         override fun setVolume(volume: Float) {
             // ATTENZIONE CRITICA: L'API di YouTube IFrame vuole il volume da 0 a 100!
             // Media3 manda un float da 0.0 a 1.0, quindi moltiplichiamo per 100.
-            _internalYouTubePlayer.value?.setVolume((volume * 100F).toInt().coerceIn(0, 100))
+            liveYouTubePlayer()?.setVolume((volume * 100F).toInt().coerceIn(0, 100))
         }
 
         override fun setPlaybackRate(rate: Float) {

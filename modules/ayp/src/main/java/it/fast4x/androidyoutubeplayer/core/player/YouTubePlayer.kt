@@ -33,6 +33,12 @@ interface YouTubePlayer {
    */
   fun startCrossfade(nextVideoId: String, durationMs: Int) {}
 
+  /**
+   * The host has just re-created the player for [videoId] after a stream error (IFrame error 5): the page must
+   * not stack its own in-page retry on top of it for that video (default: no-op).
+   */
+  fun suspendStreamRecoveryFor(videoId: String) {}
+
   fun play()
   fun pause()
 
