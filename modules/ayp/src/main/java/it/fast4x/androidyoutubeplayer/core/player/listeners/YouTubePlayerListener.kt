@@ -66,4 +66,14 @@ interface YouTubePlayerListener {
 
   fun onVolumeChange(youTubePlayer: YouTubePlayer, volume: Int)
 
+  /**
+   * Called (at most once per load) when the page detects that the media buffer stopped growing at the ~60 s
+   * horizon while playback keeps advancing: the signature of a YouTube "stream protection" session that will end
+   * with IFrame error 5 shortly after. Diagnostic only; has a default empty body so existing listeners compile.
+   * @param videoId id of the video being played
+   * @param currentSecond playback position when detected
+   * @param bufferedEndSecond end of the buffered range (loadedFraction * duration)
+   */
+  fun onStreamStall(youTubePlayer: YouTubePlayer, videoId: String, currentSecond: Float, bufferedEndSecond: Float) {}
+
 }

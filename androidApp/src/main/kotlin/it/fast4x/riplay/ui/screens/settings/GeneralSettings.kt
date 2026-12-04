@@ -139,6 +139,7 @@ fun GeneralSettings(
 
     val skipSilence = appSettings.skipSilenceEnabled
     val skipMediaOnError = appSettings.skipMediaOnError
+    val youtubeNativeUserAgent = appSettings.youtubeNativeUserAgent
     val volumeNormalization = appSettings.volumeNormalizationEnabled
 
     val useDnsOverHttpsType = appSettings.dnsOverHttpsType
@@ -1070,6 +1071,25 @@ fun GeneralSettings(
 
                         RestartPlayerService(restartService, onRestart = { restartService = false })
 
+                    }
+                    if (search.matchesAny(R.string.youtube_native_user_agent)) {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.youtube_native_user_agent),
+                            text = stringResource(R.string.youtube_native_user_agent_description),
+                            isChecked = youtubeNativeUserAgent,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings(
+                                        appSettingsManager.activeSettings.value.copy(
+                                            youtubeNativeUserAgent = it
+                                        )
+                                    )
+                                }
+                                restartService = true
+                            }, icon = R.drawable.globe,
+                        )
+
+                        RestartPlayerService(restartService, onRestart = { restartService = false })
                     }
                     if (search.matchesAny(R.string.skip_silence)) {
                         SwitchSettingEntry(

@@ -133,6 +133,154 @@
   var unstartedRetryDone = false;
   var lastCueRequest = null;   // {videoId, startSeconds} settato in cueVideo()
 
+  // ---- Recovery dello stallo "stream protection" (SABR) --------------------------------
+  // Sintomo (lab): sessione YouTube "bad" -> media solo fino a ~60 s assoluti, poi status 3 e onError(5)
+  // dopo ~20 s con il buffer fermo. Il RESCUE originale ripartiva da 0; qui si riprende dalla posizione.
+  // Un reset a livello di iframe/deck NON esce dalla sessione bad (lab: 0/20): quindi niente retry infiniti,
+  // budget corto, e al segnale "buffer fermo a ~60 s" si avvisa Kotlin (hook opzionale) che puo' fare reset.
+  var REC_MAX_ATTEMPTS = 2;     // tentativi in-page per traccia prima di inoltrare onError(5) a Kotlin
+  var REC_MIN_PROGRESS = 5;     // secondi minimi di avanzamento dopo un tentativo, altrimenti si inoltra
+  var rec = {
+    playedSeen: false,          // PLAYING visto per questo load (il RESCUE non deve agire dopo)
+    pos: 0,                     // posizione di ripresa "seek-aware" (ultima riprodotta, o target del seek)
+    seekFrom: -1,               // posizione prima di un seek non ancora atterrato (-1 = nessuno)
+    paused: false,              // pauseVideo() dall'host non ancora seguito da playVideo()/load: non riavviare da soli
+    resumePos: -1, attempts: 0, // ultimo punto di ripresa e tentativi gia' fatti
+    lastNonUnstartedAt: 0,      // ultimo istante in cui il deck attivo NON era in stato -1
+    be: -1, beAt: 0, beCt: 0,   // fine buffer (s), quando e' cresciuta l'ultima volta, ct in quel momento
+    stallSent: false, capBe: 0,
+    disabledFor: null           // videoId per cui Kotlin ha gia' fatto un reset e il retry in-page non deve impilarsi
+  };
+
+  function recReset(startSec) {
+    rec.playedSeen = false; rec.pos = startSec || 0; rec.seekFrom = -1; rec.paused = false;
+    rec.resumePos = -1; rec.attempts = 0; rec.be = -1; rec.stallSent = false; rec.capBe = 0;
+  }
+
+  // Diagnostica: solo codici/tempi/stato, nessun cookie, token o URL.
+  function recLog(tag, extra) {
+    var st = null, ct = null, be = null;
+    try {
+      st = player.getPlayerState(); ct = player.getCurrentTime();
+      be = player.getVideoLoadedFraction() * player.getDuration();
+    } catch (e) {}
+    console.log("AYP JS YT-BRIDGE [REC] " + tag + " deck=" + activeDeckIndex + " st=" + st +
+      " ct=" + (typeof ct === 'number' ? ct.toFixed(1) : "?") + " be=" + (typeof be === 'number' && be === be ? be.toFixed(1) : "?") +
+      " pos=" + rec.pos.toFixed(1) + " att=" + rec.attempts + "/" + REC_MAX_ATTEMPTS + (extra ? " " + extra : ""));
+  }
+
+  function recLogEnv() {
+    var ud = navigator.userAgentData;
+    console.log("AYP JS YT-BRIDGE [REC] env platform=" + navigator.platform + " uaPlatform=" + (ud ? ud.platform : "n/a") +
+      " ua=" + String(navigator.userAgent).substring(0, 140));
+  }
+
+  function recNoteState(deckIdx, st) {
+    if (deckIdx !== activeDeckIndex) return;
+    if (st !== -1) rec.lastNonUnstartedAt = performance.now();
+    if (st === 1) rec.playedSeen = true;
+  }
+
+  // rec.pos arriva da un timer a 1 Hz che WebView rallenta a schermo spento/in background mentre l'audio continua.
+  // Al momento dell'errore la posizione si rilegge dal player (query sincrona, non throttled), mai indietro.
+  // Con un seek non ancora atterrato (seekFrom >= 0) vale la posizione pre-seek: non si tocca.
+  function recSyncPosFromPlayer() {
+    if (rec.seekFrom >= 0 || !player) return;
+    try {
+      var ct = player.getCurrentTime();
+      if (typeof ct === 'number' && ct === ct && ct > rec.pos) rec.pos = ct;
+    } catch (e) {}
+  }
+
+  // Avvisa Kotlin (una volta per load) del tetto a ~60 s. Hook opzionale: Kotlin vecchio non lo espone, no-op.
+  function recSendStall(ct, be) {
+    if (rec.stallSent) return;
+    rec.stallSent = true;
+    try {
+      if (YouTubePlayerBridge && typeof YouTubePlayerBridge.sendStreamStall === 'function') {
+        var vid = (lastLoadRequest && lastLoadRequest.videoId) || "";
+        YouTubePlayerBridge.sendStreamStall(vid, ct, be);
+      }
+    } catch (e) {}
+  }
+
+  // Firma del tetto letta AL MOMENTO DELL'ERRORE (non dipende dal timer a 1 Hz, che a schermo spento puo' essere
+  // fermo): buffer a ~60 s e posizione a meno di 3 s dalla sua fine. Un reset sullo stesso iframe non va oltre.
+  function recCapAtError() {
+    if (rec.capBe > 0 || !player) return;
+    try {
+      var dur = player.getDuration();
+      var be = player.getVideoLoadedFraction() * dur;
+      // Seek non atterrato: vale dove l'audio girava davvero (pre-seek), non il bersaglio oltre il tetto.
+      var at = rec.seekFrom >= 0 ? rec.seekFrom : rec.pos;
+      if (dur > 0 && be >= 59 && be <= 61.5 && be < dur - 2 && at >= be - 3) {
+        rec.capBe = be;
+        recLog("STALL-SUSPECT cap-at-error", "be=" + be.toFixed(1));
+        recSendStall(at, be);
+      }
+    } catch (e) {}
+  }
+
+  // Errore 5 dopo che la traccia ha gia' suonato: riprende dalla posizione (non da 0), con budget.
+  // true = errore assorbito (non inoltrato a Kotlin); false = inoltrare.
+  function recTryRecover(deckIdx, errCode) {
+    if (errCode !== 5 || deckIdx !== activeDeckIndex || !rec.playedSeen || rec.paused || !player) return false;
+    // Crossfade in corso: il deck attivo e' quello uscente. Ricaricarlo qui riavvierebbe il brano vecchio sopra
+    // il nuovo (e sovrascriverebbe lastLoadRequest): comportamento storico (si inoltra), decide Kotlin.
+    if (outgoingFadeDeckIdx !== -1 || incomingFadeDeckIdx !== -1) return false;
+    var vid = lastLoadRequest && lastLoadRequest.videoId;
+    if (!vid) { try { vid = player.getVideoData().video_id; } catch (e) {} }
+    if (!vid) return false;
+    if (rec.disabledFor === vid) { recLog("EXHAUSTED kotlin-already-reset"); return false; }
+    recSyncPosFromPlayer();
+    recCapAtError();
+    var progressed = rec.attempts === 0 ? Infinity : rec.pos - rec.resumePos;
+    var atCap = rec.capBe > 0 && (rec.seekFrom >= 0 ? rec.seekFrom : rec.pos) >= rec.capBe - 3;   // il buffer bad finisce qui: inutile riprovare
+    if (rec.attempts >= REC_MAX_ATTEMPTS || progressed < REC_MIN_PROGRESS || atCap) {
+      recLog("EXHAUSTED forward-error-5", "progressed=" + (progressed === Infinity ? "n/a" : progressed.toFixed(1)) + " atCap=" + atCap);
+      return false;
+    }
+    // Se un seek non e' mai atterrato (es. oltre il limite) si torna dove l'audio girava davvero.
+    var pos = Math.max(0, (rec.seekFrom >= 0 ? rec.seekFrom : rec.pos) - 1);
+    recLog("RECOVER error-5 -> loadVideoById", "resume=" + pos.toFixed(1) + (rec.seekFrom >= 0 ? " (seek-not-landed)" : ""));
+    rec.attempts++; rec.resumePos = pos; rec.pos = pos; rec.seekFrom = -1;
+    rec.playedSeen = false; rec.be = -1;
+    lastLoadRequest = { videoId: vid, startSeconds: pos, at: performance.now() };
+    lastCueRequest = { videoId: vid, startSeconds: pos };
+    unstartedRetryDone = true;   // questo load E' il retry: il RESCUE non ne deve fare un altro sopra
+    player.loadVideoById(vid, pos);
+    return true;
+  }
+
+  // Monitor 1 Hz: posizione, e firma dello stallo (buffer fermo a ~60 s mentre ct avanza).
+  function recTick() {
+    var p = player;
+    if (!p || typeof p.getPlayerState !== 'function') return;
+    var st = p.getPlayerState();
+    var now = performance.now();
+    if (st !== -1) rec.lastNonUnstartedAt = now;
+    if (st !== 1) return;
+    rec.playedSeen = true;
+    var ct = p.getCurrentTime(), dur = p.getDuration();
+    if (!(ct >= 0)) return;
+    if (rec.seekFrom >= 0) {            // seek in corso: aspetta che sia atterrato vicino al target
+      if (Math.abs(ct - rec.pos) > 6) return;
+      rec.seekFrom = -1;
+    }
+    rec.pos = ct;
+    if (!(dur > 0)) return;
+    var be = p.getVideoLoadedFraction() * dur;
+    if (rec.be < 0 || Math.abs(be - rec.be) > 0.7) { rec.be = be; rec.beAt = now; rec.beCt = ct; return; }
+    var ahead = be - ct;
+    if (now - rec.beAt >= 10000 && ct - rec.beCt >= 6 && ahead >= 5 && ahead <= 40 && be < dur - 2 && be >= 59 && be <= 61.5) {
+      rec.capBe = be;
+      if (!rec.stallSent) {
+        recLog("STALL-SUSPECT buffer-frozen-at-cap", "frozenFor=" + Math.round((now - rec.beAt) / 1000) + "s");
+        recSendStall(ct, be);
+      }
+    }
+  }
+
   function getActiveDeckWrapper() {
     return document.getElementById(activeDeckIndex === 0 ? 'deckWrapper0' : 'deckWrapper1');
   }
@@ -321,18 +469,24 @@
               }
             }, 250);
 
-            // Rilevatore per UNSTARTED sempre attivo
+            // Rilevatore per UNSTARTED sempre attivo.
+            // Il tempo "bloccato" parte dall'ingresso in stato -1 (non dal load) e dopo che la traccia ha gia'
+            // suonato non agisce piu': in quel caso decide recTryRecover (budget + ripresa dalla posizione).
+            recLogEnv();
             setInterval(function() {
               if (!player || !lastLoadRequest) return;
-              if (player.getPlayerState() !== -1) return;
-              var stuckFor = performance.now() - lastLoadRequest.at;
               var st = player.getPlayerState();
-              if (stuckFor > 2000 && !unstartedRetryDone) {
+              var now = performance.now();
+              if (st !== -1) { rec.lastNonUnstartedAt = now; return; }
+              if (rec.playedSeen || unstartedRetryDone) return;
+              var stuckFor = now - Math.max(lastLoadRequest.at, rec.lastNonUnstartedAt);
+              if (stuckFor > 2000) {
                 unstartedRetryDone = true;
                 console.log("AYP JS YT-BRIDGE [RESCUE] state=" + st + " stuck=" + (stuckFor|0) + "ms -> re-issue " + lastLoadRequest.videoId);
                 player.loadVideoById(lastLoadRequest.videoId, lastLoadRequest.startSeconds);
               }
             }, 500);
+            setInterval(recTick, 1000);
           } else if (isStandby && pendingPreload && outgoingFadeDeckIdx !== deckIdx && incomingFadeDeckIdx !== deckIdx) {
             var req = pendingPreload;
             pendingPreload = null;
@@ -342,6 +496,7 @@
         onStateChange: function(event) {
           var st = event.data;
           var deckInstance = decks[deckIdx];
+          recNoteState(deckIdx, st);
 
           // Se questo deck e' il deck entrante di un crossfade gia' avviato (prima dello swap UI),
           // NON metterlo in pausa: deve continuare a suonare e fare il fade-in!
@@ -405,6 +560,17 @@
           if (deckIdx !== activeDeckIndex && incomingFadeDeckIdx !== deckIdx) {
             standbyCued = null;
             return;
+          }
+          if (recTryRecover(deckIdx, error.data)) return;   // errore 5 dopo PLAYING: ripresa in-page, Kotlin non lo vede
+          recLog("forward error=" + error.data);
+          // Prima dell'errore si riallinea la posizione di Kotlin (i suoi eventi a 100 ms possono essere in
+          // ritardo a schermo spento): la sua eventuale recovery riparte da qui e non da una posizione vecchia.
+          if (deckIdx === activeDeckIndex && rec.playedSeen && rec.seekFrom < 0) {
+            recSyncPosFromPlayer();
+            if (error.data === 5) recCapAtError();
+            if (rec.pos > 0 && YouTubePlayerBridge && typeof YouTubePlayerBridge.sendVideoCurrentTime === 'function') {
+              try { YouTubePlayerBridge.sendVideoCurrentTime(rec.pos); } catch (e) {}
+            }
           }
           if (YouTubePlayerBridge) YouTubePlayerBridge.sendError(error.data);
         },
@@ -569,7 +735,16 @@
 
   // Interfaccia di comunicazione: invocata nativamente da KOTLIN
 
+  // Chiamata da Kotlin dopo che ha ricreato la WebView per questo video: il retry in-page non si impila sopra
+  // quello di Kotlin (tempo morto doppio in una sessione bad). Vale per il solo videoId, fino al prossimo load.
+  function suspendStreamRecoveryFor(videoId) {
+    rec.disabledFor = videoId || null;
+    console.log("AYP JS YT-BRIDGE [REC] in-page recovery suspended for " + videoId);
+  }
+
   function seekTo(startSeconds) {
+    if (rec.seekFrom < 0) rec.seekFrom = rec.pos;   // dove l'audio girava prima del seek
+    rec.pos = startSeconds; rec.be = -1;
     if(player) player.seekTo(startSeconds, true);
     console.log("AYP JS YT-BRIDGE: seekTo(" + startSeconds + ")");
   }
@@ -580,11 +755,13 @@
       cuedStartFallbackTimer = null;
     }
     stopOutgoingDeckFadeOut(true);
+    rec.paused = true;
     if(player) player.pauseVideo();
     console.log("AYP JS YT-BRIDGE: pauseVideo");
   }
 
   function playVideo() {
+    rec.paused = false;
     if (player && typeof player.unMute === 'function') {
       player.unMute();
     }
@@ -689,6 +866,7 @@
     lastLoadRequest = { videoId: videoId, startSeconds: startSec, at: performance.now() };
     lastCueRequest = { videoId: videoId, startSeconds: startSec };
     unstartedRetryDone = false;
+    recReset(startSec);
 
     // Caso 1: Crossfade sovrapposto GIA' in corso per questo videoId!
     // Il deck entrante sta GIA' suonando (es. a ~2s dall'inizio): promuoviamolo a player attivo
@@ -798,6 +976,7 @@
     if (!player) return;
     lastCueRequest = { videoId: videoId, startSeconds: startSeconds };
     unstartedRetryDone = false;
+    recReset(startSeconds);
     player.cueVideoById(videoId, startSeconds);
     if (YouTubePlayerBridge) YouTubePlayerBridge.sendVideoId(videoId);
     console.log("AYP JS YT-BRIDGE: cueVideo id=" + videoId + " start=" + startSeconds);

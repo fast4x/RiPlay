@@ -925,6 +925,68 @@ object KcefEngine {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // RECUPERO STALL a meta' brano (KcefYouTubePlayer): opzione OPT-IN, default
+    // SPENTA. Quando YouTube serve solo i primi ~60 s di un brano (sessione
+    // "protetta" lato server, errore 5 a ~40-45 s), ricreare il browser NELLO
+    // STESSO profilo cookie riesce solo di rado; ripartire con cookie YouTube
+    // azzerati equivale a una sessione nuova (in laboratorio ~metà delle volte
+    // buona). Costo: azzera i cookie di youtube.com/google.com del browser CEF
+    // (consenso riseminato; il login CEF va rifatto: gli account salvati
+    // dall'app restano). Chiave in ~/.riplay/kcef.properties:
+    //     stallResetClearsCookies=true
+    // -------------------------------------------------------------------------
+    private const val STALL_RESET_COOKIES_KEY = "stallResetClearsCookies"
+
+    @Volatile
+    private var stallResetClearsCookiesValue: Boolean = readStallResetClearsCookies()
+
+    /** true = il recupero stall azzera i cookie YouTube prima di ricreare il browser. */
+    val stallResetClearsCookies: Boolean
+        get() = stallResetClearsCookiesValue
+
+    fun setStallResetClearsCookies(enabled: Boolean) {
+        if (stallResetClearsCookiesValue == enabled) return
+        stallResetClearsCookiesValue = enabled
+        runCatching {
+            val p = java.util.Properties()
+            if (cachePrefsFile.isFile) cachePrefsFile.inputStream().use { p.load(it) }
+            p.setProperty(STALL_RESET_COOKIES_KEY, enabled.toString())
+            cachePrefsFile.parentFile?.mkdirs()
+            cachePrefsFile.outputStream().use { p.store(it, "RiPlay desktop - browser CEF cache") }
+        }
+        log("recupero stall: azzeramento cookie YouTube " + if (enabled) "ATTIVO" else "spento")
+    }
+
+    private fun readStallResetClearsCookies(): Boolean = runCatching {
+        val p = java.util.Properties()
+        if (cachePrefsFile.isFile) cachePrefsFile.inputStream().use { p.load(it) }
+        p.getProperty(STALL_RESET_COOKIES_KEY)?.trim()?.equals("true", ignoreCase = true) == true
+    }.getOrDefault(false)
+
+    /**
+     * Azzera i cookie YouTube/Google del browser CEF e riesemina il consenso.
+     * Va chiamato PRIMA di creare il nuovo browser (le operazioni sul cookie
+     * manager sono accodate in ordine sul thread IO di CEF). Mai eccezioni.
+     */
+    internal fun resetYoutubeCookiesForStall(reason: String) {
+        runCatching {
+            val mgr = org.cef.network.CefCookieManager.getGlobalManager()
+                ?: error("CefCookieManager non disponibile")
+            var n = 0
+            for (u in listOf(
+                "https://www.youtube.com", "https://youtube.com", "https://www.youtube-nocookie.com",
+                "https://accounts.google.com", "https://www.google.com"
+            )) {
+                if (mgr.deleteCookies(u, "")) n++
+            }
+            log("recupero stall ($reason): cookie azzerati per $n/5 URL, risemino il consenso")
+            seedConsentCookies()
+        }.onFailure {
+            log("recupero stall: azzeramento cookie FALLITO: ${it.javaClass.simpleName}: ${it.message}")
+        }
+    }
+
     /** Somma ricorsiva dei byte dei file regolari di [dir] (0 se assente). */
     private fun dirSizeBytes(dir: File): Long {
         if (!dir.isDirectory) return 0L

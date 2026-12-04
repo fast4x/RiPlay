@@ -1,6 +1,20 @@
 package it.fast4x.riplay.ui.screens.player.unified
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import it.fast4x.riplay.LocalPlayerServiceBinder
+import it.fast4x.riplay.R
+import it.fast4x.riplay.services.playback.common.PlaybackState
+import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.typography
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -59,6 +73,38 @@ fun UnifiedGetControls(
         )
     }
 
+    val binder = LocalPlayerServiceBinder.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+
+    // Errore visibile: YouTube ha bloccato lo stream di questa sessione e la recovery e' esaurita.
+    if (playerState.playbackState == PlaybackState.ERROR && playerState.errorMessage != null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colorPalette().background2.copy(0.95f))
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            BasicText(
+                text = playerState.errorMessage,
+                style = typography().xs.copy(color = colorPalette().text),
+                modifier = Modifier.weight(1f)
+            )
+            BasicText(
+                text = stringResource(R.string.youtube_stream_blocked_retry),
+                style = typography().xs.copy(color = colorPalette().accent),
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { binder?.retryAfterStreamBlocked() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
+    }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -93,4 +139,5 @@ fun UnifiedGetControls(
                 playerState = playerState
             )
     }
+    } // Column
 }

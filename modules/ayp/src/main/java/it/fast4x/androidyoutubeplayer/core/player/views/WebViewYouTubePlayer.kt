@@ -20,6 +20,7 @@ import it.fast4x.androidyoutubeplayer.core.player.PlayerConstants
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayer
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerBridge
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerCallbacks
+import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerUserAgent
 import it.fast4x.androidyoutubeplayer.core.player.listeners.YouTubePlayerListener
 import it.fast4x.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import it.fast4x.androidyoutubeplayer.core.player.toFloat
@@ -45,6 +46,7 @@ private class YouTubePlayerImpl(
   override fun cueVideo(videoId: String, startSeconds: Float) = webView.invoke("cueVideo", videoId, startSeconds)
   override fun preloadVideo(videoId: String, startSeconds: Float) = webView.invoke("preloadVideo", videoId, startSeconds)
   override fun startCrossfade(nextVideoId: String, durationMs: Int) = webView.invoke("startCrossfade", nextVideoId, durationMs)
+  override fun suspendStreamRecoveryFor(videoId: String) = webView.invoke("suspendStreamRecoveryFor", videoId)
   override fun play() = webView.invoke("playVideo")
   override fun pause() {
 //    val caller = Exception().stackTraceToString()
@@ -160,8 +162,12 @@ internal class WebViewYouTubePlayer (
       mediaPlaybackRequiresUserGesture = false
       cacheMode = WebSettings.LOAD_DEFAULT // Ottimizzazione aggressiva della cache
 
-      val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
-      userAgentString = userAgent
+      // UA: di default invariato (desktop Windows/Chrome 134 forzato); quello nativo Android e' un'opzione
+      // sperimentale. Vedi YouTubePlayerUserAgent per le evidenze di laboratorio e i loro limiti.
+      val uaMode = YouTubePlayerUserAgent.mode
+      YouTubePlayerUserAgent.overrideFor(uaMode)?.let { userAgentString = it }
+      // Diagnostica: modalita' e UA effettivo (nessun dato personale, nessun cookie/token)
+      Log.i("AYP-UA", "WebView user agent mode=$uaMode ua=${userAgentString}")
 
     }
 
