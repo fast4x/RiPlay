@@ -3,10 +3,11 @@ package it.fast4x.androidyoutubeplayer.core.player
 /**
  * User-Agent policy of the IFrame WebView.
  *
- * DEFAULT = UNCHANGED: [Mode.FORCED_DESKTOP], the "Windows NT 10.0 / Chrome 134" UA the module has forced since
- * v0.7.91. [Mode.NATIVE] (the genuine Android WebView UA) is an EXPERIMENTAL, opt-in alternative.
+ * The app default is now [Mode.NATIVE] (the genuine Android WebView UA); [Mode.FORCED_DESKTOP] is the "Windows NT
+ * 10.0 / Chrome 134" UA the module forced since v0.7.91, kept as setting-level rollback and as per-video fallback on
+ * embed errors. Android A/B (2026-12-03, WebView 124, N=10/arm): forced UA 4/10 gated, native 0/10 (notes/fix-plan.md).
  *
- * Why it is not the default (do not flip it without an on-device A/B):
+ * Original reasons for caution (history; the Android A/B above is what justified flipping the default):
  *  - Lab evidence (desktop Chrome 158, anonymous sessions, 2026-12-03): sessions claiming an Android UA were never
  *    flagged by YouTube's server-side stream protection in the first seconds (0/60), sessions claiming Windows or
  *    Linux desktop were flagged about half of the time (then media stops at ~60 s -> IFrame error 5).
@@ -23,10 +24,10 @@ package it.fast4x.androidyoutubeplayer.core.player
 object YouTubePlayerUserAgent {
 
   enum class Mode {
-    /** Historical behaviour (default): forced desktop Windows / Chrome 134 UA. */
+    /** Historical behaviour (rollback/fallback): forced desktop Windows / Chrome 134 UA. */
     FORCED_DESKTOP,
 
-    /** Experimental: do not override, the WebView sends the genuine Android UA of the installed WebView. */
+    /** Default: do not override, the WebView sends the genuine Android UA of the installed WebView. */
     NATIVE,
   }
 
@@ -34,7 +35,7 @@ object YouTubePlayerUserAgent {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
 
   @Volatile
-  var mode: Mode = Mode.FORCED_DESKTOP
+  var mode: Mode = Mode.NATIVE
 
   /** The UA to force on the WebView for [mode], or null when the native UA must be left untouched. */
   fun overrideFor(mode: Mode): String? = when (mode) {

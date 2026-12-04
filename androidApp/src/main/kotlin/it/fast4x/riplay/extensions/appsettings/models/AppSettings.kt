@@ -287,10 +287,12 @@ data class AppSettings(
     val voiceCommandsHandsFree: Boolean = false,
     val skipMediaOnError: Boolean = false,
     /**
-     * Opt-in sperimentale: UA nativo Android sulla WebView YouTube. Default false = invariato (UA desktop forzato
-     * Windows/Chrome 134 da v0.7.91). Vedi YouTubePlayerUserAgent per le evidenze (solo laboratorio desktop).
+     * UA nativo Android sulla WebView YouTube (default true). Evita il gate di stream protection di YouTube che
+     * fermava i brani a ~40 s (#552/#553; A/B su Android: UA Windows forzato 4/10 sessioni bloccate, nativo 0/10).
+     * false = UA desktop Windows/Chrome 134 storico (v0.7.91), utile come rollback. Un errore embed (101/150/153)
+     * con l'UA nativo fa un retry per-video con l'UA desktop (NativeUaFallbackPolicy).
      */
-    val youtubeNativeUserAgent: Boolean = false,
+    val youtubeNativeUserAgent: Boolean = true,
     val dnsOverHttpsType: DnsOverHttpsType = DnsOverHttpsType.None,
     val handleAudioFocusEnabled: Boolean = true,
     val showShuffleSongsAA: Boolean = true,

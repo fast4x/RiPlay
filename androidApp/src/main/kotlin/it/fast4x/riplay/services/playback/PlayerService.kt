@@ -160,7 +160,9 @@ import it.fast4x.riplay.extensions.listenbrainz.sendListenBrainzScrobble
 import it.fast4x.riplay.services.playback.common.EndOfSongAction
 import it.fast4x.riplay.services.playback.common.STREAM_RECOVERY_BREAKER_MS
 import it.fast4x.riplay.services.playback.common.STREAM_RECOVERY_READY_TIMEOUT_MS
+import it.fast4x.riplay.services.playback.common.NativeUaFallbackState
 import it.fast4x.riplay.services.playback.common.StreamRecoveryState
+import it.fast4x.riplay.services.playback.common.decideNativeUaFallback
 import it.fast4x.riplay.services.playback.common.decideStreamRecovery
 import it.fast4x.riplay.services.playback.common.evaluateEndOfSongAction
 import it.fast4x.riplay.services.playback.common.evaluateWatchdogTransition
@@ -645,6 +647,7 @@ class PlayerService : MediaLibraryService(),
 
     // Retry budget per traccia per l'errore IFrame 5 dopo l'avvio (vedi OnlineStreamRecoveryPolicy).
     private var streamRecoveryState = StreamRecoveryState()
+    private var nativeUaFallbackState = NativeUaFallbackState()
     // Id della traccia per cui la pagina ha segnalato "buffer fermo a ~60 s": la recovery del service non parte
     // (decideStreamRecovery, stall-suspected): una nuova WebView nello stesso cookie jar resta nella sessione bad.
     @Volatile private var streamStallSuspectedMediaId: String? = null
@@ -1568,7 +1571,8 @@ class PlayerService : MediaLibraryService(),
      * costruttore della view. Log diagnostico: provider/versione della WebView (nessun cookie/token).
      */
     private fun applyWebViewUserAgentPolicy() {
-        val mode = if (appSettings.youtubeNativeUserAgent)
+        // Fallback per-video: un errore embed con l'UA nativo ha riportato questo video all'UA desktop.
+        val mode = if (appSettings.youtubeNativeUserAgent && nativeUaFallbackState.fallbackVideoId == null)
             YouTubePlayerUserAgent.Mode.NATIVE
         else YouTubePlayerUserAgent.Mode.FORCED_DESKTOP
         YouTubePlayerUserAgent.mode = mode
@@ -1633,6 +1637,48 @@ class PlayerService : MediaLibraryService(),
         Timber.w("PlayerService STREAM-RECOVERY ${decision.reason} resume=${decision.resumeSecond}s recover=${decision.recover}")
         if (!decision.recover || song == null) return false
 
+        recreateOnlinePlayerAndResume(song, decision.resumeSecond, wasPlayingWhenError, "stream-error recovery")
+        return true
+    }
+
+    /**
+     * Errore embed (101/150/153) con l'UA nativo: il video viene riprovato UNA volta con l'UA desktop storico
+     * (ricreando la WebView). Il fallback vale per quel solo video: al brano successivo si azzera e la prossima
+     * ricreazione della WebView torna all'UA nativo. Vedi NativeUaFallbackPolicy.
+     */
+    private fun tryNativeUaFallback(
+        error: PlayerConstants.PlayerError,
+        wasPlayingWhenError: Boolean
+    ): Boolean {
+        val song = currentSong.value
+        val decision = decideNativeUaFallback(
+            state = nativeUaFallbackState,
+            nativeUaActive = YouTubePlayerUserAgent.mode == YouTubePlayerUserAgent.Mode.NATIVE,
+            isEmbedError = error == PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER ||
+                    error == PlayerConstants.PlayerError.REQUEST_MISSING_HTTP_REFERER,
+            mediaId = song?.id,
+            isOnlineYoutubeTrack = song != null && !song.isLocal &&
+                    hybridPlayer.activeEngine == ActiveEngine.YOUTUBE,
+        )
+        Timber.w("PlayerService UA-FALLBACK ${decision.reason} error=$error switch=${decision.switchToDesktop}")
+        if (!decision.switchToDesktop || song == null) return false
+        nativeUaFallbackState = decision.nextState
+        // La nuova WebView legge la policy UA nel replace (applyWebViewUserAgentPolicy): ora vedra' il fallback.
+        recreateOnlinePlayerAndResume(song, 0f, wasPlayingWhenError, "native-ua fallback")
+        return true
+    }
+
+    /**
+     * Ricrea la WebView e riprende [song] da [resumeSecond] tramite il percorso pendingRecoveryLoad* + onReady.
+     * Condiviso da recovery dell'errore stream e fallback UA.
+     */
+    private fun recreateOnlinePlayerAndResume(
+        song: it.fast4x.riplay.data.models.Song,
+        resumeSecond: Float,
+        wasPlayingWhenError: Boolean,
+        reason: String,
+    ) {
+        val now = System.currentTimeMillis()
         // Stato del dual-deck/crossfade/preload: appartiene alla WebView che stiamo per distruggere. Senza questo
         // reset onMediaItemTransition tratterebbe il prossimo brano come "gia' precaricato sul deck standby".
         overlapCrossfadeJob?.cancel()
@@ -1646,13 +1692,13 @@ class PlayerService : MediaLibraryService(),
         // se era in pausa, cueVideo (il play dell'utente poi funziona su un player vivo). Un pause dell'utente
         // durante la ricreazione viene riletto in onReady (streamRecoveryStartedAtMs).
         pendingRecoveryLoadVideoId = song.id
-        pendingRecoveryLoadSecond = decision.resumeSecond
+        pendingRecoveryLoadSecond = resumeSecond
         resumeDesiredAfterConnectivity = wasPlayingWhenError
         streamRecoveryPending = true
         streamRecoveryStartedAtMs = now
         lastProgressSecond = -1f
         lastProgressAtMs = now
-        setLoadPending(LoadPhase.PENDING, "stream-error recovery")
+        setLoadPending(LoadPhase.PENDING, reason)
 
         // La nuova WebView deve diventare pronta in tempo, altrimenti il loader resterebbe per sempre.
         val recoveringId = song.id
@@ -1669,7 +1715,6 @@ class PlayerService : MediaLibraryService(),
             giveUpStreamRecovery("ready-timeout (WebView non pronta in ${STREAM_RECOVERY_READY_TIMEOUT_MS}ms)")
         }
         recreateOnlinePlayerView()
-        return true
     }
 
     /**
@@ -2902,6 +2947,9 @@ class PlayerService : MediaLibraryService(),
                 // viene mai marcato non riproducibile. Esaurito il budget, vale la policy storica (pausa/skip).
                 if (tryRecoverOnlineStreamError(error, wasPlayingWhenError)) return
 
+                // Errore embed con UA nativo: un solo retry con l'UA desktop prima della policy "non riproducibile".
+                if (tryNativeUaFallback(error, wasPlayingWhenError)) return
+
                 // Nessun errore può lasciare la sessione "playing"
                 hybridPlayer.youtubePlayWhenReady = false
                 hybridPlayer.invalidateYouTubePlayPause()
@@ -3655,6 +3703,8 @@ class PlayerService : MediaLibraryService(),
         resumeDesiredAfterConnectivity = false
         clearUserPauseIntent() // anche una vecchia intenzione di pausa non deve sopravvivere al cambio traccia
         resetOnlineRecoveryState("onMediaItemTransition")
+        if (nativeUaFallbackState.fallbackVideoId != null && nativeUaFallbackState.fallbackVideoId != mediaItem.mediaId)
+            nativeUaFallbackState = nativeUaFallbackState.copy(fallbackVideoId = null) // il fallback UA vale per un solo video
 
         // Ferma il fade out se era in corso (es. l'utente ha premuto "Next" a metà brano)
         //stopPlaybackWatchdog()
