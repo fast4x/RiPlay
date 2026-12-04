@@ -42,7 +42,7 @@ import it.fast4x.riplay.commonutils.MODIFIED_PREFIX
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.removePrefix
-import it.fast4x.riplay.commonutils.toThumbnail
+import it.fast4x.riplay.commonutils.mediaSessionArtworkUrl
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Artist
@@ -1297,7 +1297,7 @@ class MediaLibraryServiceCallback(
             val optimizedArtworkUri = if (isLocal) {
                 thumbnailUrl?.toUri()
             } else {
-                thumbnailUrl?.toThumbnail(512)?.toUri()
+                thumbnailUrl?.mediaSessionArtworkUrl(512)?.toUri()
             }
 
             return MediaItem.Builder()
@@ -1410,7 +1410,7 @@ class MediaLibraryServiceCallback(
                 MediaMetadata.Builder()
                     .setTitle(title?.removePrefix())
                     .setSubtitle(authorsText)
-                    .setArtworkUri(thumbnailUrl?.toThumbnail(appSettings.albumsItemSize.size)?.toUri())
+                    .setArtworkUri(thumbnailUrl?.mediaSessionArtworkUrl(512)?.toUri())
                     .setIsBrowsable(true)
                     .setIsPlayable(false)
                     .build()
@@ -1430,7 +1430,7 @@ class MediaLibraryServiceCallback(
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(name?.removePrefix())
-                    .setArtworkUri(thumbnailUrl?.toThumbnail(appSettings.artistsItemSize.size)?.toUri())
+                    .setArtworkUri(thumbnailUrl?.mediaSessionArtworkUrl(512)?.toUri())
                     .setIsBrowsable(true)
                     .setIsPlayable(false)
                     .build()
@@ -1453,7 +1453,7 @@ class MediaLibraryServiceCallback(
 
             val artworkUri = when {
                 browseId == "LM" -> "https://www.gstatic.com/youtube/media/ytm/images/pbg/liked-music-@1200.png".toUri()
-                browseId != "LM" && !thumbnailUrl0.isNullOrEmpty() -> thumbnailUrl0.toUri()
+                browseId != "LM" && !thumbnailUrl0.isNullOrEmpty() -> thumbnailUrl0.mediaSessionArtworkUrl(512).toUri()
                 else -> {
                     uriFor(
                         when {

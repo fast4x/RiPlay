@@ -18,6 +18,7 @@ import coil.request.ErrorResult
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.google.common.util.concurrent.ListenableFuture
+import it.fast4x.riplay.commonutils.mediaSessionArtworkUrl
 import it.fast4x.riplay.commonutils.toThumbnail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +62,7 @@ class BitmapLoader(
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
-            val targetUrl = uri.toString().toThumbnail(bitmapSize)
+            val targetUrl = uri.toString().mediaSessionArtworkUrl(bitmapSize)
 
             val result = context.imageLoader.execute(
                 ImageRequest.Builder(context)
@@ -69,7 +70,8 @@ class BitmapLoader(
                     .size(bitmapSize)
                     .bitmapConfig(Bitmap.Config.ARGB_8888)
                     .allowHardware(false) // Mantiene la bitmap software per Android Auto
-                    .diskCacheKey(targetUrl)
+                    .diskCacheKey("media-session-artwork-v1:$targetUrl")
+                    .memoryCacheKey("media-session-artwork-v1:$bitmapSize:$targetUrl")
                     .build()
             )
 
@@ -81,13 +83,15 @@ class BitmapLoader(
             // 2. ESTRAZIONE SICURA DELLA BITMAP: Evita il ClassCastException con i Drawable complessi
             try {
                 val drawable = result.drawable
-                if (drawable is BitmapDrawable) {
+                val bitmap = if (drawable is BitmapDrawable) {
                     drawable.bitmap
                 } else {
                     // Se Coil restituisce un CrossfadeDrawable o altro, lo convertiamo in modo sicuro in Bitmap
                     drawable?.toBitmap(width = bitmapSize, height = bitmapSize, config = Bitmap.Config.ARGB_8888)
                         ?: error("Drawable convertito è nullo")
                 }
+                Timber.d("MediaSession Artwork: host=%s actual=%dx%d target=%d", uri.host, bitmap.width, bitmap.height, bitmapSize)
+                bitmap
             } catch (e: Exception) {
                 // Lanciamo l'eccezione nativa, ci penserà la coroutine a impacchettarla per Media3
                 throw e

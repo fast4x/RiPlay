@@ -2402,7 +2402,7 @@ class PlayerService : MediaLibraryService(),
         val customBitmapLoader = CacheBitmapLoader(BitmapLoader(
             this,
             this@PlayerService.serviceScope,
-            (512 * resources.displayMetrics.density).roundToInt()
+            512
         ))
 
         mediaLibrarySessionCallback = MediaLibraryServiceCallback(binder, this)
