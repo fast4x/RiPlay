@@ -42,7 +42,7 @@ import it.fast4x.riplay.commonutils.MODIFIED_PREFIX
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.removePrefix
-import it.fast4x.riplay.utils.mediaSessionArtworkUrl
+import it.fast4x.riplay.commonutils.mediaSessionArtworkUrl
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Artist

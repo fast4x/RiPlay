@@ -18,6 +18,7 @@ import coil.request.ErrorResult
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.google.common.util.concurrent.ListenableFuture
+import it.fast4x.riplay.commonutils.mediaSessionArtworkUrl
 import it.fast4x.riplay.commonutils.toThumbnail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,26 +45,6 @@ suspend fun getBitmapFromUrl(context: Context, url: String): Bitmap {
     return (drawable as BitmapDrawable).bitmap
 }
 
-
-// normalize only Google/YouTube artwork hosts we can identify.
-internal fun String.mediaSessionArtworkUrl(size: Int): String {
-    val uri = runCatching { java.net.URI(this) }.getOrNull() ?: return this
-    if (uri.scheme != "https" && uri.scheme != "http") return this
-    val host = uri.host?.lowercase() ?: return this
-    if (host !in setOf("lh3.googleusercontent.com", "yt3.googleusercontent.com", "yt3.ggpht.com")) return this
-    if (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") return this
-    val base = substringBefore('#').substringBefore('?')
-    val tail = substring(base.length)
-    val dimension = Regex("[whs][0-9]+")
-    val eq = base.lastIndexOf('=')
-    if (eq <= base.lastIndexOf('/')) return "$base=w$size-h$size$tail"
-    val options = base.substring(eq + 1).split('-')
-    // Unknown parameter formats: preserve the URL instead of guessing.
-    if (options.none { dimension.matches(it) }) return this
-    val keep = options.filterNot { dimension.matches(it) }
-    val newOptions = (listOf("w$size", "h$size") + keep).joinToString("-")
-    return base.substring(0, eq + 1) + newOptions + tail
-}
 
 @UnstableApi
 class BitmapLoader(
