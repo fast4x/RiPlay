@@ -803,6 +803,10 @@
     <string name="skip_media_on_error">Аутоматско прескакање у случају грешке</string>
     <string name="skip_media_on_error_description">Ако дође до грешке, медиј се мења</string>
     <string name="skip_media_on_error_message">Медиј %1$s пошло је наопако</string>
+    <string name="youtube_stream_blocked">YouTube stopped playback for this session. Your position is kept.</string>
+    <string name="youtube_stream_blocked_retry">Retry</string>
+    <string name="youtube_native_user_agent">Android user agent for YouTube player</string>
+    <string name="youtube_native_user_agent_description">On by default: the player uses the normal Android WebView identity, which avoids online songs stopping after about a minute. Turn off to identify as a desktop browser instead. If a video fails to embed, it is retried once with the desktop identity. Restarts the player</string>
     <string name="login_required_to_play_this_media">За репродукцију овог медија потребна је пријава</string>
     <string name="skip_media_on_notavailable_message">Претходни медиј није доступан, прелазим на следећи</string>
     <string name="search_results_for">Резултати претраге за:</string>

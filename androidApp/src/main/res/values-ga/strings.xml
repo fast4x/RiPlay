@@ -803,6 +803,10 @@
     <string name="skip_media_on_error">Autoskip on error</string>
     <string name="skip_media_on_error_description">If an error occurs, the media is changed</string>
     <string name="skip_media_on_error_message">The media %1$s went wrong</string>
+    <string name="youtube_stream_blocked">YouTube stopped playback for this session. Your position is kept.</string>
+    <string name="youtube_stream_blocked_retry">Retry</string>
+    <string name="youtube_native_user_agent">Android user agent for YouTube player</string>
+    <string name="youtube_native_user_agent_description">On by default: the player uses the normal Android WebView identity, which avoids online songs stopping after about a minute. Turn off to identify as a desktop browser instead. If a video fails to embed, it is retried once with the desktop identity. Restarts the player</string>
     <string name="login_required_to_play_this_media">Login required to play this media</string>
     <string name="skip_media_on_notavailable_message">Previous media is not available, skipped to next</string>
     <string name="search_results_for">Search results for:</string>
