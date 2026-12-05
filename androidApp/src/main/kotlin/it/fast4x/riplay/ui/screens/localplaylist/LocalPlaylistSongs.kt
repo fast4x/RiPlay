@@ -193,6 +193,7 @@ import it.fast4x.riplay.extensions.persist.persistList
 import it.fast4x.riplay.ui.components.themed.SongMatchingDialog
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiHiddenPredicate
 import it.fast4x.riplay.ui.components.themed.zoundHubArtistNames
+import it.fast4x.riplay.utils.formatAsTime
 import it.fast4x.riplay.utils.isDeezerTrack
 import it.fast4x.riplay.utils.isSpotifyTrack
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -1039,11 +1040,11 @@ fun LocalPlaylistSongs(
                                         icon = painterResource(R.drawable.alert)
                                     )
                                 }
-//                                Spacer(modifier = Modifier.height(5.dp))
-//                                IconInfo(
-//                                    title = formatAsTime(totalPlayTimes),
-//                                    icon = painterResource(R.drawable.time)
-//                                )
+                                Spacer(modifier = Modifier.height(5.dp))
+                                IconInfo(
+                                    title = formatAsTime(totalPlayTimes),
+                                    icon = painterResource(R.drawable.time)
+                                )
                                 if (isRecommendationEnabled) {
                                     Spacer(modifier = Modifier.height(5.dp))
                                     IconInfo(
