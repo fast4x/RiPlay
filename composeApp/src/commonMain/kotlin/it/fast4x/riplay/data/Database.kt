@@ -29,6 +29,7 @@ import it.fast4x.riplay.data.dao.SongArtistCrossRefDao
 import it.fast4x.riplay.data.dao.SongDao
 import it.fast4x.riplay.data.dao.UnplayableTracksDao
 import it.fast4x.riplay.data.dao.WebDavAccountDao
+import it.fast4x.riplay.data.dao.YouTubeSyncOperationDao
 import it.fast4x.riplay.data.dao.ZoundHubDecisionDao
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Artist
@@ -141,6 +142,9 @@ interface Database {
         }
         fun zoundHubDecisionDao(): ZoundHubDecisionDao {
             return (getDatabaseInitializer()).zoundHubDecisionDao()
+        }
+        fun youtubeSyncOperationDao(): YouTubeSyncOperationDao {
+            return (getDatabaseInitializer()).youtubeSyncOperationDao()
         }
     }
 

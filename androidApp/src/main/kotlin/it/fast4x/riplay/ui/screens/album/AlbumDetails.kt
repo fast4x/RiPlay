@@ -162,6 +162,7 @@ import it.fast4x.riplay.utils.cleanWikipediaText
 import it.fast4x.riplay.utils.globalContext
 import it.fast4x.riplay.utils.mediaItemSetLiked
 import it.fast4x.riplay.utils.isPrimaryAction
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -781,65 +782,72 @@ fun AlbumDetails(
                                     },
                                     color = colorPalette().accent,
                                     onClick = {
-                                        if (isYtSyncEnabled() && !isNetworkConnected
-                                        ) {
-                                            SmartMessage(
-                                                context.resources.getString(R.string.no_connection),
-                                                context = context,
-                                                type = PopupType.Error
-                                            )
-                                        } else {
-                                            val bookmarkedAt =
-                                                if (album?.bookmarkedAt == null) System.currentTimeMillis() else null
+                                        val like = album?.bookmarkedAt == null
+                                        val bookmarkedAt =
+                                            if (like) System.currentTimeMillis() else null
 
-                                            coroutineScope.launch(Dispatchers.Main) {
-                                                withContext(Dispatchers.IO) {
-                                                    album?.let {
-                                                        Database.albumDao()
-                                                            .upsert(it.copy(bookmarkedAt = bookmarkedAt))
-                                                    }
+                                        // Aggiornamento locale immediato.
+                                        coroutineScope.launch(Dispatchers.Main) {
+                                            withContext(Dispatchers.IO) {
+                                                album?.let {
+                                                    Database.albumDao()
+                                                        .upsert(it.copy(bookmarkedAt = bookmarkedAt))
                                                 }
-
-
-                                                binder?.notifyAndroidAutoChildrenChanged(
-                                                    MediaLibraryServiceCallback.MediaId.ALBUMS_FAVORITES
-                                                )
-                                                binder?.notifyAndroidAutoChildrenChanged(
-                                                    MediaLibraryServiceCallback.MediaId.ALBUMS_IN_LIBRARY
-                                                )
-                                                binder?.notifyAndroidAutoChildrenChanged(
-                                                    MediaLibraryServiceCallback.MediaId.ALBUMS_ON_DEVICE
-                                                )
-
                                             }
 
-                                            if (isYtSyncEnabled())
-                                                CoroutineScope(Dispatchers.IO).launch {
-                                                    if (bookmarkedAt == null)
-                                                        albumPage?.album?.playlistId.let {
-                                                            if (it != null) {
-                                                                EnvironmentExt.removelikePlaylistOrAlbum(
-                                                                    it
+
+                                            binder?.notifyAndroidAutoChildrenChanged(
+                                                MediaLibraryServiceCallback.MediaId.ALBUMS_FAVORITES
+                                            )
+                                            binder?.notifyAndroidAutoChildrenChanged(
+                                                MediaLibraryServiceCallback.MediaId.ALBUMS_IN_LIBRARY
+                                            )
+                                            binder?.notifyAndroidAutoChildrenChanged(
+                                                MediaLibraryServiceCallback.MediaId.ALBUMS_ON_DEVICE
+                                            )
+
+                                        }
+
+                                        if (isYtSyncEnabled()) {
+                                            albumPage?.album?.playlistId.let { playlistId ->
+                                                if (playlistId != null) {
+                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                        Database.asyncTransaction {
+                                                            album?.let {
+                                                                update(
+                                                                    it.copy(
+                                                                        bookmarkedAt = bookmarkedAt,
+                                                                        isYoutubeAlbum = like
+                                                                    )
                                                                 )
-                                                                Database.asyncTransaction {
-                                                                    album?.let { update(it.copy(isYoutubeAlbum = false)) }
-                                                                }
                                                             }
                                                         }
-                                                    else
-                                                        albumPage?.album?.playlistId.let {
-                                                            if (it != null) {
-                                                                EnvironmentExt.likePlaylistOrAlbum(
-                                                                    it
-                                                                )
-                                                                if (album != null) {
-                                                                    Database.asyncTransaction {
-                                                                        album?.let { update(it.copy(isYoutubeAlbum = false)) }
-                                                                    }
-                                                                }
+
+                                                        val queued = if (!isNetworkConnected) {
+                                                            YouTubeSyncQueue.enqueueLikeAlbum(playlistId, like)
+                                                            true
+                                                        } else {
+                                                            val result = if (like)
+                                                                EnvironmentExt.likePlaylistOrAlbum(playlistId)
+                                                            else
+                                                                EnvironmentExt.removelikePlaylistOrAlbum(playlistId)
+
+                                                            if (result.isFailure) {
+                                                                YouTubeSyncQueue.enqueueLikeAlbum(playlistId, like)
+                                                                true
+                                                            } else {
+                                                                YouTubeSyncQueue.clearPendingAlbum(playlistId)
+                                                                false
                                                             }
                                                         }
+
+                                                        if (queued) SmartMessage(
+                                                            context.resources.getString(R.string.sync_queued_offline),
+                                                            context = context
+                                                        )
+                                                    }
                                                 }
+                                            }
                                         }
                                     },
                                     onLongClick = {
@@ -1095,15 +1103,7 @@ fun AlbumDetails(
                                                         navController.navigate("${NavRoutes.localPlaylist.name}/$it")
                                                     },
                                                     onAddToFavourites = {
-                                                        if (!isNetworkConnected && isYtSyncEnabled()) {
-                                                            SmartMessage(
-                                                                appContext().resources.getString(
-                                                                    R.string.no_connection
-                                                                ),
-                                                                context = appContext(),
-                                                                type = PopupType.Error
-                                                            )
-                                                        } else if (!isYtSyncEnabled()) {
+                                                        if (!isYtSyncEnabled()) {
                                                             songs.forEach { song ->
                                                                 mediaItemSetLiked(song.asMediaItem)
                                                             }

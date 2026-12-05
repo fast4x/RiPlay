@@ -308,19 +308,31 @@ suspend fun removeYTSongFromPlaylist(
 
     Timber.d("removeYTSongFromPlaylist removeSongFromPlaylist params songId = $songId, playlistBrowseId = $playlistBrowseId, playlistId = $playlistId")
 
-    if (isYtSyncEnabled() && isNetworkConnected()) {
-        Database.asyncTransaction {
-            CoroutineScope(Dispatchers.IO).launch {
-                val songSetVideoId = Database.getSetVideoIdFromPlaylist(songId, playlistId).firstOrNull()
-                Timber.d("removeYTSongFromPlaylist removeSongFromPlaylist songSetVideoId = $songSetVideoId")
-                if (songSetVideoId != null)
-                    EnvironmentExt.removeFromPlaylist(playlistId = playlistBrowseId, videoId =  songId, setVideoId = songSetVideoId)
-            }
-        }
+    if (!isYtSyncEnabled()) return false
 
+    // Offline: rimando la rimozione online a quando torna la connessione.
+    if (!isNetworkConnected()) {
+        YouTubeSyncQueue.enqueueRemoveSongFromPlaylist(playlistId, songId)
         return true
-    } else
-        return false
+    }
+
+    val songSetVideoId = Database.getSetVideoIdFromPlaylist(songId, playlistId).firstOrNull()
+    Timber.d("removeYTSongFromPlaylist removeSongFromPlaylist songSetVideoId = $songSetVideoId")
+
+    // Non presente online: nulla da rimuovere.
+    if (songSetVideoId == null) return true
+
+    val success = EnvironmentExt.removeFromPlaylist(
+        playlistId = playlistBrowseId,
+        videoId = songId,
+        setVideoId = songSetVideoId
+    ).isSuccess
+
+    if (!success) {
+        YouTubeSyncQueue.enqueueRemoveSongFromPlaylist(playlistId, songId)
+    }
+
+    return success
 }
 
 

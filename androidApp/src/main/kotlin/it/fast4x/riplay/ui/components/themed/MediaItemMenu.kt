@@ -174,9 +174,7 @@ fun InHistoryMediaItemMenu(
         onHideFromDatabase = onHideFromDatabase,
         onDeleteFromDatabase = onDeleteFromDatabase,
         onAddToPreferites = {
-            if (!isNetworkConnected && isYtSyncEnabled()){
-                SmartMessage(globalContext().resources.getString(R.string.no_connection), context = globalContext(), type = PopupType.Error)
-            } else if (!isYtSyncEnabled()){
+            if (!isYtSyncEnabled()) {
                 Database.asyncTransaction {
                     like(
                         song.asMediaItem.mediaId,
@@ -256,9 +254,7 @@ fun InPlaylistMediaItemMenu(
             }
         },
         onAddToPreferites = {
-            if (!isNetworkConnected && isYtSyncEnabled()){
-                SmartMessage(context.resources.getString(R.string.no_connection), context = context, type = PopupType.Error)
-            } else if (!isYtSyncEnabled()){
+            if (!isYtSyncEnabled()) {
                 Database.asyncTransaction {
                     like(
                         song.asMediaItem.mediaId,
@@ -367,9 +363,7 @@ fun NonQueuedMediaItemMenuLibrary(
             onHideFromDatabase = { isHiding = true },
             onRemoveFromQuickPicks = onRemoveFromQuickPicks,
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(globalContext().resources.getString(R.string.no_connection), context = globalContext(), type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,
@@ -408,9 +402,7 @@ fun NonQueuedMediaItemMenuLibrary(
             onHideFromDatabase = { isHiding = true },
             onRemoveFromQuickPicks = onRemoveFromQuickPicks,
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(globalContext().resources.getString(R.string.no_connection), context = globalContext(), type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,
@@ -578,9 +570,7 @@ fun QueuedMediaItemMenu(
                 navController.navigate(route = "${NavRoutes.localPlaylist.name}/$it")
             },
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(context.resources.getString(R.string.no_connection), context = context, type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,
@@ -621,9 +611,7 @@ fun QueuedMediaItemMenu(
                 navController.navigate(route = "${NavRoutes.playlist.name}/$it")
             },
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(context.resources.getString(R.string.no_connection), context = context, type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,
@@ -1520,9 +1508,7 @@ fun MediaItemMenu(
                             icon = getLikeState(mediaItem.mediaId),
                             color = colorPalette().favoritesIcon,
                             onClick = {
-                                if (!isNetworkConnected && isYtSyncEnabled()) {
-                                    SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                                } else if (!isYtSyncEnabled()){
+                                if (!isYtSyncEnabled()) {
                                     Database.asyncTransaction {
                                         mediaItemToggleLike(mediaItem)
                                     }
@@ -1533,9 +1519,7 @@ fun MediaItemMenu(
                                 }
                             },
                             onLongClick = {
-                                if (!isNetworkConnected && isYtSyncEnabled()) {
-                                    SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                                } else if (!isYtSyncEnabled()){
+                                if (!isYtSyncEnabled()) {
                                     Database.asyncTransaction {
                                         if (like(mediaItem.mediaId, setDisLikeState(likedAt)) == 0) {
                                             Database.insert(mediaItem, Song::toggleDislike)

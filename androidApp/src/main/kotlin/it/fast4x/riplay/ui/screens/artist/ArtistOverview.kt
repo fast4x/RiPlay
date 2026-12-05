@@ -147,6 +147,7 @@ import it.fast4x.riplay.utils.cleanWikipediaText
 import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.isPrimaryAction
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -602,61 +603,74 @@ fun ArtistOverview(
                                 R.string.following
                             ),
                             onClick = {
-                                if (isYtSyncEnabled() && !isNetworkConnected) {
-                                    SmartMessage(
-                                        context.resources.getString(R.string.no_connection),
-                                        context = context,
-                                        type = PopupType.Error
-                                    )
-                                } else {
-                                    val bookmarkedAt =
-                                        if (artist?.bookmarkedAt == null) System.currentTimeMillis() else null
+                                val follow = artist?.bookmarkedAt == null
+                                val bookmarkedAt =
+                                    if (follow) System.currentTimeMillis() else null
 
-                                    coroutineScope.launch(Dispatchers.Main) {
-                                        withContext(Dispatchers.IO) {
-                                            artist?.let {
-                                                Database.artistDao()
-                                                    .upsert(it.copy(bookmarkedAt = bookmarkedAt))
-                                            }
+                                // Aggiornamento locale immediato: la UI riflette
+                                // subito la scelta anche se offline.
+                                coroutineScope.launch(Dispatchers.Main) {
+                                    withContext(Dispatchers.IO) {
+                                        artist?.let {
+                                            Database.artistDao()
+                                                .upsert(it.copy(bookmarkedAt = bookmarkedAt))
                                         }
-
-
-                                        binder?.notifyAndroidAutoChildrenChanged(
-                                            MediaLibraryServiceCallback.MediaId.ARTISTS_IN_LIBRARY
-                                        )
-                                        binder?.notifyAndroidAutoChildrenChanged(
-                                            MediaLibraryServiceCallback.MediaId.ARTISTS_ONDEVICE
-                                        )
-                                        binder?.notifyAndroidAutoChildrenChanged(
-                                            MediaLibraryServiceCallback.MediaId.ARTISTS_FAVORITES
-                                        )
-
                                     }
 
-                                    if (bookmarkedAt != null) // Aggiorna discografia
-                                        updateDiscografyIfBookmarked = true
 
-                                    if (isYtSyncEnabled())
+                                    binder?.notifyAndroidAutoChildrenChanged(
+                                        MediaLibraryServiceCallback.MediaId.ARTISTS_IN_LIBRARY
+                                    )
+                                    binder?.notifyAndroidAutoChildrenChanged(
+                                        MediaLibraryServiceCallback.MediaId.ARTISTS_ONDEVICE
+                                    )
+                                    binder?.notifyAndroidAutoChildrenChanged(
+                                        MediaLibraryServiceCallback.MediaId.ARTISTS_FAVORITES
+                                    )
+
+                                }
+
+                                if (bookmarkedAt != null) // Aggiorna discografia
+                                    updateDiscografyIfBookmarked = true
+
+                                if (isYtSyncEnabled()) {
+                                    val channelId = artistPage?.artist?.channelId
+                                        ?: artist?.youtubeChannelId
+                                    if (channelId != null) {
                                         CoroutineScope(Dispatchers.IO).launch {
-                                            if (bookmarkedAt == null)
-                                                artistPage?.artist?.channelId.let {
-                                                    if (it != null) {
-                                                        EnvironmentExt.unsubscribeChannel(it)
-                                                        artist?.let {
-                                                            Database.update(it.copy(isYoutubeArtist = false))
-                                                        }
-                                                    }
+                                            artist?.let {
+                                                Database.update(
+                                                    it.copy(
+                                                        bookmarkedAt = bookmarkedAt,
+                                                        isYoutubeArtist = follow
+                                                    )
+                                                )
+                                            }
+
+                                            val queued = if (!isNetworkConnected) {
+                                                YouTubeSyncQueue.enqueueFollowArtist(channelId, follow)
+                                                true
+                                            } else {
+                                                val result = if (follow)
+                                                    EnvironmentExt.subscribeChannel(channelId)
+                                                else
+                                                    EnvironmentExt.unsubscribeChannel(channelId)
+
+                                                if (result.isFailure) {
+                                                    YouTubeSyncQueue.enqueueFollowArtist(channelId, follow)
+                                                    true
+                                                } else {
+                                                    YouTubeSyncQueue.clearPendingArtist(channelId)
+                                                    false
                                                 }
-                                            else
-                                                artistPage?.artist?.channelId.let {
-                                                    if (it != null) {
-                                                        EnvironmentExt.subscribeChannel(it)
-                                                        artist?.let {
-                                                            Database.update(it.copy(isYoutubeArtist = true))
-                                                        }
-                                                    }
-                                                }
+                                            }
+
+                                            if (queued) SmartMessage(
+                                                context.resources.getString(R.string.sync_queued_offline),
+                                                context = context
+                                            )
                                         }
+                                    }
                                 }
 
                             },

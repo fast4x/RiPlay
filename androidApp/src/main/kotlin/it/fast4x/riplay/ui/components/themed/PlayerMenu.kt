@@ -157,9 +157,7 @@ fun PlayerMenu(
             onHideFromDatabase = { isHiding = true },
             onClosePlayer = onClosePlayer,
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(globalContext().resources.getString(R.string.no_connection), context = globalContext(), type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,
@@ -213,9 +211,7 @@ fun MiniPlayerMenu(
                 onClosePlayer()
             },
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(globalContext().resources.getString(R.string.no_connection), context = globalContext(), type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,
@@ -240,9 +236,7 @@ fun MiniPlayerMenu(
                 onClosePlayer()
             },
             onAddToPreferites = {
-                if (!isNetworkConnected && isYtSyncEnabled()){
-                    SmartMessage(globalContext().resources.getString(R.string.no_connection), context = globalContext(), type = PopupType.Error)
-                } else if (!isYtSyncEnabled()){
+                if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
                         like(
                             mediaItem.mediaId,

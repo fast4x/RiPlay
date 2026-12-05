@@ -152,6 +152,7 @@ import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.utils.languageDestination
 import it.fast4x.riplay.utils.mediaItemSetLiked
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -769,13 +770,7 @@ fun PlaylistSongList(
                                     enabled = playlistPage?.songs?.isNotEmpty() == true,
                                     color = colorPalette().text,
                                     onClick = {
-                                        if (!isNetworkConnected && isYtSyncEnabled()) {
-                                            SmartMessage(
-                                                appContext().resources.getString(R.string.no_connection),
-                                                context = appContext(),
-                                                type = PopupType.Error
-                                            )
-                                        } else if (!isYtSyncEnabled()) {
+                                        if (!isYtSyncEnabled()) {
                                             Database.asyncTransaction {
                                                 playlistPage?.songs?.filter {
                                                     getLikedAt(it.asMediaItem.mediaId) in listOf(
@@ -823,68 +818,72 @@ fun PlaylistSongList(
                                         icon = if (localPlaylist?.isYoutubePlaylist == true) R.drawable.bookmark else R.drawable.bookmark_outline,
                                         color = colorPalette().text,
                                         onClick = {
-                                            if (isNetworkConnected) {
-                                                if (localPlaylist?.isYoutubePlaylist == true) {
+                                            val remoteId = browseId.substringAfter("VL")
+                                            val wasLiked = localPlaylist?.isYoutubePlaylist == true
+
+                                            if (wasLiked) {
+                                                // Rimozione dalla libreria YT.
+                                                if (isNetworkConnected) {
                                                     CoroutineScope(Dispatchers.IO).launch {
-                                                        EnvironmentExt.removelikePlaylistOrAlbum(
-                                                            browseId.substringAfter("VL")
-                                                        )
-                                                    }
-                                                    Database.asyncTransaction {
-                                                        Database.playlistWithBrowseId(
-                                                            browseId.substringAfter(
-                                                                "VL"
-                                                            )
-                                                        )
-                                                            ?.let { delete(it) }
+                                                        EnvironmentExt.removelikePlaylistOrAlbum(remoteId)
+                                                            .onSuccess { YouTubeSyncQueue.clearPendingAlbum(remoteId) }
+                                                            .onFailure { YouTubeSyncQueue.enqueueLikeAlbum(remoteId, false) }
                                                     }
                                                 } else {
                                                     CoroutineScope(Dispatchers.IO).launch {
-                                                        EnvironmentExt.likePlaylistOrAlbum(
-                                                            browseId.substringAfter(
-                                                                "VL"
-                                                            )
-                                                        )
-                                                    }
-                                                    Database.asyncTransaction {
-                                                        val playlistId = insert(
-                                                            Playlist(
-                                                                name = (playlistPage?.playlist?.title
-                                                                    ?: ""),
-                                                                browseId = browseId.substringAfter(
-                                                                    "VL"
-                                                                ),
-                                                                isYoutubePlaylist = true,
-                                                                isEditable = false
-                                                            )
-                                                        )
-
-                                                        playlistPage?.songs
-                                                            ?.map(Environment.SongItem::asMediaItem)
-                                                            ?.onEach { Database.insert(it) }
-                                                            ?.mapIndexed { index, mediaItem ->
-                                                                SongPlaylistMap(
-                                                                    songId = mediaItem.mediaId,
-                                                                    playlistId = playlistId,
-                                                                    position = index
-                                                                ).default()
-                                                            }
-                                                            ?.onEach { Database.insert(it) }
-                                                        //?.let(::upsert)
+                                                        YouTubeSyncQueue.enqueueLikeAlbum(remoteId, false)
                                                     }
                                                 }
-                                                SmartMessage(
-                                                    context.resources.getString(R.string.done),
-                                                    context = context
-                                                )
-                                                saveCheck = !saveCheck
+                                                Database.asyncTransaction {
+                                                    Database.playlistWithBrowseId(remoteId)
+                                                        ?.let { delete(it) }
+                                                }
                                             } else {
-                                                SmartMessage(
-                                                    context.resources.getString(R.string.no_connection),
-                                                    context = context,
-                                                    type = PopupType.Error
-                                                )
+                                                // Salvataggio nella libreria YT.
+                                                if (isNetworkConnected) {
+                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                        EnvironmentExt.likePlaylistOrAlbum(remoteId)
+                                                            .onSuccess { YouTubeSyncQueue.clearPendingAlbum(remoteId) }
+                                                            .onFailure { YouTubeSyncQueue.enqueueLikeAlbum(remoteId, true) }
+                                                    }
+                                                } else {
+                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                        YouTubeSyncQueue.enqueueLikeAlbum(remoteId, true)
+                                                    }
+                                                }
+                                                Database.asyncTransaction {
+                                                    val playlistId = insert(
+                                                        Playlist(
+                                                            name = (playlistPage?.playlist?.title
+                                                                ?: ""),
+                                                            browseId = remoteId,
+                                                            isYoutubePlaylist = true,
+                                                            isEditable = false
+                                                        )
+                                                    )
+
+                                                    playlistPage?.songs
+                                                        ?.map(Environment.SongItem::asMediaItem)
+                                                        ?.onEach { Database.insert(it) }
+                                                        ?.mapIndexed { index, mediaItem ->
+                                                            SongPlaylistMap(
+                                                                songId = mediaItem.mediaId,
+                                                                playlistId = playlistId,
+                                                                position = index
+                                                            ).default()
+                                                        }
+                                                        ?.onEach { Database.insert(it) }
+                                                }
                                             }
+
+                                            SmartMessage(
+                                                context.resources.getString(
+                                                    if (isNetworkConnected) R.string.done
+                                                    else R.string.sync_queued_offline
+                                                ),
+                                                context = context
+                                            )
+                                            saveCheck = !saveCheck
                                         },
                                         onLongClick = {
                                             SmartMessage(

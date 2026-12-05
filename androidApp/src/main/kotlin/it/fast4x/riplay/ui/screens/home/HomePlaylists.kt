@@ -125,6 +125,7 @@ import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.ImportPlaylistType
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
+import it.fast4x.riplay.extensions.appviewmodel.isNetworkConnected
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.tab.ImportSongsFromCSV
 import it.fast4x.riplay.ui.components.tab.ImportSongsFromDeezerCSV
@@ -143,6 +144,7 @@ import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.viewTypeToolbutton
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -264,20 +266,40 @@ fun HomePlaylists(
         override fun onShortClick() = super.onShortClick()
 
         override fun onSet(newValue: String) {
-            if (isYtSyncEnabled()) {
-                CoroutineScope(Dispatchers.IO).launch {
-                    EnvironmentExt.createPlaylist(newValue).getOrNull()
-                        .also {
-                            println("Innertube YtMusic createPlaylist: $it")
-                            Database.asyncTransaction {
-                                insert(Playlist(name = newValue, browseId = it, isYoutubePlaylist = true, isEditable = true))
-                            }
-                        }
-                }
-            } else {
-                CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO).launch {
+                if (!isYtSyncEnabled()) {
+                    // Sincronizzazione disattivata / non loggato: playlist locale.
                     Database.asyncTransaction {
                         insert(Playlist(name = newValue))
+                    }
+                    return@launch
+                }
+
+                // Con sync attivo provo la creazione remota solo se c'è rete.
+                val remoteId = if (isNetworkConnected()) {
+                    EnvironmentExt.createPlaylist(newValue).getOrNull()
+                        ?.removePrefix("VL")
+                        ?.takeIf { it.isNotBlank() }
+                } else null
+
+                if (remoteId != null) {
+                    Database.asyncTransaction {
+                        insert(
+                            Playlist(
+                                name = newValue,
+                                browseId = remoteId,
+                                isYoutubePlaylist = true,
+                                isEditable = true
+                            )
+                        )
+                    }
+                } else {
+                    // Creo subito la playlist locale e metto in coda la
+                    // creazione remota: i brani aggiunti nel frattempo verranno
+                    // riportati online appena la playlist esiste su YouTube.
+                    val localPlaylistId = Database.insert(Playlist(name = newValue))
+                    if (localPlaylistId != -1L) {
+                        YouTubeSyncQueue.enqueueCreatePlaylist(localPlaylistId, newValue)
                     }
                 }
             }

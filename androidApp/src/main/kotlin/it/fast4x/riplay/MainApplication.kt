@@ -7,6 +7,11 @@ import android.content.pm.PackageManager
 import androidx.annotation.OptIn
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.media3.common.util.UnstableApi
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -40,7 +45,9 @@ import it.fast4x.riplay.musicvault.initializeMusicVault
 import it.fast4x.riplay.server.installAndroidMusicAssistantBridge
 import it.fast4x.riplay.server.installAndroidRelayServer
 import it.fast4x.riplay.services.playback.PlayerService
+import it.fast4x.riplay.extensions.scheduled.workers.YouTubeSyncWorker
 import it.fast4x.riplay.utils.InitializeEnvironment
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.isTVDevice
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 class MainApplication : Application(), ImageLoaderFactory {
 
@@ -200,6 +208,23 @@ class MainApplication : Application(), ImageLoaderFactory {
             if (!appSettingsManager.activeSettings.value.isWebDavEnabled) return@launch
             val accounts = Database.webDavAccountDao().getAll()
             WebDavCredentialsProvider.updateCredentials(accounts)
+        }
+
+        // === Coda sincronizzazione YouTube Music =============================
+        // Le operazioni (like, follow, like album, playlist) che non riescono a
+        // raggiungere YT vengono salvate su DB e riproposte qui: all'avvio, al
+        // ritorno della connessione e periodicamente in background.
+        scheduleYouTubeSyncWorker()
+        appScopeIO.launch {
+            runCatching { YouTubeSyncQueue.process() }
+                .onFailure { Timber.e(it, "MainApplication YouTubeSyncQueue.process on start failed") }
+        }
+        appScopeMain.launch {
+            networkConnectivity.collect { connectivity ->
+                if (connectivity is NetworkConnectivity.Connected) {
+                    YouTubeSyncQueue.processAsync()
+                }
+            }
         }
 
         // Strategie, viene chiamato dopo l'inizializzazione  del database
@@ -579,6 +604,33 @@ class MainApplication : Application(), ImageLoaderFactory {
             }
             .build()
     }
+
+    /**
+     * Schedula (in modo idempotente) il worker periodico che tenta di svuotare
+     * la coda di sincronizzazione YouTube Music quando torna la rete.
+     */
+    private fun scheduleYouTubeSyncWorker() {
+        try {
+            val workManager = WorkManager.getInstance(this)
+            val request = PeriodicWorkRequestBuilder<YouTubeSyncWorker>(
+                1, TimeUnit.HOURS
+            )
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build()
+                )
+                .build()
+            workManager.enqueueUniquePeriodicWork(
+                "youtube_sync_queue",
+                ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+        } catch (e: Exception) {
+            Timber.e(e, "MainApplication scheduleYouTubeSyncWorker failed")
+        }
+    }
+
 
     private fun getLogDir(): File {
         val logDir = filesDir.resolve("logs")

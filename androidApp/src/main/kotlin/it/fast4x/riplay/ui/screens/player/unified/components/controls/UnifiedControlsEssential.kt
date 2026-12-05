@@ -261,9 +261,7 @@ fun UnifiedInfoAlbumAndArtistEssential(
                         color = colorPalette().favoritesIcon,
                         icon = getLikeState(mediaItem.mediaId),
                         onClick = {
-                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                            } else if (!isYtSyncEnabled()){
+                            if (!isYtSyncEnabled()) {
                                 Database.asyncTransaction {
                                     CoroutineScope(Dispatchers.IO).launch {
                                         mediaItemToggleLike(mediaItem)
@@ -276,9 +274,7 @@ fun UnifiedInfoAlbumAndArtistEssential(
                             }
                         },
                         onLongClick = {
-                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                            } else if (!isYtSyncEnabled()){
+                            if (!isYtSyncEnabled()) {
                                 Database.asyncTransaction {
                                     CoroutineScope(Dispatchers.IO).launch {
                                         if (like(mediaItem.mediaId, setDisLikeState(likedAt)) == 0) {
@@ -479,9 +475,7 @@ fun UnifiedControlsEssential(
                 color = colorPalette().favoritesIcon,
                 icon = getLikeState(playerState.mediaInfo?.mediaItem?.mediaId ?: ""),
                 onClick = {
-                    if (!isNetworkConnected && isYtSyncEnabled()) {
-                        SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                    } else if (!isYtSyncEnabled()){
+                    if (!isYtSyncEnabled()) {
                         Database.asyncTransaction {
                             CoroutineScope(Dispatchers.IO).launch {
                                 playerState.mediaInfo?.mediaItem?.let { mediaItemToggleLike(it) }
@@ -496,9 +490,7 @@ fun UnifiedControlsEssential(
                     }
                 },
                 onLongClick = {
-                    if (!isNetworkConnected && isYtSyncEnabled()) {
-                        SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                    } else if (!isYtSyncEnabled()){
+                    if (!isYtSyncEnabled()) {
                         Database.asyncTransaction {
                             CoroutineScope(Dispatchers.IO).launch {
                                 playerState.mediaInfo?.mediaItem?.let {

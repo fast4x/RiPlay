@@ -573,9 +573,7 @@ fun UnifiedInfoAlbumAndArtistModern(
                         color = colorPalette().favoritesIcon,
                         icon = getLikeState(mediaItem.mediaId),
                         onClick = {
-                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                            } else if (!isYtSyncEnabled()){
+                            if (!isYtSyncEnabled()) {
                                 mediaItem.takeIf { it.mediaId == mediaItem.mediaId }.let { mediaItem ->
                                     if (mediaItem != null) {
                                         Database.asyncQuery {
@@ -592,9 +590,7 @@ fun UnifiedInfoAlbumAndArtistModern(
                             }
                         },
                         onLongClick = {
-                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                            } else if (!isYtSyncEnabled()){
+                            if (!isYtSyncEnabled()) {
                                 Database.asyncTransaction {
                                     if (like(mediaItem.mediaId, setDisLikeState(likedAt)) == 0) {
                                         Database.insert(mediaItem, Song::toggleDislike)

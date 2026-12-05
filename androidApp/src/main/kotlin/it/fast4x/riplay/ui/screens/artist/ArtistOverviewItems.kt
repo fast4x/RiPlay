@@ -356,13 +356,7 @@ fun ArtistOverviewItems(
                                 enabled = artistSongs?.isNotEmpty() == true,
                                 color = colorPalette().text,
                                 onClick = {
-                                    if (!isNetworkConnected && isYtSyncEnabled()) {
-                                        SmartMessage(
-                                            appContext().resources.getString(R.string.no_connection),
-                                            context = appContext(),
-                                            type = PopupType.Error
-                                        )
-                                    } else if (!isYtSyncEnabled()) {
+                                    if (!isYtSyncEnabled()) {
                                         artistSongs?.forEachIndexed { _, song ->
                                             Database.asyncTransaction {
                                                 if (like(

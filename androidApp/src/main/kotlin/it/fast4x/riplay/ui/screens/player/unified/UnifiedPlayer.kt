@@ -4081,13 +4081,7 @@ fun UnifiedPlayer(
                                         color = colorPalette().favoritesIcon,
                                         icon = getLikeState(mediaItem.mediaId),
                                         onClick = {
-                                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                                SmartMessage(
-                                                    appContext().resources.getString(R.string.no_connection),
-                                                    context = appContext(),
-                                                    type = PopupType.Error
-                                                )
-                                            } else if (!isYtSyncEnabled()) {
+                                            if (!isYtSyncEnabled()) {
                                                 coroutineScope.launch(Dispatchers.IO){
                                                     mediaItem.takeIf { it.mediaId == mediaItem.mediaId }
                                                         ?.let { mediaItem ->
@@ -4101,13 +4095,7 @@ fun UnifiedPlayer(
                                             }
                                         },
                                         onLongClick = {
-                                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                                SmartMessage(
-                                                    appContext().resources.getString(R.string.no_connection),
-                                                    context = appContext(),
-                                                    type = PopupType.Error
-                                                )
-                                            } else if (!isYtSyncEnabled()) {
+                                            if (!isYtSyncEnabled()) {
                                                     coroutineScope.launch(Dispatchers.IO) {
                                                         mediaItem.takeIf { it.mediaId == mediaItem.mediaId }
                                                             ?.let { mediaItem ->

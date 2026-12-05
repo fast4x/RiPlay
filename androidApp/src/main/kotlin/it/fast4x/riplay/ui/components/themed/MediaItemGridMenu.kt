@@ -449,9 +449,7 @@ fun MediaItemGridMenu (
                     icon = getLikeState(mediaItem.mediaId),
                     color = colorPalette().favoritesIcon,
                     onClick = {
-                        if (!isNetworkConnected && isYtSyncEnabled()) {
-                            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                        } else if (!isYtSyncEnabled()){
+                        if (!isYtSyncEnabled()) {
                             mediaItemToggleLike(mediaItem)
                             updateData = !updateData
                         } else {
@@ -461,9 +459,7 @@ fun MediaItemGridMenu (
                         }
                     },
                     onLongClick = {
-                        if (!isNetworkConnected && isYtSyncEnabled()) {
-                            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                        } else if (!isYtSyncEnabled()){
+                        if (!isYtSyncEnabled()) {
                             Database.asyncTransaction {
                                 if (like(mediaItem.mediaId, setDisLikeState(likedAt)) == 0){
                                     Database.insert(mediaItem, Song::toggleDislike)

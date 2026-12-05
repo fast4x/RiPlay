@@ -201,9 +201,7 @@ fun UnifiedMiniPlayer(
 
     LaunchedEffect(updateLike, updateDislike) {
         if (updateLike) {
-            if (!isNetworkConnected && isYtSyncEnabled()) {
-                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-            } else if (!isYtSyncEnabled()){
+            if (!isYtSyncEnabled()) {
                 mediaItemToggleLike(mediaItem)
                 if (likedAt == null || likedAt == -1L)
                     SmartMessage(context.resources.getString(R.string.added_to_favorites), context = context)
@@ -217,9 +215,7 @@ fun UnifiedMiniPlayer(
             updateLike = false
         }
         if (updateDislike) {
-            if (!isNetworkConnected && isYtSyncEnabled()) {
-                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-            } else if (!isYtSyncEnabled()){
+            if (!isYtSyncEnabled()) {
                 Database.asyncTransaction {
                     if (like(mediaItem.mediaId, setDisLikeState(likedAt)) == 0)
                         Database.insert(mediaItem, Song::toggleDislike)

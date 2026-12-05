@@ -1059,9 +1059,7 @@ fun HomeSongs(
                                             }
                                         },
                                         onAddToPreferites = {
-                                            if (!isNetworkConnected && isYtSyncEnabled()) {
-                                                SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-                                            } else if (!isYtSyncEnabled()) {
+                                            if (!isYtSyncEnabled()) {
                                                 if (listMediaItems.isNotEmpty()) {
                                                     Database.asyncTransaction {
                                                         listMediaItems.filter { getLikedAt(it.mediaId) in listOf(-1L, null) }.map { Database.like(it.mediaId, System.currentTimeMillis()) }

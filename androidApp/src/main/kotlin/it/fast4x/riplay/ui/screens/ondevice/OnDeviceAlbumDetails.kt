@@ -653,15 +653,7 @@ fun OnDeviceAlbumDetails(
                                                         navController.navigate("${NavRoutes.localPlaylist.name}/$it")
                                                     },
                                                     onAddToFavourites = {
-                                                        if (!isNetworkConnected && isYtSyncEnabled()) {
-                                                            SmartMessage(
-                                                                appContext().resources.getString(
-                                                                    R.string.no_connection
-                                                                ),
-                                                                context = appContext(),
-                                                                type = PopupType.Error
-                                                            )
-                                                        } else if (!isYtSyncEnabled()) {
+                                                        if (!isYtSyncEnabled()) {
                                                             songs.forEach { song ->
                                                                 mediaItemSetLiked(song.asMediaItem)
                                                             }

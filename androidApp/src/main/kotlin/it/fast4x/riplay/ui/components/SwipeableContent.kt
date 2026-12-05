@@ -153,9 +153,7 @@ fun SwipeableQueueItem(
     val isNetworkConnected = rememberIsNetworkConnected()
 
     val onFavourite: () -> Unit = {
-        if (!isNetworkConnected && isYtSyncEnabled()) {
-            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-        } else if (!isYtSyncEnabled()){
+        if (!isYtSyncEnabled()) {
             mediaItemToggleLike(mediaItem)
             val message: String
             val mTitle: String = cleanPrefix(mediaItem.mediaMetadata.title?.toString() ?: "")
@@ -244,9 +242,7 @@ fun SwipeablePlaylistItem(
         Database.likedAt(mediaItem.mediaId).distinctUntilChanged().collect { likedAt = it }
     }
     val onFavourite: () -> Unit = {
-        if (!isNetworkConnected && isYtSyncEnabled()) {
-            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
-        } else if (!isYtSyncEnabled()){
+        if (!isYtSyncEnabled()) {
             mediaItemToggleLike(mediaItem)
             val message: String
             val mTitle: String = cleanPrefix(mediaItem.mediaMetadata.title?.toString() ?: "")

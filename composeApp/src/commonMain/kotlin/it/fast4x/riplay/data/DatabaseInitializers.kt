@@ -25,6 +25,7 @@ import it.fast4x.riplay.data.dao.SongArtistCrossRefDao
 import it.fast4x.riplay.data.dao.SongDao
 import it.fast4x.riplay.data.dao.UnplayableTracksDao
 import it.fast4x.riplay.data.dao.WebDavAccountDao
+import it.fast4x.riplay.data.dao.YouTubeSyncOperationDao
 import it.fast4x.riplay.data.dao.ZoundHubDecisionDao
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.AppSettingsEntity
@@ -53,8 +54,9 @@ import it.fast4x.riplay.data.models.UnplayableTrack
 import it.fast4x.riplay.data.models.WebDavAccount
 import it.fast4x.riplay.data.models.ZoundHubDecision
 import it.fast4x.riplay.data.models.UserArtistAffinity
-import it.fast4x.riplay.data.models.UserKeywordAffinity
 import it.fast4x.riplay.data.models.UserEraAffinity
+import it.fast4x.riplay.data.models.UserKeywordAffinity
+import it.fast4x.riplay.data.models.YouTubeSyncOperation
 
 @Suppress("NO_ACTUAL_FOR_EXPECT")
 expect object DatabaseInitializerConstructor : RoomDatabaseConstructor<DatabaseInitializer>
@@ -89,12 +91,13 @@ expect object DatabaseInitializerConstructor : RoomDatabaseConstructor<DatabaseI
         AppSettingsEntity::class,
         WebDavAccount::class,
         UnplayableTrack::class,
-        ZoundHubDecision::class
+        ZoundHubDecision::class,
+        YouTubeSyncOperation::class
     ],
     views = [
         SortedSongPlaylistMap::class
     ],
-    version = 70,
+    version = 71,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -160,6 +163,7 @@ abstract class DatabaseInitializer : RoomDatabase() {
     abstract fun webDavAccountDao(): WebDavAccountDao
     abstract fun unplayableTracksDao(): UnplayableTracksDao
     abstract fun zoundHubDecisionDao(): ZoundHubDecisionDao
+    abstract fun youtubeSyncOperationDao(): YouTubeSyncOperationDao
 
     companion object {
         const val DB_NAME = "data.db"
@@ -208,6 +212,7 @@ abstract class DatabaseInitializer : RoomDatabase() {
             From67To68Migration(),
             From68To69Migration(),
             From69To70Migration(),
+            From70To71Migration(),
         )
     }
 
@@ -918,4 +923,48 @@ abstract class DatabaseInitializer : RoomDatabase() {
             }
         }
     }
+
+    /**
+     * Coda persistente delle operazioni di sincronizzazione YouTube Music
+     * (like/unlike brani, follow/unfollow artisti, like/unlike album,
+     * creazione/gestione playlist) eseguite offline o fallite in rete.
+     *
+     * Lo schema deve corrispondere ESATTAMENTE a quello generato da Room per
+     * l'entity YouTubeSyncOperation (PK autoGenerate + indici su createdAt e
+     * dedupeKey), altrimenti la validation della migration fallisce.
+     */
+    class From70To71Migration : Migration(70, 71) {
+        override fun migrate(db: SQLiteConnection) {
+            try {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `youtube_sync_operation` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `targetId` TEXT NOT NULL,
+                        `secondaryId` TEXT,
+                        `position` INTEGER,
+                        `payload` TEXT,
+                        `dedupeKey` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `attempts` INTEGER NOT NULL,
+                        `lastError` TEXT
+                    )
+                """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_youtube_sync_operation_createdAt` " +
+                        "ON `youtube_sync_operation` (`createdAt`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_youtube_sync_operation_dedupeKey` " +
+                        "ON `youtube_sync_operation` (`dedupeKey`)"
+                )
+            } catch (e: Exception) {
+                println("Database From70To71Migration error ${e.stackTraceToString()}")
+            }
+        }
+    }
+
 }
