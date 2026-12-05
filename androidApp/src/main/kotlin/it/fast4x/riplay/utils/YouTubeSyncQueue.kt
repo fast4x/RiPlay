@@ -1,14 +1,19 @@
 package it.fast4x.riplay.utils
 
 import it.fast4x.environment.EnvironmentExt
+import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.YouTubeSyncOperation
 import it.fast4x.riplay.data.models.YouTubeSyncOperationType
+import it.fast4x.riplay.extensions.appsettings.models.AppSettings
 import it.fast4x.riplay.extensions.appviewmodel.isNetworkConnected
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -43,6 +48,41 @@ object YouTubeSyncQueue {
     private const val MAX_ATTEMPTS_BEFORE_SKIP = 5
 
     private val mutex = Mutex()
+
+    private val _isProcessing = MutableStateFlow(false)
+    /** true mentre la coda sta effettivamente eseguendo operazioni verso YouTube. */
+    val isProcessing: StateFlow<Boolean> = _isProcessing.asStateFlow()
+
+    /**
+     * Costruisce una chiave stabile per l'account/profilo YouTube attivo a
+     * partire dalle impostazioni. Usa email account + canale/profilo: entrambi
+     * vengono aggiornati da RiPlay al login e al cambio profilo.
+     *
+     * Il channel handle distingue i profili/brand account di uno stesso
+     * account Google; l'email distingue account diversi. Se mancano entrambi
+     * (informazioni account non ancora caricate) si prova con pageId/authUser.
+     */
+    fun ownerKeyFor(settings: AppSettings): String? {
+        val email = settings.ytAccountEmail.trim().lowercase()
+        val channel = settings.ytAccountChannelHandle.trim().lowercase()
+
+        if (email.isNotBlank() || channel.isNotBlank()) {
+            return "email:$email|channel:$channel"
+        }
+
+        val pageId = settings.ytPageId.trim()
+        val authUser = settings.ytAuthUser.trim()
+        if (pageId.isNotBlank() || authUser.isNotBlank()) {
+            return "page:$pageId|auth:$authUser"
+        }
+
+        return null
+    }
+
+    /** Chiave dell'account/profilo attivo in questo momento, o null se non determinabile. */
+    fun currentOwnerKey(): String? = runCatching {
+        (appContext() as MainApplication).appSettingsManager.activeSettings.value
+    }.getOrNull()?.let(::ownerKeyFor)
 
     // ---------------------------------------------------------------------
     // API di accodamento
@@ -125,8 +165,9 @@ object YouTubeSyncQueue {
     suspend fun clearPending(dedupeKey: String) {
         if (dedupeKey.isBlank()) return
         try {
+            val owner = currentOwnerKey()
             withContext(Dispatchers.IO) {
-                Database.youtubeSyncOperationDao().deleteByDedupeKey(dedupeKey)
+                Database.youtubeSyncOperationDao().deleteByOwnerAndDedupeKey(owner, dedupeKey)
             }
         } catch (e: Exception) {
             Timber.e(e, "$TAG clearPending error for $dedupeKey")
@@ -142,6 +183,22 @@ object YouTubeSyncQueue {
     suspend fun clearPendingPlaylistSong(localPlaylistId: Long, songId: String) =
         clearPending("playlist-song:$localPlaylistId:$songId")
 
+    /**
+     * Svuota la coda del solo account/profilo attivo (azione esplicita
+     * dell'utente). Le operazioni di altri profili restano intatte.
+     */
+    suspend fun clearCurrentOwnerQueue() {
+        try {
+            val owner = currentOwnerKey()
+            withContext(Dispatchers.IO) {
+                Database.youtubeSyncOperationDao().clearForOwner(owner)
+            }
+            Timber.d("$TAG queue cleared for owner=$owner")
+        } catch (e: Exception) {
+            Timber.e(e, "$TAG clearCurrentOwnerQueue error")
+        }
+    }
+
     private suspend fun enqueue(
         type: YouTubeSyncOperationType,
         targetId: String,
@@ -155,12 +212,14 @@ object YouTubeSyncQueue {
         if (targetId.isBlank()) return
 
         try {
+            val owner = currentOwnerKey()
             withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis()
                 val dao = Database.youtubeSyncOperationDao()
                 // Ultimo stato vince: rimuovo eventuali operazioni pendenti
-                // sulla stessa entità logica prima di inserire la nuova.
-                dao.deleteByDedupeKey(dedupeKey)
+                // sulla stessa entità logica (per lo stesso profilo) prima di
+                // inserire la nuova.
+                dao.deleteByOwnerAndDedupeKey(owner, dedupeKey)
                 dao.insert(
                     YouTubeSyncOperation(
                         type = type.name,
@@ -171,10 +230,11 @@ object YouTubeSyncQueue {
                         dedupeKey = dedupeKey,
                         createdAt = now,
                         updatedAt = now,
+                        ownerKey = owner,
                     )
                 )
             }
-            Timber.d("$TAG enqueued $type target=$targetId secondary=$secondaryId dedupe=$dedupeKey")
+            Timber.d("$TAG enqueued $type target=$targetId secondary=$secondaryId dedupe=$dedupeKey owner=$owner")
         } catch (e: Exception) {
             Timber.e(e, "$TAG enqueue error for $type target=$targetId")
         }
@@ -210,40 +270,54 @@ object YouTubeSyncQueue {
 
             if (pending.isEmpty()) return
 
-            Timber.d("$TAG processing ${pending.size} pending operation(s)")
-            var synced = 0
+            val activeOwner = currentOwnerKey()
+            _isProcessing.value = true
+            try {
+                Timber.d("$TAG processing ${pending.size} pending operation(s) for owner=$activeOwner")
+                var synced = 0
 
-            for (operation in pending) {
-                if (!isYtSyncEnabled() || !isNetworkConnected()) break
+                for (operation in pending) {
+                    if (!isYtSyncEnabled() || !isNetworkConnected()) break
 
-                val result = try {
-                    execute(operation)
-                } catch (e: Exception) {
-                    Result.failure(e)
-                }
-
-                if (result.isSuccess) {
-                    dao.deleteById(operation.id)
-                    synced++
-                } else {
-                    val error = result.exceptionOrNull()
-                    Timber.w(error, "$TAG operation ${operation.type} failed, will retry later")
-                    dao.markFailed(operation.id, error?.message, System.currentTimeMillis())
-                    // Mantengo l'ordine tra operazioni correlate: se una fallisce
-                    // mi fermo, così la successiva (es. brani di una playlist non
-                    // ancora creata) non viene eseguita fuori sequenza.
-                    // Dopo troppi tentativi però passo oltre per non bloccare
-                    // definitivamente tutta la coda: l'operazione resta salvata
-                    // e verrà riprovata in un ciclo successivo.
-                    if (operation.attempts + 1 >= MAX_ATTEMPTS_BEFORE_SKIP) {
+                    // Esegui solo le operazioni del profilo attivo. Quelle di
+                    // altri account/profili restano in coda (in pausa) e
+                    // verranno eseguite quando l'utente tornerà su quel profilo.
+                    // ownerKey null = operazione legacy: la eseguo una tantum.
+                    if (operation.ownerKey != null && operation.ownerKey != activeOwner) {
                         continue
                     }
-                    break
-                }
-            }
 
-            if (synced > 0) {
-                Timber.d("$TAG synced $synced operation(s)")
+                    val result = try {
+                        execute(operation)
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+
+                    if (result.isSuccess) {
+                        dao.deleteById(operation.id)
+                        synced++
+                    } else {
+                        val error = result.exceptionOrNull()
+                        Timber.w(error, "$TAG operation ${operation.type} failed, will retry later")
+                        dao.markFailed(operation.id, error?.message, System.currentTimeMillis())
+                        // Mantengo l'ordine tra operazioni correlate: se una fallisce
+                        // mi fermo, così la successiva (es. brani di una playlist non
+                        // ancora creata) non viene eseguita fuori sequenza.
+                        // Dopo troppi tentativi però passo oltre per non bloccare
+                        // definitivamente tutta la coda: l'operazione resta salvata
+                        // e verrà riprovata in un ciclo successivo.
+                        if (operation.attempts + 1 >= MAX_ATTEMPTS_BEFORE_SKIP) {
+                            continue
+                        }
+                        break
+                    }
+                }
+
+                if (synced > 0) {
+                    Timber.d("$TAG synced $synced operation(s)")
+                }
+            } finally {
+                _isProcessing.value = false
             }
         }
     }

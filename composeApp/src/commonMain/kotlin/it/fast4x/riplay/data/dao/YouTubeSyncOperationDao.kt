@@ -21,8 +21,11 @@ interface YouTubeSyncOperationDao {
     @Query("SELECT * FROM youtube_sync_operation WHERE dedupeKey = :dedupeKey ORDER BY id ASC")
     suspend fun getByDedupeKey(dedupeKey: String): List<YouTubeSyncOperation>
 
-    @Query("DELETE FROM youtube_sync_operation WHERE dedupeKey = :dedupeKey")
-    suspend fun deleteByDedupeKey(dedupeKey: String)
+    @Query("DELETE FROM youtube_sync_operation WHERE dedupeKey = :dedupeKey AND ownerKey IS :ownerKey")
+    suspend fun deleteByOwnerAndDedupeKey(ownerKey: String?, dedupeKey: String)
+
+    @Query("DELETE FROM youtube_sync_operation WHERE ownerKey IS :ownerKey")
+    suspend fun clearForOwner(ownerKey: String?)
 
     @Insert
     suspend fun insert(operation: YouTubeSyncOperation): Long
@@ -39,6 +42,9 @@ interface YouTubeSyncOperationDao {
     @Query("UPDATE youtube_sync_operation SET attempts = attempts + 1, lastError = :error, updatedAt = :timestamp WHERE id = :id")
     suspend fun markFailed(id: Long, error: String?, timestamp: Long)
 
-    @Query("SELECT COUNT(*) FROM youtube_sync_operation")
-    fun count(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM youtube_sync_operation WHERE ownerKey IS :ownerKey")
+    fun countForOwner(ownerKey: String?): Flow<Int>
+
+    @Query("SELECT * FROM youtube_sync_operation WHERE ownerKey IS :ownerKey ORDER BY updatedAt DESC, id DESC LIMIT 1")
+    fun observeLatestForOwner(ownerKey: String?): Flow<YouTubeSyncOperation?>
 }

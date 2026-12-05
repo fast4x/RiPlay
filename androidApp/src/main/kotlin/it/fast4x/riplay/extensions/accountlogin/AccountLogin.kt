@@ -27,6 +27,7 @@ import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.themed.CachedAccountsSelectorDialog
 import it.fast4x.riplay.ui.components.themed.DefaultDialog
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -304,6 +305,10 @@ fun AccountLogin(
                                         finalState.copy(ytCachedAccounts = jsonString)
                                     )
                                     delay(200.milliseconds)
+
+                                    // Al cambio account/profilo, riprendi subito le
+                                    // operazioni in coda appartenenti al profilo ora attivo.
+                                    YouTubeSyncQueue.processAsync()
                                 }.onFailure {
                                     Timber.e(it, "AccountLogin: getAccountsList error ${it.message}")
                                 }

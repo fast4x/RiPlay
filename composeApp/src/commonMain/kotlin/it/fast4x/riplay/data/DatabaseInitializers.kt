@@ -97,7 +97,7 @@ expect object DatabaseInitializerConstructor : RoomDatabaseConstructor<DatabaseI
     views = [
         SortedSongPlaylistMap::class
     ],
-    version = 71,
+    version = 72,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -213,6 +213,7 @@ abstract class DatabaseInitializer : RoomDatabase() {
             From68To69Migration(),
             From69To70Migration(),
             From70To71Migration(),
+            From71To72Migration(),
         )
     }
 
@@ -963,6 +964,22 @@ abstract class DatabaseInitializer : RoomDatabase() {
                 )
             } catch (e: Exception) {
                 println("Database From70To71Migration error ${e.stackTraceToString()}")
+            }
+        }
+    }
+
+    /**
+     * Aggiunge l'identificativo account/profilo (ownerKey) alla coda di
+     * sincronizzazione YouTube. Le righe preesistenti restano con ownerKey
+     * NULL e vengono eseguite una tantum dal primo profilo attivo disponibile;
+     * le nuove operazioni vengono taggate col profilo che le ha generate.
+     */
+    class From71To72Migration : Migration(71, 72) {
+        override fun migrate(db: SQLiteConnection) {
+            try {
+                db.execSQL("ALTER TABLE `youtube_sync_operation` ADD COLUMN `ownerKey` TEXT")
+            } catch (e: Exception) {
+                println("Database From71To72Migration error ${e.stackTraceToString()}")
             }
         }
     }

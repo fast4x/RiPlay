@@ -55,6 +55,16 @@ data class YouTubeSyncOperation(
     val updatedAt: Long,
     val attempts: Int = 0,
     val lastError: String? = null,
+    /**
+     * Identificativo dell'account/profilo YouTube a cui appartiene l'operazione.
+     * Viene valorizzato all'accodamento e usato dal processore per applicare
+     * l'operazione solo al contesto attivo (evita di "inquinare" un altro
+     * account/profilo dopo logout o cambio profilo).
+     *
+     * Null = operazione legacy (creata prima dell'introduzione del campo):
+     * viene eseguita una tantum col primo profilo attivo disponibile.
+     */
+    val ownerKey: String? = null,
 ) {
     val operationType: YouTubeSyncOperationType?
         get() = runCatching { YouTubeSyncOperationType.valueOf(type) }.getOrNull()

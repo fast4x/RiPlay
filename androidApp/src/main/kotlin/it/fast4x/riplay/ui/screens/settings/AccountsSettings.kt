@@ -73,6 +73,7 @@ import it.fast4x.riplay.extensions.webdavlibrary.models.WebDavBrowserState
 import it.fast4x.riplay.extensions.webdavlibrary.ui.WebDavAccountFormSheet
 import it.fast4x.riplay.extensions.webdavlibrary.ui.WebDavDatabaseRestoreConfirmDialog
 import it.fast4x.riplay.utils.thumbnailShape
+import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.themed.Search
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
@@ -369,7 +370,7 @@ fun AccountsSettings(
             emptyList()
         }
 
-        if (search.matchesAny(R.string.title_youtube_music, R.string.enable_youtube_music_login, R.string.disconnect, R.string.connect, R.string.login_connect_or_disconnect_your_account, R.string.login_switch_account, R.string.login_info_you_can_switch_to_another_account_without_completely_disconnecting, R.string.account_info, R.string.login_info_you_can_quickly_check_which_account_you_are_connected_to, R.string.sync_data_with_ytm_account, R.string.sync_data_playlists_albums_artists_history_like_etc)) {
+        if (search.matchesAny(R.string.title_youtube_music, R.string.enable_youtube_music_login, R.string.disconnect, R.string.connect, R.string.login_connect_or_disconnect_your_account, R.string.login_switch_account, R.string.login_info_you_can_switch_to_another_account_without_completely_disconnecting, R.string.account_info, R.string.login_info_you_can_quickly_check_which_account_you_are_connected_to, R.string.sync_data_with_ytm_account, R.string.sync_data_playlists_albums_artists_history_like_etc, R.string.yt_sync_queue_title, R.string.yt_sync_now, R.string.yt_sync_clear_queue)) {
             SettingsGroupSpacer()
             SettingsEntryGroupText(title = stringResource(R.string.title_youtube_music))
 
@@ -508,9 +509,16 @@ fun AccountsSettings(
                                                 coroutineScope.launch {
                                                     val new = appSettingsManager.activeSettings.value.copy(enableYtSync = it)
                                                     appSettingsManager.updateSettings(new)
+                                                    if (it) YouTubeSyncQueue.processAsync()
                                                 }
                                             }, icon = R.drawable.sync,
                                         )
+
+                                        AnimatedVisibility(visible = isSyncEnabled) {
+                                            Column {
+                                                YouTubeSyncQueueSettings()
+                                            }
+                                        }
                                     }
 
 
