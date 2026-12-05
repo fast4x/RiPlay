@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mikepenz.hypnoticcanvas.shaderBackground
+import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.BubbleRings
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
@@ -50,9 +50,9 @@ fun OutroSlideComposable(slide: RewindSlide.OutroSlide, isPageActive: Boolean) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(
+                .safeShaderBackground(
                     shader = BubbleRings,
-                    fallback = { slide.backgroundBrush }
+                    fallbackBrush = slide.backgroundBrush
                 ),
             contentAlignment = Alignment.Center
         ) {

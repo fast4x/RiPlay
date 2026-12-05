@@ -42,7 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mikepenz.hypnoticcanvas.shaderBackground
+import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import com.mikepenz.hypnoticcanvas.shaders.MeshGradient
 import it.fast4x.riplay.R
@@ -91,9 +91,9 @@ fun IntermediateSlide(slide: RewindSlide.Intermediate, isPageActive: Boolean = f
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(
+                .safeShaderBackground(
                     shader = shader,
-                    fallback = { slide.backgroundBrush }
+                    fallbackBrush = slide.backgroundBrush
                 ),
             contentAlignment = Alignment.Center
         ) {

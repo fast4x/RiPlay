@@ -71,6 +71,7 @@ import it.fast4x.riplay.extensions.rewind.data.AlbumsListenedCount
 import it.fast4x.riplay.extensions.rewind.data.ArtistMostListened
 import it.fast4x.riplay.extensions.rewind.data.ArtistsListenedCount
 import it.fast4x.riplay.extensions.rewind.data.ListeningHour
+import it.fast4x.riplay.extensions.rewind.data.ListeningYearsRange
 import it.fast4x.riplay.extensions.rewind.data.PlaylistMostListened
 import it.fast4x.riplay.extensions.rewind.data.PlaylistsListenedCount
 import it.fast4x.riplay.extensions.rewind.data.SongMostListened
@@ -2902,9 +2903,14 @@ interface Database {
     @RewriteQueriesToDropUnusedColumns
     suspend fun playlistsListenedCountByYear(from: Long, to: Long): PlaylistsListenedCount
 
-    @Query("SELECT DISTINCT CAST(strftime('%Y',timestamp / 1000,'unixepoch') as INTEGER) as year FROM Event " +
-            "WHERE playTime > 0 ORDER BY year DESC LIMIT :limit")
-    fun rewindYears(limit: Int = 5): Flow<List<Int>>
+    /**
+     * First and last listening timestamp of the whole history.
+     * Cheapest aggregate usable to build the list of the years with data: no
+     * strftime() on every row, no DISTINCT and no temporary b-tree for the sort.
+     */
+    @Query("SELECT MIN(Event.timestamp) AS minTimestamp, MAX(Event.timestamp) AS maxTimestamp FROM Event " +
+            "WHERE Event.playTime > 0")
+    suspend fun listeningYearsRange(): ListeningYearsRange
 
     /**
      * Number of different days (UTC) in which the user listened to something.

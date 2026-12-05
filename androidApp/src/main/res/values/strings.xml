@@ -1119,6 +1119,7 @@
     <string name="rw_of_music">of music</string>
     <string name="rw_minutes_per_day">%1$d minutes per day</string>
     <string name="rw_on_average">on average</string>
+    <string name="rw_no_rewinds_yet">No rewinds available yet.\nListen to some music and come back!</string>
     <string name="snow_effect">Snow effect</string>
     <string name="at_tap_to_identify_a_song">Tap to identify a song</string>
     <string name="at_start_listening">Start Listening</string>

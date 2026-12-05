@@ -13,6 +13,10 @@ import com.mikepenz.hypnoticcanvas.shaders.InkFlow
 import com.mikepenz.hypnoticcanvas.shaders.OilFlow
 import com.mikepenz.hypnoticcanvas.shaders.PurpleLiquid
 import it.fast4x.riplay.data.Database
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.util.Calendar
 import java.util.TimeZone
@@ -45,13 +49,71 @@ fun getYearRange(year: Int): Pair<Long, Long> {
     return from to calendar.timeInMillis
 }
 
+private const val REWIND_YEARS_TIMEOUT_MS = 4_000L
+private const val REWIND_YEARS_CACHE_TTL_MS = 5 * 60 * 1000L
+
+/**
+ * The list of years is cached in memory: without it every opening of the rewind
+ * screen (and every home page) executed a query on the whole Event table.
+ */
+private object RewindYearsCache {
+    @Volatile private var years: List<Int> = emptyList()
+    @Volatile private var loadedAt: Long = 0L
+
+    fun get(): List<Int>? = years.takeIf {
+        it.isNotEmpty() && System.currentTimeMillis() - loadedAt < REWIND_YEARS_CACHE_TTL_MS
+    }
+
+    fun put(value: List<Int>) {
+        years = value
+        loadedAt = System.currentTimeMillis()
+    }
+}
+
+private fun yearsBetween(minTimestamp: Long, maxTimestamp: Long, limit: Int): List<Int> {
+    val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    calendar.timeInMillis = maxTimestamp
+    val lastYear = calendar.get(Calendar.YEAR)
+    calendar.timeInMillis = minTimestamp
+    val firstYear = calendar.get(Calendar.YEAR)
+    return (lastYear downTo firstYear).take(limit)
+}
+
+private suspend fun loadRewindYears(limit: Int): List<Int> = withContext(Dispatchers.IO) {
+    val range = Database.listeningYearsRange()
+    val oldest = range.minTimestamp
+    val newest = range.maxTimestamp
+    if (oldest == null || newest == null || newest < oldest) emptyList()
+    else yearsBetween(oldest, newest, limit)
+}
+
+/**
+ * Years with listening data, newest first.
+ *
+ * This used to collect a Room Flow (re-executed at every write on the Event table
+ * with a DISTINCT + ORDER BY on strftime() over the whole table) and to show
+ * nothing until the first emission: on big libraries the screen stayed empty and
+ * the UI looked frozen. Now the data is loaded once, off the main thread, with a
+ * timeout and a memory cache.
+ */
 @Composable
 fun getRewindYears(limit: Int = 5): List<Int> {
-    val yearsState = produceState(initialValue = emptyList<Int>(), key1 = limit) {
-        runCatching {
-            Database.rewindYears(limit = limit).collect { value = it }
-        }.onFailure {
-            Timber.w(it, "getRewindYears: unable to load the years with listening data")
+    val yearsState = produceState(
+        initialValue = RewindYearsCache.get() ?: emptyList(),
+        key1 = limit
+    ) {
+        RewindYearsCache.get()?.let { value = it }
+        val loaded = try {
+            withTimeoutOrNull(REWIND_YEARS_TIMEOUT_MS) { loadRewindYears(limit) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "getRewindYears: impossible to load the years with listening data")
+            null
+        }
+        if (loaded != null) {
+            if (loaded.isNotEmpty()) RewindYearsCache.put(loaded)
+            value = loaded
         }
     }
     val calendar = remember { Calendar.getInstance() }

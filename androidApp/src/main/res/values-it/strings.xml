@@ -1100,6 +1100,7 @@
     <string name="rw_of_music">di musica</string>
     <string name="rw_minutes_per_day">%1$d minuti al giorno</string>
     <string name="rw_on_average">in media</string>
+    <string name="rw_no_rewinds_yet">Nessun Rewind disponibile.\nAscolta un po’ di musica e torna!</string>
     <string name="snow_effect">Effetto Neve</string>
     <string name="at_tap_to_identify_a_song">Tocca per identificare un brano</string>
     <string name="at_start_listening">Inizia ad ascoltare</string>

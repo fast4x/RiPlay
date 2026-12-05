@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.mikepenz.hypnoticcanvas.shaderBackground
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
@@ -62,8 +61,7 @@ import it.fast4x.riplay.extensions.rewind.slides.TopArtistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopPlaylistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopSongsSlide
 import it.fast4x.riplay.extensions.rewind.utils.getRewindYears
-import it.fast4x.riplay.extensions.rewind.utils.rewindFallbackBrush
-import it.fast4x.riplay.extensions.rewind.utils.shadersList
+import it.fast4x.riplay.extensions.rewind.utils.rewindYearBrush
 import it.fast4x.riplay.extensions.visualbitmap.VisualBitmapCreator
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
 import it.fast4x.riplay.ui.components.themed.Title
@@ -245,16 +243,12 @@ fun HomepageRewind(
                     showName = false,
                     thumbnailSizeDp = playlistThumbnailSizeDp,
                     thumbnailContent = {
-                        // The shader is created only once per year: building it in the
-                        // composition recompiled the AGSL shader on every recomposition.
-                        val shader = remember(year) { shadersList().random() }
+                        // Static gradient: a live AGSL shader for every tile froze
+                        // the home page and crashed on some devices.
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .shaderBackground(
-                                    shader = shader,
-                                    fallback = { rewindFallbackBrush() }
-                                )
+                                .background(rewindYearBrush(year))
                         ) {
                             Text(
                                 text = year.toString(),
@@ -272,7 +266,6 @@ fun HomepageRewind(
                             fadeInSpec = null,
                             fadeOutSpec = null
                         )
-                        .fillMaxSize()
                         .clickable(
                             onClick = { navController.navigate(route = "${NavRoutes.rewind.name}/${year}") }
                         ),

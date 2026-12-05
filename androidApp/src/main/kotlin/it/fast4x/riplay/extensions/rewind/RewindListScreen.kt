@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import com.mikepenz.hypnoticcanvas.shaderBackground
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.LocalPlayerAwareWindowInsets
@@ -43,8 +42,7 @@ import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.extensions.rewind.utils.getRewindYears
-import it.fast4x.riplay.extensions.rewind.utils.rewindFallbackBrush
-import it.fast4x.riplay.extensions.rewind.utils.shadersList
+import it.fast4x.riplay.extensions.rewind.utils.rewindYearBrush
 import it.fast4x.riplay.ui.items.RewindItem
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.LazyListContainer
@@ -132,20 +130,20 @@ fun RewindListScreen(
                         items = years,
                         key = { it }
                     ) { year ->
-                        // Remembered per year: creating the shader in the composition
-                        // recompiled the AGSL program on every recomposition.
-                        val shader = remember(year) { shadersList().random() }
                         RewindItem(
                             name = year.toString(),
                             showName = false,
                             thumbnailSizeDp = thumbnailSizeDp,
                             thumbnailContent = {
+                                // Static gradient (one draw call): the previous live
+                                // AGSL shader compiled a program for every tile and
+                                // animated all of them at every frame, which froze
+                                // the screen and crashed on devices with a broken
+                                // shader compiler.
                                 Box(
-                                    modifier = Modifier.fillMaxSize()
-                                        .shaderBackground(
-                                            shader = shader,
-                                            fallback = { rewindFallbackBrush() }
-                                        )
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(rewindYearBrush(year))
                                 ) {
                                     Text(
                                         text = year.toString(),
@@ -163,13 +161,29 @@ fun RewindListScreen(
                                     fadeInSpec = null,
                                     fadeOutSpec = null
                                 )
-                                .fillMaxSize()
                                 .clickable(
                                     onClick = { navController.navigate(route = "${NavRoutes.rewind.name}/${year}") }
                                 ),
                             disableScrollingText = disableScrollingText,
                             alternative = true,
                         )
+                    }
+                    if (years.isEmpty()) {
+                        item(
+                            key = "empty",
+                            contentType = 1,
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            Text(
+                                text = stringResource(R.string.rw_no_rewinds_yet),
+                                color = colorPalette().textDisabled,
+                                fontSize = 16.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 32.dp)
+                            )
+                        }
                     }
                     item(
                         key = "footer",

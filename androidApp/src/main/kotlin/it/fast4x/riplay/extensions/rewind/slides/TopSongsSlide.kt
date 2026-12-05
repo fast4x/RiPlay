@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mikepenz.hypnoticcanvas.shaderBackground
+import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
@@ -57,9 +57,9 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(
+                .safeShaderBackground(
                     shader = GradientFlow,
-                    fallback = { slide.backgroundBrush }
+                    fallbackBrush = slide.backgroundBrush
                 ),
             contentAlignment = Alignment.Center
         ) {

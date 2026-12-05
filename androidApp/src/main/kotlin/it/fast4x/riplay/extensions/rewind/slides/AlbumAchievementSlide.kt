@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.compose.AsyncImage
-import com.mikepenz.hypnoticcanvas.shaderBackground
+import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.Stage
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.commonutils.toThumbnail
@@ -67,9 +67,9 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(
+                .safeShaderBackground(
                     shader = Stage,
-                    fallback = { slide.backgroundBrush }
+                    fallbackBrush = slide.backgroundBrush
                 ),
             contentAlignment = Alignment.Center
         ) {

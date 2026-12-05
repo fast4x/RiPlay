@@ -40,7 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mikepenz.hypnoticcanvas.shaderBackground
+import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.listenerlevel.AnnualLevelChart
@@ -80,9 +80,9 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(
+                .safeShaderBackground(
                     shader = GradientFlow,
-                    fallback = { slide.backgroundBrush }
+                    fallbackBrush = slide.backgroundBrush
                 ),
             contentAlignment = Alignment.Center
         ) {

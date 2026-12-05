@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
-import com.mikepenz.hypnoticcanvas.shaderBackground
+import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
@@ -72,18 +72,18 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shaderBackground(
+                .safeShaderBackground(
                     shader = GradientFlow,
-                    fallback = { slide.backgroundBrush }
+                    fallbackBrush = slide.backgroundBrush
                 ),
-//            .shaderBackground(
+//            .safeShaderBackground(
 //                MeshGradient(
 //                    arrayOf(Color(0xFFFF15E5), Color(0xFFFAAEF7), Color(0xFF6903F9)),
 //                    scale = 1f
 //                )
 //            ),
-            //.shaderBackground(MesmerizingLens),
-            //.shaderBackground(GlossyGradients),
+            //.safeShaderBackground(MesmerizingLens),
+            //.safeShaderBackground(GlossyGradients),
             contentAlignment = Alignment.Center
         ) {
 
