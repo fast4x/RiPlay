@@ -803,6 +803,10 @@
     <string name="skip_media_on_error">Treci peste melodie la eroare</string>
     <string name="skip_media_on_error_description">Dacă apare o eroare, treci la melodia următoare</string>
     <string name="skip_media_on_error_message">A apărut o eroare la redarea melodiei %1$s</string>
+    <string name="youtube_stream_blocked">YouTube stopped playback for this session. Your position is kept.</string>
+    <string name="youtube_stream_blocked_retry">Retry</string>
+    <string name="youtube_native_user_agent">Android user agent for YouTube player</string>
+    <string name="youtube_native_user_agent_description">On by default: the player uses the normal Android WebView identity, which avoids online songs stopping after about a minute. Turn off to identify as a desktop browser instead. If a video fails to embed, it is retried once with the desktop identity. Restarts the player</string>
     <string name="login_required_to_play_this_media">Autentificarea este necesară pentru a reda această melodie</string>
     <string name="skip_media_on_notavailable_message">Melodia anterioară nu este disponibilă, se trece la următoarea</string>
     <string name="search_results_for">Rezultatele căutării pentru:</string>
