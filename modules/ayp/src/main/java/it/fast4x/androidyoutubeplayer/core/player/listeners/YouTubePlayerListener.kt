@@ -43,6 +43,16 @@ interface YouTubePlayerListener {
    */
   fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float)
 
+  /** A clock sample paired with the ID read from the same active iframe. */
+  fun onTaggedCurrentSecond(youTubePlayer: YouTubePlayer, videoId: String, second: Float) {
+    onCurrentSecond(youTubePlayer, second)
+  }
+
+  /** Keep existing listeners source-compatible; identity-aware listeners may reject stale data. */
+  fun onTaggedVideoDuration(youTubePlayer: YouTubePlayer, videoId: String, duration: Float) {
+    onVideoDuration(youTubePlayer, duration)
+  }
+
   /**
    * Called when the total duration of the video is loaded. <br></br><br></br>
    * Note that getDuration() will return 0 until the video's metadata is loaded, which normally happens just after the video starts playing.

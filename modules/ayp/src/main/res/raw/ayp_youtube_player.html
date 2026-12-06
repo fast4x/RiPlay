@@ -124,6 +124,7 @@
 
   var timerId = null;
   var lastSentDuration = 0;
+  var lastSentDurationVideoId = null;
   var adblockIntervalId;
   var volumeWatchdogInterval = null;
   var desiredVolume = 100;
@@ -568,8 +569,10 @@
           if (deckIdx === activeDeckIndex && rec.playedSeen && rec.seekFrom < 0) {
             recSyncPosFromPlayer();
             if (error.data === 5) recCapAtError();
-            if (rec.pos > 0 && YouTubePlayerBridge && typeof YouTubePlayerBridge.sendVideoCurrentTime === 'function') {
-              try { YouTubePlayerBridge.sendVideoCurrentTime(rec.pos); } catch (e) {}
+            if (rec.pos > 0 && YouTubePlayerBridge) {
+              // rec.pos belongs to this recovery request, not to an arbitrary deck.
+              var recoveryId = lastLoadRequest && lastLoadRequest.videoId;
+              if (recoveryId) sendTaggedPosition(player, rec.pos, recoveryId);
             }
           }
           if (YouTubePlayerBridge) YouTubePlayerBridge.sendError(error.data);
@@ -689,14 +692,45 @@
     }
   }
 
+  // Snapshot the video actually reported by the active iframe. A requested ID
+  // (sendVideoId, lastLoadRequest, standbyCued) is not proof of what is playing.
+  function clockVideoId(p) {
+    try {
+      var data = p && typeof p.getVideoData === 'function' && p.getVideoData();
+      return data && typeof data.video_id === 'string' ? data.video_id : '';
+    } catch (e) { return ''; }
+  }
+
+  function sendTaggedPosition(p, explicitSeconds, expectedId) {
+    if (!p || p !== player || !YouTubePlayerBridge) return;
+    try {
+      var id = clockVideoId(p);
+      if (!id || (expectedId && expectedId !== id)) return;
+      var seconds = explicitSeconds === undefined ? p.getCurrentTime() : explicitSeconds;
+      if (p !== player || clockVideoId(p) !== id ||
+          typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0) return;
+      YouTubePlayerBridge.sendTaggedVideoCurrentTime(id, String(seconds));
+    } catch (e) { /* iframe not ready; the next normal sample will retry */ }
+  }
+
+  function sendTaggedDuration(p, force) {
+    if (!p || p !== player || !YouTubePlayerBridge) return;
+    try {
+      var id = clockVideoId(p);
+      if (!id) return;
+      var dur = p.getDuration();
+      if (p !== player || clockVideoId(p) !== id ||
+          typeof dur !== 'number' || !isFinite(dur) || dur <= 0) return;
+      if (force || lastSentDurationVideoId !== id || Math.abs(dur - lastSentDuration) > 0.5) {
+        YouTubePlayerBridge.sendTaggedVideoDuration(id, String(dur));
+        lastSentDuration = dur;
+        lastSentDurationVideoId = id;
+      }
+    } catch (e) { /* iframe not ready */ }
+  }
+
   function sendVideoData(player) {
-    if (player && typeof player.getDuration === 'function' && YouTubePlayerBridge) {
-       var dur = player.getDuration();
-       if (dur && dur > 0) {
-         lastSentDuration = dur;
-         YouTubePlayerBridge.sendVideoDuration(dur);
-       }
-    }
+    sendTaggedDuration(player, true);
   }
 
   function sendVideoIdFromPlaylistIfAvailable(player) {
@@ -720,15 +754,9 @@
     stopCurrentTimeInterval();
     timerId = setInterval(function() {
       if (player && typeof player.getCurrentTime === 'function' && YouTubePlayerBridge) {
-        YouTubePlayerBridge.sendVideoCurrentTime(player.getCurrentTime());
+        sendTaggedPosition(player);
         YouTubePlayerBridge.sendVideoLoadedFraction(player.getVideoLoadedFraction());
-        if (typeof player.getDuration === 'function') {
-          var dur = player.getDuration();
-          if (dur && dur > 0 && Math.abs(dur - lastSentDuration) > 0.5) {
-            lastSentDuration = dur;
-            YouTubePlayerBridge.sendVideoDuration(dur);
-          }
-        }
+        sendTaggedDuration(player, false);
       }
     }, 100);
   }
@@ -862,6 +890,7 @@
     var oldActiveIdx = activeDeckIndex;
     var standbyIdx = 1 - activeDeckIndex;
     lastSentDuration = 0;
+    lastSentDurationVideoId = null;
 
     lastLoadRequest = { videoId: videoId, startSeconds: startSec, at: performance.now() };
     lastCueRequest = { videoId: videoId, startSeconds: startSec };
@@ -883,7 +912,7 @@
       if (YouTubePlayerBridge) {
         YouTubePlayerBridge.sendVideoId(videoId);
         if (curTime > 0) {
-          YouTubePlayerBridge.sendVideoCurrentTime(curTime);
+          sendTaggedPosition(player, undefined, videoId);
         }
       }
       sendVideoData(player);
@@ -975,6 +1004,8 @@
   function cueVideo(videoId, startSeconds) {
     if (!player) return;
     lastCueRequest = { videoId: videoId, startSeconds: startSeconds };
+    lastSentDuration = 0;
+    lastSentDurationVideoId = null;
     unstartedRetryDone = false;
     recReset(startSeconds);
     player.cueVideoById(videoId, startSeconds);

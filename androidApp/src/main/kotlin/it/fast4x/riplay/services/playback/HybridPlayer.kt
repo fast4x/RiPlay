@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 import androidx.media3.session.MediaSession
+import it.fast4x.riplay.utils.isLocal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -57,6 +58,7 @@ class HybridPlayer (
     // EVENT_POSITION_DISCONTINUITY solo per salti REALI (seek, ad, reset),
     // non 5 volte al secondo come faceva la versione precedente.
     private var lastTickYtPositionMs: Long = C.TIME_UNSET
+    private val sessionPosition = YouTubeSessionPosition()
 
     // Sopra questa soglia, il cambio di posizione tra un tick e l'altro è un vero salto
     private val positionJumpThresholdMs: Long = 1500L
@@ -93,6 +95,7 @@ class HybridPlayer (
 
     fun switchToExo() {
         activeEngine = ActiveEngine.EXOPLAYER
+        sessionPosition.clear()
 
         exoPlayer.volume = userVolume
 
@@ -134,6 +137,9 @@ class HybridPlayer (
 
         youtubePlayWhenReady = youtubeControl.isPlaying()
 
+        if (sessionPosition.bind(currentMediaItem?.mediaId)) {
+            Timber.d("AA-POSITION bind id=%s positionMs=%d", currentMediaItem?.mediaId, getCurrentPosition())
+        }
         invalidateYouTubeTrackChanged()
 
     }
@@ -272,21 +278,39 @@ class HybridPlayer (
         }
     }
 
-    override fun getCurrentPosition(): Long {
-        val currentPosition = if (activeEngine == ActiveEngine.YOUTUBE) {
-            val v = (playerService._currentSecond.value * 1000L).toLong()
-            //Timber.d("TICK-POS-YT $v")
-            v
-        } else {
-            val v = super.getCurrentPosition()
-            //Timber.d("TICK-POS-EXO $v (idx=$currentMediaItemIndex)")
-            v
+    // ExoPlayer can expose the next media item before PlayerService receives its
+    // transition callback. Never attach the previous YouTube clock to that item.
+    // Remote cast positions retain their existing handling.
+    private fun hasCurrentYouTubeClock(): Boolean {
+        val id = currentMediaItem?.mediaId
+        if (sessionPosition.owns(id)) return true
+        if (playerService.isCastDrivingPlayback()) return true
+        if (sessionPosition.reportMismatch(id)) {
+            Timber.d("AA-POSITION suppress previous clock id=%s oldMs=%d",
+                id, (playerService._currentSecond.value * 1000L).toLong())
         }
-        return currentPosition
+        return false
     }
+
+    fun consumeFirstYouTubePositionSample(): Boolean =
+        sessionPosition.consumeFirstSample(currentMediaItem?.mediaId)
+
+    override fun getCurrentPosition(): Long {
+        if (activeEngine != ActiveEngine.YOUTUBE) return super.getCurrentPosition()
+        if (hasCurrentYouTubeClock()) return (playerService._currentSecond.value * 1000L).toLong()
+        // During a switch to local playback the native clock already belongs to the new item.
+        return if (currentMediaItem?.isLocal == true) super.getCurrentPosition() else 0L
+    }
+
+    override fun getContentPosition(): Long =
+        if (activeEngine == ActiveEngine.YOUTUBE && !playerService.isCastDrivingPlayback())
+            getCurrentPosition() else super.getContentPosition()
 
     override fun getDuration(): Long {
         if (activeEngine == ActiveEngine.YOUTUBE) {
+            if (!hasCurrentYouTubeClock()) {
+                return if (currentMediaItem?.isLocal == true) super.getDuration() else C.TIME_UNSET
+            }
             val alternativeDuration = (playerService._currentDuration.value * 1000L).toLong()
             return if (alternativeDuration > 0) {
                 alternativeDuration
@@ -299,8 +323,10 @@ class HybridPlayer (
     }
 
     override fun getContentBufferedPosition(): Long {
-        return if (activeEngine == ActiveEngine.YOUTUBE) youtubeControl.getCurrentPositionMs()
-        else super.contentBufferedPosition
+        return if (activeEngine == ActiveEngine.YOUTUBE) {
+            if (hasCurrentYouTubeClock()) youtubeControl.getCurrentPositionMs()
+            else if (currentMediaItem?.isLocal == true) super.contentBufferedPosition else 0L
+        } else super.contentBufferedPosition
     }
 
     // Quando suona YouTube, ExoPlayer sta restituendo un errore perché l'URI è vuoto.
