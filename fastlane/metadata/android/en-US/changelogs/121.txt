@@ -1,0 +1,6 @@
+* Show total play duration in playlist #556
+* Add persistent YouTube Music sync queue and background worker
+* Add account ownership support to YouTube sync queue. Every queue operation have an account specific link, so can't overwrite other account
+* Optimize Rewind year loading and improve AGSL shader safety
+* Fix Rewind load
+* Updated translations
