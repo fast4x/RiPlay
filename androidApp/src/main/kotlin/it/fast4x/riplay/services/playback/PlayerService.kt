@@ -3727,9 +3727,16 @@ class PlayerService : MediaLibraryService(),
 
     @ExperimentalCoroutinesApi
     @FlowPreview
+    override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) {
+        if (::hybridPlayer.isInitialized) {
+            hybridPlayer.refreshNowPlayingArtwork(mediaMetadata.artworkUri, metadataChanged = true)
+        }
+    }
+
     @UnstableApi
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         super.onMediaItemTransition(mediaItem, reason)
+        if (::hybridPlayer.isInitialized) hybridPlayer.refreshNowPlayingArtwork()
         Timber.d("PlayerService onMediaItemTransition mediaId=${mediaItem?.mediaId} uri=${mediaItem?.localConfiguration?.uri} musicVaultState=${mediaItem?.mediaMetadata?.extras?.getString("musicVaultState")} musicVaultFileName=${mediaItem?.mediaMetadata?.extras?.getString("musicVaultFileName")}")
 
         if (mediaItem == null) return

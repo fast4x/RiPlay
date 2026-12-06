@@ -337,6 +337,16 @@
         </receiver>
 
         <provider
+            android:name="it.fast4x.riplay.services.playback.NowPlayingArtworkProvider"
+            android:authorities="${applicationId}.nowplaying.artwork"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/now_playing_artwork_paths" />
+        </provider>
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
             android:exported="false"

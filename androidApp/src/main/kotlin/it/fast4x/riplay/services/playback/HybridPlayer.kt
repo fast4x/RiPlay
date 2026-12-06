@@ -6,6 +6,8 @@ import androidx.media3.common.C
 import androidx.media3.common.FlagSet
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.MediaMetadata
+import android.net.Uri
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -70,6 +72,45 @@ class HybridPlayer (
         private set
 
     private val hybridListeners = mutableListOf<Player.Listener>()
+
+    // Only the session metadata changes; queue items retain their original artwork URLs.
+    private val nowPlayingArtwork = NowPlayingArtwork(playerService, playerService.serviceScope) { key, uri ->
+        publishNowPlayingArtwork(key.mediaId, key.source, uri)
+    }
+
+    private fun publishNowPlayingArtwork(id: String, source: String, uri: Uri) {
+        val raw = super.getMediaMetadata()
+        if (currentMediaItem?.mediaId != id || raw.artworkUri?.toString() != source ||
+            nowPlayingArtwork.uriFor(id, source) != uri) return
+        val hd = raw.buildUpon().setArtworkUri(uri).setArtworkData(null, null).build()
+        val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
+        Timber.d("NOW-PLAYING-HD publish id=%s scheme=%s", id, uri.scheme)
+        hybridListeners.toList().forEach { listener ->
+            listener.onMediaMetadataChanged(hd)
+            listener.onEvents(this, events)
+        }
+    }
+
+    fun refreshNowPlayingArtwork(reportedArtwork: Uri? = null, metadataChanged: Boolean = false) {
+        val item = currentMediaItem
+        val id = item?.mediaId
+        val source = item?.mediaMetadata?.artworkUri?.toString()
+        nowPlayingArtwork.request(id, source)
+        val uri = nowPlayingArtwork.uriFor(id, source)
+        // A later native metadata update (e.g. duration) must not replace the HD URI
+        // in modern controllers. Ignore our own metadata-only notification.
+        if (metadataChanged && id != null && source != null && uri != null && reportedArtwork != uri) {
+            playerService.serviceScope.launch(Dispatchers.Main) {
+                publishNowPlayingArtwork(id, source, uri)
+            }
+        }
+    }
+
+    override fun getMediaMetadata(): MediaMetadata {
+        val raw = super.getMediaMetadata()
+        val uri = nowPlayingArtwork.uriFor(currentMediaItem?.mediaId, raw.artworkUri?.toString())
+        return if (uri == null) raw else raw.buildUpon().setArtworkUri(uri).setArtworkData(null, null).build()
+    }
 
     private val playbackStatsListener =
         PlaybackStatsListener(false, playerService)
