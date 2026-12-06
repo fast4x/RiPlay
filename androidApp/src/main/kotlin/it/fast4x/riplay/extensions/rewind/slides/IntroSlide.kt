@@ -1,7 +1,7 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*

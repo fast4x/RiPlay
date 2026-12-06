@@ -1,5 +1,6 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
+import androidx.compose.foundation.background
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,8 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.compose.AsyncImage
-import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
-import com.mikepenz.hypnoticcanvas.shaders.Heat
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
@@ -50,15 +49,10 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
             }
         }
 
-        val shader = remember { Heat() }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .safeShaderBackground(
-                    shader = shader,
-                    fallbackBrush = slide.backgroundBrush
-                ),
+                .background(slide.backgroundBrush),
             contentAlignment = Alignment.Center
         ) {
             Column(

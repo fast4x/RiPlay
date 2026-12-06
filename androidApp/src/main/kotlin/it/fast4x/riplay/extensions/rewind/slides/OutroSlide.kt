@@ -1,7 +1,7 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,8 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
-import com.mikepenz.hypnoticcanvas.shaders.BubbleRings
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
@@ -50,10 +48,7 @@ fun OutroSlideComposable(slide: RewindSlide.OutroSlide, isPageActive: Boolean) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .safeShaderBackground(
-                    shader = BubbleRings,
-                    fallbackBrush = slide.backgroundBrush
-                ),
+                .background(slide.backgroundBrush),
             contentAlignment = Alignment.Center
         ) {
             Column(

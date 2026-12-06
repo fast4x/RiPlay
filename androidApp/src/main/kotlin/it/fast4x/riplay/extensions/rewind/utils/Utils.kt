@@ -5,19 +5,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.mikepenz.hypnoticcanvas.shaders.BlackCherryCosmos
-import com.mikepenz.hypnoticcanvas.shaders.GoldenMagma
-import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
-import com.mikepenz.hypnoticcanvas.shaders.Heat
-import com.mikepenz.hypnoticcanvas.shaders.InkFlow
-import com.mikepenz.hypnoticcanvas.shaders.OilFlow
-import com.mikepenz.hypnoticcanvas.shaders.PurpleLiquid
 import it.fast4x.riplay.data.Database
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import timber.log.Timber
 import java.util.Calendar
 import java.util.TimeZone
 import kotlin.collections.listOf
@@ -103,17 +95,24 @@ fun getRewindYears(limit: Int = 5): List<Int> {
         key1 = limit
     ) {
         RewindYearsCache.get()?.let { value = it }
+        val startedAt = System.currentTimeMillis()
         val loaded = try {
             withTimeoutOrNull(REWIND_YEARS_TIMEOUT_MS) { loadRewindYears(limit) }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            Timber.w(e, "getRewindYears: impossible to load the years with listening data")
+        } catch (e: Throwable) {
+            RewindLog.e("impossible to load the years with listening data", e)
             null
         }
         if (loaded != null) {
+            RewindLog.d("years loaded in ${System.currentTimeMillis() - startedAt} ms: $loaded")
             if (loaded.isNotEmpty()) RewindYearsCache.put(loaded)
             value = loaded
+        } else {
+            // Never leave the rewind screen empty: at least the last year is shown.
+            val fallback = listOf(getRewindYear())
+            RewindLog.w("years not available, fallback to $fallback")
+            value = fallback
         }
     }
     val calendar = remember { Calendar.getInstance() }
@@ -127,29 +126,21 @@ fun getRewindYears(limit: Int = 5): List<Int> {
 }
 
 /**
- * Brush used as background when the device can't render AGSL runtime shaders
- * (Android < 13). Without a fallback the shader background is simply transparent.
+ * Deterministic gradient for a year: it is always the same for the same year and
+ * it costs a single draw call (no shader compilation, no per frame animation).
+ *
+ * Il Rewind non usa più gli shader AGSL: costavano un programma compilato e un
+ * loop di animazione per ogni slide/tile, senza un beneficio percepibile rispetto
+ * a questi gradienti.
  */
-fun rewindFallbackBrush(): Brush = Brush.horizontalGradient(
-    listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5))
-)
+fun rewindYearBrush(year: Int): Brush =
+    Brush.linearGradient(rewindPalettes[Math.floorMod(year, rewindPalettes.size)])
 
-fun shadersList() = listOf(
-    GradientFlow,
-    BlackCherryCosmos,
-    GoldenMagma,
-    Heat(),
-    PurpleLiquid,
-    InkFlow,
-    OilFlow
-)
-
-fun colorsList() = listOf(
+private val rewindPalettes = listOf(
     listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5)),
-    listOf(Color(0xFFE7D858), Color(0xFF733B81)),
-    listOf(Color(0xFF5A6CD2), Color(0xFF1DB954)),
-    listOf(Color(0xFF2196F3), Color(0xFF3F51B5)),
-    listOf(Color(0xFFFF9800), Color(0xFFFF5722)),
-    listOf(Color(0xFFE91E63), Color(0xFF9C27B0)),
-    listOf(Color(0xFF1DB954), Color(0xFFBBA0A0)),
+    listOf(Color(0xFF1DB954), Color(0xFF0F9B8E), Color(0xFF134E5E)),
+    listOf(Color(0xFFFF9800), Color(0xFFFF5722), Color(0xFF9C27B0)),
+    listOf(Color(0xFF2196F3), Color(0xFF0D47A1), Color(0xFF1A237E)),
+    listOf(Color(0xFFE7D858), Color(0xFF733B81), Color(0xFF3F51B5)),
+    listOf(Color(0xFF00BCD4), Color(0xFF3F51B5), Color(0xFF673AB7))
 )

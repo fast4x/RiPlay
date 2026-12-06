@@ -1,5 +1,6 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
-import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
@@ -57,10 +56,7 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .safeShaderBackground(
-                    shader = GradientFlow,
-                    fallbackBrush = slide.backgroundBrush
-                ),
+                .background(slide.backgroundBrush),
             contentAlignment = Alignment.Center
         ) {
 

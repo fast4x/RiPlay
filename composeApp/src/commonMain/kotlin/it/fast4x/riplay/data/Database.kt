@@ -2871,10 +2871,19 @@ interface Database {
     @RewriteQueriesToDropUnusedColumns
     suspend fun playlistMostListenedByYear(from: Long, to: Long, limit: Int = 1): List<PlaylistMostListened>
 
-    @Query("SELECT Artist.*, ((SUM(played.playTime) / 60) / 1000) as minutes FROM Artist " +
-            "INNER JOIN Song ON Artist.name LIKE '%' || Song.artistsText || '%' " +
-            "INNER JOIN (SELECT songId, SUM(playTime) as playTime FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to GROUP BY songId) played ON played.songId = Song.id " +
-            "GROUP BY Artist.id ORDER BY SUM(played.playTime) DESC LIMIT :limit")
+    // NOTA IMPORTANTE sulle query "artisti":
+    // il vecchio "Artist INNER JOIN Song ON Artist.name LIKE '%'||Song.artistsText||'%'"
+    // è un prodotto cartesiano con LIKE (O(artisti x brani)): con una libreria reale
+    // sono milioni di confronti e la query resta bloccata per minuti, bloccando una
+    // connessione del pool e quindi l'intera schermata (loader infinito).
+    // Ora si aggregano prima i testi artista e il LIKE viene applicato solo sulle
+    // prime :limit voci.
+    @Query("SELECT Artist.*, agg.minutes AS minutes FROM Artist " +
+            "INNER JOIN (SELECT Song.artistsText AS artistsText, ((SUM(played.playTime) / 60) / 1000) AS minutes " +
+            "            FROM Song INNER JOIN (SELECT songId, SUM(playTime) AS playTime FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to GROUP BY songId) played ON played.songId = Song.id " +
+            "            GROUP BY Song.artistsText ORDER BY SUM(played.playTime) DESC LIMIT :limit) agg " +
+            "ON Artist.name LIKE '%' || agg.artistsText || '%' " +
+            "GROUP BY Artist.id ORDER BY MAX(agg.minutes) DESC LIMIT :limit")
     @RewriteQueriesToDropUnusedColumns
     suspend fun artistMostListenedByYear(from: Long, to: Long, limit: Int = 1): List<ArtistMostListened>
 
@@ -2889,11 +2898,10 @@ interface Database {
     @RewriteQueriesToDropUnusedColumns
     suspend fun albumsListenedCountByYear(from: Long, to: Long): AlbumsListenedCount
 
-    @Query("SELECT COUNT(DISTINCT Artist.id) as artists, " +
-            "COALESCE((SELECT SUM(Event.playTime) / 60000 FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to), 0) as minutes " +
-            "FROM Artist " +
-            "INNER JOIN Song ON Artist.name LIKE '%' || Song.artistsText || '%' " +
-            "INNER JOIN (SELECT DISTINCT songId FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to) played ON played.songId = Song.id")
+    @Query("SELECT COUNT(DISTINCT Song.artistsText) as artists, " +
+            "COALESCE((SUM(played.playTime) / 60) / 1000, 0) as minutes " +
+            "FROM Song " +
+            "INNER JOIN (SELECT songId, SUM(playTime) AS playTime FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to GROUP BY songId) played ON played.songId = Song.id")
     @RewriteQueriesToDropUnusedColumns
     suspend fun artistsListenedCountByYear(from: Long, to: Long): ArtistsListenedCount
 
@@ -2907,9 +2915,11 @@ interface Database {
      * First and last listening timestamp of the whole history.
      * Cheapest aggregate usable to build the list of the years with data: no
      * strftime() on every row, no DISTINCT and no temporary b-tree for the sort.
+     * Every row of Event is a listened track (even when the playTime has not been
+     * computed yet), so there is no filter: filtering on playTime > 0 made the
+     * list empty for the users whose listening time was not recorded yet.
      */
-    @Query("SELECT MIN(Event.timestamp) AS minTimestamp, MAX(Event.timestamp) AS maxTimestamp FROM Event " +
-            "WHERE Event.playTime > 0")
+    @Query("SELECT MIN(Event.timestamp) AS minTimestamp, MAX(Event.timestamp) AS maxTimestamp FROM Event")
     suspend fun listeningYearsRange(): ListeningYearsRange
 
     /**

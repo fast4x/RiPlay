@@ -1,5 +1,6 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -40,8 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
-import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.listenerlevel.AnnualLevelChart
 import it.fast4x.riplay.extensions.listenerlevel.AnnualListenerLevel
@@ -80,10 +79,7 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .safeShaderBackground(
-                    shader = GradientFlow,
-                    fallbackBrush = slide.backgroundBrush
-                ),
+                .background(slide.backgroundBrush),
             contentAlignment = Alignment.Center
         ) {
 

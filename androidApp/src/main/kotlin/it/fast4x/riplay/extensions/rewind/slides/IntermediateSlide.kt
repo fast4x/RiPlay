@@ -1,5 +1,6 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -42,15 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import it.fast4x.riplay.extensions.rewind.utils.safeShaderBackground
-import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
-import com.mikepenz.hypnoticcanvas.shaders.MeshGradient
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
 import it.fast4x.riplay.extensions.rewind.data.slideTitleFontSize
-import it.fast4x.riplay.extensions.rewind.utils.colorsList
 import it.fast4x.riplay.extensions.visualbitmap.VisualBitmapCreator
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
@@ -82,19 +79,10 @@ fun IntermediateSlide(slide: RewindSlide.Intermediate, isPageActive: Boolean = f
             ), label = "scale"
         )
 
-        // Created once: rebuilding the shader on every recomposition forced the
-        // AGSL program to be recompiled at every frame, freezing the whole screen.
-        val shader = remember {
-            MeshGradient(colorsList().random().toTypedArray())
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .safeShaderBackground(
-                    shader = shader,
-                    fallbackBrush = slide.backgroundBrush
-                ),
+                .background(slide.backgroundBrush),
             contentAlignment = Alignment.Center
         ) {
 
