@@ -72,6 +72,7 @@ import it.fast4x.riplay.LocalSelectedQueue
 import it.fast4x.riplay.commonutils.MODIFIED_PREFIX
 import it.fast4x.riplay.R
 import it.fast4x.riplay.utils.appContext
+import it.fast4x.riplay.utils.OnDeviceOrganize
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.UiType
@@ -161,10 +162,15 @@ fun OnDeviceAlbumDetails(
 
     val isNetworkConnected = rememberIsNetworkConnected()
 
-    LaunchedEffect(Unit) {
+    // Ricarica quando cambia la cartella configurata ("On device music folder") e
+    // applica lo stesso filtro per cartella usato da OnDeviceViewModel.
+    LaunchedEffect(appSettings.folderPath) {
+        val relativeFolder = OnDeviceOrganize.relativeFolderFromConfiguredPath(appSettings.folderPath)
         Database.albumSongs(albumId).collect { list ->
             songs = (if (parentalControlEnabled)
-                list.filter { !it.title.startsWith(EXPLICIT_PREFIX) } else list).reversed()
+                list.filter { !it.title.startsWith(EXPLICIT_PREFIX) } else list)
+                .filter { OnDeviceOrganize.matchesRelativeFolder(it.folder, relativeFolder) }
+                .reversed()
         }
     }
 

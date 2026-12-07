@@ -43,6 +43,43 @@ class OnDeviceOrganize {
                 }
             }
         }
+        /**
+         * Estrae il path relativo (senza volume) dalla cartella configurata in
+         * impostazioni ("On device music folder" -> AppSettings.folderPath):
+         *  - "" oppure "/"              -> "" (nessun filtro)
+         *  - "/Music"                   -> "Music"     (memoria interna)
+         *  - "/storage/<vol>/Musik/..." -> "Musik/..." (scheda SD / volume secondario)
+         */
+        fun relativeFolderFromConfiguredPath(folderPath: String): String {
+            val f = folderPath.trim()
+            return when {
+                f.isEmpty() || f == "/" -> ""
+                f.startsWith("/storage/") -> {
+                    val parts = f.split("/")
+                    if (parts.size >= 4) parts.drop(3).joinToString("/") else ""
+                }
+                f.startsWith("/") -> f.substring(1)
+                else -> f
+            }.trim('/')
+        }
+
+        /**
+         * `true` se la cartella del brano corrisponde a [relativeFolder] (path
+         * relativo al volume, già normalizzato). Confronta con `Song.folder`, che
+         * su Android 10+ è `RELATIVE_PATH` (es. "Musik/DickBrave/") e su versioni
+         * precedenti è il path assoluto della directory del file. Un
+         * [relativeFolder] vuoto NON filtra (ritorna `true` per tutti i brani).
+         */
+        fun matchesRelativeFolder(songFolder: String?, relativeFolder: String): Boolean {
+            if (relativeFolder.isEmpty()) return true
+            val f = songFolder?.trim('/') ?: return false
+            if (f.isEmpty()) return false
+            return f == relativeFolder ||
+                f.startsWith("$relativeFolder/") ||
+                f.endsWith("/$relativeFolder") ||
+                f.contains("/$relativeFolder/")
+        }
+
         fun organizeSongsIntoFolders(songs: List<Song>): Folder {
             val rootFolder = Folder("/", fullPath = "/")
 

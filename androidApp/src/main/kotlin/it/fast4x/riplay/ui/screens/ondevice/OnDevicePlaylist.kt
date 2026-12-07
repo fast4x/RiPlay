@@ -189,7 +189,9 @@ fun OnDevicePlaylist(
     val disableScrollingText = appearanceSettings.disableScrollingText
 
     val onDeviceViewModel = LocalOnDeviceViewModel.current
-    LaunchedEffect(Unit, filter, sortOrder, sortBy) {
+    // Ricarica quando cambia la cartella configurata ("On device music folder"),
+    // così il filtro per cartella di OnDeviceViewModel si applica subito.
+    LaunchedEffect(Unit, filter, sortOrder, sortBy, appSettings.folderPath) {
         onDeviceViewModel.sortBy = sortBy
         onDeviceViewModel.sortOrder = sortOrder
         onDeviceViewModel.loadAudioFiles()

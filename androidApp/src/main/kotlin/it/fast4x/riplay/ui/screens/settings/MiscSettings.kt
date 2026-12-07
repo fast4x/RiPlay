@@ -193,7 +193,7 @@ fun MiscSettings(
 
                 settingsGroupHeader(title = "Plugins")
 
-                if (search.matchesAny(R.string.settings_music_vault_title)) {
+                if (search.matchesAny(R.string.settings_music_vault_title, R.string.settings_music_vault_folder)) {
                     settingsGroupCard {
 
                         // Unico elemento della sezione: il flag di attivazione/disattivazione
@@ -213,6 +213,22 @@ fun MiscSettings(
                                     }
                                 }, icon = R.drawable.cd,
                             )
+
+                            // Cartella di destinazione della Music Vault (download locali).
+                            // Campo separato da quello on-device ("folderPath"): salvato
+                            // come URI SAF (content://), quindi funziona anche su scheda SD.
+                            FolderSetting(
+                                title = stringResource(R.string.settings_music_vault_folder),
+                                value = appSettings.musicVaultPath,
+                                onValueChange = { newPath ->
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(musicVaultPath = newPath)
+                                        )
+                                    }
+                                },
+                                storeAsUri = true,
+                            )
                         } else {
                             SettingsEntry(
                                 title = stringResource(R.string.settings_plugins_no_plugins_detected),
@@ -230,11 +246,20 @@ fun MiscSettings(
             if (search.matchesAny(R.string.settings_title_on_device_music_folder, R.string.settings_music_vault_restore_default_folder)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_title_on_device_music_folder))
 
-
                 settingsGroupCard {
-
-                    FolderSetting("")
-            
+                    // Cartella di riferimento per la libreria on-device (OnDeviceViewModel).
+                    // Resta il campo "folderPath": nessuna modifica al flusso HomeSongs/OnDevice.
+                    FolderSetting(
+                        title = "",
+                        value = appSettings.folderPath,
+                        onValueChange = { newPath ->
+                            coroutineScope.launch {
+                                appSettingsManager.updateSettings(
+                                    appSettingsManager.activeSettings.value.copy(folderPath = newPath)
+                                )
+                            }
+                        }
+                    )
                 }
             }
 

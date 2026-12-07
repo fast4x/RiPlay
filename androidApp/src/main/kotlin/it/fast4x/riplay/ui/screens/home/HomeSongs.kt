@@ -292,6 +292,16 @@ fun HomeSongs(
     val onDeviceViewModel: OnDeviceViewModel = viewModel()
     val songsDevice by onDeviceViewModel.audioFiles.collectAsState()
 
+    // Ricarica la libreria on-device quando cambia la cartella configurata in
+    // impostazioni ("On device music folder" -> appSettings.folderPath): così il
+    // filtro per cartella di OnDeviceViewModel si applica subito anche restando su Home.
+    val onDeviceFolderPath = appSettings.folderPath
+    LaunchedEffect(onDeviceFolderPath, builtInPlaylist) {
+        if (builtInPlaylist == BuiltInPlaylist.OnDevice) {
+            onDeviceViewModel.loadAudioFiles()
+        }
+    }
+
     var songs: List<SongEntity> = emptyList()
     var folders: List<Folder> = emptyList()
 

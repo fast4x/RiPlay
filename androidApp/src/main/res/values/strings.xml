@@ -1461,6 +1461,7 @@
     <string name="storage_your_device_is_running_out_of_storage_the_app_may_not_work_properly">Your device is running out of storage. The app may not work properly.</string>
     <string name="storage_your_device_is_low_on_storage_consider_freeing_up_some_space_soon">Your device is low on storage. Consider freeing up some space soon.</string>
     <string name="settings_music_vault_title">Music Vault</string>
+    <string name="settings_music_vault_folder">Music Vault folder</string>
     <string name="settings_music_vault_restore_default_folder">Restore default folder</string>
     <string name="offline">Offline</string>
     <string name="exit_from_riplay">Exit from RiPlay</string>
