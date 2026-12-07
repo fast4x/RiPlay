@@ -28,6 +28,7 @@ import it.fast4x.riplay.ui.components.themed.CachedAccountsSelectorDialog
 import it.fast4x.riplay.ui.components.themed.DefaultDialog
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
 import it.fast4x.riplay.utils.YouTubeSyncQueue
+import it.fast4x.riplay.utils.AuxiliaryWebViewRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -215,6 +216,7 @@ fun AccountLogin(
                     cookieManager.setAcceptThirdPartyCookies(this, true)
 
                     webView = this
+                    AuxiliaryWebViewRegistry.register(this)
 
                     val url = if (cookie.isNotEmpty()) {
                         "https://music.youtube.com"

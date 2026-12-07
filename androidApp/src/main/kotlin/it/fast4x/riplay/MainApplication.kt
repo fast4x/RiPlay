@@ -52,6 +52,7 @@ import it.fast4x.riplay.utils.InitializeEnvironment
 import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.isTVDevice
 import it.fast4x.riplay.utils.isValidHttpUrl
+import it.fast4x.riplay.utils.applyWebViewProxy
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -180,6 +181,20 @@ class MainApplication : Application(), ImageLoaderFactory {
             .takeIf { isValidHttpUrl(it) }
         Environment.customDnsToUse = initialCustomDns
         Environment.dnsToUse = initialSettings.dnsOverHttpsType.type
+
+        // Proxy per le WebView impostato il prima possibile (process-wide, via androidx.webkit).
+        // Le WebView (player AYP, login YouTube, ecc.) vengono create piu' tardi: applicarlo
+        // qui garantisce che il proxy sia gia' attivo al primo caricamento.
+        runCatching {
+            applyWebViewProxy(
+                proxyEnabled = initialSettings.proxyEnabled,
+                host = initialSettings.proxyHostname,
+                port = initialSettings.proxyPort,
+                mode = initialSettings.proxyMode
+            )
+        }.onFailure {
+            Timber.e(it, "MainApplication applyWebViewProxy failed")
+        }
 
         /***** CRASH LOG ALWAYS ENABLED *****/
         val logDir = getLogDir()

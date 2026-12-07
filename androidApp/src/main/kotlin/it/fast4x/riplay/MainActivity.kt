@@ -173,6 +173,8 @@ import it.fast4x.riplay.utils.isAtLeastAndroid6
 import it.fast4x.riplay.utils.isAtLeastAndroid8
 import it.fast4x.riplay.utils.isValidHttpUrl
 import it.fast4x.riplay.utils.isValidIP
+import it.fast4x.riplay.utils.applyWebViewProxy
+import it.fast4x.riplay.utils.AuxiliaryWebViewRegistry
 import it.fast4x.riplay.utils.playNext
 import it.fast4x.riplay.utils.playPrevious
 import it.fast4x.riplay.utils.setDefaultPalette
@@ -793,6 +795,27 @@ class MainActivity : AppCompatActivity() {
                         context = this@MainActivity
                     )
                 }
+            }
+
+            // Proxy per le WebView (Login YouTube, player AYP, Discord, LastFM).
+            // L'override di androidx.webkit e' process-wide e non gestisce il DNS/DoH:
+            // replica solo il proxy (HTTP/HTTPS/SOCKS) impostato nelle preferenze.
+            LaunchedEffect(
+                appSettings.value.proxyEnabled,
+                appSettings.value.proxyHostname,
+                appSettings.value.proxyPort,
+                appSettings.value.proxyMode
+            ) {
+                applyWebViewProxy(
+                    proxyEnabled = appSettings.value.proxyEnabled,
+                    host = appSettings.value.proxyHostname,
+                    port = appSettings.value.proxyPort,
+                    mode = appSettings.value.proxyMode
+                )
+                // Applica subito il nuovo proxy alle WebView ausiliarie ancora aperte
+                // (login/Discord/LastFM). La WebView del player e' esclusa per design:
+                // ricaricarla interromperebbe la riproduzione.
+                AuxiliaryWebViewRegistry.reloadAll()
             }
 
             // Istanzia il manager NSD

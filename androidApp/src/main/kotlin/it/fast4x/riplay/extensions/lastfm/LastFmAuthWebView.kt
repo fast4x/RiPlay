@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import it.fast4x.riplay.LocalPlayerAwareWindowInsets
+import it.fast4x.riplay.utils.AuxiliaryWebViewRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -24,6 +25,7 @@ fun LastFmAuthWebView(
             .fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
+                AuxiliaryWebViewRegistry.register(this)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
 

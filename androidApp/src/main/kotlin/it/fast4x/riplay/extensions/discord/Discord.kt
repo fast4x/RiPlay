@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import it.fast4x.riplay.LocalPlayerAwareWindowInsets
 import it.fast4x.riplay.R
 import it.fast4x.riplay.utils.globalContext
+import it.fast4x.riplay.utils.AuxiliaryWebViewRegistry
 import it.fast4x.riplay.ui.components.themed.Title
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -163,6 +164,7 @@ fun DiscordLoginAndGetToken(
                 cookieManager.flush()
                 WebStorage.getInstance().deleteAllData()
                 webView = this
+                AuxiliaryWebViewRegistry.register(this)
                 loadUrl("https://discord.com/login")
             }
         }
