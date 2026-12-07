@@ -270,6 +270,8 @@ data class AppSettings(
     val shortOnDeviceFolderName: Boolean = false,
     val homeScreenTabIndex: Int = 0,
     val builtInPlaylist: BuiltInPlaylist = BuiltInPlaylist.Favorites,
+    /** Filtro per origine della lista canzoni (0 = Tutto). Persistito come ordinale. */
+    val songsOriginFilter: Int = 0,
     val includeLocalSongs: Boolean = true,
     val autoShuffle: Boolean = false,
     val topPlaylistPeriod: TopPlaylistPeriod = TopPlaylistPeriod.PastWeek,

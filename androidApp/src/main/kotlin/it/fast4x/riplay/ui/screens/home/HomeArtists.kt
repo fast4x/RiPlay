@@ -5,21 +5,14 @@ import it.fast4x.riplay.data.menuItem
 import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
 import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,22 +39,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -101,18 +90,19 @@ import it.fast4x.riplay.ui.components.tab.toolbar.SongsShuffle
 import it.fast4x.riplay.extensions.preferences.Preference.HOME_ARTIST_ITEM_SIZE
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.themed.ArtistsItemMenu
+import it.fast4x.riplay.ui.components.themed.ChoiceMenu
+import it.fast4x.riplay.ui.components.themed.ChoiceOption
+import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.EnumsMenu
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiFiltered
 import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
 import it.fast4x.riplay.utils.LazyListContainer
-import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.importYTMSubscribedChannels
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.viewTypeToolbutton
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -298,97 +288,54 @@ fun HomeArtists(
                     // ButtonsRow è sicuramente un LazyRow. Non serve (e causa crash)
                     // avvolgerlo in un altro horizontalScroll.
                     // La Box con weight(1f) fornisce il vincolo di larghezza necessario.
-                    Box(
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        ButtonsRow(
-                            buttons = buttonsList,
-                            currentValue = artistType,
-                            onValueUpdate = {
-                                coroutineScope.launch {
-                                    appSettingsManager.updateSettings(
-                                        appSettingsManager.activeSettings.value.copy(artistType = it)
-                                    )
-                                }
-                            },
-                            // FillMaxWidth assicura che il LazyRow interno occupi tutto lo spazio disponibile
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    Spacer(modifier = Modifier.weight(1f))
 
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    // SORT CONTROLS
-                    var isSortExpanded by remember { mutableStateOf(false) }
-
-                    // Timer per auto-chiusura dopo 3 secondi di inattività
-                    LaunchedEffect(isSortExpanded) {
-                        if (isSortExpanded) {
-                            delay(3000)
-                            isSortExpanded = false
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            // Animazione della larghezza quando si espande/contrae
-                            .animateContentSize(animationSpec = tween(durationMillis = 300))
-                            .clip(getRoundnessShape())
-                            .background(colorPalette().background1.copy(alpha = 0.5f))
-                            .clickable {
-                                // Se è espanso -> Apre il menu ordinamento
-                                // Se è chiuso -> Espande il chip
-                                if (isSortExpanded) {
-                                    menuState.display { sortMenu() }
-                                } else {
-                                    isSortExpanded = true
-                                }
+                    // Filtra per (tipo)
+                    ControlChip(
+                        iconId = R.drawable.music_artist,
+                        label = artistType.textName,
+                        onClick = {
+                            menuState.display {
+                                ChoiceMenu(
+                                    title = stringResource(R.string.filter_by),
+                                    selected = artistType,
+                                    options = buttonsList.map { (type, label) -> ChoiceOption(type, label, type.iconRes) },
+                                    onDismiss = menuState::hide,
+                                    onSelect = {
+                                        coroutineScope.launch {
+                                            appSettingsManager.updateSettings(
+                                                appSettingsManager.activeSettings.value.copy(artistType = it)
+                                            )
+                                        }
+                                    }
+                                )
                             }
-                            .padding(horizontal = 6.dp, vertical = 6.dp)
-                    ) {
-                        // TESTO dell'ordinamento (Animato)
-                        AnimatedVisibility(
-                            visible = isSortExpanded,
-                            enter = fadeIn(tween(200)) + expandHorizontally(expandFrom = Alignment.Start),
-                            exit = fadeOut(tween(200)) + shrinkHorizontally(shrinkTowards = Alignment.Start)
-                        ) {
-                            Text(
-                                text = stringResource(sortBy.textId),
-                                style = typography().xs,
-                                color = colorPalette().textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(end = 4.dp)
-                            )
                         }
+                    )
 
-                        Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                        HeaderIconButton(
-                            icon = R.drawable.arrow_up,
-                            color = colorPalette().text,
-                            onClick = {
-                                // Cliccando la freccia:
-                                // Se espanso -> Inverte ordine (e resetta timer)
-                                // Se chiuso -> Espande il chip
-                                if (isSortExpanded) {
+                    // Ordinamento
+                    ControlChip(
+                        iconId = R.drawable.sort,
+                        label = stringResource(sortBy.textId),
+                        onClick = { menuState.display { sortMenu() } },
+                        trailing = {
+                            HeaderIconButton(
+                                icon = R.drawable.arrow_up,
+                                color = colorPalette().text,
+                                onClick = {
                                     coroutineScope.launch {
                                         appSettingsManager.updateSettings(
                                             appSettingsManager.activeSettings.value.copy(artistSortOrder = !sortOrder)
-
                                         )
                                     }
-                                } else {
-                                    isSortExpanded = true
-                                }
-                            },
-                            onLongClick = { menuState.display { sortMenu() } },
-                            modifier = Modifier
-                                .graphicsLayer { rotationZ = sortOrderIconRotation }
-
-                        )
-                    }
+                                },
+                                onLongClick = { menuState.display { sortMenu() } },
+                                modifier = Modifier.graphicsLayer { rotationZ = sortOrderIconRotation }
+                            )
+                        }
+                    )
                 }
 
                 // 3. Toolbar delle azioni (Sync, Random, Shuffle, etc.)

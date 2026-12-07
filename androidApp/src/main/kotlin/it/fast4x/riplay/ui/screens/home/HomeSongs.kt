@@ -1,41 +1,29 @@
 package it.fast4x.riplay.ui.screens.home
 
 
-import it.fast4x.riplay.ui.components.tv.LocalIsTv
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.data.icon
 import it.fast4x.riplay.data.menuItem
 import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
-import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +31,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -75,7 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -115,10 +102,7 @@ import it.fast4x.riplay.R
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.BuiltInPlaylist
-import it.fast4x.riplay.enums.DurationInMinutes
 import it.fast4x.riplay.enums.NavigationBarPosition
-import it.fast4x.riplay.enums.OnDeviceFolderSortBy
-import it.fast4x.riplay.enums.OnDeviceSongSortBy
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.QueueSelection
 import it.fast4x.riplay.enums.SongSortBy
@@ -132,14 +116,14 @@ import it.fast4x.riplay.data.models.SongPlaylistMap
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.extensions.ondevice.OnDeviceViewModel
 import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
+import it.fast4x.riplay.utils.SongOrigin
+import it.fast4x.riplay.utils.origin
 import it.fast4x.riplay.utils.thumbnailShape
 import it.fast4x.riplay.utils.typography
-import it.fast4x.riplay.ui.components.ButtonsRow
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import it.fast4x.riplay.ui.components.themed.FolderItemMenu
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.HeaderInfo
 import it.fast4x.riplay.ui.components.themed.IconButton
@@ -147,18 +131,14 @@ import it.fast4x.riplay.ui.components.themed.InHistoryMediaItemMenu
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
 import it.fast4x.riplay.ui.components.themed.MultiFloatingActionsContainer
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
-import it.fast4x.riplay.ui.components.themed.PeriodMenu
 import it.fast4x.riplay.ui.components.themed.PlaylistsItemMenu
-import it.fast4x.riplay.ui.components.themed.SecondaryTextButton
 import it.fast4x.riplay.ui.components.themed.SmartMessage
-import it.fast4x.riplay.ui.items.FolderItem
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.favoritesIcon
 import it.fast4x.riplay.ui.styling.onOverlay
 import it.fast4x.riplay.ui.styling.overlay
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.utils.OnDeviceOrganize
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.ui.styling.center
@@ -178,10 +158,9 @@ import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
-import androidx.compose.runtime.produceState
 import timber.log.Timber
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -195,28 +174,75 @@ import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.formatAsDuration
 import it.fast4x.riplay.ui.components.tab.TabHeader
 import it.fast4x.riplay.ui.components.themed.EnumsMenu
+import it.fast4x.riplay.ui.components.themed.ChoiceMenu
+import it.fast4x.riplay.ui.components.themed.ChoiceOption
+import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiHiddenPredicate
 import it.fast4x.riplay.ui.components.themed.zoundHubArtistNames
-import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
-import it.fast4x.riplay.utils.isMusicVault
-import it.fast4x.riplay.utils.isWebDav
-import it.fast4x.zoundhub.ZoundHubService
-import kotlinx.coroutines.delay
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.sequences.filter
 
 /**
- * Risultato della preparazione della lista brani SUL DISPOSITIVO per
- * HomeSongs (FIX FREEZE v1.3): organizzazione cartelle, sort, blacklist e
- * filtro AI vengono calcolati su Dispatchers.Default via produceState; la
- * composizione legge solo questo stato prodotto (mai bloccante).
+ * Ordinamento UNIFICATO dei brani della lista "Songs" di HomeSongs.
+ *
+ * Le sorgenti (online, MusicVault, on-device, WebDav) hanno nature diverse:
+ *  - Title/Artist/Album/Duration/PlayTime/DateLiked sono campi uniformi su [Song];
+ *  - DateAdded/DatePlayed non hanno un campo comune: usiamo [rowIdRank]
+ *    (id -> posizione di inserimento nel DB) come chiave uniforme, valida per
+ *    tutte le sorgenti perché anche i brani on-device sono righe di `Song`.
+ *
+ * La lista combinata viene riordinata in memoria; la funzione è pensata per
+ * essere eseguita su Dispatchers.Default (mai sul main thread).
  */
-private data class OnDevicePrepared(
-    val songs: List<SongEntity>,
-    val folders: List<Folder>,
-    val currentFolder: Folder?,
-)
+private fun unifiedSortSongs(
+    dbSongs: List<SongEntity>,
+    onDeviceSongs: List<SongEntity>,
+    sortBy: SongSortBy,
+    sortOrder: SortOrder,
+    rowIdRank: Map<String, Int>
+): List<SongEntity> {
+    if (onDeviceSongs.isEmpty() && dbSongs.isEmpty()) return emptyList()
+    val all = if (onDeviceSongs.isEmpty()) dbSongs else dbSongs + onDeviceSongs
+
+    val comparator: Comparator<SongEntity> = when (sortBy) {
+        SongSortBy.Title -> compareBy { it.song.title.lowercase() }
+        SongSortBy.Artist -> compareBy { (it.song.artistsText ?: "").lowercase() }
+        SongSortBy.AlbumName -> compareBy { (it.albumTitle ?: "").lowercase() }
+        SongSortBy.Duration -> compareBy { durationTextToMillis(it.song.durationText ?: "") }
+        SongSortBy.PlayTime -> compareBy { it.song.totalPlayTimeMs }
+        SongSortBy.RelativePlayTime -> compareBy { it.song.relativePlayTime() }
+        SongSortBy.DateLiked -> compareBy { it.song.likedAt ?: 0L }
+        // DatePlayed/DateAdded: rank per ROWID (sorgenti eterogenee non hanno un
+        // timestamp comune; l'ordine di inserimento nel DB è il proxy più stabile).
+        SongSortBy.DatePlayed, SongSortBy.DateAdded ->
+            compareBy { rowIdRank[it.song.id] ?: Int.MAX_VALUE }
+    }
+
+    return if (sortOrder == SortOrder.Ascending) all.sortedWith(comparator)
+    else all.sortedWith(comparator.reversed())
+}
+
+/**
+ * Opzioni del filtro "per origine" mostrate accanto all'ordinamento in HomeSongs.
+ * [All] = nessun filtro (default); le altre corrispondono a [SongOrigin].
+ */
+private enum class SongsOriginFilter(val titleRes: Int, val iconRes: Int) {
+    All(R.string.all, R.drawable.musical_notes),
+    Online(R.string.online, R.drawable.internet),
+    MusicVault(R.string.settings_music_vault_title, R.drawable.ic_musicvault_completed),
+    OnDevice(R.string.on_device, R.drawable.devices),
+    WebDav(R.string.webdav, R.drawable.cloud)
+}
+
+/** `true` se un brano con questa origine supera il filtro [filter]. */
+private fun SongOrigin.allows(filter: SongsOriginFilter): Boolean = when (filter) {
+    SongsOriginFilter.All -> true
+    SongsOriginFilter.Online -> this == SongOrigin.Online
+    SongsOriginFilter.MusicVault -> this == SongOrigin.MusicVault
+    SongsOriginFilter.OnDevice -> this == SongOrigin.OnDevice
+    SongsOriginFilter.WebDav -> this == SongOrigin.WebDav
+}
 
 
 @ExperimentalSerializationApi
@@ -281,29 +307,24 @@ fun HomeSongs(
         onResult = { hasPermission = it }
     )
 
-    val backButtonFolder = Folder(name = "..", note = "Previous")
-    val showFolders = appSettings.showFoldersOnDevice
-
-    val sortByOnDevice = appSettings.onDeviceSongSortBy
-    val sortByFolderOnDevice = appSettings.onDeviceFolderSortBy
-    val sortOrderOnDevice = appSettings.songSortOrder
-
-    val defaultFolder = appSettings.defaultFolder
     val onDeviceViewModel: OnDeviceViewModel = viewModel()
-    val songsDevice by onDeviceViewModel.audioFiles.collectAsState()
 
-    // Ricarica la libreria on-device quando cambia la cartella configurata in
-    // impostazioni ("On device music folder" -> appSettings.folderPath): così il
-    // filtro per cartella di OnDeviceViewModel si applica subito anche restando su Home.
+    // Ricarica la libreria on-device quando cambia la cartella configurata o quando
+    // la lista unificata include i brani locali (on-device abilitato):
+    // così il filtro per cartella di OnDeviceViewModel si applica subito su Home.
     val onDeviceFolderPath = appSettings.folderPath
-    LaunchedEffect(onDeviceFolderPath, builtInPlaylist) {
-        if (builtInPlaylist == BuiltInPlaylist.OnDevice) {
+    LaunchedEffect(onDeviceFolderPath, appSettings.showOnDevicePlaylist, hasPermission) {
+        if (appSettings.showOnDevicePlaylist && hasPermission) {
             onDeviceViewModel.loadAudioFiles()
         }
     }
 
-    var songs: List<SongEntity> = emptyList()
-    var folders: List<Folder> = emptyList()
+    // Richiede il permesso di lettura audio quando i brani on-device sono abilitati.
+    LaunchedEffect(appSettings.showOnDevicePlaylist, hasPermission) {
+        if (appSettings.showOnDevicePlaylist && !hasPermission) {
+            launcher.launch(permission)
+        }
+    }
 
     // Filtro "nascondi contenuti AI" (ZoundHub): attivo solo con catalogo pronto.
     val zoundHubAiHidden = rememberZoundHubAiHiddenPredicate()
@@ -311,8 +332,8 @@ fun HomeSongs(
     // Chiave di ricerca normalizzata: String? -> String ("" se null)
     val q = filter.orEmpty()
 
-    // visibleItems/filteredSongs gestiscono solo la ricerca testuale:
-    // il filtro AI e' gia' stato applicato a monte, sul dato caricato.
+    // visibleItems gestisce solo la ricerca testuale: il filtro AI/blacklist è già
+    // stato applicato a monte sul dato caricato; parental control è applicato al render.
     val visibleItems = remember(items, q) {
         if (q.isBlank()) items
         else items.filter {
@@ -322,22 +343,13 @@ fun HomeSongs(
         }
     }
 
-    var filteredSongs = remember(songs, q) {
-        if (q.isBlank()) songs
-        else songs.filter {
-            it.song.title.contains(q, true) ||
-                    it.song.artistsText?.contains(q, true) == true ||
-                    it.albumTitle?.contains(q, true) == true
-        }
+    // Filtro per origine applicato sopra la ricerca: "Tutto" non filtra nulla.
+    // Scelta persistita in AppSettings (come il tipo delle altre schermate).
+    val originFilter = SongsOriginFilter.entries.getOrElse(appSettings.songsOriginFilter) { SongsOriginFilter.All }
+    val originFilteredItems = remember(visibleItems, originFilter) {
+        if (originFilter == SongsOriginFilter.All) visibleItems
+        else visibleItems.filter { it.origin.allows(originFilter) }
     }
-
-    var filteredFolders = remember(folders, q) {
-        if (q.isBlank()) folders
-        else folders.filter { it.name.contains(q, true) }
-    }
-
-    var currentFolder: Folder? = null
-    var currentFolderPath by remember { mutableStateOf(defaultFolder) }
 
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -371,26 +383,10 @@ fun HomeSongs(
         }
 
     /************ Playlist Buttons Config */
-    val showFavoritesPlaylist = appSettings.showFavoritesPlaylist
-    val showDislikedPlaylist = appSettings.showDislikedPlaylist
-    val showMyTopPlaylist = appSettings.showMyTopPlaylist
+    // Flag abilitazione sorgente on-device (i brani locali entrano nella lista unificata).
     val showOnDevicePlaylist = appSettings.showOnDevicePlaylist
     val isNetworkConnected = rememberIsNetworkConnected()
 
-    val buttonsList = (if (isNetworkConnected) listOf(BuiltInPlaylist.All to stringResource(R.string.all)) else emptyList()).toMutableList()
-
-    if (showFavoritesPlaylist && isNetworkConnected) buttonsList += BuiltInPlaylist.Favorites to stringResource(R.string.favorites)
-    if (showDislikedPlaylist && isNetworkConnected) buttonsList += BuiltInPlaylist.Disliked to stringResource(R.string.disliked)
-
-    if (showMyTopPlaylist && isNetworkConnected) buttonsList += BuiltInPlaylist.Top to String.format(stringResource(R.string.my_playlist_top), maxTopPlaylistItems.number)
-
-    if (BuildConfig.FLAVOR == "full" && appSettings.musicVaultEnabled)
-        buttonsList += BuiltInPlaylist.MusicVault to stringResource(R.string.settings_music_vault_title)
-
-    if (showOnDevicePlaylist) buttonsList += BuiltInPlaylist.OnDevice to stringResource(R.string.on_device)
-    if (appSettings.isWebDavEnabled) buttonsList += BuiltInPlaylist.WebDav to stringResource(R.string.webdav)
-
-    val excludeSongWithDurationLimit = appSettings.excludeSongWithDurationLimit
     val hapticFeedback = LocalHapticFeedback.current
     val disableScrollingText = appearanceSettings.disableScrollingText
 
@@ -398,210 +394,48 @@ fun HomeSongs(
         Database.blacklisted(listOf(BlacklistType.Song.name, BlacklistType.Video.name, BlacklistType.Folder.name))
     }.collectAsState(initial = null, context = Dispatchers.IO)
 
-    LaunchedEffect(Unit, isNetworkConnected, sortByOnDevice, sortOrderOnDevice,
+    // === Caricamento lista UNIFICATA: online + MusicVault + OnDevice + WebDav ===
+    // Un unico flusso combina i brani del DB (online/MusicVault/WebDav) con quelli
+    // on-device, applica i filtri trasversali (blacklist + ZoundHub AI) e ordina
+    // l'intera lista con un comparator unico su Dispatchers.Default (mai bloccante).
+    LaunchedEffect(
+        isNetworkConnected,
         sortBy,
-        builtInPlaylist,
         sortOrder,
-        filter,
         showHiddenSongs,
-        includeLocalSongs,
-        Unit,
-        topPlaylistPeriod,
-        // ZoundHub: al cambio di impostazione/catalogo il predicato cambia
-        // istanza e il caricamento dati si rilancia col filtro aggiornato
-        zoundHubAiHidden) {
+        showOnDevicePlaylist,
+        zoundHubAiHidden
+    ) {
+        val blacklistPaths = blacklisted.value?.map { it.path } ?: emptyList()
 
-        val targetBuiltInPlaylist = if (!isNetworkConnected && builtInPlaylist !in listOf(
-                BuiltInPlaylist.OnDevice,
-                BuiltInPlaylist.MusicVault
-            )) {
-            BuiltInPlaylist.MusicVault
-        } else {
-            builtInPlaylist
-        }
+        combine(
+            Database.songs(sortBy, sortOrder, showHiddenSongs),
+            Database.songsEntityOnDevice()
+        ) { db, onDevice -> db to onDevice }
+            .map { (db, onDevice) ->
+                fun isVisible(e: SongEntity): Boolean =
+                    blacklistPaths.none { it == e.song.id } &&
+                            !zoundHubAiHidden(e.song.zoundHubArtistNames())
 
+                val dbFiltered = db.filter(::isVisible)
+                val onDeviceFiltered =
+                    if (showOnDevicePlaylist) onDevice.filter(::isVisible) else emptyList()
 
+                // Date added/played: rank uniforme per ROWID (ordine di inserimento DB),
+                // valido per online, MusicVault, WebDav e on-device (tutti in Song).
+                val rowIdRank: Map<String, Int> =
+                    if (sortBy == SongSortBy.DateAdded || sortBy == SongSortBy.DatePlayed)
+                        Database.allSongIdsByRowId().withIndex().associate { (i, id) -> id to i }
+                    else emptyMap()
 
-        // Database Loading Logic
-        when (targetBuiltInPlaylist) {
-            BuiltInPlaylist.All, BuiltInPlaylist.MusicVault -> {
-                Database.songs(sortBy, sortOrder, showHiddenSongs)
-                    // FIX FREEZE v1.3: blacklist + filtro AI su Dispatchers.Default;
-                    // il collect sul main si limita ad assegnare il risultato.
-                    .map { list ->
-                        list.filter { item ->
-                            blacklisted.value?.map { it.path }?.contains(item.song.id) == false
-                        }
-                            .filter {
-                                if (builtInPlaylist == BuiltInPlaylist.All) true else it.song.isMusicVault
-                            }
-                            // ZoundHub: nasconde i brani AI a livello dati
-                            // (cache processuale thread-safe, vedi AiBadge.kt)
-                            .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                    }
-                    .flowOn(Dispatchers.Default)
-                    .collect { items = it }
-
+                unifiedSortSongs(dbFiltered, onDeviceFiltered, sortBy, sortOrder, rowIdRank)
             }
-
-            BuiltInPlaylist.Favorites, BuiltInPlaylist.Top, BuiltInPlaylist.Disliked -> {
-                    if (builtInPlaylist == BuiltInPlaylist.Favorites) {
-                        Database.songsFavorites(sortBy, sortOrder)
-                            .map { list ->
-                                (if (autoShuffle) list.shuffled() else list).filter { item ->
-                                    blacklisted.value?.map { it.path }
-                                        ?.contains(item.song.id) == false
-                                }
-                                    // ZoundHub: nasconde i brani AI a livello dati
-                                    .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                            }
-                            .flowOn(Dispatchers.Default)
-                            .collect { items = it }
-                    }
-                    if (builtInPlaylist == BuiltInPlaylist.Disliked) {
-                        Database.songsDisliked(sortBy, sortOrder)
-                            .map { list ->
-                                (if (autoShuffle) list.shuffled() else list).filter { item ->
-                                    blacklisted.value?.map { it.path }
-                                        ?.contains(item.song.id) == false
-                                }
-                                    // ZoundHub: nasconde i brani AI a livello dati
-                                    .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                            }
-                            .flowOn(Dispatchers.Default)
-                            .collect { items = it }
-                    }
-                    if (builtInPlaylist == BuiltInPlaylist.Top) {
-                        if (topPlaylistPeriod.duration == Duration.INFINITE) {
-                            Database.songsEntityByPlayTimeWithLimitDesc(limit = maxTopPlaylistItems.number.toInt())
-                                .map { list ->
-                                    list.filter { item ->
-                                        if (excludeSongWithDurationLimit == DurationInMinutes.Disabled) true
-                                        else (item.song.durationText?.let { durationTextToMillis(it) }
-                                            ?: 0L) < excludeSongWithDurationLimit.milliSeconds
-                                    }.filter { item ->
-                                        blacklisted.value?.map { it.path }
-                                            ?.contains(item.song.id) == false
-                                    }
-                                        // ZoundHub: nasconde i brani AI a livello dati
-                                        .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                                }
-                                .flowOn(Dispatchers.Default)
-                                .collect { items = it }
-                        } else {
-                            Database.trendingSongEntity(
-                                limit = maxTopPlaylistItems.number.toInt(),
-                                period = topPlaylistPeriod.duration.inWholeMilliseconds
-                            ).map { list ->
-                                list.filter { item ->
-                                    if (excludeSongWithDurationLimit == DurationInMinutes.Disabled) true
-                                    else (item.song.durationText?.let { durationTextToMillis(it) }
-                                        ?: 0L) < excludeSongWithDurationLimit.milliSeconds
-                                }.filter { item ->
-                                    blacklisted.value?.map { it.path }
-                                        ?.contains(item.song.id) == false
-                                }
-                                    // ZoundHub: nasconde i brani AI a livello dati
-                                    .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                            }
-                            .flowOn(Dispatchers.Default)
-                            .collect { items = it }
-                        }
-                    }
-
-            }
-
-            BuiltInPlaylist.OnDevice -> {
-                items = emptyList()
-                    if (hasPermission) {
-                        onDeviceViewModel.sortBy = sortByOnDevice
-                        onDeviceViewModel.sortOrder = sortOrderOnDevice
-                    }
-
-            }
-
-            BuiltInPlaylist.WebDav -> {
-                Database.songDao().getWebDavSongsAsFlow()
-                    .map { list ->
-                        list.filter { item ->
-                            blacklisted.value?.map { it.path }?.contains(item.song.id) == false
-                                    && item.song.isWebDav
-                        }
-                            // ZoundHub: nasconde i brani AI a livello dati
-                            .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                    }
-                    .flowOn(Dispatchers.Default)
-                    .collect { items = it }
-                //Timber.d("HomeSongs: WebDav collect songs = ${items.size}")
-            }
-        }
+            .flowOn(Dispatchers.Default)
+            .collect { items = it }
     }
 
-    /********** OnDevice Logic */
-    if (builtInPlaylist == BuiltInPlaylist.OnDevice) {
-        // FIX FREEZE v1.3: organizzazione cartelle, sort, blacklist e filtro AI
-        // girano su Dispatchers.Default via produceState: la composizione si
-        // limita a leggere lo stato prodotto (primo frame lista vuota, poi
-        // arriva la lista pronta — reattivo, mai bloccante).
-        val devicePrepared by produceState(
-            initialValue = OnDevicePrepared(emptyList(), emptyList(), null),
-            songsDevice, currentFolderPath, showFolders,
-            sortByFolderOnDevice to sortOrderOnDevice, // coppia chiavi sort (max 5 chiavi produceState)
-            zoundHubAiHidden
-        ) {
-            value = withContext(Dispatchers.Default) {
-                if (showFolders) {
-                    val organized = OnDeviceOrganize.organizeSongsIntoFolders(songsDevice)
-                    val folder = OnDeviceOrganize.getFolderByPath(organized, currentFolderPath)
-                    val sorted = OnDeviceOrganize.sortSongs(
-                        sortOrder,
-                        sortByFolderOnDevice,
-                        folder?.songs?.map { it.toSongEntity() } ?: emptyList()
-                    ).filter { item -> blacklisted.value?.map { it.path }?.contains(item.song.id) == false }
-                        // ZoundHub: nasconde i brani AI a livello dati
-                        .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                    OnDevicePrepared(sorted, folder?.subFolders?.toList() ?: emptyList(), folder)
-                } else {
-                    val prepared = songsDevice.map { it.toSongEntity() }
-                        .filter { item -> blacklisted.value?.map { it.path }?.contains(item.song.id) == false }
-                        // ZoundHub: nasconde i brani AI a livello dati
-                        .filter { !zoundHubAiHidden(it.song.zoundHubArtistNames()) }
-                    OnDevicePrepared(prepared, emptyList(), null)
-                }
-            }
-        }
 
-        if (showFolders) {
-            currentFolder = devicePrepared.currentFolder
-            songs = devicePrepared.songs
-            filteredSongs = songs
-            folders = devicePrepared.folders
-            filteredFolders = folders
-        } else {
-            songs = devicePrepared.songs
-            filteredSongs = songs
-        }
-    }
 
-    // Filtering Logic
-    var filterCharSequence = filter.toString()
-    if (builtInPlaylist == BuiltInPlaylist.OnDevice) {
-        if (!filter.isNullOrBlank())
-            filteredSongs = songs.filter {
-                it.song.title.contains(filterCharSequence, true) ?: false
-                        || it.song.artistsText?.contains(filterCharSequence, true) ?: false
-                        || it.albumTitle?.contains(filterCharSequence, true) ?: false
-            }
-        if (!filter.isNullOrBlank())
-            filteredFolders = folders.filter { it.name.contains(filterCharSequence, true) }
-    } else {
-        if (!filter.isNullOrBlank())
-            items = items.filter {
-                it.song.title.contains(filterCharSequence, true) ?: false
-                        || it.song.artistsText?.contains(filterCharSequence, true) ?: false
-                        || it.albumTitle?.contains(filterCharSequence, true) ?: false
-            }
-    }
 
     var searching by rememberSaveable { mutableStateOf(false) }
 
@@ -694,65 +528,50 @@ fun HomeSongs(
     val queueLimit by remember { mutableStateOf(QueueSelection.END_OF_QUEUE_WINDOWED) }
     var songItemsToLike = remember { mutableStateListOf<MediaItem>() }
 
-    // Sort Menu Definition
+    // Sort Menu Definition (unico per la lista unificata)
     val sortMenu: @Composable () -> Unit = {
-        when (builtInPlaylist) {
-            BuiltInPlaylist.OnDevice -> {
-                if (!showFolders)
-                    EnumsMenu(
-                        title = stringResource(R.string.sorting_order),
-                        onDismiss = menuState::hide,
-                        selectedValue = sortByOnDevice.menuItem,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                appSettingsManager.updateSettings(
-                                    appSettingsManager.activeSettings.value.copy(
-                                        onDeviceSongSortBy = OnDeviceSongSortBy.entries[it.ordinal]
-                                    )
-                                )
-                            }
-                        },
-                        values = OnDeviceSongSortBy.entries.map { it.menuItem },
-                        valueText = { stringResource(it.titleId) }
+        EnumsMenu(
+            title = stringResource(R.string.sorting_order),
+            onDismiss = menuState::hide,
+            selectedValue = sortBy.menuItem,
+            onValueSelected = {
+                coroutineScope.launch {
+                    appSettingsManager.updateSettings(
+                        appSettingsManager.activeSettings.value.copy(
+                            songSortBy = SongSortBy.entries[it.ordinal]
+                        )
                     )
-                else
-                    EnumsMenu(
-                        title = stringResource(R.string.sorting_order),
-                        onDismiss = menuState::hide,
-                        selectedValue = sortByFolderOnDevice.menuItem,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                appSettingsManager.updateSettings(
-                                    appSettingsManager.activeSettings.value.copy(
-                                        onDeviceFolderSortBy = OnDeviceFolderSortBy.entries[it.ordinal]
-                                    )
-                                )
-                            }
-                        },
-                        values = OnDeviceFolderSortBy.entries.map { it.menuItem },
-                        valueText = { stringResource(it.titleId) }
-                    )
-            }
-            else -> {
-                EnumsMenu(
-                    title = stringResource(R.string.sorting_order),
-                    onDismiss = menuState::hide,
-                    selectedValue = sortBy.menuItem,
-                    onValueSelected = {
-                        coroutineScope.launch {
-                            appSettingsManager.updateSettings(
-                                appSettingsManager.activeSettings.value.copy(
-                                    songSortBy = SongSortBy.entries[it.ordinal]
-                                )
-                            )
-                        }
+                }
+            },
+            values = SongSortBy.entries.map { it.menuItem },
+            valueText = { stringResource(it.titleId) }
+        )
+    }
 
-                    },
-                    values = SongSortBy.entries.map { it.menuItem },
-                    valueText = { stringResource(it.titleId) }
-                )
+    // Filter Menu Definition (filtro per origine: Tutto = default)
+    val originFilterEnums: List<SongsOriginFilter> = buildList {
+        add(SongsOriginFilter.All)
+        add(SongsOriginFilter.Online)
+        if (BuildConfig.FLAVOR == "full" && appSettings.musicVaultEnabled) add(SongsOriginFilter.MusicVault)
+        if (showOnDevicePlaylist) add(SongsOriginFilter.OnDevice)
+        if (appSettings.isWebDavEnabled) add(SongsOriginFilter.WebDav)
+    }
+    val originFilterOptions: List<ChoiceOption<SongsOriginFilter>> =
+        originFilterEnums.map { ChoiceOption(it, stringResource(it.titleRes), it.iconRes) }
+    val originMenu: @Composable () -> Unit = {
+        ChoiceMenu(
+            title = stringResource(R.string.filter_by),
+            selected = originFilter,
+            options = originFilterOptions,
+            onDismiss = menuState::hide,
+            onSelect = {
+                coroutineScope.launch {
+                    appSettingsManager.updateSettings(
+                        appSettingsManager.activeSettings.value.copy(songsOriginFilter = it.ordinal)
+                    )
+                }
             }
-        }
+        )
     }
 
     Box(
@@ -771,116 +590,52 @@ fun HomeSongs(
                     // 1. Modern Header (Clean)
                     TabHeader(R.string.songs) {
                         HeaderInfo(
-                            title = if (builtInPlaylist == BuiltInPlaylist.OnDevice) "${filteredSongs.size}" else "${items.size}",
+                            title = "${originFilteredItems.size}",
                             iconId = R.drawable.musical_notes
                         )
                         Spacer(modifier = Modifier.weight(1f))
                     }
 
-                    // 2. Control Bar (Tabs + Sort)
+                    // 2. Control Bar (Sort)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            ButtonsRow(
-                                buttons = buttonsList,
-                                currentValue = builtInPlaylist,
-                                onValueUpdate = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                builtInPlaylist = it
-                                            )
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+                        Spacer(modifier = Modifier.weight(1f))
 
-                        Spacer(modifier = Modifier.width(4.dp))
+                        // Filtra per origine
+                        ControlChip(
+                            iconId = originFilter.iconRes,
+                            label = stringResource(originFilter.titleRes),
+                            onClick = { menuState.display { originMenu() } }
+                        )
 
-                        // Sort Controls (Hidden for Top playlist)
-                        if (builtInPlaylist != BuiltInPlaylist.Top) {
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                            // Stato per gestire l'espansione del chip
-                            var isSortExpanded by remember { mutableStateOf(false) }
-
-                            // Timer automatico per la chiusura
-                            val isTvForSort = LocalIsTv.current
-                            LaunchedEffect(isSortExpanded) {
-                                if (isSortExpanded) {
-                                    // Su TV il chip resta aperto più a lungo: col telecomando
-                                    // 3 secondi non bastano per raggiungere e premere la voce.
-                                    delay(if (isTvForSort) 10000L else 3000L)
-                                    isSortExpanded = false // Chiudi il chip
-                                }
-                            }
-
-                            val activeSortTextId = if (builtInPlaylist == BuiltInPlaylist.OnDevice) {
-                                if (showFolders) sortByFolderOnDevice.textId else sortByOnDevice.textId
-                            } else sortBy.textId
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .animateContentSize(animationSpec = tween(durationMillis = 300))
-                                    .clip(getRoundnessShape())
-                                    .background(colorPalette().background1.copy(alpha = 0.8f))
-                                    .clickable {
-                                        // Ogni click (sia per aprire che per interagire) resetta il timer
-                                        if (isSortExpanded) {
-                                            menuState.display { sortMenu() }
-                                        } else {
-                                            isSortExpanded = true
-                                        }
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 6.dp)
-                            ) {
-                                AnimatedVisibility(
-                                    visible = isSortExpanded,
-                                    enter = fadeIn(tween(200)) + expandHorizontally(expandFrom = Alignment.Start),
-                                    exit = fadeOut(tween(200)) + shrinkHorizontally(shrinkTowards = Alignment.Start)
-                                ) {
-                                    Text(
-                                        text = stringResource(activeSortTextId),
-                                        style = typography().xs,
-                                        color = colorPalette().textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                }
-
+                        // Ordinamento
+                        ControlChip(
+                            iconId = R.drawable.sort,
+                            label = stringResource(sortBy.textId),
+                            onClick = { menuState.display { sortMenu() } },
+                            trailing = {
                                 HeaderIconButton(
                                     icon = R.drawable.arrow_up,
                                     color = colorPalette().text,
                                     onClick = {
-
-                                        // Cliccando la freccia (anche qui) il timer si resetta perché lo stato rimane true
-                                        if (isSortExpanded) {
-                                            coroutineScope.launch {
-                                                appSettingsManager.updateSettings(
-                                                    if (builtInPlaylist != BuiltInPlaylist.OnDevice)
-                                                        appSettingsManager.activeSettings.value.copy(songSortOrder = !sortOrder)
-                                                else
-                                                        appSettingsManager.activeSettings.value.copy(songSortOrder = !sortOrderOnDevice)
-                                                )
-                                            }
-                                        } else {
-                                            isSortExpanded = true
+                                        coroutineScope.launch {
+                                            appSettingsManager.updateSettings(
+                                                appSettingsManager.activeSettings.value.copy(songSortOrder = !sortOrder)
+                                            )
                                         }
                                     },
                                     onLongClick = { menuState.display { sortMenu() } },
-                                    modifier = Modifier
-                                        .graphicsLayer { rotationZ = sortOrderIconRotation }
+                                    modifier = Modifier.graphicsLayer { rotationZ = sortOrderIconRotation }
                                 )
                             }
-                        }
+                        )
                     }
 
                     // 3. Action Toolbar
@@ -892,26 +647,6 @@ fun HomeSongs(
                             .padding(vertical = 4.dp)
                             .fillMaxWidth()
                     ) {
-                        if (builtInPlaylist == BuiltInPlaylist.Top) {
-                            HeaderIconButton(
-                                icon = R.drawable.stat, color = colorPalette().text,
-                                onClick = {
-                                    menuState.display {
-                                        PeriodMenu(onDismiss = {
-                                            coroutineScope.launch {
-                                                appSettingsManager.updateSettings(
-                                                    appSettingsManager.activeSettings.value.copy(
-                                                        topPlaylistPeriod = it
-                                                    )
-                                                )
-                                            }
-                                            menuState.hide()
-                                        })
-                                    }
-                                },
-                            )
-                        }
-
                         HeaderIconButton(
                             onClick = { searching = !searching },
                             icon = R.drawable.search_circle,
@@ -973,71 +708,33 @@ fun HomeSongs(
                             )
                         }
 
-                        if (builtInPlaylist == BuiltInPlaylist.All)
-                            HeaderIconButton(
-                                onClick = { showHiddenSongs = if (showHiddenSongs == 0) -1 else 0 },
-                                onLongClick = { SmartMessage(context.resources.getString(R.string.info_show_hide_hidden_songs), context = context) },
-                                icon = if (showHiddenSongs == 0) R.drawable.eye_off else R.drawable.eye,
-                                color = colorPalette().text
-                            )
+                        HeaderIconButton(
+                            onClick = { showHiddenSongs = if (showHiddenSongs == 0) -1 else 0 },
+                            onLongClick = { SmartMessage(context.resources.getString(R.string.info_show_hide_hidden_songs), context = context) },
+                            icon = if (showHiddenSongs == 0) R.drawable.eye_off else R.drawable.eye,
+                            color = colorPalette().text
+                        )
 
                         HeaderIconButton(
                             icon = R.drawable.shuffle,
-                            enabled = items.isNotEmpty() || songs.isNotEmpty(),
-                            color = if (items.isNotEmpty() || songs.isNotEmpty()) colorPalette().text else colorPalette().textDisabled,
+                            enabled = visibleItems.isNotEmpty(),
+                            color = if (visibleItems.isNotEmpty()) colorPalette().text else colorPalette().textDisabled,
                             onClick = {
-                                if (builtInPlaylist == BuiltInPlaylist.OnDevice) items = songs
-
-                                val itemsLimited = if (items.size > maxSongsInQueue.number) items.shuffled().take(maxSongsInQueue.number.toInt()) else items
+                                val itemsLimited = if (visibleItems.size > maxSongsInQueue.number) visibleItems.shuffled().take(maxSongsInQueue.number.toInt()) else visibleItems
                                 binder?.stopRadio()
                                 binder?.hybridPlayer?.forcePlayFromBeginning(itemsLimited.shuffled().map(SongEntity::asMediaItem))
-
                             },
                             onLongClick = { SmartMessage(context.resources.getString(R.string.info_shuffle), context = context) },
                         )
 
-                        if (builtInPlaylist == BuiltInPlaylist.Favorites)
-                            HeaderIconButton(
-                                icon = R.drawable.random, enabled = true,
-                                color = if (autoShuffle) colorPalette().text else colorPalette().textDisabled,
-                                onClick = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                autoShuffle = !autoShuffle
-                                            )
-                                        )
-                                    }
-                                },
-                                onLongClick = { SmartMessage("Random sorting", context = context) },
-                            )
-
-                        if (builtInPlaylist != BuiltInPlaylist.Favorites)
-                            HeaderIconButton(
-                                icon = R.drawable.resource_import, color = colorPalette().text,
-                                onClick = {
-                                    try { importLauncher.launch(arrayOf("text/*")) }
-                                    catch (e: ActivityNotFoundException) { SmartMessage(context.resources.getString(R.string.info_not_find_app_open_doc), type = PopupType.Warning, context = context) }
-                                },
-                                onLongClick = { SmartMessage(context.resources.getString(R.string.import_favorites), context = context) },
-                            )
-
-                        if (BuiltInPlaylist.OnDevice == builtInPlaylist) {
-                            HeaderIconButton(
-                                icon = if (showFolders) R.drawable.list_view else R.drawable.grid_view,
-                                color = colorPalette().text,
-                                onClick = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                showFoldersOnDevice = !showFolders
-                                            )
-                                        )
-                                    }
-                                },
-                                onLongClick = { SmartMessage(context.resources.getString(R.string.viewType), context = context) },
-                            )
-                        }
+                        HeaderIconButton(
+                            icon = R.drawable.resource_import, color = colorPalette().text,
+                            onClick = {
+                                try { importLauncher.launch(arrayOf("text/*")) }
+                                catch (e: ActivityNotFoundException) { SmartMessage(context.resources.getString(R.string.info_not_find_app_open_doc), type = PopupType.Warning, context = context) }
+                            },
+                            onLongClick = { SmartMessage(context.resources.getString(R.string.import_favorites), context = context) },
+                        )
 
                         HeaderIconButton(
                             icon = R.drawable.ellipsis_horizontal, color = colorPalette().text,
@@ -1050,7 +747,6 @@ fun HomeSongs(
                                             selectItems = !selectItems; if (!selectItems) listMediaItems.clear()
                                         },
                                         onPlayNext = {
-                                            if (builtInPlaylist == BuiltInPlaylist.OnDevice) items = visibleItems
                                             if (listMediaItems.isEmpty()) {
                                                     binder?.hybridPlayer?.addNext(items.map(SongEntity::asMediaItem), context, selectedQueue ?: defaultQueue())
 
@@ -1060,7 +756,6 @@ fun HomeSongs(
                                             }
                                         },
                                         onEnqueue = {
-                                            if (builtInPlaylist == BuiltInPlaylist.OnDevice) items = visibleItems
                                             if (listMediaItems.isEmpty()) {
                                                     binder?.hybridPlayer?.enqueue(items.map(SongEntity::asMediaItem), context)
                                             } else {
@@ -1089,7 +784,6 @@ fun HomeSongs(
                                             else { showRiPlayLikeYoutubeLikeConfirmDialog = true }
                                         },
                                         onAddToPlaylist = { playlistPreview ->
-                                            if (builtInPlaylist == BuiltInPlaylist.OnDevice) items = visibleItems
                                             position = playlistPreview.songCount.minus(1) ?: 0
                                             if (position > 0) position++ else position = 0
                                             val filteredItems = items.filterNot { it.asMediaItem.mediaId.startsWith(LOCAL_KEY_PREFIX) || it.song.thumbnailUrl == "" }
@@ -1180,286 +874,74 @@ fun HomeSongs(
                 }
             }
 
-            // Ondevice Content Logic
-            if (builtInPlaylist == BuiltInPlaylist.OnDevice) {
-                if (!hasPermission) {
-                    item(key = "OnDeviceSongsPermission") {
-                        LaunchedEffect(Unit, relaunchPermission) {
-                            if (showOnDevicePlaylist) {
-                                launcher.launch(permission)
-                            }
-                        }
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                            BasicText(text = stringResource(R.string.media_permission_required_please_grant), modifier = Modifier.fillMaxWidth(0.75f), style = typography().xs.semiBold)
-                            Spacer(modifier = Modifier.height(20.dp))
-                            SecondaryTextButton(text = stringResource(R.string.open_permission_settings), onClick = {
-                                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply { setData(Uri.fromParts("package", context.packageName, null)) })
-                            })
-                        }
-                    }
-                } else {
-                    if (showFolders && currentFolder != null) {
-                        stickyHeader {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Box(modifier = Modifier
-                                .padding(horizontal = 24.dp)
-                                .background(colorPalette().background0)) {
-                                Box(modifier = Modifier.border(BorderStroke(1.dp, colorPalette().textSecondary), thumbnailShape())) {
-                                    FolderItem(folder = currentFolder, thumbnailSizeDp = thumbnailSizeDp, modifier = Modifier, disableScrollingText = disableScrollingText)
-                                }
-                            }
-                        }
-                        if (currentFolderPath != "/") {
-                            // TODO REMOVE IN THE FUTURE OR REPLACE WITH PREDICTIVE
-                            /*
-                            item {
-                                BackHandler(
-                                    onBack = { currentFolderPath = currentFolderPath.removeSuffix("/").substringBeforeLast("/") + "/" })
-                            }
-                             */
-                            itemsIndexed(items = listOf(backButtonFolder)) { _, folderItem ->
-                                FolderItem(
-                                    folder = folderItem, thumbnailSizeDp = thumbnailSizeDp,
-                                    modifier = Modifier
-                                        .tvFocusRing(focusedScale = 1f)
-                                        .combinedClickable(onClick = {
-                                            currentFolderPath =
-                                                currentFolderPath.removeSuffix("/")
-                                                    .substringBeforeLast("/") + "/"
-                                        })
-                                        .animateItem(
-                                            fadeInSpec = tween(200),
-                                            fadeOutSpec = tween(200),
-                                            placementSpec = spring(
-                                                stiffness = Spring.StiffnessMediumLow,
-                                                dampingRatio = Spring.DampingRatioMediumBouncy
-                                            )
-                                        ),
-                                    disableScrollingText = disableScrollingText
-                                )
-                            }
-                        }
-                        itemsIndexed(items = filteredFolders.distinctBy { it.fullPath }, key = { _, folder -> folder.fullPath }, contentType = { _, folder -> folder }) { _, folder ->
-                            FolderItem(
-                                folder = folder, thumbnailSizeDp = thumbnailSizeDp,
-                                modifier = Modifier
-                                    .tvFocusRing(focusedScale = 1f)
-                                    .combinedClickable(
-                                        onLongClick = {
-                                            menuState.display {
-                                                FolderItemMenu(
-                                                    folder = folder,
-                                                    onDismiss = menuState::hide,
-                                                    onEnqueue = {
-                                                        binder?.hybridPlayer?.enqueue(
-                                                            folder.getAllSongs()
-                                                                .map { it.asMediaItem }, context
-                                                        )
-                                                    },
-                                                    onBlacklist = { insertOrUpdateBlacklist(folder) },
-                                                    thumbnailSizeDp = thumbnailSizeDp,
-                                                    disableScrollingText = disableScrollingText
-                                                )
-                                            }
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        },
-                                        onClick = { currentFolderPath += folder.name + "/" }
-                                    )
-                                    .animateItem(
-                                        fadeInSpec = tween(200),
-                                        fadeOutSpec = tween(200),
-                                        placementSpec = spring(
-                                            stiffness = Spring.StiffnessMediumLow,
-                                            dampingRatio = Spring.DampingRatioMediumBouncy
-                                        )
-                                    ),
-                                disableScrollingText = disableScrollingText
+            // === Lista UNIFICATA: online + MusicVault + OnDevice + WebDav ===
+            // Le sorgenti online/WebDav restano visibili ma disattivate (alpha ridotta,
+            // click bloccato) quando manca la rete o è attiva la modalità offline.
+            if (originFilteredItems.isEmpty()) {
+                item(key = "EmptySongs") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                painter = painterResource(R.drawable.musical_notes),
+                                contentDescription = null,
+                                modifier = Modifier.size(64.dp),
+                                tint = colorPalette().textDisabled
                             )
-                        }
-                    } else if (!showFolders && filteredSongs.isEmpty()) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(32.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.musical_notes),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(64.dp),
-                                        tint = colorPalette().textDisabled
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = stringResource(R.string.no_songs), // Assicurati di avere questa stringa o usa un placeholder
-                                        style = typography().m,
-                                        color = colorPalette().textSecondary
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    itemsIndexed(items = filteredSongs.distinctBy { it.song.id }, key = { _, song -> song.song.id }) { index, song ->
-                        SwipeablePlaylistItem(mediaItem = song.asMediaItem, onPlayNext = { binder?.hybridPlayer?.addNext(song.asMediaItem, queue = selectedQueue ?: defaultQueue()) }) {
-                            SongItem(
-                                song = song.song, thumbnailSizeDp = thumbnailSizeDp, thumbnailSizePx = thumbnailSizePx,
-                                onThumbnailContent = {
-                                    if (sortBy == SongSortBy.PlayTime || builtInPlaylist == BuiltInPlaylist.Top) {
-                                        var text = song.song.formattedTotalPlayTime
-                                        var typography = typography().xxs
-                                        var alignment = Alignment.BottomCenter
-                                        if (builtInPlaylist == BuiltInPlaylist.Top) { text = (index + 1).toString(); typography = typography().m; alignment = Alignment.Center }
-                                        BasicText(text = text, style = typography.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                            .align(alignment)
-                                            .background(
-                                                brush = Brush.verticalGradient(
-                                                    colors = listOf(
-                                                        Color.Transparent,
-                                                        colorPalette().overlay
-                                                    )
-                                                ), shape = thumbnailShape()
-                                            ))
-                                    }
-                                    NowPlayingSongIndicator(song.asMediaItem.mediaId, binder?.hybridPlayer)
-                                },
-                                trailingContent = {
-                                    val checkedState = rememberSaveable { mutableStateOf(false) }
-                                    if (selectItems)
-                                        Checkbox(checked = checkedState.value, onCheckedChange = { checkedState.value = it; if (it) listMediaItems.add(song.asMediaItem) else listMediaItems.remove(song.asMediaItem) }, colors = CheckboxDefaults.colors(checkedColor = colorPalette().accent, uncheckedColor = colorPalette().text), modifier = Modifier.scale(0.7f))
-                                    else checkedState.value = false
-                                },
-                                modifier = Modifier
-                                    .tvFocusRing(focusedScale = 1f)
-                                    .combinedClickable(
-                                        onLongClick = {
-                                            menuState.display {
-                                                InHistoryMediaItemMenu(
-                                                    navController = navController,
-                                                    onDismiss = { menuState.hide() },
-                                                    song = song.song,
-                                                    onInfo = { navController.navigate("${NavRoutes.videoOrSongInfo.name}/${song.song.id}") },
-                                                    onSelectUnselect = {
-                                                        selectItems =
-                                                            !selectItems; if (!selectItems) listMediaItems.clear()
-                                                    },
-                                                    disableScrollingText = disableScrollingText,
-                                                    onBlacklist = { insertOrUpdateBlacklist(song.song) })
-                                            }
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        },
-                                        onClick = {
-                                            if (!selectItems) {
-                                                searching = false; filter =
-                                                    null; binder?.stopRadio()
-                                                binder?.hybridPlayer?.forcePlayAtIndex(
-                                                    filteredSongs.map(
-                                                        SongEntity::asMediaItem
-                                                    ), index
-                                                )
-                                            }
-                                        }
-                                    )
-                                    .animateItem(
-                                        fadeInSpec = tween(200),
-                                        fadeOutSpec = tween(200),
-                                        placementSpec = spring(
-                                            stiffness = Spring.StiffnessMediumLow,
-                                            dampingRatio = Spring.DampingRatioMediumBouncy
-                                        )
-                                    ),
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = stringResource(R.string.no_songs),
+                                style = typography().m,
+                                color = colorPalette().textSecondary
                             )
                         }
                     }
                 }
-            } else {
-                if (items.isEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    painter = painterResource(R.drawable.musical_notes),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(64.dp),
-                                    tint = colorPalette().textDisabled
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = stringResource(R.string.no_songs), // Assicurati di avere questa stringa o usa un placeholder
-                                    style = typography().m,
-                                    color = colorPalette().textSecondary
-                                )
-                            }
+            }
+
+            val displayedItems =
+                (if (parentalControlEnabled) originFilteredItems.filter { !it.song.title.startsWith(EXPLICIT_PREFIX) } else originFilteredItems)
+                    .distinctBy { it.song.id }
+
+            itemsIndexed(items = displayedItems, key = { _, song -> song.song.id }) { index, song ->
+                var isHiding by remember { mutableStateOf(false) }
+                var isDeleting by remember { mutableStateOf(false) }
+                var deleteAlsoPlayTimes by remember { mutableStateOf(false) }
+
+                // Riproducibilità: online/WebDav richiedono rete; local/vault sempre.
+                val isPlayable = !song.origin.requiresNetwork || isNetworkConnected
+
+                if (isHiding) {
+                    ConfirmationDialog(
+                        text = stringResource(R.string.update_song), onDismiss = { isHiding = false },
+                        checkBoxText = stringResource(R.string.also_delete_playback_data), onCheckBox = { deleteAlsoPlayTimes = it },
+                        onConfirm = {
+                            song.song.id.let { try { binder?.cache?.removeResource(it) } catch (e: Exception) { Timber.e("HomeSongs cache resource removeResource ${e.stackTraceToString()}") } }
+                            if (deleteAlsoPlayTimes) Database.asyncTransaction { resetTotalPlayTimeMs(song.song.id) }
+                            menuState.hide()
                         }
-                    }
+                    )
                 }
-                itemsIndexed(items = if (parentalControlEnabled) items.filter { !it.song.title.startsWith(EXPLICIT_PREFIX) }.distinctBy { it.song.id } else items.distinctBy { it.song.id }, key = { _, song -> song.song.id }) { index, song ->
-                    var isHiding by remember { mutableStateOf(false) }
-                    var isDeleting by remember { mutableStateOf(false) }
-                    var deleteAlsoPlayTimes by remember { mutableStateOf(false) }
-
-                    if (isHiding) {
-                        ConfirmationDialog(
-                            text = stringResource(R.string.update_song), onDismiss = { isHiding = false },
-                            checkBoxText = stringResource(R.string.also_delete_playback_data), onCheckBox = { deleteAlsoPlayTimes = it },
-                            onConfirm = {
-                                song.song.id.let { try { binder?.cache?.removeResource(it) } catch (e: Exception) { Timber.e("HomeSongsModern cache resource removeResource ${e.stackTraceToString()}") } }
-                                if (deleteAlsoPlayTimes) Database.asyncTransaction { resetTotalPlayTimeMs(song.song.id) }
-                                menuState.hide()
-                            }
-                        )
-                    }
-                    if (isDeleting) {
-                        ConfirmationDialog(text = stringResource(R.string.delete_song), onDismiss = { isDeleting = false }, onConfirm = {
-                            Database.asyncTransaction { binder?.cache?.removeResource(song.song.id); Database.delete(song.song); Database.deleteSongFromPlaylists(song.song.id) }
-                            menuState.hide(); SmartMessage(context.resources.getString(R.string.deleted), context = context)
-                        })
-                    }
-
-                    SwipeablePlaylistItem(mediaItem = song.song.asMediaItem, onPlayNext = { binder?.hybridPlayer?.addNext(song.song.asMediaItem, queue = selectedQueue ?: defaultQueue()) }) {
-                        val checkedState = rememberSaveable { mutableStateOf(false) }
-                        SongItem(
-                            song = song.song, thumbnailSizePx = thumbnailSizePx, thumbnailSizeDp = thumbnailSizeDp,
-                            onThumbnailContent = {
-                                if (sortBy == SongSortBy.PlayTime) {
-                                    BasicText(text = song.song.formattedTotalPlayTime, style = typography().xxs.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            brush = Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Transparent,
-                                                    colorPalette().overlay
-                                                )
-                                            ), shape = thumbnailShape()
-                                        )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                        .align(Alignment.BottomCenter))
-                                }
-                                if (sortBy == SongSortBy.RelativePlayTime) {
-                                    BasicText(text = "${song.relativePlayTime().toLong()}", style = typography().xxs.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            brush = Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Transparent,
-                                                    colorPalette().overlay
-                                                )
-                                            ), shape = thumbnailShape()
-                                        )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                        .align(Alignment.BottomCenter))
-                                }
-                                if (nowPlayingItem > -1) NowPlayingSongIndicator(song.song.asMediaItem.mediaId, binder?.hybridPlayer)
-                                if (builtInPlaylist == BuiltInPlaylist.Top) BasicText(text = (index + 1).toString(), style = typography().m.semiBold.center.color(colorPalette().onOverlay), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier
+                if (isDeleting) {
+                    ConfirmationDialog(text = stringResource(R.string.delete_song), onDismiss = { isDeleting = false }, onConfirm = {
+                        Database.asyncTransaction { binder?.cache?.removeResource(song.song.id); Database.delete(song.song); Database.deleteSongFromPlaylists(song.song.id) }
+                        menuState.hide(); SmartMessage(context.resources.getString(R.string.deleted), context = context)
+                    })
+                }
+                SwipeablePlaylistItem(
+                    mediaItem = song.song.asMediaItem,
+                    onPlayNext = { if (isPlayable) binder?.hybridPlayer?.addNext(song.song.asMediaItem, queue = selectedQueue ?: defaultQueue()) }
+                ) {
+                    val checkedState = rememberSaveable { mutableStateOf(false) }
+                    SongItem(
+                        song = song.song, thumbnailSizePx = thumbnailSizePx, thumbnailSizeDp = thumbnailSizeDp,
+                        onThumbnailContent = {
+                            if (sortBy == SongSortBy.PlayTime) {
+                                BasicText(text = song.song.formattedTotalPlayTime, style = typography().xxs.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
                                         brush = Brush.verticalGradient(
@@ -1470,102 +952,98 @@ fun HomeSongs(
                                         ), shape = thumbnailShape()
                                     )
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    .align(Alignment.Center))
-                            },
-                            trailingContent = {
-                                if (selectItems)
-                                    Checkbox(checked = checkedState.value, onCheckedChange = { checkedState.value = it; if (it) listMediaItems.add(song.song.asMediaItem) else listMediaItems.remove(song.song.asMediaItem) }, colors = CheckboxDefaults.colors(checkedColor = colorPalette().accent, uncheckedColor = colorPalette().text), modifier = Modifier.scale(0.7f))
-                                else checkedState.value = false
-                            },
-                            modifier = Modifier
-                                .tvFocusRing(focusedScale = 1f)
-                                .combinedClickable(
-                                    onLongClick = {
-                                        menuState.display {
-                                            InHistoryMediaItemMenu(
-                                                navController = navController,
-                                                song = song.song,
-                                                onDismiss = { menuState.hide() },
-                                                onInfo = { navController.navigate("${NavRoutes.videoOrSongInfo.name}/${song.song.id}") },
-                                                onHideFromDatabase = { isHiding = true },
-                                                onDeleteFromDatabase = { isDeleting = true },
-                                                disableScrollingText = disableScrollingText,
-                                                onBlacklist = { insertOrUpdateBlacklist(song.song) })
-                                        }
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    },
-                                    onClick = {
-                                            searching = false; filter = null
-                                            val maxSongs = maxSongsInQueue.number.toInt()
-                                            val itemsRange: IntRange
-                                            val playIndex: Int
-                                            if (items.size < maxSongsInQueue.number) {
-                                                itemsRange = items.indices; playIndex = index
-                                            } else {
-                                                when (queueLimit) {
-                                                    QueueSelection.START_OF_QUEUE -> {
-                                                        itemsRange = index..<min(
-                                                            index + maxSongs,
-                                                            items.size
-                                                        ); playIndex = 0
-                                                    }
-
-                                                        QueueSelection.CENTERED -> {
-                                                            val minIndex =
-                                                                max(0, index - maxSongs / 2);
-                                                            val maxIndex = min(
-                                                                index + maxSongs / 2,
-                                                                items.size
-                                                            ); itemsRange =
-                                                                minIndex..<maxIndex; playIndex =
-                                                                index - minIndex
-                                                        }
-
-                                                        QueueSelection.END_OF_QUEUE -> {
-                                                            val minIndex =
-                                                                max(0, index - maxSongs + 1);
-                                                            val maxIndex =
-                                                                min(index, items.size); itemsRange =
-                                                                minIndex..maxIndex; playIndex =
-                                                                index - minIndex
-                                                        }
-
-                                                        QueueSelection.END_OF_QUEUE_WINDOWED -> {
-                                                            val minIndex =
-                                                                max(0, index - maxSongs + 1);
-                                                            val maxIndex = min(
-                                                                minIndex + maxSongs,
-                                                                items.size
-                                                            ); itemsRange =
-                                                                minIndex..<maxIndex; playIndex =
-                                                                index - minIndex
-                                                        }
-                                                    }
-                                                }
-                                                val itemsLimited = items.slice(itemsRange)
-                                                    .map(SongEntity::asMediaItem)
-                                                val index = itemsLimited.indexOf(song.asMediaItem)
-                                                binder?.stopRadio()
-                                                binder?.hybridPlayer?.forcePlayAtIndex(
-                                                    itemsLimited,
-                                                    index
-                                                )
-
-                                            }
-                                        )
-                                        .animateItem(
-                                            fadeInSpec = tween(200),
-                                            fadeOutSpec = tween(200),
-                                            placementSpec = spring(
-                                                stiffness = Spring.StiffnessMediumLow,
-                                                dampingRatio = Spring.DampingRatioMediumBouncy
-                                            )
-                                        ),
-                                )
+                                    .align(Alignment.BottomCenter))
                             }
-
+                            if (sortBy == SongSortBy.RelativePlayTime) {
+                                BasicText(text = "${song.relativePlayTime().toLong()}", style = typography().xxs.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        brush = Brush.verticalGradient(
+                                            colors = listOf(
+                                                Color.Transparent,
+                                                colorPalette().overlay
+                                            )
+                                        ), shape = thumbnailShape()
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .align(Alignment.BottomCenter))
+                            }
+                            NowPlayingSongIndicator(song.song.asMediaItem.mediaId, binder?.hybridPlayer)
+                        },
+                        trailingContent = {
+                            if (selectItems)
+                                Checkbox(checked = checkedState.value, onCheckedChange = { checkedState.value = it; if (it) listMediaItems.add(song.song.asMediaItem) else listMediaItems.remove(song.song.asMediaItem) }, colors = CheckboxDefaults.colors(checkedColor = colorPalette().accent, uncheckedColor = colorPalette().text), modifier = Modifier.scale(0.7f))
+                            else checkedState.value = false
+                        },
+                        modifier = Modifier
+                            .tvFocusRing(focusedScale = 1f)
+                            .alpha(if (isPlayable) 1f else 0.45f)
+                            .combinedClickable(
+                                onLongClick = {
+                                    menuState.display {
+                                        InHistoryMediaItemMenu(
+                                            navController = navController,
+                                            song = song.song,
+                                            onDismiss = { menuState.hide() },
+                                            onInfo = { navController.navigate("${NavRoutes.videoOrSongInfo.name}/${song.song.id}") },
+                                            onHideFromDatabase = { isHiding = true },
+                                            onDeleteFromDatabase = { isDeleting = true },
+                                            disableScrollingText = disableScrollingText,
+                                            onBlacklist = { insertOrUpdateBlacklist(song.song) })
+                                    }
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onClick = {
+                                    if (!isPlayable) {
+                                        SmartMessage(context.resources.getString(R.string.no_connection), context = context, type = PopupType.Error)
+                                    } else if (!selectItems) {
+                                        searching = false; filter = null
+                                        binder?.stopRadio()
+                                        val maxSongs = maxSongsInQueue.number.toInt()
+                                        val itemsRange: IntRange
+                                        val playIndex: Int
+                                        if (displayedItems.size < maxSongsInQueue.number) {
+                                            itemsRange = displayedItems.indices; playIndex = index
+                                        } else {
+                                            when (queueLimit) {
+                                                QueueSelection.START_OF_QUEUE -> {
+                                                    itemsRange = index..<min(index + maxSongs, displayedItems.size); playIndex = 0
+                                                }
+                                                QueueSelection.CENTERED -> {
+                                                    val minIndex = max(0, index - maxSongs / 2)
+                                                    val maxIndex = min(index + maxSongs / 2, displayedItems.size)
+                                                    itemsRange = minIndex..<maxIndex; playIndex = index - minIndex
+                                                }
+                                                QueueSelection.END_OF_QUEUE -> {
+                                                    val minIndex = max(0, index - maxSongs + 1)
+                                                    val maxIndex = min(index, displayedItems.size)
+                                                    itemsRange = minIndex..maxIndex; playIndex = index - minIndex
+                                                }
+                                                QueueSelection.END_OF_QUEUE_WINDOWED -> {
+                                                    val minIndex = max(0, index - maxSongs + 1)
+                                                    val maxIndex = min(minIndex + maxSongs, displayedItems.size)
+                                                    itemsRange = minIndex..<maxIndex; playIndex = index - minIndex
+                                                }
+                                            }
+                                        }
+                                        val itemsLimited = displayedItems.slice(itemsRange).map(SongEntity::asMediaItem)
+                                        val resolvedIndex = itemsLimited.indexOf(song.asMediaItem).let { if (it >= 0) it else playIndex }
+                                        binder?.hybridPlayer?.forcePlayAtIndex(itemsLimited, resolvedIndex)
+                                    }
+                                }
+                            )
+                            .animateItem(
+                                fadeInSpec = tween(200),
+                                fadeOutSpec = tween(200),
+                                placementSpec = spring(
+                                    stiffness = Spring.StiffnessMediumLow,
+                                    dampingRatio = Spring.DampingRatioMediumBouncy
+                                )
+                            )
+                    )
                 }
             }
+
 
             item(key = "bottom") { Spacer(modifier = Modifier.height(Dimensions.bottomSpacer)) }
         }

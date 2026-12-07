@@ -1,0 +1,166 @@
+package it.fast4x.riplay.ui.components.themed
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import it.fast4x.riplay.utils.drawCircle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import it.fast4x.riplay.ui.styling.medium
+import it.fast4x.riplay.ui.styling.semiBold
+import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.getRoundnessShape
+import it.fast4x.riplay.utils.typography
+
+/** Voce del menu [ChoiceMenu]: valore + etichetta + icona. */
+data class ChoiceOption<T>(val value: T, val label: String, val iconId: Int)
+
+/**
+ * Chip compatto e uniforme (altezza fissa 36dp) usato nelle control bar di
+ * HomeSongs / HomeArtists / HomeAlbums / HomePlaylists sia per il filtro che
+ * per l'ordinamento. Tap sull'intero chip = [onClick]; [trailing] opzionale
+ * (es. freccia asc/desc) gestisce un proprio click senza attivare [onClick].
+ */
+@Composable
+fun ControlChip(
+    iconId: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .height(36.dp)
+            .clip(getRoundnessShape())
+            .background(colorPalette().background1.copy(alpha = 0.8f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp)
+    ) {
+        Icon(
+            painter = painterResource(iconId),
+            contentDescription = null,
+            tint = colorPalette().textSecondary,
+            modifier = Modifier
+                .size(18.dp)
+                .padding(end = 6.dp)
+        )
+        Text(
+            text = label,
+            style = typography().xs,
+            color = colorPalette().textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = 4.dp)
+        )
+        trailing?.invoke()
+    }
+}
+
+/**
+ * Menu di scelta semplice (solo testo) per i filtri per tipo/origine.
+ * Stile coerente con [EnumsMenu] ma senza icone, così da accettare coppie
+ * (valore -> etichetta) già pronte (es. `buttonsList`).
+ */
+@Composable
+fun <T> ChoiceMenu(
+    title: String,
+    selected: T,
+    options: List<ChoiceOption<T>>,
+    onDismiss: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    val colorPalette = colorPalette()
+    Column(
+        modifier = Modifier
+            .padding(all = 10.dp)
+            .background(color = colorPalette.background1, shape = RoundedCornerShape(8.dp))
+            .padding(vertical = 16.dp)
+    ) {
+        BasicText(
+            text = title,
+            style = typography().s.semiBold,
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 24.dp)
+        )
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            options.forEach { option ->
+                val isSelected = option.value == selected
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .clickable {
+                            onDismiss()
+                            onSelect(option.value)
+                        }
+                        .padding(vertical = 12.dp, horizontal = 24.dp)
+                        .fillMaxWidth()
+                ) {
+                    // Indicatore di selezione (pallino), coerente con EnumsMenu
+                    if (isSelected) {
+                        Canvas(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .background(color = colorPalette.accent, shape = CircleShape)
+                        ) {
+                            drawCircle(
+                                color = colorPalette.onAccent,
+                                radius = 4.dp.toPx(),
+                                center = size.center,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.4f),
+                                    blurRadius = 4.dp.toPx(),
+                                    offset = Offset(x = 0f, y = 1.dp.toPx())
+                                )
+                            )
+                        }
+                    } else {
+                        Spacer(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .border(width = 1.dp, color = colorPalette.textDisabled, shape = CircleShape)
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(option.iconId),
+                        contentDescription = null,
+                        tint = if (isSelected) colorPalette.accent else colorPalette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    BasicText(
+                        text = option.label,
+                        style = typography().xs.medium.copy(
+                            color = if (isSelected) colorPalette.accent else colorPalette.text
+                        )
+                    )
+                }
+            }
+        }
+    }
+}

@@ -995,6 +995,14 @@ interface Database {
     @RewriteQueriesToDropUnusedColumns
     fun songsEntityOnDevice(): Flow<List<SongEntity>>
 
+    /**
+     * Id di TUTTI i brani (online + local + webdav) in ordine di inserimento (ROWID).
+     * Usato dalla lista unificata di HomeSongs per calcolare in memoria una chiave
+     * "date added" uniforme tra le diverse sorgenti (ordinamento per data).
+     */
+    @Query("SELECT id FROM Song ORDER BY ROWID ASC")
+    suspend fun allSongIdsByRowId(): List<String>
+
     @Query("""
         SELECT DISTINCT Song.*, Format.contentLength, Album.title
         FROM Song 

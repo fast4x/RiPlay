@@ -27,4 +27,12 @@ enum class AlbumsType {
             OnDevice -> true
         }
 
+    val iconRes: Int
+        get() = when (this) {
+            All -> R.drawable.music_album
+            Favorites -> R.drawable.heart
+            Library -> R.drawable.music_library
+            OnDevice -> R.drawable.devices
+        }
+
 }
