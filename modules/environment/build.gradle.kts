@@ -23,4 +23,5 @@ dependencies {
     implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.newpipeExt)
 
+    testImplementation(kotlin("test-junit"))
 }

@@ -968,20 +968,23 @@ class MainActivity : AppCompatActivity() {
             }
 
             Timber.d("MainActivity.setContent Environment variables cookie: ${Environment.cookie} visitorData: ${Environment.visitorData} dataSyncId: ${Environment.dataSyncId}")
-            val customDnsOverHttpsServer =
-                appSettings.value.customDnsOverHttpsServer
+            val dnsOverHttpsType = appSettings.value.dnsOverHttpsType
+            val customDnsOverHttpsServer = appSettings.value.customDnsOverHttpsServer
 
-            val customDnsIsOk = customDnsOverHttpsServer?.let { isValidHttpUrl(it) }
-            if (customDnsIsOk == false && appSettings.value.dnsOverHttpsType == DnsOverHttpsType.Custom)
-                SmartMessage(
-                    stringResource(R.string.custom_dns_is_invalid),
-                    PopupType.Error,
-                    context = this@MainActivity
-                )
+            LaunchedEffect(dnsOverHttpsType, customDnsOverHttpsServer) {
+                val customDnsIsOk = isValidHttpUrl(customDnsOverHttpsServer)
+                if (!customDnsIsOk && dnsOverHttpsType == DnsOverHttpsType.Custom) {
+                    SmartMessage(
+                        getString(R.string.custom_dns_is_invalid),
+                        PopupType.Error,
+                        context = this@MainActivity
+                    )
+                }
 
-            val customDnsUrl = if (customDnsIsOk == true) customDnsOverHttpsServer else null
-            Environment.customDnsToUse = customDnsUrl
-            Environment.dnsToUse = appSettings.value.dnsOverHttpsType.type
+                val customDnsUrl = if (customDnsIsOk) customDnsOverHttpsServer else null
+                Environment.customDnsToUse = customDnsUrl
+                Environment.dnsToUse = dnsOverHttpsType.type
+            }
 
             val pageId = appSettings.value.ytPageId
 
