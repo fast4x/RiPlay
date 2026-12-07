@@ -17,9 +17,11 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
+import it.fast4x.environment.Environment
 import it.fast4x.riplay.data.registerAndroidDatabase
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.enums.CoilDiskCacheMaxSize
+import it.fast4x.riplay.enums.DnsOverHttpsType
 import it.fast4x.riplay.extensions.appforegroundtracker.AppForegroundTracker
 import it.fast4x.riplay.extensions.appviewmodel.AppViewModel
 import it.fast4x.riplay.extensions.appviewmodel.models.NetworkConnectivity
@@ -49,6 +51,7 @@ import it.fast4x.riplay.extensions.scheduled.workers.YouTubeSyncWorker
 import it.fast4x.riplay.utils.InitializeEnvironment
 import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.isTVDevice
+import it.fast4x.riplay.utils.isValidHttpUrl
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -153,6 +156,30 @@ class MainApplication : Application(), ImageLoaderFactory {
             appSettingsManager.initialize()
             appearanceSettingsManager.initialize()
         }
+
+        Environment.onDnsFallback = { previousDns, hostname, cause ->
+            Timber.w(
+                cause,
+                "MainApplication DoH ($previousDns) failed for $hostname; falling back to system DNS"
+            )
+            appScopeIO.launch {
+                runCatching {
+                    val currentSettings = appSettingsManager.activeSettings.value
+                    if (currentSettings.dnsOverHttpsType != DnsOverHttpsType.None) {
+                        appSettingsManager.updateSettings(
+                            currentSettings.copy(dnsOverHttpsType = DnsOverHttpsType.None)
+                        )
+                    }
+                }.onFailure {
+                    Timber.e(it, "MainApplication failed to persist DNS fallback to None")
+                }
+            }
+        }
+        val initialSettings = appSettingsManager.activeSettings.value
+        val initialCustomDns = initialSettings.customDnsOverHttpsServer
+            .takeIf { isValidHttpUrl(it) }
+        Environment.customDnsToUse = initialCustomDns
+        Environment.dnsToUse = initialSettings.dnsOverHttpsType.type
 
         /***** CRASH LOG ALWAYS ENABLED *****/
         val logDir = getLogDir()

@@ -59,6 +59,7 @@ import it.fast4x.environment.models.responses.toCachedProfiles
 import it.fast4x.environment.utils.ArtistDiscographyType
 import it.fast4x.environment.utils.EnvironmentLocale
 import it.fast4x.environment.utils.EnvironmentPreferences
+import it.fast4x.environment.utils.FallbackDns
 import it.fast4x.environment.utils.ProxyPreferences
 import it.fast4x.environment.utils.getProxy
 import it.fast4x.environment.utils.parseCookieString
@@ -71,6 +72,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.dnsoverhttps.DnsOverHttps
@@ -120,6 +122,45 @@ object Environment {
     val _rjH3trYO7G = EnvironmentPreferences.preference?.p41 ?: ""
     val _0y2BrSeuzt = EnvironmentPreferences.preference?.p15 ?: ""
 
+    const val DEFAULT_DNS_TIMEOUT_MS = 5_000L
+
+    @Volatile
+    internal var dnsTimeoutMs: Long = DEFAULT_DNS_TIMEOUT_MS
+
+    @Volatile
+    var onDnsFallback: ((previousDns: String?, hostname: String, cause: Throwable) -> Unit)? = null
+
+    @Volatile
+    private var _dnsToUse: String? = null
+
+    internal fun buildDohHttpClient(
+        bootstrapClient: OkHttpClient,
+        timeoutMs: Long = dnsTimeoutMs,
+    ): OkHttpClient = bootstrapClient.newBuilder()
+        .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .retryOnConnectionFailure(false)
+        .build()
+
+    internal fun handleDnsFallback(previousDns: String?, hostname: String, cause: Throwable) {
+        if (previousDns == null) return
+        val shouldNotify = synchronized(this) {
+            if (_dnsToUse == previousDns) {
+                _dnsToUse = null
+                true
+            } else {
+                false
+            }
+        }
+        if (!shouldNotify) return
+        println("DNS-FALLBACK triggered from dnsToUse=$previousDns for host=$hostname: ${cause.message}")
+        runCatching {
+            onDnsFallback?.invoke(previousDns, hostname, cause)
+        }
+    }
+
     val envJson =
         Json {
             ignoreUnknownKeys = true
@@ -160,36 +201,56 @@ object Environment {
 
 
 
-            if (this@Environment.dnsToUse != null) {
-               // Used in memory cache insted of this, it seems that actually there is a bug in file cache with ktor
-               // val dnsCache = Cache(File("cacheDir", "okhttpcache"), 10 * 1024 * 1024)
-               // val bootstrapClient = OkHttpClient.Builder().cache(dnsCache).build()
+            val selectedDnsType = this@Environment._dnsToUse
+            if (selectedDnsType != null) {
+                // Used in memory cache insted of this, it seems that actually there is a bug in file cache with ktor
+                // val dnsCache = Cache(File("cacheDir", "okhttpcache"), 10 * 1024 * 1024)
+                // val bootstrapClient = OkHttpClient.Builder().cache(dnsCache).build()
                 val bootstrapClient = OkHttpClient.Builder().build()
-                val googleDns = DnsOverHttps.Builder().client(bootstrapClient)
+                val dohClient = buildDohHttpClient(bootstrapClient, this@Environment.dnsTimeoutMs)
+
+                fun buildGoogleDns(): DnsOverHttps = DnsOverHttps.Builder()
+                    .client(dohClient)
                     .url("https://dns.google/dns-query".toHttpUrl())
-                    .bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4")).build()
-                val cloudflareDns = DnsOverHttps.Builder().client(bootstrapClient)
-                    .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
-                    .bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1")).build()
-                val openDns = DnsOverHttps.Builder().client(bootstrapClient)
-                    .url("https://doh.opendns.com/dns-query".toHttpUrl())
-                    .bootstrapDnsHosts(InetAddress.getByName("208.67.222.222"), InetAddress.getByName("208.67.220.220")).build()
-                val adGuardDns = DnsOverHttps.Builder().client(bootstrapClient)
-                    .url("https://unfiltered.adguard-dns.com/dns-query".toHttpUrl()).build()
-                val customDns = this@Environment.customDnsToUse?.let {
-                    DnsOverHttps.Builder().client(bootstrapClient)
-                        .url(it.toHttpUrl()).build()
-                } ?: googleDns
-                val dns: DnsOverHttps = when (this@Environment.dnsToUse) {
-                    "google" -> googleDns
-                    "cloudflare" -> cloudflareDns
-                    "opendns" -> openDns
-                    "adguard" -> adGuardDns
-                    "custom" -> customDns
-                    else -> googleDns
+                    .bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4"))
+                    .build()
+
+                val dohDns: DnsOverHttps = when (selectedDnsType) {
+                    "google" -> buildGoogleDns()
+                    "cloudflare" -> DnsOverHttps.Builder()
+                        .client(dohClient)
+                        .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
+                        .bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1"))
+                        .build()
+                    "opendns" -> DnsOverHttps.Builder()
+                        .client(dohClient)
+                        .url("https://doh.opendns.com/dns-query".toHttpUrl())
+                        .bootstrapDnsHosts(InetAddress.getByName("208.67.222.222"), InetAddress.getByName("208.67.220.220"))
+                        .build()
+                    "adguard" -> DnsOverHttps.Builder()
+                        .client(dohClient)
+                        .url("https://unfiltered.adguard-dns.com/dns-query".toHttpUrl())
+                        .build()
+                    "custom" -> this@Environment.customDnsToUse
+                        ?.let { runCatching { it.toHttpUrl() }.getOrNull() }
+                        ?.let { url ->
+                            DnsOverHttps.Builder()
+                                .client(dohClient)
+                                .url(url)
+                                .build()
+                        } ?: buildGoogleDns()
+                    else -> buildGoogleDns()
                 }
 
-                val clientWithDns = bootstrapClient.newBuilder().dns(dns).build()
+                val fallbackDns = FallbackDns(
+                    primary = dohDns,
+                    fallback = Dns.SYSTEM,
+                    onFallback = { hostname, cause ->
+                        handleDnsFallback(selectedDnsType, hostname, cause)
+                    }
+                )
+
+                val clientWithDns = bootstrapClient.newBuilder().dns(fallbackDns).build()
                 preconfigured = clientWithDns
             }
 
@@ -218,12 +279,13 @@ object Environment {
 
     var client: HttpClient = buildClient()
 
-    var dnsToUse: String? = null
+    var dnsToUse: String?
+        get() = _dnsToUse
         set(value) {
             // "the client was being rebuilt because nothing had changed"
-            println("CLIENT-REBUILD triggered by dnsToUse=$value (was $field)")
-            if (field == value) return
-            field = value
+            println("CLIENT-REBUILD triggered by dnsToUse=$value (was $_dnsToUse)")
+            if (_dnsToUse == value) return
+            _dnsToUse = value
             client.close()
             client = buildClient()
         }
