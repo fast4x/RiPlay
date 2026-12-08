@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
 
@@ -93,15 +94,7 @@ class MediaLibraryServiceCallback(
         OnDeviceViewModel(application)
     }
 
-    private val browseQueues = BrowseQueueContexts<Song>({ it.id })
-
-    private fun browseSongs(key: String, songs: List<Song>): List<MediaItem> =
-        browseItems(browseQueues.remember(key, songs))
-
-    private fun browseItems(snapshot: BrowseQueueContexts.Snapshot<Song>): List<MediaItem> =
-        snapshot.songs.mapIndexed { index, song ->
-            song.asPlayableMediaItem(snapshot.token, index)
-        }
+    var currentSongsListContext: List<Song> = emptyList()
 
     val appSettings = playerService.appSettings
     private val androidAutoPackages = setOf(
@@ -111,6 +104,8 @@ class MediaLibraryServiceCallback(
         "com.google.android.automotiveui"  // Android Automotive OS
     )
 
+    // Cache thread-safe globale nel tuo Callback
+    private val searchResultsCache = ConcurrentHashMap<String, List<MediaItem>>()
 
     // ==========================================================
     // ANDROID AUTO: Costruzione dell'albero (Root e Children)
@@ -279,7 +274,8 @@ class MediaLibraryServiceCallback(
                             .songsFavorites(sortSettings.songSortBy, sortSettings.songSortOrder)
                             .first()
                             .take(500)
-                            .let { browseSongs(parentId, it.map(SongEntity::song)) }
+                            .also { currentSongsListContext = it.map(SongEntity::song) }
+                            .map { it.song.asPlayableMediaItem }
                             .toMutableList()
                             .apply {
                                 if (playerService.appSettings.showOnDeviceAA) add(0, ondeviceBrowserMediaItem)
@@ -294,19 +290,15 @@ class MediaLibraryServiceCallback(
                             .songsOnDevice()
                             .first()
                             .take(500)
-                            .let { browseSongs(parentId, it) }
+                            .also { currentSongsListContext = it }
+                            .map { it.asPlayableMediaItem }
                             .toMutableList()
                     }
 
                     MediaId.SONGS_SHUFFLE -> {
-                        // Shuffle favorites, not whichever category was prefetched last.
-                        val previous = if (page > 0) browseQueues.latest(parentId) else null
-                        val snapshot = previous ?: browseQueues.remember(
-                            parentId,
-                            Database.songsFavorites(sortSettings.songSortBy, sortSettings.songSortOrder)
-                                .first().take(500).map(SongEntity::song).shuffled()
-                        )
-                        browseItems(snapshot).toMutableList()
+                        val shuffled = currentSongsListContext.shuffled()
+                        currentSongsListContext = shuffled
+                        shuffled.map { it.asPlayableMediaItem }.toMutableList()
                     }
 
                     MediaId.SONGS_ALL -> {
@@ -314,7 +306,8 @@ class MediaLibraryServiceCallback(
                             .songs(sortSettings.songSortBy, sortSettings.songSortOrder, 0)
                             .first()
                             .take(500)
-                            .let { browseSongs(parentId, it.map(SongEntity::song)) }
+                            .also { currentSongsListContext = it.map(SongEntity::song) }
+                            .map { it.song.asPlayableMediaItem }
                             .toMutableList()
                     }
 
@@ -322,7 +315,8 @@ class MediaLibraryServiceCallback(
                         val maxTopSongs = appSettings.maxTopPlaylistItems.number.toInt()
                         Database.trending(maxTopSongs)
                             .first()
-                            .let { browseSongs(parentId, it) }.toMutableList()
+                            .also { currentSongsListContext = it }
+                            .map { it.asPlayableMediaItem }.toMutableList()
                     }
 
                     MediaId.PLAYLISTS -> {
@@ -350,7 +344,8 @@ class MediaLibraryServiceCallback(
                                 .songsPlaylist(id.toLong(), sortSettings.playlistSongsSortBy, sortSettings.playlistSortOrder)
                                 .first()
                                 .let { songs -> playlistLimit?.let { limit -> songs.take(limit) } ?: songs }
-                                .let { browseSongs(parentId, it.map(SongEntity::song)) }
+                                .also { currentSongsListContext = it.map(SongEntity::song) }
+                                .map { it.song.asPlayableMediaItem }
                                 .toMutableList()
                         }
                     }
@@ -443,7 +438,8 @@ class MediaLibraryServiceCallback(
                                 idOnDeviceFolder
                             ).first()
                                 .map { it.song }
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
                                 .toMutableList()
                         }
 
@@ -508,7 +504,8 @@ class MediaLibraryServiceCallback(
                                 }
 
                             songs
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
 
                         }
                     }
@@ -524,7 +521,8 @@ class MediaLibraryServiceCallback(
                         } else {
                             Database.artistTopSongs(id, 100)
                                 .first()
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
                                 .toMutableList()
                         }
                     }
@@ -588,7 +586,8 @@ class MediaLibraryServiceCallback(
                             }
                             Timber.d("MediaLibraryCallback onLoadChildren inside artist single in library id $id with songs size ${songs.size}")
                             songs
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
                                 .toMutableList()
                         }
                     }
@@ -655,7 +654,8 @@ class MediaLibraryServiceCallback(
                             }
 
                             songs
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
                                 .toMutableList()
                         }
                     }
@@ -673,7 +673,8 @@ class MediaLibraryServiceCallback(
                             Timber.d("MediaLibraryCallback onLoadChildren inside albums SONGS id $id")
                             Database.albumSongs(id)
                                 .first()
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
                                 .toMutableList()
                         }
                     }
@@ -735,7 +736,8 @@ class MediaLibraryServiceCallback(
                             }
 
                             songs
-                                .let { browseSongs(parentId, it) }
+                                .also { currentSongsListContext = it }
+                                .map { it.asPlayableMediaItem }
                                 .toMutableList()
                         }
                     }
@@ -783,21 +785,18 @@ class MediaLibraryServiceCallback(
 
             // Verifichiamo se la richiesta proviene da una ricerca vocale (Google Assistant)
             val firstItem = mediaItems.firstOrNull()
-            val selectedItem = if (startIndex == -1) firstItem else mediaItems.getOrNull(startIndex)
             val extras = firstItem?.requestMetadata?.extras
 
             val defaultResult = MediaItemsWithStartPosition(emptyList(), startIndex, startPositionMs)
             val voiceAssistantQuery = mediaItems.firstOrNull()?.requestMetadata?.searchQuery
 
-            val explicitBrowseSelection = selectedItem?.mediaId?.startsWith("${MediaId.SONGS}/") == true
-            val data = if (!voiceAssistantQuery.isNullOrBlank() && !explicitBrowseSelection) {
+            val data = if (!voiceAssistantQuery.isNullOrBlank()) {
                 listOf(MediaId.SEARCHED, voiceAssistantQuery, "")
             } else {
-                if (firstItem != null && selectedItem == null) {
-                    throw IllegalArgumentException("Invalid requested start index")
-                }
-                selectedItem?.mediaId?.split("/", limit = 2)
+                mediaItems.firstOrNull()?.mediaId?.split("/")
             } ?: return@future defaultResult
+
+            val idToPlay = data.getOrNull(1) ?: ""
 
             when (data.firstOrNull()) {
                 MediaId.SEARCHED -> {
@@ -833,25 +832,45 @@ class MediaLibraryServiceCallback(
                 }
             }
 
-            // Context and occurrence are carried in the opaque browse ID. Resolve once,
-            // then use that same immutable snapshot for both index and queue construction.
-            val requestedId = selectedItem?.mediaId ?: return@future defaultResult
-            val request = BrowseQueueContexts.parse(requestedId)
-                ?: throw IllegalArgumentException("Unsupported browse media ID")
-            val selection = browseQueues.select(request) ?: run {
-                // Stale or legacy browse ID: never start a different song or guess a queue.
-                val exact = browseQueues.findExactSong(request.id)
-                    ?: Database.songDao().getById(request.id)
+            // Calcoliamo l'indice di partenza iniziale basato sul contesto attuale dei brani
+            val songs = currentSongsListContext
+            var safeStartIndex = songs.indexOfFirst { it.id == idToPlay }
+            if (safeStartIndex < 0) {
+                val song = Database.songDao().getById(idToPlay)
                     ?: throw IllegalArgumentException("Requested song unavailable")
-                Timber.d("MediaLibraryCallback BrowseQueue exact-song fallback id=%s", request.id)
-                BrowseQueueContexts.Selection(listOf(exact), 0)
+                return@future MediaItemsWithStartPosition(listOf(song.asMediaItem), 0, startPositionMs)
             }
-            val queue = if (controller.isTrusted) BrowseQueueContexts.window(selection) else selection
-            val finalMediaItems = queue.songs.map { it.asMediaItem }
-            check(finalMediaItems[queue.index].mediaId == request.id)
-            Timber.d("MediaLibraryCallback BrowseQueue id=%s context=%s count=%d index=%d",
-                request.id, request.token, queue.songs.size, queue.index)
-            return@future MediaItemsWithStartPosition(finalMediaItems, queue.index, startPositionMs)
+
+            Timber.d("MediaLibraryCallback onSetMediaItems data = $data idToPlay = $idToPlay currentBrowseContext ${songs.map { it.id }} safeStartIndex = $safeStartIndex startIndex = $startIndex startPositionMs = $startPositionMs")
+
+            // Mappiamo l'intera lista iniziale in oggetti MediaItem
+            var finalMediaItems = songs.map { it.asMediaItem }
+
+            // --- INIZIO INTEGRAZIONE GESTIONE CODA ANDROID AUTO DA MEDIA3 1.11.1 ---
+            if (controller.isTrusted) {
+                val maxItemsAllowed = 50 // Limite ideale per evitare il lag IPC
+                val totalItems = finalMediaItems.size
+
+                if (totalItems > maxItemsAllowed) {
+                    // Teniamo una finestra di 15 brani passati per consentire lo skip all'indietro
+                    val itemsBefore = 15
+
+                    // Calcoliamo la sotto-finestra senza uscire dai confini della lista
+                    val newStart = (safeStartIndex - itemsBefore).coerceIn(0, totalItems - maxItemsAllowed)
+                    val newEnd = newStart + maxItemsAllowed
+
+                    // Ritagliamo fisicamente la lista per liberare il thread principale dell'emulatore/dispositivo
+                    finalMediaItems = finalMediaItems.subList(newStart, newEnd)
+
+                    // Sincronizziamo il safeStartIndex riposizionandolo all'interno della nuova sotto-lista
+                    safeStartIndex -= newStart
+
+                    Timber.d("Android Auto intercettato: Coda ridotta a ${finalMediaItems.size} elementi. Nuovo safeStartIndex = $safeStartIndex")
+                }
+            }
+            // --- FINE INTEGRAZIONE GESTIONE CODA ANDROID AUTO ---
+
+            return@future MediaItemsWithStartPosition(finalMediaItems, safeStartIndex, startPositionMs)
         }
 
 
@@ -861,13 +880,13 @@ class MediaLibraryServiceCallback(
         query: String,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<Void>> {
-        return playerService.serviceScope.future {
+        playerService.serviceScope.future {
             Timber.d("MediaLibraryCallback onSearch $query")
             if (query.isEmpty()) {
-                return@future LibraryResult.ofVoid()
+                return@future LibraryResult.ofItemList(emptyList(), params)
             }
 
-            val songs = Environment.searchPage(
+            currentSongsListContext = Environment.searchPage(
                 body = SearchBody(
                     query = query,
                     params = Environment.SearchFilter.Song.value
@@ -877,10 +896,12 @@ class MediaLibraryServiceCallback(
                 it?.items?.map { it.asSong }
             }?.getOrNull() ?: emptyList()
 
-            val snapshot = browseQueues.remember("search:$query", songs)
-            session.notifySearchResultChanged(browser, query, snapshot.songs.size, params)
+            searchResultsCache[query] = currentSongsListContext.map { it.asPlayableMediaItem }
+            session.notifySearchResultChanged(browser, query, currentSongsListContext.size, params)
             return@future LibraryResult.ofVoid()
         }
+
+        return Futures.immediateFuture(LibraryResult.ofVoid())
     }
 
     override fun onGetSearchResult(
@@ -894,7 +915,7 @@ class MediaLibraryServiceCallback(
         Timber.d("MediaLibraryCallback onGetSearchResult $query")
 
         // Recuperiamo i dati precaricati dalla cache
-        val fullList = browseQueues.latest("search:$query")?.let(::browseItems) ?: emptyList()
+        val fullList = searchResultsCache[query] ?: emptyList()
 
         // Gestiamo la paginazione richiesta da Android Auto in modo sicuro per evitare IndexOutOfBoundsException
         val fromIndex = page * pageSize
@@ -1274,7 +1295,8 @@ class MediaLibraryServiceCallback(
             )
             .build()
 
-    private fun Song.asPlayableMediaItem(token: String, index: Int): MediaItem {
+    private val Song.asPlayableMediaItem: MediaItem
+        get() {
             // Se l'immagine è un URL remoto di YouTube, sfruttiamo toThumbnail
             // per chiedere ai server una variante compressa e leggerissima
             // Se è altro il framework gestirà il path nativo
@@ -1285,7 +1307,7 @@ class MediaLibraryServiceCallback(
             }
 
             return MediaItem.Builder()
-                .setMediaId(BrowseQueueContexts.mediaId(token, index, id))
+                .setMediaId(MediaId.forSong(id))
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(title.removePrefix())
