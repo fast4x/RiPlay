@@ -1,13 +1,25 @@
 package it.fast4x.riplay.services.playback
 
 import android.os.Handler
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.media3.common.MediaMetadata
+import it.fast4x.riplay.commonutils.mediaSessionArtworkUrl
+import it.fast4x.riplay.utils.BitmapLoader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
 import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.FlagSet
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.PlaybackException
-import androidx.media3.common.MediaMetadata
-import android.net.Uri
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -72,44 +84,68 @@ class HybridPlayer (
         private set
 
     private val hybridListeners = mutableListOf<Player.Listener>()
-
-    // Only the session metadata changes; queue items retain their original artwork URLs.
-    private val nowPlayingArtwork = NowPlayingArtwork(playerService, playerService.serviceScope) { key, uri ->
-        publishNowPlayingArtwork(key.mediaId, key.source, uri)
-    }
-
-    private fun publishNowPlayingArtwork(id: String, source: String, uri: Uri) {
-        val raw = super.getMediaMetadata()
-        if (currentMediaItem?.mediaId != id || raw.artworkUri?.toString() != source ||
-            nowPlayingArtwork.uriFor(id, source) != uri) return
-        val hd = raw.buildUpon().setArtworkUri(uri).setArtworkData(null, null).build()
-        val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
-        Timber.d("NOW-PLAYING-HD publish id=%s scheme=%s", id, uri.scheme)
-        hybridListeners.toList().forEach { listener ->
-            listener.onMediaMetadataChanged(hd)
-            listener.onEvents(this, events)
-        }
-    }
-
-    fun refreshNowPlayingArtwork(reportedArtwork: Uri? = null, metadataChanged: Boolean = false) {
-        val item = currentMediaItem
-        val id = item?.mediaId
-        val source = item?.mediaMetadata?.artworkUri?.toString()
-        nowPlayingArtwork.request(id, source)
-        val uri = nowPlayingArtwork.uriFor(id, source)
-        // A later native metadata update (e.g. duration) must not replace the HD URI
-        // in modern controllers. Ignore our own metadata-only notification.
-        if (metadataChanged && id != null && source != null && uri != null && reportedArtwork != uri) {
-            playerService.serviceScope.launch(Dispatchers.Main) {
-                publishNowPlayingArtwork(id, source, uri)
-            }
-        }
-    }
+    private var artworkSource: String? = null
+    private var artworkUri: Uri? = null
+    private var artworkJob: Job? = null
+    private val artworkExportMutex = Mutex()
 
     override fun getMediaMetadata(): MediaMetadata {
         val raw = super.getMediaMetadata()
-        val uri = nowPlayingArtwork.uriFor(currentMediaItem?.mediaId, raw.artworkUri?.toString())
+        val uri = artworkUri?.takeIf { artworkSource == raw.artworkUri?.toString() &&
+            artworkSource == currentMediaItem?.mediaMetadata?.artworkUri?.toString() }
         return if (uri == null) raw else raw.buildUpon().setArtworkUri(uri).setArtworkData(null, null).build()
+    }
+
+    private fun publishArtwork(uri: Uri) {
+        val metadata = getMediaMetadata()
+        if (metadata.artworkUri != uri) return
+        val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
+        hybridListeners.toList().forEach { it.onMediaMetadataChanged(metadata); it.onEvents(this, events) }
+    }
+
+    fun refreshNowPlayingArtwork(reportedUri: Uri? = null, metadataChanged: Boolean = false) {
+        val source = currentMediaItem?.mediaMetadata?.artworkUri?.toString()
+        if (source == artworkSource && (metadataChanged || artworkUri != null || artworkJob?.isActive == true)) {
+            val uri = artworkUri
+            if (metadataChanged && uri != null && reportedUri != uri)
+                playerService.serviceScope.launch(Dispatchers.Main) { publishArtwork(uri) }
+            return
+        }
+        artworkJob?.cancel()
+        artworkSource = source
+        artworkUri = null
+        if (source == null) return
+        val target = Uri.parse(source.mediaSessionArtworkUrl(1200))
+        if (target.scheme != "https" || target.host !in setOf("lh3.googleusercontent.com", "yt3.googleusercontent.com", "yt3.ggpht.com") ||
+            target.userInfo != null || target.port != -1 || target.query != null || target.fragment != null ||
+            !Regex("=w1200-h1200(?:-[A-Za-z0-9_]+)*$").containsMatchIn(target.toString())) return
+        artworkJob = playerService.serviceScope.launch(Dispatchers.Main) {
+            val context = playerService.applicationContext
+            try {
+                val bitmap = BitmapLoader(context, this, 1200).loadBitmap(target).await()
+                val uri = withContext(Dispatchers.IO) { artworkExportMutex.withLock {
+                    val dir = File(context.cacheDir, "now_playing_export").apply { mkdirs() }
+                    val file = File.createTempFile("cover-", ".jpg", dir)
+                    fun share(f: File) = FileProvider.getUriForFile(context, "${context.packageName}.provider", f)
+                    try {
+                        check(file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) })
+                        dir.listFiles().orEmpty().filter { it.isFile && it != file && it.name.startsWith("cover-") && it.extension == "jpg" }
+                            .sortedByDescending { it.lastModified() }.drop(7).forEach {
+                                runCatching { context.revokeUriPermission(share(it), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                                it.delete()
+                            }
+                        share(file)
+                    } catch (e: Exception) { file.delete(); throw e }
+                } }
+                if (artworkSource != source || currentMediaItem?.mediaMetadata?.artworkUri?.toString() != source) return@launch
+                for (pkg in listOf("com.google.android.projection.gearhead", "com.android.car.media", "com.google.android.car.media", "com.android.systemui"))
+                    runCatching { context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                artworkUri = uri
+                Timber.d("NOW-PLAYING-HD minimal2 publish id=%s actual=%dx%d", currentMediaItem?.mediaId, bitmap.width, bitmap.height)
+                publishArtwork(uri)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { Timber.w("NOW-PLAYING-HD fallback: %s", e.javaClass.simpleName) }
+        }
     }
 
     private val playbackStatsListener =

@@ -3728,9 +3728,7 @@ class PlayerService : MediaLibraryService(),
     @ExperimentalCoroutinesApi
     @FlowPreview
     override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) {
-        if (::hybridPlayer.isInitialized) {
-            hybridPlayer.refreshNowPlayingArtwork(mediaMetadata.artworkUri, metadataChanged = true)
-        }
+        if (::hybridPlayer.isInitialized) hybridPlayer.refreshNowPlayingArtwork(mediaMetadata.artworkUri, true)
     }
 
     @UnstableApi
