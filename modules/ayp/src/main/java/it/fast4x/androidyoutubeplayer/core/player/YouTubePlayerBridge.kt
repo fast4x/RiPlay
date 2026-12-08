@@ -127,24 +127,11 @@ class YouTubePlayerBridge(private val youTubePlayerOwner: YouTubePlayerBridgeCal
   }
 
   @JavascriptInterface
-  fun sendTaggedVideoCurrentTime(videoId: String, seconds: String) {
+  fun sendClockSample(videoId: String, seconds: String, duration: Boolean) {
     val value = seconds.toFloatOrNull() ?: return
-    if (videoId.isBlank() || !value.isFinite() || value < 0f) return
+    if (videoId.isBlank() || !value.isFinite() || value < 0f || (duration && value == 0f)) return
     mainThreadHandler.post {
-      youTubePlayerOwner.listeners.forEach {
-        it.onTaggedCurrentSecond(youTubePlayerOwner.getInstance(), videoId, value)
-      }
-    }
-  }
-
-  @JavascriptInterface
-  fun sendTaggedVideoDuration(videoId: String, seconds: String) {
-    val value = seconds.toFloatOrNull() ?: return
-    if (videoId.isBlank() || !value.isFinite() || value <= 0f) return
-    mainThreadHandler.post {
-      youTubePlayerOwner.listeners.forEach {
-        it.onTaggedVideoDuration(youTubePlayerOwner.getInstance(), videoId, value)
-      }
+      youTubePlayerOwner.listeners.forEach { it.onClockSample(youTubePlayerOwner.getInstance(), videoId, value, duration) }
     }
   }
 

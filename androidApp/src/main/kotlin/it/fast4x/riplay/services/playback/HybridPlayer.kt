@@ -58,7 +58,7 @@ class HybridPlayer (
     // EVENT_POSITION_DISCONTINUITY solo per salti REALI (seek, ad, reset),
     // non 5 volte al secondo come faceva la versione precedente.
     private var lastTickYtPositionMs: Long = C.TIME_UNSET
-    private val sessionPosition = YouTubeSessionPosition()
+    private var clockMediaId: String? = null
 
     // Sopra questa soglia, il cambio di posizione tra un tick e l'altro è un vero salto
     private val positionJumpThresholdMs: Long = 1500L
@@ -95,7 +95,7 @@ class HybridPlayer (
 
     fun switchToExo() {
         activeEngine = ActiveEngine.EXOPLAYER
-        sessionPosition.clear()
+        clockMediaId = null
 
         exoPlayer.volume = userVolume
 
@@ -121,10 +121,6 @@ class HybridPlayer (
     fun switchToYoutube() {
         activeEngine = ActiveEngine.YOUTUBE
 
-        // FIX: nuova sessione YouTube → riparte il tracciamento della posizione del tick,
-        // così il primo tick non genera un falso "salto" rispetto alla posizione di ExoPlayer.
-        lastTickYtPositionMs = C.TIME_UNSET
-
         // Rimuoviamo il listener delle statistiche non ci serve per l'online
         // Lo inseriamo in un try catch perchè potrebbe creare un crash
         if (analyticsAttached) {
@@ -136,10 +132,9 @@ class HybridPlayer (
         }
 
         youtubePlayWhenReady = youtubeControl.isPlaying()
+        clockMediaId = currentMediaItem?.mediaId
+        lastTickYtPositionMs = getCurrentPosition()
 
-        if (sessionPosition.bind(currentMediaItem?.mediaId)) {
-            Timber.d("AA-POSITION bind id=%s positionMs=%d", currentMediaItem?.mediaId, getCurrentPosition())
-        }
         invalidateYouTubeTrackChanged()
 
     }
@@ -239,9 +234,7 @@ class HybridPlayer (
      */
     fun markYouTubeVideoLoaded(mediaId: String?) {
         lastLoadedYtMediaId = mediaId
-        // Nuovo video: riparte il tracciamento della posizione del tick,
-        // così il primo tick non genera un falso "salto" rispetto al brano precedente.
-        lastTickYtPositionMs = C.TIME_UNSET
+        // The clock baseline is already established when switching engine.
     }
 
 
@@ -278,28 +271,22 @@ class HybridPlayer (
         }
     }
 
-    // ExoPlayer can expose the next media item before PlayerService receives its
-    // transition callback. Never attach the previous YouTube clock to that item.
-    // Remote cast positions retain their existing handling.
-    private fun hasCurrentYouTubeClock(): Boolean {
-        val id = currentMediaItem?.mediaId
-        if (sessionPosition.owns(id)) return true
-        if (playerService.isCastDrivingPlayback()) return true
-        if (sessionPosition.reportMismatch(id)) {
-            Timber.d("AA-POSITION suppress previous clock id=%s oldMs=%d",
-                id, (playerService._currentSecond.value * 1000L).toLong())
-        }
-        return false
-    }
-
-    fun consumeFirstYouTubePositionSample(): Boolean =
-        sessionPosition.consumeFirstSample(currentMediaItem?.mediaId)
+    private fun hasCurrentClock() = (clockMediaId != null && clockMediaId == currentMediaItem?.mediaId) ||
+        playerService.isCastDrivingPlayback()
 
     override fun getCurrentPosition(): Long {
-        if (activeEngine != ActiveEngine.YOUTUBE) return super.getCurrentPosition()
-        if (hasCurrentYouTubeClock()) return (playerService._currentSecond.value * 1000L).toLong()
-        // During a switch to local playback the native clock already belongs to the new item.
-        return if (currentMediaItem?.isLocal == true) super.getCurrentPosition() else 0L
+        if (activeEngine == ActiveEngine.YOUTUBE && !hasCurrentClock())
+            return if (currentMediaItem?.isLocal == true) super.getCurrentPosition() else 0L
+        val currentPosition = if (activeEngine == ActiveEngine.YOUTUBE) {
+            val v = (playerService._currentSecond.value * 1000L).toLong()
+            //Timber.d("TICK-POS-YT $v")
+            v
+        } else {
+            val v = super.getCurrentPosition()
+            //Timber.d("TICK-POS-EXO $v (idx=$currentMediaItemIndex)")
+            v
+        }
+        return currentPosition
     }
 
     override fun getContentPosition(): Long =
@@ -307,10 +294,9 @@ class HybridPlayer (
             getCurrentPosition() else super.getContentPosition()
 
     override fun getDuration(): Long {
+        if (activeEngine == ActiveEngine.YOUTUBE && !hasCurrentClock())
+            return if (currentMediaItem?.isLocal == true) super.getDuration() else C.TIME_UNSET
         if (activeEngine == ActiveEngine.YOUTUBE) {
-            if (!hasCurrentYouTubeClock()) {
-                return if (currentMediaItem?.isLocal == true) super.getDuration() else C.TIME_UNSET
-            }
             val alternativeDuration = (playerService._currentDuration.value * 1000L).toLong()
             return if (alternativeDuration > 0) {
                 alternativeDuration
@@ -324,7 +310,7 @@ class HybridPlayer (
 
     override fun getContentBufferedPosition(): Long {
         return if (activeEngine == ActiveEngine.YOUTUBE) {
-            if (hasCurrentYouTubeClock()) youtubeControl.getCurrentPositionMs()
+            if (hasCurrentClock()) youtubeControl.getCurrentPositionMs()
             else if (currentMediaItem?.isLocal == true) super.contentBufferedPosition else 0L
         } else super.contentBufferedPosition
     }

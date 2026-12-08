@@ -43,14 +43,8 @@ interface YouTubePlayerListener {
    */
   fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float)
 
-  /** A clock sample paired with the ID read from the same active iframe. */
-  fun onTaggedCurrentSecond(youTubePlayer: YouTubePlayer, videoId: String, second: Float) {
-    onCurrentSecond(youTubePlayer, second)
-  }
-
-  /** Keep existing listeners source-compatible; identity-aware listeners may reject stale data. */
-  fun onTaggedVideoDuration(youTubePlayer: YouTubePlayer, videoId: String, duration: Float) {
-    onVideoDuration(youTubePlayer, duration)
+  fun onClockSample(youTubePlayer: YouTubePlayer, videoId: String, value: Float, duration: Boolean) {
+    if (duration) onVideoDuration(youTubePlayer, value) else onCurrentSecond(youTubePlayer, value)
   }
 
   /**
