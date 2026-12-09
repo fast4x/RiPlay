@@ -807,6 +807,13 @@
     <string name="youtube_stream_blocked_retry">Retry</string>
     <string name="youtube_native_user_agent">Android user agent for YouTube player</string>
     <string name="youtube_native_user_agent_description">On by default: the player uses the normal Android WebView identity, which avoids online songs stopping after about a minute. Turn off to identify as a desktop browser instead. If a video fails to embed, it is retried once with the desktop identity. Restarts the player</string>
+    <string name="youtube_video_quality">YouTube video quality</string>
+    <string name="youtube_video_quality_description">Preferred resolution of the online player. It is a preference: YouTube may still use a lower quality depending on player size and network. Changing it restarts the player</string>
+    <string name="youtube_video_quality_auto">Auto</string>
+    <string name="youtube_data_saving">Data saving for YouTube</string>
+    <string name="youtube_data_saving_description">Caps the video quality at 360p and stops pre-loading the next song, on every network. Audio is not reduced; YouTube may still choose a different quality</string>
+    <string name="youtube_data_saving_on_mobile">Data saving on mobile networks</string>
+    <string name="youtube_data_saving_on_mobile_description">Applies the 360p cap and stops pre-loading only on mobile data or metered hotspots. Leave it off if your plan allows high quality everywhere</string>
     <string name="login_required_to_play_this_media">Es necesario iniciar sesión para reproducir este contenido</string>
     <string name="skip_media_on_notavailable_message">Contenido previo no disponible, saltado al siguiente</string>
     <string name="search_results_for">Resultados de búsqueda para:</string>
@@ -1460,6 +1467,7 @@
     <string name="storage_your_device_is_running_out_of_storage_the_app_may_not_work_properly">El almacenamiento de tu dispositivo se está agotando. La aplicación podría no funcionar correctamente.</string>
     <string name="storage_your_device_is_low_on_storage_consider_freeing_up_some_space_soon">El almacenamiento de tu dispositivo está bajo. Considera liberar espacio pronto.</string>
     <string name="settings_music_vault_title">Music Vault</string>
+    <string name="settings_music_vault_folder">Music Vault folder</string>
     <string name="settings_music_vault_restore_default_folder">Restaurar carpeta predeterminada</string>
     <string name="offline">Sin conexión</string>
     <string name="exit_from_riplay">Salir de RiPlay</string>
@@ -1652,6 +1660,7 @@
     <string name="settings_group_navigation">Navigation bar</string>
     <string name="settings_search_hint">Search in settings…</string>
     <string name="settings_group_playback">Playback</string>
+    <string name="settings_group_youtube">YouTube</string>
     <string name="settings_group_player_interface">Player interface</string>
     <string name="settings_group_screen_windows">Screen &amp; windows</string>
     <string name="settings_group_player_layout">Layout &amp; transitions</string>
