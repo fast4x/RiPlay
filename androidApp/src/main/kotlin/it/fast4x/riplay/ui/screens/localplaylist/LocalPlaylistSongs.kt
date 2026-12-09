@@ -3,6 +3,7 @@ package it.fast4x.riplay.ui.screens.localplaylist
 
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -149,7 +150,6 @@ import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.PIPED_PREFIX
-import it.fast4x.riplay.commonutils.YTP_PREFIX
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.PlaylistSongsTypeFilter
@@ -185,6 +185,8 @@ import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.removeYTSongFromPlaylist
 import it.fast4x.riplay.utils.removeFromOnlineLikedSong
 import it.fast4x.riplay.utils.updateLocalPlaylist
+import it.fast4x.riplay.utils.convertPlaylistToLocal
+import it.fast4x.riplay.utils.relinkPlaylistToYouTube
 import it.fast4x.riplay.utils.YouTubeSyncQueue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -557,7 +559,9 @@ fun LocalPlaylistSongs(
                             else -> emptyList<MediaItem>()
                         }.let { songs ->
                             songs
-                            .onEach(Database::insert)
+                            // Insert awaited: Database.upsert(SongPlaylistMap) subito
+                            // dopo ha una foreign key verso Song.
+                            .onEach { Database.insertMediaItem(it) }
                             .mapIndexed { position, mediaItem ->
                                 SongPlaylistMap(
                                     songId = mediaItem.mediaId,
@@ -584,8 +588,49 @@ fun LocalPlaylistSongs(
         }
     }
 
-    val shouldSync = remember(playlistPreview?.playlist?.name) {
-        playlistPreview?.playlist?.name?.startsWith(YTP_PREFIX) == true
+    /**
+     * Ricollega la playlist locale a YouTube Music allineando i brani:
+     * se la playlist remota non esiste più viene ricreata, i brani locali
+     * mancanti vengono caricati e quelli remoti mancanti importati.
+     */
+    fun relink() {
+        val playlist = playlistPreview?.playlist ?: return
+        if (!isNetworkConnected) {
+            SmartMessage(
+                message = context.resources.getString(R.string.no_connection),
+                type = PopupType.Error,
+                context = context
+            )
+            return
+        }
+        SmartMessage(
+            message = context.resources.getString(R.string.syncing),
+            durationLong = true,
+            context = context
+        )
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = relinkPlaylistToYouTube(playlist)
+            SmartMessage(
+                message = context.resources.getString(
+                    if (result.isSuccess) R.string.relink_to_yt_success
+                    else R.string.relink_to_yt_failed
+                ),
+                type = if (result.isSuccess) PopupType.Success else PopupType.Error,
+                context = context
+            )
+        }
+    }
+
+    val shouldSync = remember(
+        playlistPreview?.playlist?.browseId,
+        playlistPreview?.playlist?.isYoutubePlaylist
+    ) {
+        // Solo le playlist ancora collegate a YouTube Music vengono
+        // risincronizzate automaticamente all'apertura. Le playlist
+        // convertite in locali (unlink) mantengono il browseId ma non
+        // devono più essere toccate online.
+        val playlist = playlistPreview?.playlist
+        playlist?.isYoutubePlaylist == true && !playlist.browseId.isNullOrBlank()
     }
 
 
@@ -687,7 +732,11 @@ fun LocalPlaylistSongs(
             setValue = { text ->
                 if (isRenaming) {
                     CoroutineScope(Dispatchers.IO).launch {
-                        if (isYtSyncEnabled() && (playlistPreview?.playlist?.isEditable == true)) {
+                        // La rinomina remota avviene solo per playlist ancora
+                        // collegate a YouTube Music (isYoutubePlaylist).
+                        if (isYtSyncEnabled() && (playlistPreview?.playlist?.isEditable == true) &&
+                            (playlistPreview?.playlist?.isYoutubePlaylist == true)
+                        ) {
                             val playlist = playlistPreview?.playlist
                             val remoteId = playlist?.browseId?.let { cleanPrefix(it) }
                             if (playlist != null && remoteId != null) {
@@ -1353,20 +1402,17 @@ fun LocalPlaylistSongs(
                                                         selectItems = false
                                                     }
                                                 },
-                                                showOnSyncronize = !playlistPreview.playlist.browseId.isNullOrBlank(),
-                                                showUnlink = (!playlistPreview.playlist.browseId.isNullOrBlank()),
+                                                showOnSyncronize = playlistPreview.playlist.isYoutubePlaylist && !playlistPreview.playlist.browseId.isNullOrBlank(),
+                                                showUnlink = playlistPreview.playlist.isYoutubePlaylist && !playlistPreview.playlist.browseId.isNullOrBlank(),
+                                                showRelink = isYtSyncEnabled() && !playlistPreview.playlist.isYoutubePlaylist && !playlistPreview.playlist.isPodcast,
+                                                onRelink = { relink() },
                                                 onSyncronize = { sync() },
+                                                // Converte la playlist sincronizzata in una playlist
+                                                // locale: niente più upload/modifiche sul profilo YT.
                                                 onUnlink = {
                                                     CoroutineScope(Dispatchers.IO).launch {
-                                                        Database.update(
-                                                            playlistPreview.playlist.copy(
-                                                                browseId = null,
-                                                                isYoutubePlaylist = false,
-                                                                isEditable = false
-                                                            )
-                                                        )
+                                                        convertPlaylistToLocal(playlistPreview.playlist)
                                                     }
-
                                                 },
                                                 onRename = {
                                                     if (!isNetworkConnected && playlistPreview.playlist.isYoutubePlaylist && (playlistPreview.playlist.isEditable) && isYtSyncEnabled()) {
@@ -1409,7 +1455,7 @@ fun LocalPlaylistSongs(
                                                             } else if (!isYtSyncEnabled() || !toPlaylistPreview.playlist.isYoutubePlaylist) {
                                                                 playlistSongs.forEachIndexed { index, song ->
                                                                     Database.asyncTransaction {
-                                                                        Database.insert(song.asMediaItem)
+                                                                        Database.insertMediaItem(song.asMediaItem)
                                                                         Database.insert(
                                                                             SongPlaylistMap(
                                                                                 songId = song.asMediaItem.mediaId,
@@ -1434,10 +1480,10 @@ fun LocalPlaylistSongs(
                                                                         ).onSuccess {
                                                                             playlistSongs.forEachIndexed { index, song ->
                                                                                 Database.asyncTransaction {
-                                                                                    Database.insert(
+                                                                                    Database.insertMediaItem(
                                                                                         song.asMediaItem
                                                                                     )
-                                                                                    Database.insert(
+                                                                                    insert(
                                                                                         SongPlaylistMap(
                                                                                             songId = song.asMediaItem.mediaId,
                                                                                             playlistId = toPlaylistPreview.playlist.id,

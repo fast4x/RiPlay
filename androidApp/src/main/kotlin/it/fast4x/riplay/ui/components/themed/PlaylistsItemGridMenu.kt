@@ -82,6 +82,7 @@ fun PlaylistsItemGridMenu(
     onAddToPlaylist: ((PlaylistPreview) -> Unit)? = null,
     showOnSyncronize: Boolean = false,
     showLinkUnlink: Boolean = false,
+    showRelink: Boolean = false,
     onSyncronize: (() -> Unit)? = null,
     onRenumberPositions: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -95,6 +96,7 @@ fun PlaylistsItemGridMenu(
     onResetThumbnail: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)? = null,
     onUnlink: (() -> Unit)? = null,
+    onRelink: (() -> Unit)? = null,
     onBlacklist: (() -> Unit)? = null,
     disableScrollingText: Boolean
     ) {
@@ -147,24 +149,11 @@ fun PlaylistsItemGridMenu(
             }
 
             if (isCreatingNewPlaylist && onAddToPlaylist != null) {
-                InputTextDialog(
+                NewPlaylistDialog(
                     onDismiss = { isCreatingNewPlaylist = false },
-                    title = stringResource(R.string.enter_the_playlist_name),
-                    value = "",
-                    placeholder = stringResource(R.string.enter_the_playlist_name),
-                    setValue = { text ->
+                    onCreate = { playlist ->
                         onDismiss()
-                        Database.asyncTransaction {
-                            val playlistId = insert(Playlist(name = text))
-                            onAddToPlaylist(
-                                PlaylistPreview(
-                                    Playlist(
-                                        id = playlistId,
-                                        name = text
-                                    ), 0
-                                )
-                            )
-                        }
+                        onAddToPlaylist(PlaylistPreview(playlist, 0))
                     }
                 )
             }
@@ -489,6 +478,19 @@ fun PlaylistsItemGridMenu(
                         onClick = {
                             onDismiss()
                             onLinkUnlink()
+                        }
+                    )
+                }
+
+                if (showRelink) onRelink?.let { onRelinkClick ->
+                    GridMenuItem(
+                        icon = R.drawable.cloud,
+                        title = R.string.relink_to_yt,
+                        colorIcon = colorPalette.text,
+                        colorText = colorPalette.text,
+                        onClick = {
+                            onDismiss()
+                            onRelinkClick()
                         }
                     )
                 }

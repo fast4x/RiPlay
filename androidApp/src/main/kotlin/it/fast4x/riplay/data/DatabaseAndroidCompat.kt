@@ -23,6 +23,7 @@ import it.fast4x.environment.Environment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Compatibilità Android per il database v68 spostato in commonMain.
@@ -85,8 +86,22 @@ val QueuedMediaItem.mediaItemCompat: MediaItem?
 // DAO helpers con tipi Android (ex metodi dell'interfaccia Database)
 // ---------------------------------------------------------------------------
 
-fun Database.Companion.insert(mediaItem: MediaItem, block: (Song) -> Song = { it }) {
-    CoroutineScope(Dispatchers.IO).launch {
+/**
+ * Inserisce nel database il brano rappresentato da [mediaItem] (con album e
+ * artisti collegati) **attendedo** il completamento dell'operazione.
+ *
+ * Da usare quando subito dopo si deve inserire una riga che referenzia il
+ * brano (es. [it.fast4x.riplay.data.models.SongPlaylistMap]): la versione
+ * fire-and-forget [insert] può far scattare la violazione di chiave esterna
+ * (FOREIGN KEY constraint failed) perché la riga Song non è ancora stata
+ * scritta quando viene inserita la mappa.
+ *
+ * @return il [Song] inserito (o già esistente), oppure null in caso di errore.
+ */
+suspend fun Database.Companion.insertMediaItem(
+    mediaItem: MediaItem,
+    block: (Song) -> Song = { it }
+): Song? = try {
     var title = mediaItem.mediaMetadata.title.toString()
     if (!title.startsWith(EXPLICIT_PREFIX, true) && mediaItem.isExplicit) {
         title = EXPLICIT_PREFIX + title
@@ -101,33 +116,54 @@ fun Database.Companion.insert(mediaItem: MediaItem, block: (Song) -> Song = { it
         thumbnailUrl = mediaItem.mediaMetadata.artworkUri?.toString(),
         isAudioOnly = if (!isVideo) 1 else 0,
         isPodcast = if (isPodcast) 1 else 0
-    ).let(block).also { song ->
-        if (insert(song) == -1L) return@launch
-    }
+    ).let(block)
 
-    mediaItem.mediaMetadata.extras?.getString("albumId")?.let { albumId ->
-        insert(
-            it.fast4x.riplay.data.models.Album(id = albumId, title = mediaItem.mediaMetadata.albumTitle?.toString()),
-            it.fast4x.riplay.data.models.SongAlbumMap(songId = song.id, albumId = albumId, position = null)
-        )
-    }
+    // -1 = riga già presente (OnConflictStrategy.IGNORE): la foreign key della
+    // SongPlaylistMap è comunque soddisfatta, quindi possiamo proseguire.
+    if (insert(song) != -1L) {
+        mediaItem.mediaMetadata.extras?.getString("albumId")?.let { albumId ->
+            insert(
+                it.fast4x.riplay.data.models.Album(id = albumId, title = mediaItem.mediaMetadata.albumTitle?.toString()),
+                it.fast4x.riplay.data.models.SongAlbumMap(songId = song.id, albumId = albumId, position = null)
+            )
+        }
 
-    mediaItem.mediaMetadata.extras?.getStringArrayList("artistNames")?.let { artistNames ->
-        mediaItem.mediaMetadata.extras?.getStringArrayList("artistIds")?.let { artistIds ->
-            if (artistNames.size == artistIds.size) {
-                insert(
-                    artistNames.mapIndexed { index, artistName ->
-                        it.fast4x.riplay.data.models.Artist(id = artistIds[index], name = artistName)
-                    },
-                    artistIds.map { artistId ->
-                        it.fast4x.riplay.data.models.SongArtistMap(songId = song.id, artistId = artistId)
-                    }
-                )
+        mediaItem.mediaMetadata.extras?.getStringArrayList("artistNames")?.let { artistNames ->
+            mediaItem.mediaMetadata.extras?.getStringArrayList("artistIds")?.let { artistIds ->
+                if (artistNames.size == artistIds.size) {
+                    insert(
+                        artistNames.mapIndexed { index, artistName ->
+                            it.fast4x.riplay.data.models.Artist(id = artistIds[index], name = artistName)
+                        },
+                        artistIds.map { artistId ->
+                            it.fast4x.riplay.data.models.SongArtistMap(songId = song.id, artistId = artistId)
+                        }
+                    )
+                }
             }
         }
     }
 
-    }}
+    song
+} catch (e: Exception) {
+    Timber.e(e, "insertMediaItem error for ${mediaItem.mediaId}")
+    null
+}
+
+/**
+ * Versione fire-and-forget di [insertMediaItem]: non blocca il chiamante.
+ * Da evitare quando subito dopo si inseriscono righe che referenziano il brano.
+ * Le eccezioni vengono loggate e non propagano (evita crash dell'app).
+ */
+fun Database.Companion.insert(mediaItem: MediaItem, block: (Song) -> Song = { it }) {
+    CoroutineScope(Dispatchers.IO).launch {
+        try {
+            Database.insertMediaItem(mediaItem, block)
+        } catch (e: Exception) {
+            Timber.e(e, "Database.insert(mediaItem) error for ${mediaItem.mediaId}")
+        }
+    }
+}
 
 fun Database.Companion.update(playlist: Playlist, playlistItem: Environment.PlaylistItem) {
     CoroutineScope(Dispatchers.IO).launch {

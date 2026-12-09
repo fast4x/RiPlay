@@ -7,6 +7,7 @@ import it.fast4x.riplay.data.menuItem
 import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -793,7 +794,7 @@ fun HomeSongs(
                                                 items.forEachIndexed { index, song ->
                                                     runCatching {
                                                         CoroutineScope(Dispatchers.IO).launch {
-                                                            Database.insert(song.song.asMediaItem)
+                                                            Database.insertMediaItem(song.song.asMediaItem)
                                                             Database.insert(SongPlaylistMap(songId = song.song.asMediaItem.mediaId, playlistId = playlistPreview.playlist.id, position = position + index).default())
                                                         }
                                                     }.onFailure { Timber.e("Failed addToPlaylist in HomeSongsModern ${it.stackTraceToString()}") }

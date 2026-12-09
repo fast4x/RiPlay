@@ -184,6 +184,23 @@ object YouTubeSyncQueue {
         clearPending("playlist-song:$localPlaylistId:$songId")
 
     /**
+     * Rimuove tutte le operazioni pendenti relative a una playlist locale.
+     * Da usare quando la playlist viene scollegata da YouTube Music: senza
+     * questa pulizia la [CREATE_PLAYLIST] ancora in coda ricreerebbe la
+     * playlist online al prossimo giro di sincronizzazione.
+     */
+    suspend fun clearPendingForLocalPlaylist(localPlaylistId: Long) {
+        try {
+            withContext(Dispatchers.IO) {
+                Database.youtubeSyncOperationDao().deleteByTargetId(localPlaylistId.toString())
+            }
+            Timber.d("$TAG cleared pending operations for local playlist $localPlaylistId")
+        } catch (e: Exception) {
+            Timber.e(e, "$TAG clearPendingForLocalPlaylist error for $localPlaylistId")
+        }
+    }
+
+    /**
      * Svuota la coda del solo account/profilo attivo (azione esplicita
      * dell'utente). Le operazioni di altri profili restano intatte.
      */
@@ -370,8 +387,9 @@ object YouTubeSyncQueue {
 
         // Se ha già un browseId remoto non c'è nulla da creare.
         if (!playlist.browseId.isNullOrBlank()) {
+            // Playlist scollegata dall'utente (unlink): NON va ricollegata.
             if (!playlist.isYoutubePlaylist) {
-                Database.update(playlist.copy(isYoutubePlaylist = true, isEditable = true))
+                Timber.d("$TAG skip creation: playlist $localPlaylistId is local/unlinked")
             }
             return Result.success(Unit)
         }
@@ -422,6 +440,9 @@ object YouTubeSyncQueue {
         val playlist = Database.playlistWithSongs(localPlaylistId).firstOrNull()?.playlist
             ?: return Result.success(Unit)
 
+        // Playlist scollegata da YouTube (unlink): nessuna modifica remota.
+        if (!playlist.isYoutubePlaylist) return Result.success(Unit)
+
         val browseId = playlist.browseId?.takeIf { it.isNotBlank() }
             ?: return Result.failure(IllegalStateException("playlist not yet remote"))
 
@@ -435,6 +456,9 @@ object YouTubeSyncQueue {
         val playlist = Database.playlistWithSongs(localPlaylistId).firstOrNull()?.playlist
             ?: return Result.success(Unit) // playlist eliminata
 
+        // Playlist scollegata da YouTube (unlink): nessuna modifica remota.
+        if (!playlist.isYoutubePlaylist) return Result.success(Unit)
+
         val browseId = playlist.browseId?.takeIf { it.isNotBlank() }
             ?: return Result.failure(IllegalStateException("playlist not yet remote"))
 
@@ -447,6 +471,9 @@ object YouTubeSyncQueue {
 
         val playlist = Database.playlistWithSongs(localPlaylistId).firstOrNull()?.playlist
             ?: return Result.success(Unit)
+
+        // Playlist scollegata da YouTube (unlink): nessuna modifica remota.
+        if (!playlist.isYoutubePlaylist) return Result.success(Unit)
 
         val browseId = playlist.browseId?.takeIf { it.isNotBlank() }
             ?: return Result.failure(IllegalStateException("playlist not yet remote"))

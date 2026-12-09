@@ -27,6 +27,9 @@ interface YouTubeSyncOperationDao {
     @Query("DELETE FROM youtube_sync_operation WHERE ownerKey IS :ownerKey")
     suspend fun clearForOwner(ownerKey: String?)
 
+    @Query("DELETE FROM youtube_sync_operation WHERE targetId = :targetId")
+    suspend fun deleteByTargetId(targetId: String)
+
     @Insert
     suspend fun insert(operation: YouTubeSyncOperation): Long
 

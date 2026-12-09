@@ -2,6 +2,7 @@ package it.fast4x.riplay.utils
 
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +17,7 @@ import it.fast4x.riplay.data.Database.Companion.getAlbumsList
 import it.fast4x.riplay.data.Database.Companion.getArtistsList
 import it.fast4x.riplay.data.Database.Companion.update
 import it.fast4x.riplay.R
-import it.fast4x.riplay.commonutils.YTP_PREFIX
+import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.extensions.preferences.rememberPreference
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Artist
@@ -53,54 +54,55 @@ suspend fun importYTMPrivatePlaylists(): Boolean {
                 .filterNot { it.key == "VLLM" || it.key == "VLSE" }
 
             val localPlaylists = Database.ytmPrivatePlaylists().firstOrNull()
-
-            (localPlaylists?.filter { playlist -> playlist.browseId != "LM" && playlist.browseId !in ytmPrivatePlaylists.map { if (it.key.startsWith("VL")) it.key.substringAfter("VL") else it.key }  })?.forEach { playlist ->
-                Database.asyncTransaction{ delete(playlist) }
+            val remotePlaylistIds = ytmPrivatePlaylists.map {
+                if (it.key.startsWith("VL")) it.key.substringAfter("VL") else it.key
             }
+
+            // Playlist YouTube non più presenti nella libreria remota
+            // (rimosse dall'utente su YouTube Music): le togliamo in locale.
+            localPlaylists
+                ?.filter { playlist -> playlist.browseId != "LM" && playlist.browseId !in remotePlaylistIds }
+                ?.forEach { playlist ->
+                    Database.asyncTransaction { delete(playlist) }
+                }
 
             ytmPrivatePlaylists.forEach { remotePlaylist ->
                 withContext(Dispatchers.IO) {
                     val playlistIdChecked =
                         if (remotePlaylist.key.startsWith("VL")) remotePlaylist.key.substringAfter("VL") else remotePlaylist.key
-                    println("Playlist ${localPlaylists?.map { it.browseId }}")
-                    var localPlaylist =
-                        localPlaylists?.find { it.browseId == playlistIdChecked }
+                    if (playlistIdChecked.isEmpty()) return@withContext
 
-                    println("Local playlist: $localPlaylist")
-                    println("Remote playlist: $remotePlaylist")
-                    if (localPlaylist == null && playlistIdChecked.isNotEmpty()) {
-                        localPlaylist = Playlist(
-                            name = (remotePlaylist.title) ?: "",
-                            browseId = playlistIdChecked,
-                            isYoutubePlaylist = true,
-                            isEditable = (remotePlaylist.isEditable == true)
-                        )
-                        Database.insert(localPlaylist.copy(browseId = playlistIdChecked))
-                    } else {
-                        Database.updatePlaylistName(YTP_PREFIX +remotePlaylist.title, localPlaylist?.id ?: 0L)
+                    // Cerchiamo la playlist locale per browseId su TUTTE le
+                    // playlist, non solo quelle sincronizzate: una playlist
+                    // "scollegata" (unlink) mantiene il browseId ma ha
+                    // isYoutubePlaylist = false.
+                    val localPlaylist = Database.playlistWithBrowseId(playlistIdChecked)
+
+                    if (localPlaylist != null && !localPlaylist.isYoutubePlaylist) {
+                        // L'utente l'ha convertita in playlist locale: non va
+                        // ricreata né risincronizzata.
+                        Timber.d("importYTMPrivatePlaylists: skip unlinked playlist $playlistIdChecked")
+                        return@withContext
                     }
 
-                    val ytmLikedSongsPlaylist = Database.playlistWithBrowseId("LM")
-
-                    if (ytmLikedSongsPlaylist == null){
+                    if (localPlaylist == null) {
                         Database.insert(
                             Playlist(
-                                name = "YTM Liked Music",
-                                browseId = "LM",
+                                name = (remotePlaylist.title) ?: "",
+                                browseId = playlistIdChecked,
                                 isYoutubePlaylist = true,
-                                isEditable = true
+                                isEditable = (remotePlaylist.isEditable == true)
                             )
                         )
-                    } else Database.updatePlaylistName(YTP_PREFIX +ytmLikedSongsPlaylist.name, ytmLikedSongsPlaylist.id)
-
-                    Database.playlistWithSongsByBrowseId("LM").firstOrNull()?.let {
-                        if (it.playlist.id != 0L && it.songs.isEmpty())
-                            it.playlist.id.let { id ->
-                                ytmPrivatePlaylistSync(
-                                    it.playlist,
-                                    id
-                                )
-                            }
+                    } else {
+                        // Il nome locale viene allineato al titolo remoto.
+                        // In questo modo si "puliscono" anche i vecchi nomi
+                        // con prefisso "account:" delle versioni precedenti.
+                        val newName = remotePlaylist.title
+                        if (!newName.isNullOrBlank() && localPlaylist.name != newName)
+                            Database.updatePlaylistName(newName, localPlaylist.id)
+                        if (remotePlaylist.isEditable == true && !localPlaylist.isEditable)
+                            Database.update(localPlaylist.copy(isEditable = true))
                     }
 
                     Database.playlistWithSongsByBrowseId(playlistIdChecked).firstOrNull()?.let {
@@ -113,6 +115,37 @@ suspend fun importYTMPrivatePlaylists(): Boolean {
                             }
                     }
                 }
+            }
+
+            // La playlist dei brani "Mi piace" viene gestita una sola volta,
+            // indipendentemente dal numero di playlist private.
+            val ytmLikedSongsPlaylist = Database.playlistWithBrowseId("LM")
+
+            if (ytmLikedSongsPlaylist == null) {
+                Database.insert(
+                    Playlist(
+                        name = "YTM Liked Music",
+                        browseId = "LM",
+                        isYoutubePlaylist = true,
+                        isEditable = true
+                    )
+                )
+            } else {
+                // Rimuove eventuali prefissi legacy (es. "account:") accumulati
+                // dalle versioni precedenti.
+                val likedName = cleanPrefix(ytmLikedSongsPlaylist.name)
+                if (likedName.isNotBlank() && likedName != ytmLikedSongsPlaylist.name)
+                    Database.updatePlaylistName(likedName, ytmLikedSongsPlaylist.id)
+            }
+
+            Database.playlistWithSongsByBrowseId("LM").firstOrNull()?.let {
+                if (it.playlist.id != 0L && it.songs.isEmpty())
+                    it.playlist.id.let { id ->
+                        ytmPrivatePlaylistSync(
+                            it.playlist,
+                            id
+                        )
+                    }
             }
 
         }.onFailure {
@@ -154,7 +187,9 @@ fun ytmPrivatePlaylistSync(playlist: Playlist, playlistId: Long) {
 
                             remotePlaylist.songs
                                 .map(Environment.SongItem::asMediaItem)
-                                .onEach(Database::insert)
+                                // Insert awaited: Database.upsert(SongPlaylistMap) subito
+                                // dopo ha una foreign key verso Song.
+                                .onEach { Database.insertMediaItem(it) }
                                 .mapIndexed { position, mediaItem ->
                                     SongPlaylistMap(
                                         songId = mediaItem.mediaId,

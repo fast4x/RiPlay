@@ -3,6 +3,7 @@ package it.fast4x.riplay.ui.components.themed
 
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -683,7 +684,7 @@ fun BaseMediaItemMenu(
         onAddToPlaylist = { playlist, position ->
             if (!isYtSyncEnabled() || !playlist.isYoutubePlaylist){
                 Database.asyncTransaction {
-                    Database.insert(mediaItem)
+                    Database.insertMediaItem(mediaItem)
                     insert(
                         SongPlaylistMap(
                             songId = mediaItem.mediaId,
@@ -778,7 +779,7 @@ fun MiniMediaItemMenu(
         onAddToPlaylist = { playlist, position ->
             if (!isYtSyncEnabled() || !playlist.isYoutubePlaylist){
                 Database.asyncTransaction {
-                    Database.insert(mediaItem)
+                    Database.insertMediaItem(mediaItem)
                     insert(
                         SongPlaylistMap(
                             songId = mediaItem.mediaId,
@@ -1152,14 +1153,11 @@ fun MediaItemMenu(
             }
 
             if (isCreatingNewPlaylist && onAddToPlaylist != null) {
-                InputTextDialog(
+                NewPlaylistDialog(
                     onDismiss = { isCreatingNewPlaylist = false },
-                    title = stringResource(R.string.enter_the_playlist_name),
-                    value = "",
-                    placeholder = stringResource(R.string.enter_the_playlist_name),
-                    setValue = { text ->
+                    onCreate = { playlist ->
                         onDismiss()
-                        onAddToPlaylist(Playlist(name = text), 0)
+                        onAddToPlaylist(playlist, 0)
                     }
                 )
 
@@ -2269,14 +2267,11 @@ fun AddToPlaylistItemMenu(
     val screenHeight = configuration.screenHeightDp.dp
 
     if (isCreatingNewPlaylist) {
-        InputTextDialog(
+        NewPlaylistDialog(
             onDismiss = { isCreatingNewPlaylist = false },
-            title = stringResource(R.string.enter_the_playlist_name),
-            value = "",
-            placeholder = stringResource(R.string.enter_the_playlist_name),
-            setValue = { text ->
+            onCreate = { playlist ->
                 onDismiss()
-                onAddToPlaylist(Playlist(name = text), 0)
+                onAddToPlaylist(playlist, 0)
             }
         )
     }
@@ -2496,24 +2491,11 @@ fun AddToPlaylistArtistSongsMenu(
     val screenHeight = configuration.screenHeightDp.dp
 
     if (isCreatingNewPlaylist) {
-        InputTextDialog(
+        NewPlaylistDialog(
             onDismiss = { isCreatingNewPlaylist = false },
-            title = stringResource(R.string.enter_the_playlist_name),
-            value = "",
-            placeholder = stringResource(R.string.enter_the_playlist_name),
-            setValue = { text ->
+            onCreate = { playlist ->
                 onDismiss()
-                Database.asyncTransaction {
-                    val playlistId = insert(Playlist(name = text))
-                    onAddToPlaylist(
-                        PlaylistPreview(
-                            Playlist(
-                                id = playlistId,
-                                name = text
-                            ), 0
-                        )
-                    )
-                }
+                onAddToPlaylist(PlaylistPreview(playlist, 0))
             }
         )
     }

@@ -2,6 +2,7 @@ package it.fast4x.riplay.ui.components.themed
 
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
@@ -186,7 +187,7 @@ fun BaseMediaItemGridMenu(
         onAddToPlaylist = { playlist, position ->
             if (!isYtSyncEnabled() || !playlist.isYoutubePlaylist){
                 Database.asyncTransaction {
-                    Database.insert(mediaItem)
+                    Database.insertMediaItem(mediaItem)
                     insert(
                         SongPlaylistMap(
                             songId = mediaItem.mediaId,
@@ -264,7 +265,7 @@ fun MiniMediaItemGridMenu(
         onAddToPlaylist = { playlist, position ->
             if (!isYtSyncEnabled() || !playlist.isYoutubePlaylist){
                 Database.asyncTransaction {
-                    Database.insert(mediaItem)
+                    Database.insertMediaItem(mediaItem)
                     insert(
                         SongPlaylistMap(
                             songId = mediaItem.mediaId,
@@ -739,14 +740,11 @@ fun MediaItemGridMenu (
             }
 
             if (isCreatingNewPlaylist && onAddToPlaylist != null) {
-                InputTextDialog(
+                NewPlaylistDialog(
                     onDismiss = { isCreatingNewPlaylist = false },
-                    title = stringResource(R.string.enter_the_playlist_name),
-                    value = "",
-                    placeholder = stringResource(R.string.enter_the_playlist_name),
-                    setValue = { text ->
+                    onCreate = { playlist ->
                         onDismiss()
-                        onAddToPlaylist(Playlist(name = text), 0)
+                        onAddToPlaylist(playlist, 0)
                     }
                 )
             }

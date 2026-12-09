@@ -135,24 +135,11 @@ fun AlbumsItemGridMenu(
                 }
 
                 if (isCreatingNewPlaylist && onAddToPlaylist != null) {
-                    InputTextDialog(
+                    NewPlaylistDialog(
                         onDismiss = { isCreatingNewPlaylist = false },
-                        title = stringResource(R.string.enter_the_playlist_name),
-                        value = "",
-                        placeholder = stringResource(R.string.enter_the_playlist_name),
-                        setValue = { text ->
+                        onCreate = { playlist ->
                             onDismiss()
-                            Database.asyncTransaction {
-                                val playlistId = insert(Playlist(name = text))
-                                onAddToPlaylist(
-                                    PlaylistPreview(
-                                        Playlist(
-                                            id = playlistId,
-                                            name = text
-                                        ), 0
-                                    )
-                                )
-                            }
+                            onAddToPlaylist(PlaylistPreview(playlist, 0))
                         }
                     )
 

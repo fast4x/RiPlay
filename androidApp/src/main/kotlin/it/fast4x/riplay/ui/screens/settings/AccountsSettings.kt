@@ -354,6 +354,7 @@ fun AccountsSettings(
 
         val isYouTubeLoginEnabled = appSettings.enableYtLogin
         val isSyncEnabled = appSettings.enableYtSync
+        val playlistCreationMode = appSettings.playlistCreationMode
         var loginYouTube by remember { mutableStateOf(false) }
         val cookie = appSettings.ytCookie
         val accountName = appSettings.ytAccountName
@@ -370,7 +371,7 @@ fun AccountsSettings(
             emptyList()
         }
 
-        if (search.matchesAny(R.string.title_youtube_music, R.string.enable_youtube_music_login, R.string.disconnect, R.string.connect, R.string.login_connect_or_disconnect_your_account, R.string.login_switch_account, R.string.login_info_you_can_switch_to_another_account_without_completely_disconnecting, R.string.account_info, R.string.login_info_you_can_quickly_check_which_account_you_are_connected_to, R.string.sync_data_with_ytm_account, R.string.sync_data_playlists_albums_artists_history_like_etc, R.string.yt_sync_queue_title, R.string.yt_sync_now, R.string.yt_sync_clear_queue)) {
+        if (search.matchesAny(R.string.title_youtube_music, R.string.enable_youtube_music_login, R.string.disconnect, R.string.connect, R.string.login_connect_or_disconnect_your_account, R.string.login_switch_account, R.string.login_info_you_can_switch_to_another_account_without_completely_disconnecting, R.string.account_info, R.string.login_info_you_can_quickly_check_which_account_you_are_connected_to, R.string.sync_data_with_ytm_account, R.string.sync_data_playlists_albums_artists_history_like_etc, R.string.yt_sync_queue_title, R.string.yt_sync_now, R.string.yt_sync_clear_queue, R.string.playlist_creation_behavior_title, R.string.playlist_creation_behavior_text)) {
             SettingsGroupSpacer()
             SettingsEntryGroupText(title = stringResource(R.string.title_youtube_music))
 
@@ -516,6 +517,21 @@ fun AccountsSettings(
 
                                         AnimatedVisibility(visible = isSyncEnabled) {
                                             Column {
+                                                EnumValueSelectorSettingsEntry(
+                                                    title = stringResource(R.string.playlist_creation_behavior_title),
+                                                    text = stringResource(R.string.playlist_creation_behavior_text),
+                                                    selectedValue = playlistCreationMode,
+                                                    onValueSelected = {
+                                                        coroutineScope.launch {
+                                                            val new = appSettingsManager.activeSettings.value
+                                                                .copy(playlistCreationMode = it)
+                                                            appSettingsManager.updateSettings(new)
+                                                        }
+                                                    },
+                                                    valueText = { stringResource(it.titleRes) },
+                                                    icon = R.drawable.playlist,
+                                                )
+
                                                 YouTubeSyncQueueSettings()
                                             }
                                         }

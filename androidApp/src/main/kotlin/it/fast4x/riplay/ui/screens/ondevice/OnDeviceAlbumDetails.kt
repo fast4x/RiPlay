@@ -2,6 +2,7 @@ package it.fast4x.riplay.ui.screens.ondevice
 
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -89,6 +90,7 @@ import it.fast4x.riplay.ui.components.themed.AutoResizeText
 import it.fast4x.riplay.ui.components.themed.FontSizeRange
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
+import it.fast4x.riplay.ui.components.themed.NewPlaylistDialog
 import it.fast4x.riplay.ui.components.themed.MultiFloatingActionsContainer
 import it.fast4x.riplay.ui.components.themed.NonQueuedMediaItemMenu
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
@@ -276,18 +278,9 @@ fun OnDeviceAlbumDetails(
         )
 
     if (isCreatingNewPlaylist)
-        InputTextDialog(
+        NewPlaylistDialog(
             onDismiss = { isCreatingNewPlaylist = false },
-            title = stringResource(R.string.new_playlist),
-            value = "",
-            placeholder = stringResource(R.string.new_playlist),
-            setValue = {
-                if (it.isNotEmpty()) {
-                    Database.asyncTransaction {
-                        insert(Playlist(name = it))
-                    }
-                }
-            }
+            onCreate = { }
         )
 
     var isViewingQueues by remember { mutableStateOf(false) }
@@ -624,7 +617,7 @@ fun OnDeviceAlbumDetails(
                                                             if (!isYtSyncEnabled() || !playlistPreview.playlist.isYoutubePlaylist) {
                                                                 songs.forEachIndexed { index, song ->
                                                                     Database.asyncTransaction {
-                                                                        Database.insert(song.asMediaItem)
+                                                                        Database.insertMediaItem(song.asMediaItem)
                                                                         insert(
                                                                             SongPlaylistMap(
                                                                                 songId = song.asMediaItem.mediaId,

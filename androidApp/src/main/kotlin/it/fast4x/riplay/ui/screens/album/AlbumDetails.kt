@@ -4,6 +4,7 @@ import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
 import androidx.compose.ui.focus.FocusRequester
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -99,6 +100,7 @@ import it.fast4x.riplay.ui.components.themed.AutoResizeText
 import it.fast4x.riplay.ui.components.themed.FontSizeRange
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
+import it.fast4x.riplay.ui.components.themed.NewPlaylistDialog
 import it.fast4x.riplay.ui.components.themed.ItemsList
 import it.fast4x.riplay.ui.components.themed.LayoutWithAdaptiveThumbnail
 import it.fast4x.riplay.ui.components.themed.MultiFloatingActionsContainer
@@ -327,7 +329,7 @@ fun AlbumDetails(
             )
 
             mediaItems.forEach { mediaItem ->
-                Database.insert(mediaItem)
+                Database.insertMediaItem(mediaItem)
             }
             CoroutineScope(Dispatchers.IO).launch {
                 AlbumRepository().upsertSmart(albumToSave)
@@ -478,18 +480,9 @@ fun AlbumDetails(
         )
 
     if (isCreatingNewPlaylist)
-        InputTextDialog(
+        NewPlaylistDialog(
             onDismiss = { isCreatingNewPlaylist = false },
-            title = stringResource(R.string.new_playlist),
-            value = "",
-            placeholder = stringResource(R.string.new_playlist),
-            setValue = {
-                if (it.isNotEmpty()) {
-                    Database.asyncTransaction {
-                        insert(Playlist(name = it))
-                    }
-                }
-            }
+            onCreate = { }
         )
 
     var isViewingQueues by remember { mutableStateOf(false) }
@@ -1029,7 +1022,7 @@ fun AlbumDetails(
                                                             if (!isYtSyncEnabled() || !playlistPreview.playlist.isYoutubePlaylist) {
                                                                 songs.forEachIndexed { index, song ->
                                                                     Database.asyncTransaction {
-                                                                        Database.insert(song.asMediaItem)
+                                                                        Database.insertMediaItem(song.asMediaItem)
                                                                         insert(
                                                                             SongPlaylistMap(
                                                                                 songId = song.asMediaItem.mediaId,
@@ -1053,7 +1046,7 @@ fun AlbumDetails(
                                                                     ).onSuccess {
                                                                         songs.forEachIndexed { index, song ->
                                                                             Database.asyncTransaction {
-                                                                                Database.insert(song.asMediaItem)
+                                                                                Database.insertMediaItem(song.asMediaItem)
                                                                                 insert(
                                                                                     SongPlaylistMap(
                                                                                         songId = song.asMediaItem.mediaId,

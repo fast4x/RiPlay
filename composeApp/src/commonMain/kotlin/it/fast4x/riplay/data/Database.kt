@@ -79,6 +79,7 @@ import it.fast4x.riplay.extensions.rewind.data.SongsListenedCount
 import it.fast4x.riplay.enums.MusicVaultState
 import androidx.room.execSQL
 import androidx.room.useWriterConnection
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -3578,7 +3579,15 @@ interface Database {
      */
     fun asyncTransaction( block: suspend Database.() -> Unit ) =
         CoroutineScope(Dispatchers.IO).launch {
-            this@Database.block()
+            try {
+                this@Database.block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Un errore SQL (es. FOREIGN KEY constraint failed) non deve
+                // terminare il processo: viene loggato e l'operazione scartata.
+                println("Database.asyncTransaction error: ${e.stackTraceToString()}")
+            }
         }
 
 
@@ -3600,7 +3609,13 @@ interface Database {
      */
     fun asyncQuery( block: suspend Database.() -> Unit ) =
         CoroutineScope(Dispatchers.IO).launch {
-            this@Database.block()
+            try {
+                this@Database.block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                println("Database.asyncQuery error: ${e.stackTraceToString()}")
+            }
         }
 
     // Porting KMP Room 2.8: RawQuery(SupportSQLiteQuery) non è multipiattaforma,

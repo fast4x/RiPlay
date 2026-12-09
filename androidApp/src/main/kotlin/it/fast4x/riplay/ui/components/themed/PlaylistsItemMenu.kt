@@ -80,6 +80,7 @@ fun PlaylistsItemMenu(
     onAddToPreferitesYoutube: (() -> Unit)? = null,
     showOnSyncronize: Boolean = false,
     showUnlink: Boolean = false,
+    showRelink: Boolean = false,
     onSyncronize: (() -> Unit)? = null,
     onRenumberPositions: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -93,6 +94,7 @@ fun PlaylistsItemMenu(
     onResetThumbnail: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)? = null,
     onUnlink: (() -> Unit)? = null,
+    onRelink: (() -> Unit)? = null,
     onBlacklist: (() -> Unit)? = null,
     disableScrollingText: Boolean,
 ) {
@@ -122,8 +124,10 @@ fun PlaylistsItemMenu(
             onAddToPreferitesYoutube = onAddToPreferitesYoutube,
             showOnSyncronize = showOnSyncronize,
             showLinkUnlink = showUnlink,
+            showRelink = showRelink,
             onSyncronize = onSyncronize,
             onUnlink = onUnlink,
+            onRelink = onRelink,
             onBlacklist = onBlacklist,
             onRenumberPositions = onRenumberPositions,
             onDelete = onDelete,
@@ -177,29 +181,13 @@ fun PlaylistsItemMenu(
                 }
 
                 if (isCreatingNewPlaylist && onAddToPlaylist != null) {
-                    InputTextDialog(
+                    NewPlaylistDialog(
                         onDismiss = { isCreatingNewPlaylist = false },
-                        title = stringResource(R.string.enter_the_playlist_name),
-                        value = "",
-                        placeholder = stringResource(R.string.enter_the_playlist_name),
-                        setValue = { text ->
+                        onCreate = { playlist ->
                             onDismiss()
-                            Database.asyncTransaction {
-                                val playlistId = insert(Playlist(name = text))
-                                onAddToPlaylist(
-                                    PlaylistPreview(
-                                        Playlist(
-                                            id = playlistId,
-                                            name = text
-                                        ), 0
-                                    )
-                                )
-                            }
-
-
+                            onAddToPlaylist(PlaylistPreview(playlist, 0))
                         }
                     )
-
                 }
 
                 BackHandler(enabled = isViewingPlaylists) {
@@ -570,6 +558,17 @@ fun PlaylistsItemMenu(
                             onClick = {
                                 onDismiss()
                                 onLinkUnlink()
+                            }
+                        )
+                    }
+
+                    if (showRelink) onRelink?.let { onRelinkClick ->
+                        MenuEntry(
+                            icon = R.drawable.cloud,
+                            text = stringResource(R.string.relink_to_yt),
+                            onClick = {
+                                onDismiss()
+                                onRelinkClick()
                             }
                         )
                     }

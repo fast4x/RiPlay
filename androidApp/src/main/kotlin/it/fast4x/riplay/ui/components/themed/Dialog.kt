@@ -3,6 +3,7 @@ package it.fast4x.riplay.ui.components.themed
 import it.fast4x.riplay.data.models.icon
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -2102,7 +2103,7 @@ fun SongMatchingDialog(
 
                                                     // 2. Inserimento della song solo se assente
                                                     if (songExist(song.asSong.id) == 0) {
-                                                        Database.insert(song.asMediaItem)
+                                                        Database.insertMediaItem(song.asMediaItem)
                                                     }
 
                                                     // 3. Nuova associazione song-playlist

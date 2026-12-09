@@ -2,6 +2,7 @@ package it.fast4x.riplay.services.playback
 
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
@@ -621,7 +622,7 @@ class MediaLibraryServiceCallback(
 
                                         val innerSongsAlbumMap = innerSongs
                                             .map(Environment.SongItem::asMediaItem)
-                                            .onEach { Database.insert(it) }
+                                            .onEach { Database.insertMediaItem(it) }
                                             .mapIndexed { position, mediaItem ->
                                                 SongAlbumMap(
                                                     songId = mediaItem.mediaId,
@@ -704,7 +705,7 @@ class MediaLibraryServiceCallback(
 
                                         val innerSongsAlbumMap = innerSongs
                                             .map(Environment.SongItem::asMediaItem)
-                                            .onEach { Database.insert(it) }
+                                            .onEach { Database.insertMediaItem(it) }
                                             .mapIndexed { position, mediaItem ->
                                                 SongAlbumMap(
                                                     songId = mediaItem.mediaId,

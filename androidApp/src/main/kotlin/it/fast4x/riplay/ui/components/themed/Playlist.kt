@@ -102,13 +102,31 @@ fun Playlist(
                     }
                 }
             }
-            if (playlist.playlist.browseId?.isNotEmpty() == true && !playlist.playlist.name.startsWith(
-                    PIPED_PREFIX)
-            ) {
+            if (playlist.playlist.isYoutubePlaylist) {
+                // Playlist sincronizzata con YouTube Music.
                 Image(
                     painter = painterResource(R.drawable.internet),
-                    colorFilter = ColorFilter.tint(if (playlist.playlist.isYoutubePlaylist) Color.Red.copy(0.75f).compositeOver(
-                        Color.White) else colorPalette().textDisabled),
+                    colorFilter = ColorFilter.tint(
+                        Color.Red.copy(0.75f).compositeOver(Color.White)
+                    ),
+                    modifier = Modifier
+                        .padding(all = 5.dp)
+                        .background(colorPalette().text, CircleShape)
+                        .size(30.dp)
+                        .padding(all = 5.dp),
+                    contentDescription = "Background Image",
+                    contentScale = ContentScale.Fit
+                )
+            } else if (playlist.playlist.browseId?.isNotEmpty() == true && !playlist.playlist.name.startsWith(
+                    PIPED_PREFIX
+                )
+            ) {
+                // Playlist locale che conserva il browseId (scollegata con
+                // "Unlink"): stesso indicatore "dispositivo locale" usato
+                // nelle liste della Home.
+                Image(
+                    painter = painterResource(R.drawable.devices),
+                    colorFilter = ColorFilter.tint(colorPalette().textDisabled),
                     modifier = Modifier
                         .padding(all = 5.dp)
                         .background(colorPalette().text, CircleShape)

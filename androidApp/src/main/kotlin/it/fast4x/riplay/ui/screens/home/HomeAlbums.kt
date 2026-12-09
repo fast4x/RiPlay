@@ -248,17 +248,19 @@ fun HomeAlbums(
 
     fun refresh() {
         if (refreshing) return
-        refreshScope.launch(Dispatchers.IO) {
+        refreshScope.launch {
             refreshing = true
-            justSynced = false
-            delay(500)
+            withContext(Dispatchers.IO) { importYTMLikedAlbums() }
+            justSynced = true
             refreshing = false
         }
     }
 
     LaunchedEffect(Unit, justSynced) {
-        if (!justSynced && importYTMLikedAlbums())
+        if (!justSynced) {
+            withContext(Dispatchers.IO) { importYTMLikedAlbums() }
             justSynced = true
+        }
     }
 
     val sortMenu: @Composable () -> Unit = {

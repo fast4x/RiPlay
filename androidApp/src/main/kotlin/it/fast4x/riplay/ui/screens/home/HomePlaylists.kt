@@ -72,11 +72,11 @@ import it.fast4x.riplay.LocalSelectedQueue
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.R
-import it.fast4x.riplay.commonutils.YTP_PREFIX
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.enums.PlaylistSortBy
 import it.fast4x.riplay.enums.PlaylistType
+import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.PlaylistPreview
@@ -122,6 +122,7 @@ import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.ChoiceMenu
 import it.fast4x.riplay.ui.components.themed.ChoiceOption
 import it.fast4x.riplay.ui.components.themed.ControlChip
+import it.fast4x.riplay.ui.components.themed.NewPlaylistDialog
 import it.fast4x.riplay.ui.components.themed.PlaylistsItemMenu
 import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.px
@@ -134,6 +135,8 @@ import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.viewTypeToolbutton
 import it.fast4x.riplay.utils.YouTubeSyncQueue
+import it.fast4x.riplay.utils.convertPlaylistToLocal
+import it.fast4x.riplay.utils.relinkPlaylistToYouTube
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -198,7 +201,7 @@ fun HomePlaylists(
             PlaylistType.PinnedPlaylist -> PINNED_PREFIX
             PlaylistType.MonthlyPlaylist -> MONTHLY_PREFIX
             PlaylistType.PodcastPlaylist -> ""
-            PlaylistType.YTPlaylist -> YTP_PREFIX
+            PlaylistType.YTPlaylist -> ""
         }
         return when (type) {
             PlaylistType.YTPlaylist -> playlist.isYoutubePlaylist
@@ -253,45 +256,18 @@ fun HomePlaylists(
         override var value: String = ""
         override fun onShortClick() = super.onShortClick()
 
-        override fun onSet(newValue: String) {
-            CoroutineScope(Dispatchers.IO).launch {
-                if (!isYtSyncEnabled()) {
-                    // Sincronizzazione disattivata / non loggato: playlist locale.
-                    Database.asyncTransaction {
-                        insert(Playlist(name = newValue))
-                    }
-                    return@launch
-                }
+        // La creazione è gestita da NewPlaylistDialog, che con la
+        // sincronizzazione attiva chiede se la playlist deve essere locale
+        // (solo dispositivo) o sincronizzata con YouTube Music.
+        override fun onSet(newValue: String) = Unit
 
-                // Con sync attivo provo la creazione remota solo se c'è rete.
-                val remoteId = if (isNetworkConnected()) {
-                    EnvironmentExt.createPlaylist(newValue).getOrNull()
-                        ?.removePrefix("VL")
-                        ?.takeIf { it.isNotBlank() }
-                } else null
-
-                if (remoteId != null) {
-                    Database.asyncTransaction {
-                        insert(
-                            Playlist(
-                                name = newValue,
-                                browseId = remoteId,
-                                isYoutubePlaylist = true,
-                                isEditable = true
-                            )
-                        )
-                    }
-                } else {
-                    // Creo subito la playlist locale e metto in coda la
-                    // creazione remota: i brani aggiunti nel frattempo verranno
-                    // riportati online appena la playlist esiste su YouTube.
-                    val localPlaylistId = Database.insert(Playlist(name = newValue))
-                    if (localPlaylistId != -1L) {
-                        YouTubeSyncQueue.enqueueCreatePlaylist(localPlaylistId, newValue)
-                    }
-                }
-            }
-            onDismiss()
+        @Composable
+        override fun Render() {
+            if (!isActive) return
+            NewPlaylistDialog(
+                onDismiss = ::onDismiss,
+                onCreate = { }
+            )
         }
     }
 
@@ -518,17 +494,19 @@ fun HomePlaylists(
 
     fun refresh() {
         if (refreshing) return
-        refreshScope.launch(Dispatchers.IO) {
+        refreshScope.launch {
             refreshing = true
-            justSynced = false
-            delay(500)
+            withContext(Dispatchers.IO) { importYTMPrivatePlaylists() }
+            justSynced = true
             refreshing = false
         }
     }
 
-    LaunchedEffect(Unit,justSynced) {
-        if ((!justSynced) && importYTMPrivatePlaylists())
+    LaunchedEffect(Unit, justSynced) {
+        if (!justSynced) {
+            withContext(Dispatchers.IO) { importYTMPrivatePlaylists() }
             justSynced = true
+        }
     }
 
     val onDeviceViewModel = LocalOnDeviceViewModel.current
@@ -542,10 +520,35 @@ fun HomePlaylists(
 
     val isNetworkConnected = rememberIsNetworkConnected()
 
+    // Ricollega una playlist locale a YouTube Music allineando i brani.
+    fun relinkPlaylist(playlist: Playlist) {
+        if (!isNetworkConnected) {
+            SmartMessage(
+                context.resources.getString(R.string.no_connection),
+                type = PopupType.Error,
+                context = context
+            )
+            return
+        }
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = relinkPlaylistToYouTube(playlist)
+            SmartMessage(
+                context.resources.getString(
+                    if (result.isSuccess) R.string.relink_to_yt_success else R.string.relink_to_yt_failed
+                ),
+                type = if (result.isSuccess) PopupType.Success else PopupType.Error,
+                context = context
+            )
+        }
+    }
+
     LaunchedEffect(isNetworkConnected) {
-        if (!isNetworkConnected && playlistType !in listOf(PlaylistType.OnDevicePlaylist))
+        // Le playlist locali (non sincronizzate) devono restare accessibili
+        // anche offline: si torna alla vista Playlists solo se era selezionata
+        // la libreria YouTube Music, che richiede la rete.
+        if (!isNetworkConnected && playlistType == PlaylistType.YTPlaylist)
             appSettingsManager.updateSettings(
-                appSettingsManager.activeSettings.value.copy(playlistType = PlaylistType.OnDevicePlaylist)
+                appSettingsManager.activeSettings.value.copy(playlistType = PlaylistType.Playlist)
             )
     }
 
@@ -583,13 +586,16 @@ fun HomePlaylists(
     val showMonthlyPlaylists = appSettings.showMonthlyPlaylists
     val showPipedPlaylists = appSettings.showPipedPlaylists
 
-    val buttonsList = (if (isNetworkConnected) mutableListOf(PlaylistType.Playlist to stringResource(R.string.playlists)) else emptyList()).toMutableList()
+    // Le playlist locali sono sempre disponibili, anche senza connessione.
+    // Etichetta "All" per coerenza con HomeAlbums/HomeArtists (la voce mostra
+    // tutte le playlist).
+    val buttonsList = mutableListOf(PlaylistType.Playlist to stringResource(R.string.all))
     if (isNetworkConnected) {
         buttonsList += PlaylistType.YTPlaylist to stringResource(R.string.library)
         buttonsList += PlaylistType.PodcastPlaylist to stringResource(R.string.podcasts)
-        if (showPinnedPlaylists) buttonsList += PlaylistType.PinnedPlaylist to stringResource(R.string.pinned_playlists)
-        if (showMonthlyPlaylists) buttonsList += PlaylistType.MonthlyPlaylist to stringResource(R.string.monthly_playlists)
     }
+    if (showPinnedPlaylists) buttonsList += PlaylistType.PinnedPlaylist to stringResource(R.string.pinned_playlists)
+    if (showMonthlyPlaylists) buttonsList += PlaylistType.MonthlyPlaylist to stringResource(R.string.monthly_playlists)
 
     buttonsList += PlaylistType.OnDevicePlaylist to stringResource(R.string.on_device)
 
@@ -748,7 +754,7 @@ fun HomePlaylists(
                                     PlaylistType.PinnedPlaylist -> PINNED_PREFIX
                                     PlaylistType.MonthlyPlaylist -> MONTHLY_PREFIX
                                     PlaylistType.PodcastPlaylist -> ""
-                                    PlaylistType.YTPlaylist -> YTP_PREFIX
+                                    PlaylistType.YTPlaylist -> ""
                                 }
                                 val condition: (PlaylistPreview) -> Boolean = {
                                     when (playlistType) {
@@ -794,6 +800,15 @@ fun HomePlaylists(
                                                                 navController = navController,
                                                                 onDismiss = menuState::hide,
                                                                 playlist = preview,
+                                                                showUnlink = preview.playlist.isYoutubePlaylist && !preview.playlist.browseId.isNullOrBlank(),
+                                                                showRelink = isYtSyncEnabled() && !preview.isOnDevice && !preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast,
+                                                                onRelink = { relinkPlaylist(preview.playlist) },
+                                                                onUnlink = {
+                                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                                        // Converte la playlist sincronizzata in una playlist locale.
+                                                                        convertPlaylistToLocal(preview.playlist)
+                                                                    }
+                                                                },
                                                                 disableScrollingText = disableScrollingText,
                                                                 onPlayNext = {
                                                                     coroutineScope.launch(
@@ -900,6 +915,15 @@ fun HomePlaylists(
                                                                 navController = navController,
                                                                 onDismiss = menuState::hide,
                                                                 playlist = preview,
+                                                                showUnlink = preview.playlist.isYoutubePlaylist && !preview.playlist.browseId.isNullOrBlank(),
+                                                                showRelink = isYtSyncEnabled() && !preview.isOnDevice && !preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast,
+                                                                onRelink = { relinkPlaylist(preview.playlist) },
+                                                                onUnlink = {
+                                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                                        // Converte la playlist sincronizzata in una playlist locale.
+                                                                        convertPlaylistToLocal(preview.playlist)
+                                                                    }
+                                                                },
                                                                 disableScrollingText = disableScrollingText,
                                                                 onPlayNext = {
                                                                     coroutineScope.launch(
@@ -988,7 +1012,7 @@ fun HomePlaylists(
                                     PlaylistType.PinnedPlaylist -> PINNED_PREFIX
                                     PlaylistType.MonthlyPlaylist -> MONTHLY_PREFIX
                                     PlaylistType.PodcastPlaylist -> ""
-                                    PlaylistType.YTPlaylist -> YTP_PREFIX
+                                    PlaylistType.YTPlaylist -> ""
                                 }
                                 val condition: (PlaylistPreview) -> Boolean = {
                                     when (playlistType) {
@@ -1041,6 +1065,15 @@ fun HomePlaylists(
                                                                 navController = navController,
                                                                 onDismiss = menuState::hide,
                                                                 playlist = preview,
+                                                                showUnlink = preview.playlist.isYoutubePlaylist && !preview.playlist.browseId.isNullOrBlank(),
+                                                                showRelink = isYtSyncEnabled() && !preview.isOnDevice && !preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast,
+                                                                onRelink = { relinkPlaylist(preview.playlist) },
+                                                                onUnlink = {
+                                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                                        // Converte la playlist sincronizzata in una playlist locale.
+                                                                        convertPlaylistToLocal(preview.playlist)
+                                                                    }
+                                                                },
                                                                 disableScrollingText = disableScrollingText,
                                                                 onPlayNext = {
                                                                     coroutineScope.launch(
@@ -1187,6 +1220,15 @@ fun HomePlaylists(
                                                                 navController = navController,
                                                                 onDismiss = menuState::hide,
                                                                 playlist = preview,
+                                                                showUnlink = preview.playlist.isYoutubePlaylist && !preview.playlist.browseId.isNullOrBlank(),
+                                                                showRelink = isYtSyncEnabled() && !preview.isOnDevice && !preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast,
+                                                                onRelink = { relinkPlaylist(preview.playlist) },
+                                                                onUnlink = {
+                                                                    CoroutineScope(Dispatchers.IO).launch {
+                                                                        // Converte la playlist sincronizzata in una playlist locale.
+                                                                        convertPlaylistToLocal(preview.playlist)
+                                                                    }
+                                                                },
                                                                 disableScrollingText = disableScrollingText,
                                                                 onPlayNext = {
                                                                     coroutineScope.launch(

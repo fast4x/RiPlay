@@ -104,6 +104,7 @@ import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.viewTypeToolbutton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 
@@ -192,14 +193,24 @@ fun HomeArtists(
 
     // Pull to Refresh
     var refreshing by remember { mutableStateOf(false) }
+    var justSynced by rememberSaveable { mutableStateOf(false) }
     val refreshScope = rememberCoroutineScope()
 
     fun refresh() {
         if (refreshing) return
         reloadKey++
         refreshScope.launch {
+            refreshing = true
             withContext(Dispatchers.IO) { importYTMSubscribedChannels() }
+            justSynced = true
             refreshing = false
+        }
+    }
+
+    LaunchedEffect(Unit, justSynced) {
+        if (!justSynced) {
+            withContext(Dispatchers.IO) { importYTMSubscribedChannels() }
+            justSynced = true
         }
     }
 

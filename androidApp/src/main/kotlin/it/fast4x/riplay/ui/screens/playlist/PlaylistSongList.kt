@@ -3,6 +3,7 @@ package it.fast4x.riplay.ui.screens.playlist
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -312,11 +313,12 @@ fun PlaylistSongList(
                 coroutineScope.launch(Dispatchers.Main) {
                     withContext(Dispatchers.IO) {
                         Database.asyncTransaction {
-                            val playlistId = insert(Playlist(name = text, browseId = browseId))
+                            val existing = playlistWithBrowseId(browseId.removePrefix("VL"))
+                            val playlistId = existing?.id ?: insert(Playlist(name = text, browseId = browseId))
 
                             playlistPage?.songs
                                 ?.map(Environment.SongItem::asMediaItem)
-                                ?.onEach { Database.insert(it) }
+                                ?.onEach { Database.insertMediaItem(it) }
                                 ?.mapIndexed { index, mediaItem ->
                                     SongPlaylistMap(
                                         songId = mediaItem.mediaId,
@@ -852,27 +854,35 @@ fun PlaylistSongList(
                                                     }
                                                 }
                                                 Database.asyncTransaction {
-                                                    val playlistId = insert(
-                                                        Playlist(
-                                                            name = (playlistPage?.playlist?.title
-                                                                ?: ""),
-                                                            browseId = remoteId,
-                                                            isYoutubePlaylist = true,
-                                                            isEditable = false
+                                                    val existing = playlistWithBrowseId(remoteId)
+                                                    if (existing != null) {
+                                                        // Playlist già presente in locale (ad es.
+                                                        // convertita in locale con "Unlink"): la
+                                                        // ricolleghiamo invece di duplicarla.
+                                                        update(existing.copy(isYoutubePlaylist = true))
+                                                    } else {
+                                                        val playlistId = insert(
+                                                            Playlist(
+                                                                name = (playlistPage?.playlist?.title
+                                                                    ?: ""),
+                                                                browseId = remoteId,
+                                                                isYoutubePlaylist = true,
+                                                                isEditable = false
+                                                            )
                                                         )
-                                                    )
 
-                                                    playlistPage?.songs
-                                                        ?.map(Environment.SongItem::asMediaItem)
-                                                        ?.onEach { Database.insert(it) }
-                                                        ?.mapIndexed { index, mediaItem ->
-                                                            SongPlaylistMap(
-                                                                songId = mediaItem.mediaId,
-                                                                playlistId = playlistId,
-                                                                position = index
-                                                            ).default()
-                                                        }
-                                                        ?.onEach { Database.insert(it) }
+                                                        playlistPage?.songs
+                                                            ?.map(Environment.SongItem::asMediaItem)
+                                                            ?.onEach { Database.insertMediaItem(it) }
+                                                            ?.mapIndexed { index, mediaItem ->
+                                                                SongPlaylistMap(
+                                                                    songId = mediaItem.mediaId,
+                                                                    playlistId = playlistId,
+                                                                    position = index
+                                                                ).default()
+                                                            }
+                                                            ?.onEach { Database.insert(it) }
+                                                    }
                                                 }
                                             }
 

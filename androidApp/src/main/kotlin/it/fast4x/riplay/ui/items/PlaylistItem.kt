@@ -460,7 +460,13 @@ fun PlaylistItem(
     val isPiped  = remember(name) { name?.startsWith(PIPED_PREFIX, 0, true) == true }
 
     val showInternetIcon = remember(browseId, isPiped, isYoutubePlaylist) {
-        (browseId?.isNotEmpty() == true && !isPiped) || isYoutubePlaylist
+        isYoutubePlaylist
+    }
+
+    // Playlist locale scollegata da YouTube (unlink): ha ancora il browseId
+    // per condivisione/ricollegamento, ma non è più sincronizzata.
+    val showLocalPlaylistIcon = remember(browseId, isPiped, isYoutubePlaylist) {
+        !isYoutubePlaylist && !isPiped && browseId?.isNotEmpty() == true
     }
 
     val cleanName = remember(name) { name?.let { cleanPrefix(it) } }
@@ -508,6 +514,16 @@ fun PlaylistItem(
                 Image(
                     painter = painterResource(R.drawable.internet),
                     colorFilter = if (isYoutubePlaylist) youtubeTintFilter else textDisabledFilter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = iconOverlayModifier
+                )
+            }
+
+            if (showLocalPlaylistIcon) {
+                Image(
+                    painter = painterResource(R.drawable.devices),
+                    colorFilter = textDisabledFilter,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = iconOverlayModifier

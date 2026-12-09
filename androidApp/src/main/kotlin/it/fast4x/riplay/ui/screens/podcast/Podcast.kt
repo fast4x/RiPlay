@@ -3,6 +3,7 @@ package it.fast4x.riplay.ui.screens.podcast
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -228,7 +229,7 @@ fun Podcast(
 
                     podcastPage?.listEpisode
                         ?.map(Environment.Podcast.EpisodeItem::asMediaItem)
-                        ?.onEach { Database.insert(it) }
+                        ?.onEach { Database.insertMediaItem(it) }
                         ?.mapIndexed { index, mediaItem ->
                             SongPlaylistMap(
                                 songId = mediaItem.mediaId,
@@ -527,17 +528,15 @@ fun Podcast(
 
                                                     if (!isYtSyncEnabled() || !playlistPreview.playlist.isYoutubePlaylist) {
                                                         podcastPage?.listEpisode?.forEachIndexed { index, song ->
-                                                            runCatching {
-                                                                Database.insert(song.asMediaItem)
-                                                                runBlocking { Database.insert(
+                                                            Database.asyncTransaction {
+                                                                Database.insertMediaItem(song.asMediaItem)
+                                                                insert(
                                                                     SongPlaylistMap(
                                                                         songId = song.asMediaItem.mediaId,
                                                                         playlistId = playlistPreview.playlist.id,
                                                                         position = position + index
                                                                     ).default()
-                                                                ) }
-                                                            }.onFailure {
-                                                                Timber.e("Failed onAddToPlaylist in PlaylistSongListModern  ${it.stackTraceToString()}")
+                                                                )
                                                             }
                                                         }
                                                     } else {

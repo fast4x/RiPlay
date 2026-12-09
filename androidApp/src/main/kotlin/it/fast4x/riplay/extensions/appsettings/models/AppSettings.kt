@@ -7,6 +7,7 @@ import it.fast4x.riplay.enums.ArtistSortBy
 import it.fast4x.riplay.enums.ArtistsType
 import it.fast4x.riplay.enums.AudioQualityFormat
 import it.fast4x.riplay.enums.BuiltInPlaylist
+import it.fast4x.riplay.enums.PlaylistCreationMode
 import it.fast4x.riplay.enums.CastType
 import it.fast4x.riplay.enums.CheckUpdateState
 import it.fast4x.riplay.enums.CoilDiskCacheMaxSize
@@ -268,6 +269,12 @@ data class AppSettings(
     val artistType: ArtistsType = ArtistsType.Favorites,
     val playlistType: PlaylistType = PlaylistType.Playlist,
     val importPlaylistType: ImportPlaylistType = ImportPlaylistType.Riplay,
+    /**
+     * Comportamento di default quando si crea una nuova playlist e la
+     * sincronizzazione con YouTube Music è attiva: chiedi (default), crea
+     * solo locale oppure sincronizza con il profilo.
+     */
+    val playlistCreationMode: PlaylistCreationMode = PlaylistCreationMode.Ask,
     val shortOnDeviceFolderName: Boolean = false,
     val homeScreenTabIndex: Int = 0,
     val builtInPlaylist: BuiltInPlaylist = BuiltInPlaylist.Favorites,
