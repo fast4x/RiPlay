@@ -186,6 +186,8 @@ data class AppSettings(
     val musicVaultDisclaimerAccepted: Boolean = false,
     val musicVaultPath: String = "",
     val isShowingThumbnailInLockscreen: Boolean = true,
+    // Modalità medley: durata massima in secondi di riproduzione di ogni brano
+    // prima di passare al successivo. 0 = modalità disattivata (nessun job attivo).
     val playbackDuration: Float = 0f,
     val playbackSpeed: Float = 1f,
     val playbackPitch: Float = 1f,

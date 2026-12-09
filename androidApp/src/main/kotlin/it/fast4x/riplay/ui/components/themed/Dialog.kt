@@ -2327,8 +2327,12 @@ fun PlaybackParamsDialog(
                     }
                 },
                 onSlideComplete = {},
-                toDisplay = { "%.0f".format(playbackDuration) },
-                range = 0f..60f
+                // Mostra il valore corrente dello slider (prima veniva formattata la
+                // variabile letta alla composizione, quindi il numero restava fermo
+                // durante il trascinamento e non rifletteva il limite impostato).
+                toDisplay = { "%.0f".format(it) },
+                range = 0f..60f,
+                steps = 59
             )
 
         }

@@ -169,6 +169,7 @@ import it.fast4x.riplay.services.playback.common.StreamRecoveryState
 import it.fast4x.riplay.services.playback.common.decideNativeUaFallback
 import it.fast4x.riplay.services.playback.common.decideStreamRecovery
 import it.fast4x.riplay.services.playback.common.evaluateEndOfSongAction
+import it.fast4x.riplay.services.playback.common.evaluateMedleyTick
 import it.fast4x.riplay.services.playback.common.evaluateWatchdogTransition
 import it.fast4x.riplay.services.playback.common.shouldDeferOnlineFadeInUntilPlaying
 import it.fast4x.riplay.services.playback.common.shouldExoPauseAtEndOfMediaItems
@@ -512,6 +513,7 @@ class PlayerService : MediaLibraryService(),
 
     private var isFading = false // Flag per ignorare il fade del crossfade
     private var playbackWathcDogJob: Job? = null
+    private var medleyModeJob: Job? = null
     private var fadeInJob: Job? = null
     private val FADE_IN_DURATION_MS = 2000L // Durata di default del fade in
     private var lastWatchdogPosition = -1L
@@ -1121,6 +1123,10 @@ class PlayerService : MediaLibraryService(),
                 val onDeviceSongsChanged = appSettings.onDeviceSongSortBy != settings.onDeviceSongSortBy ||
                     songSortOrder != settings.songSortOrder
                 val onDeviceFoldersChanged = appSettings.onDeviceFolderSortBy != settings.onDeviceFolderSortBy
+                // Il medley ragiona in secondi: basta riavviare il job quando cambia
+                // il valore intero, non ad ogni pixel di trascinamento dello slider.
+                val medleyDurationChanged =
+                    appSettings.playbackDuration.toInt() != settings.playbackDuration.toInt()
                 val youtubeQualityPolicyChanged =
                     appSettings.youtubeVideoQuality != settings.youtubeVideoQuality ||
                         appSettings.youtubeDataSaving != settings.youtubeDataSaving ||
@@ -1139,6 +1145,12 @@ class PlayerService : MediaLibraryService(),
                 playlistSortOrder = settings.playlistSortOrder
                 playlistSongsSortBy = settings.playlistSongsSortBy
                 appSettings = settings
+
+                // Modalità medley: (ri)avvio o stop immediato al cambio del limite.
+                if (medleyDurationChanged) {
+                    runCatching { initializeMedleyMode() }
+                        .onFailure { Timber.e("PlayerService settings initializeMedleyMode failed: $it") }
+                }
 
                 // Policy della WebView YouTube (UA nativo + qualità/risparmio dati): se una cambia
                 // davvero, la WebView viene ricreata mantenendo brano e posizione. Non si usa il
@@ -1909,22 +1921,70 @@ class PlayerService : MediaLibraryService(),
         }
     }
 
+    /**
+     * Modalità medley: dopo `appSettings.playbackDuration` secondi di un brano
+     * si passa automaticamente al successivo (0 = modalità disattivata).
+     *
+     * Il job è IDEMPOTENTE e RIAVVIABILE: viene chiamato sia all'avvio del
+     * servizio sia da [startObservingSettings] quando la preferenza cambia.
+     * Prima esisteva solo il ciclo avviato all'avvio: con valore 0 il ciclo
+     * usciva immediatamente e, attivando la modalità a servizio già vivo, non
+     * succedeva nulla fino al riavvio del servizio (e viceversa, una modalità
+     * rimasta attiva continuava a tagliare i brani).
+     *
+     * Regole del ciclo:
+     *  - nessun salto in pausa o a player fermo (la posizione non avanza);
+     *  - un solo salto per brano: il guard sul mediaId evita la raffica di
+     *    handlePlayNext quando la posizione del nuovo brano non è ancora
+     *    riallineata (tipico del motore online, dove la posizione arriva
+     *    dalla WebView);
+     *  - retry con cooldown se il salto non è andato a buon fine (handlePlayNext
+     *    ha un debounce interno di 2s e può ignorare la richiesta).
+     */
     private fun initializeMedleyMode() {
-        this@PlayerService.serviceScope.launch {
-            while (appSettings.playbackDuration > 0) {
+        medleyModeJob?.cancel()
+        medleyModeJob = null
+
+        val limitSeconds = appSettings.playbackDuration.toInt()
+        if (limitSeconds <= 0) {
+            Timber.d("PlayerService initializeMedleyMode disattivata (playbackDuration=${appSettings.playbackDuration})")
+            return
+        }
+
+        Timber.d("PlayerService initializeMedleyMode attiva (limite ${limitSeconds}s)")
+
+        medleyModeJob = this@PlayerService.serviceScope.launch {
+            var lastSkippedMediaId: String? = null
+            var lastSkipAt = 0L
+
+            while (isActive) {
                 withContext(Dispatchers.Main) {
-                    Timber.d("PlayerService initializeMedleyMode medleyDuration ${appSettings.playbackDuration} player.isPlaying ${exoPlayer.isPlaying} internalOnlinePlayerState ${_playerState.value.isPlaying}")
-                    val seconds =
-                        if (currentSong.value?.isLocal == true) exoPlayer.currentPosition.div(1000)
-                            .toInt() else _currentSecond.value.toInt()
-                    if (appSettings.playbackDuration.toInt() <= seconds) {
-                        handlePlayNext("initializeMedleyMode")
+                    val mediaId = currentMediaItemState.value?.mediaId
+                        ?: hybridPlayer.currentMediaItem?.mediaId
+                    // Posizione dallo stesso motore attivo (ExoPlayer o WebView),
+                    // così il limite vale sia per i brani locali sia per gli online.
+                    val decision = evaluateMedleyTick(
+                        isPlaying = hybridPlayer.isPlaying,
+                        mediaId = mediaId,
+                        positionMs = hybridPlayer.currentPosition,
+                        limitSeconds = limitSeconds,
+                        lastSkippedMediaId = lastSkippedMediaId,
+                        lastSkipAtMs = lastSkipAt,
+                        nowMs = System.currentTimeMillis(),
+                        skipRetryMs = MEDLEY_SKIP_RETRY_MS,
+                    )
+
+                    if (decision.shouldSkip) {
+                        lastSkippedMediaId = decision.mediaId
+                        lastSkipAt = System.currentTimeMillis()
+                        Timber.d(
+                            "PlayerService medley: salto brano mediaId=$mediaId " +
+                                "position=${hybridPlayer.currentPosition}ms limite=${limitSeconds}s"
+                        )
+                        handlePlayNext("medley")
                     }
                 }
-                // FIX: il ciclo originario era un BUSY LOOP senza delay (spinning
-                // continuo su un core + handlePlayNext a raffica). Un tick al secondo
-                // è più che sufficiente per la modalità medley.
-                delay(1.seconds)
+                delay(MEDLEY_TICK_MS.milliseconds)
             }
         }
     }
@@ -3513,6 +3573,7 @@ class PlayerService : MediaLibraryService(),
 
             endedObserverJob?.cancel()
             riTuneObserverJob?.cancel()
+            medleyModeJob?.cancel()
             timerJob?.cancel()
             //unstartedWatchdogJob?.cancel()
             volumeNormalizationJob?.cancel()
@@ -6675,6 +6736,11 @@ class PlayerService : MediaLibraryService(),
         // Controllo totale sulla disponibilità del servizio esterno al binder
         private val _isServiceReady = MutableStateFlow(false)
         val isServiceReady: StateFlow<Boolean> = _isServiceReady.asStateFlow()
+
+        // Modalità medley: granularità del controllo posizione e cooldown fra due
+        // richieste di salto sullo stesso brano (handlePlayNext ha un debounce di 2s).
+        private const val MEDLEY_TICK_MS = 500L
+        private const val MEDLEY_SKIP_RETRY_MS = 3_000L
 
         const val NOTIFICATION_ID = 1001
         val NOTIFICATION_CHANNEL_ID = globalContext().resources.getString(R.string.player_notification_channel_id)
