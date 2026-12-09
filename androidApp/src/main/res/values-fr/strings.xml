@@ -808,6 +808,13 @@ Volume BAS : titre précédent</string>
     <string name="youtube_stream_blocked_retry">Réessayer</string>
     <string name="youtube_native_user_agent">Agent utilisateur Android pour le lecteur YouTube</string>
     <string name="youtube_native_user_agent_description">Activé par défaut : le lecteur utilise l\'identité Android WebView standard, ce qui évite que les morceaux en ligne ne s\'arrêtent au bout d\'environ une minute. Désactivez cette option pour que le lecteur s\'identifie comme un navigateur de bureau. Si l\'intégration d\'une vidéo échoue, une nouvelle tentative est effectuée une fois avec l\'identité de navigateur de bureau. Redémarre le lecteur</string>
+    <string name="youtube_video_quality">YouTube video quality</string>
+    <string name="youtube_video_quality_description">Preferred resolution of the online player. It is a preference: YouTube may still use a lower quality depending on player size and network. Changing it restarts the player</string>
+    <string name="youtube_video_quality_auto">Auto</string>
+    <string name="youtube_data_saving">Data saving for YouTube</string>
+    <string name="youtube_data_saving_description">Caps the video quality at 360p and stops pre-loading the next song, on every network. Audio is not reduced; YouTube may still choose a different quality</string>
+    <string name="youtube_data_saving_on_mobile">Data saving on mobile networks</string>
+    <string name="youtube_data_saving_on_mobile_description">Applies the 360p cap and stops pre-loading only on mobile data or metered hotspots. Leave it off if your plan allows high quality everywhere</string>
     <string name="login_required_to_play_this_media">Connexion nécessaire pour lire ce média</string>
     <string name="skip_media_on_notavailable_message">Le média précédent n\'est pas disponible, le lecteur est passé au suivant</string>
     <string name="search_results_for">Résultats de la recherche pour :</string>
@@ -1461,6 +1468,7 @@ Volume BAS : titre précédent</string>
     <string name="storage_your_device_is_running_out_of_storage_the_app_may_not_work_properly">L\'espace de stockage de votre appareil est presque épuisé. L\'application risque de ne pas fonctionner correctement.</string>
     <string name="storage_your_device_is_low_on_storage_consider_freeing_up_some_space_soon">L\'espace de stockage de votre appareil est presque épuisé. Pensez à libérer de l\'espace dès que possible.</string>
     <string name="settings_music_vault_title">Coffre Musical</string>
+    <string name="settings_music_vault_folder">Music Vault folder</string>
     <string name="settings_music_vault_restore_default_folder">Restaurer le dossier par défaut</string>
     <string name="offline">Hors ligne</string>
     <string name="exit_from_riplay">Quitter RiPlay</string>
@@ -1653,6 +1661,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_group_navigation">Barre de navigation</string>
     <string name="settings_search_hint">Rechercher dans les paramètres…</string>
     <string name="settings_group_playback">Lecture</string>
+    <string name="settings_group_youtube">YouTube</string>
     <string name="settings_group_player_interface">Interface du lecteur</string>
     <string name="settings_group_screen_windows">Écran &amp; Fenêtres</string>
     <string name="settings_group_player_layout">Mise en page &amp; Transitions</string>
