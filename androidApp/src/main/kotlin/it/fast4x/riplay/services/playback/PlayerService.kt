@@ -84,6 +84,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import it.fast4x.androidyoutubeplayer.core.player.PlayerConstants
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerUserAgent
+import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerVideoQuality
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayer
 import it.fast4x.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import it.fast4x.androidyoutubeplayer.core.player.options.IFramePlayerOptions
@@ -126,6 +127,7 @@ import it.fast4x.riplay.enums.DurationInMinutes
 import it.fast4x.riplay.enums.MinTimeForEvent
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.PresetsReverb
+import it.fast4x.riplay.enums.YouTubeVideoQuality
 import it.fast4x.riplay.enums.QueueLoopType
 import it.fast4x.riplay.extensions.audiovolume.AudioVolumeObserver
 import it.fast4x.riplay.extensions.audiovolume.OnAudioVolumeChangedListener
@@ -631,6 +633,11 @@ class PlayerService : MediaLibraryService(),
     // Load di recovery in attesa che la WebView torni pronta (onReady)
     private var pendingRecoveryLoadVideoId: String? = null
     private var pendingRecoveryLoadSecond = 0f
+    /**
+     * false = quando la WebView ricreata è pronta non sospendere la recovery in-page del video
+     * (usato dal cambio qualità: la pagina nuova riparte con il proprio budget intatto).
+     */
+    private var pendingRecoverySuspendInPage = true
 
     // Watchdog anti-stallo del motore online
     private var lastProgressSecond = -1f
@@ -753,6 +760,7 @@ class PlayerService : MediaLibraryService(),
 
                 // Facciamo l'inflate della View
                 applyWebViewUserAgentPolicy()
+                applyYouTubeQualityPolicy()
                 val inflatedView = LayoutInflater.from(this)
                     .inflate(R.layout.youtube_player, null, false) as YouTubePlayerView
 
@@ -1112,6 +1120,7 @@ class PlayerService : MediaLibraryService(),
                 val onDeviceSongsChanged = appSettings.onDeviceSongSortBy != settings.onDeviceSongSortBy ||
                     songSortOrder != settings.songSortOrder
                 val onDeviceFoldersChanged = appSettings.onDeviceFolderSortBy != settings.onDeviceFolderSortBy
+                val youtubeQualityChanged = appSettings.youtubeVideoQuality != settings.youtubeVideoQuality
 
                 // Aggiorna lo snapshot prima delle notifiche ad Android Auto.
                 songsSortBy = settings.songSortBy
@@ -1124,6 +1133,10 @@ class PlayerService : MediaLibraryService(),
                 playlistSortOrder = settings.playlistSortOrder
                 playlistSongsSortBy = settings.playlistSongsSortBy
                 appSettings = settings
+
+                // Qualità YouTube: ricrea la WebView per riseminare la memoria qualità (brano e
+                // posizione preservati). Non si usa il riavvio del servizio: non ricrea la WebView.
+                if (youtubeQualityChanged) reloadOnlinePlayerForQualityChange(settings.youtubeVideoQuality)
 
                 // Preserve the streaming relay settings introduced by upstream.
                 if (streamRelayChanged) {
@@ -1580,6 +1593,56 @@ class PlayerService : MediaLibraryService(),
         logWebViewInfo()
     }
 
+    /**
+     * Qualità preferita del player YouTube: viene scritta nella memoria qualità di YouTube prima del load
+     * (AYP `YouTubePlayerVideoQuality`), quindi va impostata prima di creare la WebView.
+     * È una preferenza: YouTube può comunque scegliere altro in base a dimensione player e rete.
+     */
+    private fun applyYouTubeQualityPolicy() {
+        val mode = appSettings.youtubeVideoQuality.toPlayerMode()
+        YouTubePlayerVideoQuality.preferred = mode
+        Timber.i(
+            "AYP-QUALITY policy setting=${appSettings.youtubeVideoQuality} " +
+                    "mode=$mode height=${mode.height}"
+        )
+    }
+
+    /**
+     * Cambio qualità YouTube dalle impostazioni: applica la nuova memoria qualità e ricrea la WebView
+     * mantenendo brano e posizione.
+     *
+     * Perché non basta riavviare il servizio: stopService() + startForegroundService() immediati non
+     * garantiscono la distruzione dell'istanza (Android può consegnare il nuovo start alla stessa
+     * istanza), quindi onCreate() non rigira e la WebView non viene ricreata: la memoria qualità
+     * veniva riseminata solo riavviando l'app.
+     */
+    private fun reloadOnlinePlayerForQualityChange(quality: YouTubeVideoQuality) {
+        YouTubePlayerVideoQuality.preferred = quality.toPlayerMode()
+        val song = currentSong.value
+        Timber.i(
+            "AYP-QUALITY change setting=$quality mode=${YouTubePlayerVideoQuality.preferred} " +
+                    "song=${song?.id} local=${song?.isLocal}"
+        )
+
+        // WebView non ancora creata: la policy verrà letta alla creazione.
+        if (_internalYouTubePlayerView.value == null) return
+
+        if (song != null && !song.isLocal) {
+            recreateOnlinePlayerAndResume(
+                song = song,
+                resumeSecond = recoveryPositionSecond(),
+                wasPlayingWhenError = hybridPlayer.youtubePlayWhenReady ||
+                        _playerState.value.playbackState == PlaybackState.PLAYING,
+                reason = "quality-change",
+                suspendInPageRecovery = false,
+            )
+        } else {
+            // Nessun brano online: si ricrea comunque la WebView così la nuova memoria qualità è
+            // pronta per il prossimo brano online (i brani locali non usano il player YouTube).
+            recreateOnlinePlayerView()
+        }
+    }
+
     /** Log diagnostico: provider/versione della WebView (nessun cookie/token). */
     private fun logWebViewInfo() {
         val info = runCatching { getWebViewInfo(this) }.getOrNull()
@@ -1691,6 +1754,7 @@ class PlayerService : MediaLibraryService(),
         resumeSecond: Float,
         wasPlayingWhenError: Boolean,
         reason: String,
+        suspendInPageRecovery: Boolean = true,
     ) {
         val now = System.currentTimeMillis()
         // Stato del dual-deck/crossfade/preload: appartiene alla WebView che stiamo per distruggere. Senza questo
@@ -1707,6 +1771,7 @@ class PlayerService : MediaLibraryService(),
         // durante la ricreazione viene riletto in onReady (streamRecoveryStartedAtMs).
         pendingRecoveryLoadVideoId = song.id
         pendingRecoveryLoadSecond = resumeSecond
+        pendingRecoverySuspendInPage = suspendInPageRecovery
         resumeDesiredAfterConnectivity = wasPlayingWhenError
         streamRecoveryPending = true
         streamRecoveryStartedAtMs = now
@@ -1775,6 +1840,7 @@ class PlayerService : MediaLibraryService(),
 
         // Ora creiamo la nuova View in uno stato di memoria pulito
         applyWebViewUserAgentPolicy()
+        applyYouTubeQualityPolicy()
         _internalYouTubePlayerView.value = LayoutInflater.from(this)
             .inflate(R.layout.youtube_player, null, false) as YouTubePlayerView
     }
@@ -2523,6 +2589,15 @@ class PlayerService : MediaLibraryService(),
 
         val listener = object : AbstractYouTubePlayerListener() {
 
+            // Diagnostica qualità (sperimentale): conferma lato Kotlin degli eventi emessi dal player.
+            override fun onPlaybackQualityChange(
+                youTubePlayer: YouTubePlayer,
+                playbackQuality: PlayerConstants.PlaybackQuality
+            ) {
+                super.onPlaybackQualityChange(youTubePlayer, playbackQuality)
+                Timber.i("AYP-QUALITY playerService quality=$playbackQuality song=${currentSong.value?.id}")
+            }
+
             override fun onReady(youTubePlayer: YouTubePlayer) {
                 super.onReady(youTubePlayer)
 
@@ -2637,7 +2712,9 @@ class PlayerService : MediaLibraryService(),
                     _currentSecond.value = pendingSecond
                     if (pendingSecond > maxObservedSecond) maxObservedSecond = pendingSecond
                     // La pagina ha gia' esaurito il proprio budget in-page: non si impila un secondo giro identico.
-                    if (isStreamRecovery) youTubePlayer.suspendStreamRecoveryFor(pendingRecoveryId)
+                    // Sul cambio qualità la pagina e' nuova (budget intatto): non va sospesa.
+                    if (isStreamRecovery && pendingRecoverySuspendInPage) youTubePlayer.suspendStreamRecoveryFor(pendingRecoveryId)
+                    pendingRecoverySuspendInPage = true
                     if (playNow) {
                         youTubePlayer.loadVideo(pendingRecoveryId, pendingSecond)
                         hybridPlayer.youtubePlayWhenReady = true
@@ -2753,73 +2830,7 @@ class PlayerService : MediaLibraryService(),
                 updatePlayerState(state)
 
                 when(state) {
-                    /* UNSTARTED è gestito a livello di js
-                    PlayerConstants.PlayerState.UNSTARTED -> {
-                        // 1. Cancelliamo subito eventuali watchdog precedenti per evitare sovrapposizioni
-                        unstartedWatchdogJob?.cancel()
 
-                        if (!firstTimeStarted) {
-                            val expectedMediaId = currentSong.value?.id
-
-                            unstartedWatchdogJob = serviceScope.launch(Dispatchers.Main) {
-                                Timber.d("PlayerService onlinePlayerView: onStateChange UNSTARTED rilevato per mediaId=$expectedMediaId")
-
-                                delay(5000.milliseconds)
-
-                                val stillUnstartedHeavy = _playerState.value.playbackState == PlaybackState.UNSTARTED
-                                val sameMediaHeavy = currentSong.value?.id == expectedMediaId
-
-                                if (stillUnstartedHeavy && sameMediaHeavy && expectedMediaId != null) {
-                                    Timber.e("PlayerService onlinePlayerView: KICK fallito. Persistent UNSTARTED dopo 5s. Probabilmente webView killed. Avvio ricreazione pesante.")
-
-                                    recreateOnlinePlayerView()
-                                    // Recuperiamo la prima istanza valida post-ricreazione
-                                    val currentPlayer = this@PlayerService._internalYouTubePlayer.first { it != null }!!
-
-                                    currentSong.value?.let { item ->
-                                        if (item.isLocal) return@let
-                                        Timber.d("PlayerService onlinePlayerView: Try reload song/video post-crash")
-
-                                        if (exoPlayer.isPlaying) {
-                                            exoPlayer.pause()
-                                            exoPlayer.stop()
-                                        }
-                                        currentPlayer.pause()
-                                        _internalYouTubePlayer.value?.pause()
-
-                                        // Invece di cueVideo, proviamo a usare loadVideo se la tua libreria lo espone,
-                                        // altrimenti manteniamo cueVideo ma seguito da un piccolo delay e play()
-                                        currentPlayer.cueVideo(expectedMediaId, playFromSecond)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                     */
-
-                    /*
-                    PlayerConstants.PlayerState.VIDEO_CUED -> {
-                        Timber.d("PlayerService onlinePlayerView: onStateChange VIDEO_CUED")
-                        playFromSecond = 0f
-                        hybridPlayer.pause()
-                        //_internalYouTubePlayer.value?.pause()
-                        //youTubePlayer.pause()
-                        if (!firstTimeStarted) {
-                            if (!GlobalSharedData.riTuneCastActive || riTuneCastClient.connectionStatus.value != RiTuneConnectionStatus.Connected) {
-                                youTubePlayer.unMute()
-                                youTubePlayer.setVolume(getSystemMediaVolume())
-
-                                // Prepara hybridPlayer per la riproduzione
-                                hybridPlayer.playWhenReady = true
-                                hybridPlayer.play()
-                                //youTubePlayer.play()
-                                Timber.d("PlayerService onlinePlayerView: onStateChange VIDEO_CUED regular play() > ${currentSong.value?.id} ${currentSong.value?.title}")
-                            }
-
-                        }
-
-                    }
-                    */
                     PlayerConstants.PlayerState.PLAYING -> {
                         setLoadPending(LoadPhase.NONE, "onStateChange PLAYING")
                         resumePending = false
@@ -3075,70 +3086,11 @@ class PlayerService : MediaLibraryService(),
 
 
 
-                /*
 
-                Timber.e("PlayerService: onError $error")
-                val errorString = when (error) {
-                    PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER -> when (isYtLoggedIn()) {
-                        false -> "Sorry, content unavailable, try to login next time"
-                        true -> "Sorry, content unavailable"
-                    }
-
-                    PlayerConstants.PlayerError.VIDEO_NOT_FOUND -> "Sorry, content no longer available"
-                    PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST -> "Invalid parameters in request"
-                    else -> null
-                }
-
-                if (errorString != null && lastError != error) {
-                    if (error != PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST)
-                        SmartMessage(
-                            errorString,
-                            PopupType.Warning,
-                            context = this@PlayerService
-                        )
-
-                    if (error == PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST)
-                        currentSong.value?.id?.let {
-                            if(it.isLocal) return@let
-                            // Assicura che ExoPlayer sia fermo
-                            hybridPlayer.pause()
-//                            if (exoPlayer.isPlaying) {
-//                                exoPlayer.pause()
-//                                exoPlayer.stop()
-//                            }
-
-                            if (!GlobalSharedData.riTuneCastActive || riTuneCastClient.connectionStatus.value != RiTuneConnectionStatus.Connected) {
-
-                                hybridPlayer.pause()
-                                youTubePlayer.pause()
-                                youTubePlayer.cueVideo(it, playFromSecond)
-                            }
-                            else this@PlayerService.serviceScope.launch {
-                                riTuneCastClient.sendCommand(
-                                    RiTuneRemoteCommand(
-                                        "load",
-                                        mediaId = it,
-                                        position = playFromSecond
-                                    )
-                                )
-                            }
-                        }
-
-                    return
-                }
-
-                 */
-
-                //lastError = error
 
                 if (!appSettings.skipMediaOnError) return
                 val prev = hybridPlayer.currentMediaItem ?: return
 
-                // Ferma ExoPlayer se sta andando
-//                if (exoPlayer.isPlaying) {
-//                    exoPlayer.pause()
-//                    exoPlayer.stop()
-//                }
 
                 handlePlayNext(
                     "initializeOnlinePlayer.onError with skip on errore enabled"

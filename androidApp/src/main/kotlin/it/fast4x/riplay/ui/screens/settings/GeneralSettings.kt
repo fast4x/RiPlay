@@ -140,6 +140,7 @@ fun GeneralSettings(
     val skipSilence = appSettings.skipSilenceEnabled
     val skipMediaOnError = appSettings.skipMediaOnError
     val youtubeNativeUserAgent = appSettings.youtubeNativeUserAgent
+    val youtubeVideoQuality = appSettings.youtubeVideoQuality
     val volumeNormalization = appSettings.volumeNormalizationEnabled
 
     val useDnsOverHttpsType = appSettings.dnsOverHttpsType
@@ -1090,6 +1091,25 @@ fun GeneralSettings(
                         )
 
                         RestartPlayerService(restartService, onRestart = { restartService = false })
+                    }
+                    if (search.matchesAny(R.string.youtube_video_quality)) {
+                        EnumValueSelectorSettingsEntry(
+                            title = stringResource(R.string.youtube_video_quality),
+                            text = stringResource(R.string.youtube_video_quality_description),
+                            selectedValue = youtubeVideoQuality,
+                            onValueSelected = {
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings(
+                                        appSettingsManager.activeSettings.value.copy(
+                                            youtubeVideoQuality = it
+                                        )
+                                    )
+                                }
+                            },
+                            valueText = { it.displayName }, icon = R.drawable.play,
+                        )
+                        // Nessun riavvio manuale: il PlayerService osserva il setting e ricrea la
+                        // WebView mantenendo brano e posizione (vedi reloadOnlinePlayerForQualityChange).
                     }
                     if (search.matchesAny(R.string.skip_silence)) {
                         SwitchSettingEntry(

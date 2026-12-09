@@ -11,6 +11,18 @@ import org.json.JSONObject
 class IFramePlayerOptions private constructor(private val playerOptions: JSONObject) {
 
   companion object {
+    /**
+     * Origin of the wrapper page (`loadDataWithBaseURL` base URL) and of the media requests.
+     *
+     * It must stay `youtube.com`: with the wrapper on `www.youtube.com` (the iframe origin) the page could
+     * write the embed localStorage directly, but YouTube stopped initializing the embed player in that
+     * configuration (device test 2026-12-09: page ready, `iframe-access: ok`, but no playback at all).
+     *
+     * The embed's quality memory (`yt-player-quality`) lives in the `www.youtube.com` origin, so it is seeded
+     * by a temporary document loaded with that base URL in the same WebView before the player page:
+     * localStorage is per-origin and persistent in the WebView profile, so the iframe later reads the same
+     * value (see WebViewYouTubePlayer.seedEmbedQualityMemory and YouTubePlayerVideoQuality).
+     */
     private val fallbackUrl = "https://youtube.com"
 
     // Se necessario impostare controls = 1 per scongiurare  problemi di rendering dovuti alle possibili restrizioni di sicurezza

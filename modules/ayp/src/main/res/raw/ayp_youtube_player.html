@@ -128,6 +128,40 @@
   var volumeWatchdogInterval = null;
   var desiredVolume = 100;
 
+  // ---- Diagnostica qualità (sperimentale) -------------------------------------------------
+  // Il preset (localStorage["yt-player-quality"] dell'origine www.youtube.com, cioè dell'iframe)
+  // viene seminato da Kotlin PRIMA di caricare questa pagina: qui si registrano solo gli esiti.
+  function qualityDiag(tag, data) {
+    var payload;
+    try { payload = tag + " " + JSON.stringify(data); } catch (e) { payload = tag + " {json-error}"; }
+    console.log("[AYP-QUALITY] " + payload);
+    try {
+      if (YouTubePlayerBridge && typeof YouTubePlayerBridge.sendQualityDiagnostics === "function") {
+        YouTubePlayerBridge.sendQualityDiagnostics(payload);
+      }
+    } catch (e) {}
+  }
+
+  qualityDiag("page", { origin: String(location.origin), href: String(location.href), referrer: String(document.referrer || "") });
+
+  var qualityProbedVideoId = null;
+
+  function scheduleQualityProbes() {
+    var vid = null;
+    try { vid = player.getVideoData().video_id; } catch (e) {}
+    if (vid && qualityProbedVideoId === vid) return;
+    qualityProbedVideoId = vid;
+
+    [3000, 8000, 15000].forEach(function (ms) {
+      setTimeout(function () {
+        var probe = { atMs: ms, videoId: vid };
+        try { probe.quality = player.getPlaybackQuality(); } catch (e) { probe.quality = "<error>"; }
+        try { probe.levels = player.getAvailableQualityLevels(); } catch (e) { probe.levels = "<error>"; }
+        qualityDiag("probe", probe);
+      }, ms);
+    });
+  }
+
   // WatchDog per UNSTARTED
   var lastLoadRequest = null;
   var unstartedRetryDone = false;
@@ -443,6 +477,7 @@
       width:  '100%',
       events: {
         onReady: function(event) {
+          qualityDiag("deck-ready", { deck: deckIdx });
           deckReady[deckIdx] = true;
           var isStandby = (deckIdx !== activeDeckIndex);
           configureDeckAudioAndIframe(decks[deckIdx], isStandby);
@@ -495,6 +530,7 @@
         },
         onStateChange: function(event) {
           var st = event.data;
+          qualityDiag("deck-state", { deck: deckIdx, st: st });
           var deckInstance = decks[deckIdx];
           recNoteState(deckIdx, st);
 
@@ -547,6 +583,7 @@
           sendPlayerStateChange(st);
         },
         onPlaybackQualityChange: function(event) {
+          qualityDiag("event", { deck: deckIdx, quality: event.data });
           if (deckIdx === activeDeckIndex && YouTubePlayerBridge) {
             YouTubePlayerBridge.sendPlaybackQualityChange(event.data);
           }
@@ -671,6 +708,7 @@
         YouTubePlayerBridge.sendStateChange(PLAYING);
         startSendCurrentTimeInterval();
         sendVideoData(player);
+        scheduleQualityProbes();
         return;
       case YT.PlayerState.PAUSED:
         YouTubePlayerBridge.sendStateChange(PAUSED);

@@ -3,6 +3,7 @@ package it.fast4x.androidyoutubeplayer.core.player
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.Log
 import android.webkit.JavascriptInterface
 import androidx.annotation.RestrictTo
 import it.fast4x.androidyoutubeplayer.core.player.listeners.YouTubePlayerListener
@@ -124,6 +125,16 @@ class YouTubePlayerBridge(private val youTubePlayerOwner: YouTubePlayerBridgeCal
   @JavascriptInterface
   fun sendApiChange() = mainThreadHandler.post {
     youTubePlayerOwner.listeners.forEach { it.onApiChange(youTubePlayerOwner.getInstance()) }
+  }
+
+  /**
+   * Diagnostica della qualità (sperimentale): la pagina invia righe compatte `tag {json}`.
+   * Non passa dai listener: serve solo a rendere visibili in logcat gli esiti della pagina
+   * (origine, scrittura di `yt-player-quality`, qualità riportata dal player).
+   */
+  @JavascriptInterface
+  fun sendQualityDiagnostics(payload: String) {
+    Log.i("AYP-QUALITY", "js-bridge: $payload")
   }
 
   @JavascriptInterface

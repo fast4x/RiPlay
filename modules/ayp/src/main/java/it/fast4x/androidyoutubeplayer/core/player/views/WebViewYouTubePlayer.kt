@@ -8,9 +8,11 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
+import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.annotation.GuardedBy
 import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.createBitmap
@@ -21,6 +23,7 @@ import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayer
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerBridge
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerCallbacks
 import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerUserAgent
+import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerVideoQuality
 import it.fast4x.androidyoutubeplayer.core.player.listeners.YouTubePlayerListener
 import it.fast4x.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import it.fast4x.androidyoutubeplayer.core.player.toFloat
@@ -114,6 +117,13 @@ internal class WebViewYouTubePlayer (
   defStyleAttr: Int = 0
 ) : WebView(context, attrs, defStyleAttr), YouTubePlayerBridge.YouTubePlayerBridgeCallbacks {
 
+  private companion object {
+    /** Origine dell'iframe creato dal widget: l'unica dove vive `yt-player-quality`. */
+    const val SEED_ORIGIN = "https://www.youtube.com"
+    const val SEED_HTML = "<!doctype html><html><body></body></html>"
+    const val SEED_TIMEOUT_MS = 1500L
+  }
+
   private val youTubePlayerCallbacks = YouTubePlayerCallbacks()
   private val _youTubePlayer = YouTubePlayerImpl(this, youTubePlayerCallbacks)
   internal val youtubePlayer: YouTubePlayer get() = _youTubePlayer
@@ -185,6 +195,17 @@ internal class WebViewYouTubePlayer (
           }
         } catch (e: Exception) { super.getDefaultVideoPoster() }
       }
+
+      // Diagnostica qualita' (sperimentale): solo le righe marcate, per non inondare logcat con
+      // i molti console.log gia' presenti nella pagina.
+      override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+        val message = consoleMessage.message()
+        if (message.contains("[AYP-QUALITY]")) {
+          Log.i("AYP-QUALITY", "js: $message")
+          return true
+        }
+        return super.onConsoleMessage(consoleMessage)
+      }
     }
 
     // videoId: quando c'è, va QUOTATO come stringa JS; quando manca, è undefined JS vero
@@ -198,9 +219,65 @@ internal class WebViewYouTubePlayer (
       .replace("<<injectedVideoId>>", injectedVideoId)
       .replace("<<injectedPlayerVars>>", injectedPlayerVars)
 
-    // Caricamento definitivo impostando l'Origin corretto per bypassare le restrizioni CORS sui codec audio
+    // Caricamento definitivo impostando l'Origin corretto per bypassare le restrizioni CORS sui codec audio.
+    // Deve restare youtube.com: con la pagina wrapper su www.youtube.com (origine dell'iframe) YouTube non
+    // inizializza più il player embed (test device 2026-12-09).
     val baseUrl = playerOptions.getOrigin()
-    loadDataWithBaseURL(baseUrl, htmlPage, "text/html", "utf-8", null)
+    Log.i(
+      "AYP-QUALITY",
+      "initWebView baseUrl=$baseUrl origin=${playerOptions.getOrigin()} " +
+        "uaMode=${YouTubePlayerUserAgent.mode} qualityMode=${YouTubePlayerVideoQuality.preferred} " +
+        "presetHeight=${YouTubePlayerVideoQuality.presetHeight()} videoId=$videoId"
+    )
+    // La memoria qualità dell'embed vive nell'origine www.youtube.com: la si semina in un documento
+    // temporaneo con quel base URL (stessa WebView, stesso profilo) e SOLO DOPO si carica la pagina
+    // del player sull'origine storica youtube.com.
+    seedEmbedQualityMemory(baseUrl, htmlPage)
+  }
+
+  /**
+   * Scrive (o rimuove) `localStorage["yt-player-quality"]` per l'origine `www.youtube.com`, cioè quella
+   * dell'iframe embed, prima di caricare la pagina del player.
+   *
+   * localStorage è per-origine e persistente nel profilo della WebView: il documento temporaneo caricato
+   * con base URL `https://www.youtube.com` scrive esattamente il bucket che l'iframe leggerà alla scelta
+   * del primo stream. Se la semina non riesce (timeout) la pagina del player viene caricata comunque.
+   */
+  private fun seedEmbedQualityMemory(baseUrl: String, htmlPage: String) {
+    val height = YouTubePlayerVideoQuality.presetHeight()
+    val preset = YouTubePlayerVideoQuality.localStoragePresetJs(height)
+    val js = if (height == null) {
+      "localStorage.removeItem('yt-player-quality'); localStorage.getItem('yt-player-quality');"
+    } else {
+      "localStorage.setItem('yt-player-quality', JSON.stringify($preset)); localStorage.getItem('yt-player-quality');"
+    }
+
+    val mainHandler = Handler(Looper.getMainLooper())
+    var done = false
+
+    fun openPlayer() {
+      if (done) return
+      done = true
+      mainHandler.removeCallbacksAndMessages(null)
+      loadDataWithBaseURL(baseUrl, htmlPage, "text/html", "utf-8", null)
+    }
+
+    webViewClient = object : WebViewClient() {
+      override fun onPageFinished(view: WebView, url: String) {
+        if (done) return
+        evaluateJavascript(js) { result ->
+          Log.i("AYP-QUALITY", "seed origin=$url preset=$preset stored=$result")
+          openPlayer()
+        }
+      }
+    }
+    loadDataWithBaseURL(SEED_ORIGIN, SEED_HTML, "text/html", "utf-8", null)
+    mainHandler.postDelayed({
+      if (!done) {
+        Log.w("AYP-QUALITY", "seed timeout: player page loads without seeding")
+        openPlayer()
+      }
+    }, SEED_TIMEOUT_MS)
   }
 
   override fun onWindowVisibilityChanged(visibility: Int) {

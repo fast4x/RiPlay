@@ -68,6 +68,7 @@ import it.fast4x.riplay.enums.WidgetAccentColor
 import it.fast4x.riplay.enums.WidgetBackground
 import it.fast4x.riplay.enums.WidgetBadgePosition
 import it.fast4x.riplay.enums.WidgetTheme
+import it.fast4x.riplay.enums.YouTubeVideoQuality
 import it.fast4x.riplay.extensions.smoothloader.LoaderStyle
 import kotlinx.serialization.Serializable
 import java.net.Proxy
@@ -295,6 +296,12 @@ data class AppSettings(
      * con l'UA nativo fa un retry per-video con l'UA desktop (NativeUaFallbackPolicy).
      */
     val youtubeNativeUserAgent: Boolean = true,
+    /**
+     * Qualità preferita del player YouTube online. Scritta nella memoria qualità di YouTube prima del load
+     * (AYP `YouTubePlayerVideoQuality`): è una preferenza, YouTube può comunque scegliere altro in base a
+     * dimensione del player e rete. Auto = nessun preset.
+     */
+    val youtubeVideoQuality: YouTubeVideoQuality = YouTubeVideoQuality.Auto,
     val dnsOverHttpsType: DnsOverHttpsType = DnsOverHttpsType.None,
     val handleAudioFocusEnabled: Boolean = true,
     val showShuffleSongsAA: Boolean = true,
