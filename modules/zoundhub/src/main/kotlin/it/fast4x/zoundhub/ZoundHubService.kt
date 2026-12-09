@@ -10,6 +10,7 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.*
 import io.ktor.serialization.kotlinx.json.*
+import io.ktor.http.encodeURLParameter
 import it.fast4x.zoundhub.models.ZoundHubArtistPage
 import it.fast4x.zoundhub.models.ZoundHubCatalog
 import it.fast4x.zoundhub.models.ZoundHubNameEntry
@@ -170,9 +171,20 @@ class ZoundHubService(
                     "?title=${encodeUrlParam(title)}&body=${encodeUrlParam(body)}"
         }
 
-        /** Percent-encoding di un valore per query string (spazio come %20). */
+        /**
+         * Percent-encoding di un valore per query string (spazio come %20).
+         *
+         * ENCODING (fix crash Android < 13): NON usare
+         * `java.net.URLEncoder.encode(String, Charset)`: quell'overload esiste
+         * solo da Android 13 (API 33) e su Android 11/12 lancia
+         * NoSuchMethodError a runtime. Questo e' un modulo Kotlin/JVM puro,
+         * compilato contro il JDK: il lint Android non puo' accorgersene.
+         * Si usa l'encoder di Ktor (dipendenza gia' presente nel modulo),
+         * identico su JVM e Android, con `spaceToPlus = false` per avere
+         * '%20' invece di '+' come descritto sopra.
+         */
         private fun encodeUrlParam(value: String): String =
-            java.net.URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+            value.encodeURLParameter(spaceToPlus = false)
 
         /**
          * Bucket (0..63) di una scheda artista, replica esatta della

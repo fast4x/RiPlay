@@ -7,6 +7,7 @@ import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.encodeURLParameter
 import it.fast4x.spotifymeta.utils.ProxyPreferences
 import it.fast4x.spotifymeta.utils.getProxy
 import kotlinx.coroutines.Dispatchers
@@ -81,10 +82,19 @@ object SpotifyArtistResolver {
      * dell'utente (non scaricabile come HTML: la pagina e' una SPA).
      * Il titolo "Artist suggestion" nel form GitHub resta pre-compilato:
      * questo link serve solo a far trovare e copiare l'URL giusto.
+     *
+     * ENCODING (fix crash Android < 13): NON usare
+     * `java.net.URLEncoder.encode(String, Charset)`: quell'overload esiste
+     * solo da Android 13 (API 33) e su Android 11/12 genera
+     * NoSuchMethodError a runtime. Questo e' un modulo Kotlin/JVM puro,
+     * compilato contro il JDK: il lint Android (NewApi) non puo' accorgersene,
+     * quindi l'errore si manifesta solo sul device. Si usa l'encoder di Ktor
+     * (dipendenza gia' presente nel modulo), identico su JVM e Android,
+     * con `spaceToPlus = false` cosi' lo spazio diventa %20 e non '+'
+     * (l'encoding "form" non e' valido in un path segment).
      */
     fun searchUrl(artistName: String): String =
-        "https://open.spotify.com/search/" +
-                java.net.URLEncoder.encode(artistName, Charsets.UTF_8).replace("+", "%20")
+        "https://open.spotify.com/search/" + artistName.encodeURLParameter(spaceToPlus = false)
 
     /** Risultato del livello automatico: entita' Wikidata + ID Spotify trovato. */
     data class WikidataMatch(
