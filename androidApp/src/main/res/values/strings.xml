@@ -810,6 +810,10 @@
     <string name="youtube_video_quality">YouTube video quality</string>
     <string name="youtube_video_quality_description">Preferred resolution of the online player. It is a preference: YouTube may still use a lower quality depending on player size and network. Changing it restarts the player</string>
     <string name="youtube_video_quality_auto">Auto</string>
+    <string name="youtube_data_saving">Data saving for YouTube</string>
+    <string name="youtube_data_saving_description">Caps the video quality at 360p and stops pre-loading the next song, on every network. Audio is not reduced; YouTube may still choose a different quality</string>
+    <string name="youtube_data_saving_on_mobile">Data saving on mobile networks</string>
+    <string name="youtube_data_saving_on_mobile_description">Applies the 360p cap and stops pre-loading only on mobile data or metered hotspots. Leave it off if your plan allows high quality everywhere</string>
     <string name="login_required_to_play_this_media">Login required to play this media</string>
     <string name="skip_media_on_notavailable_message">Previous media is not available, skipped to next</string>
     <string name="search_results_for">Search results for:</string>
@@ -1658,6 +1662,7 @@
     <string name="settings_group_navigation">Navigation bar</string>
     <string name="settings_search_hint">Search in settings…</string>
     <string name="settings_group_playback">Playback</string>
+<string name="settings_group_youtube">YouTube</string>
     <string name="settings_group_player_interface">Player interface</string>
     <string name="settings_group_screen_windows">Screen &amp; windows</string>
     <string name="settings_group_player_layout">Layout &amp; transitions</string>

@@ -127,7 +127,6 @@ import it.fast4x.riplay.enums.DurationInMinutes
 import it.fast4x.riplay.enums.MinTimeForEvent
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.PresetsReverb
-import it.fast4x.riplay.enums.YouTubeVideoQuality
 import it.fast4x.riplay.enums.QueueLoopType
 import it.fast4x.riplay.extensions.audiovolume.AudioVolumeObserver
 import it.fast4x.riplay.extensions.audiovolume.OnAudioVolumeChangedListener
@@ -144,6 +143,8 @@ import it.fast4x.riplay.utils.TimerJob
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.globalContext
+import it.fast4x.riplay.utils.isConnectionMetered
+import it.fast4x.riplay.utils.YouTubeQualityPolicy
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.getWebViewInfo
 import it.fast4x.riplay.utils.isOfficialContent
@@ -1120,7 +1121,12 @@ class PlayerService : MediaLibraryService(),
                 val onDeviceSongsChanged = appSettings.onDeviceSongSortBy != settings.onDeviceSongSortBy ||
                     songSortOrder != settings.songSortOrder
                 val onDeviceFoldersChanged = appSettings.onDeviceFolderSortBy != settings.onDeviceFolderSortBy
-                val youtubeQualityChanged = appSettings.youtubeVideoQuality != settings.youtubeVideoQuality
+                val youtubeQualityPolicyChanged =
+                    appSettings.youtubeVideoQuality != settings.youtubeVideoQuality ||
+                        appSettings.youtubeDataSaving != settings.youtubeDataSaving ||
+                        appSettings.youtubeDataSavingOnMobile != settings.youtubeDataSavingOnMobile
+                val youtubeNativeUserAgentChanged =
+                    appSettings.youtubeNativeUserAgent != settings.youtubeNativeUserAgent
 
                 // Aggiorna lo snapshot prima delle notifiche ad Android Auto.
                 songsSortBy = settings.songSortBy
@@ -1134,9 +1140,18 @@ class PlayerService : MediaLibraryService(),
                 playlistSongsSortBy = settings.playlistSongsSortBy
                 appSettings = settings
 
-                // Qualità YouTube: ricrea la WebView per riseminare la memoria qualità (brano e
-                // posizione preservati). Non si usa il riavvio del servizio: non ricrea la WebView.
-                if (youtubeQualityChanged) reloadOnlinePlayerForQualityChange(settings.youtubeVideoQuality)
+                // Policy della WebView YouTube (UA nativo + qualità/risparmio dati): se una cambia
+                // davvero, la WebView viene ricreata mantenendo brano e posizione. Non si usa il
+                // riavvio del servizio: non ricrea la WebView.
+                if (youtubeNativeUserAgentChanged || youtubeQualityPolicyChanged) {
+                    refreshWebViewPolicies(
+                        when {
+                            youtubeNativeUserAgentChanged && youtubeQualityPolicyChanged -> "settings-ua-quality"
+                            youtubeNativeUserAgentChanged -> "settings-ua"
+                            else -> "settings-quality"
+                        }
+                    )
+                }
 
                 // Preserve the streaming relay settings introduced by upstream.
                 if (streamRelayChanged) {
@@ -1599,46 +1614,67 @@ class PlayerService : MediaLibraryService(),
      * È una preferenza: YouTube può comunque scegliere altro in base a dimensione player e rete.
      */
     private fun applyYouTubeQualityPolicy() {
-        val mode = appSettings.youtubeVideoQuality.toPlayerMode()
+        val metered = isConnectionMetered()
+        val mode = YouTubeQualityPolicy.effectiveMode(appSettings, metered)
         YouTubePlayerVideoQuality.preferred = mode
         Timber.i(
-            "AYP-QUALITY policy setting=${appSettings.youtubeVideoQuality} " +
-                    "mode=$mode height=${mode.height}"
+            "AYP-QUALITY policy quality=${appSettings.youtubeVideoQuality} " +
+                    "dataSaving=${appSettings.youtubeDataSaving} " +
+                    "savingOnMobile=${appSettings.youtubeDataSavingOnMobile} " +
+                    "metered=$metered -> mode=$mode height=${mode.height}"
         )
     }
 
     /**
-     * Cambio qualità YouTube dalle impostazioni: applica la nuova memoria qualità e ricrea la WebView
-     * mantenendo brano e posizione.
+     * Applica le policy della WebView YouTube (UA + qualità/risparmio dati) e, se una di esse cambia
+     * davvero, ricrea la WebView mantenendo brano e posizione.
      *
      * Perché non basta riavviare il servizio: stopService() + startForegroundService() immediati non
      * garantiscono la distruzione dell'istanza (Android può consegnare il nuovo start alla stessa
-     * istanza), quindi onCreate() non rigira e la WebView non viene ricreata: la memoria qualità
-     * veniva riseminata solo riavviando l'app.
+     * istanza), quindi onCreate() non rigira e la WebView non viene ricreata: le nuove policy
+     * venivano lette solo al riavvio dell'app.
      */
-    private fun reloadOnlinePlayerForQualityChange(quality: YouTubeVideoQuality) {
-        YouTubePlayerVideoQuality.preferred = quality.toPlayerMode()
-        val song = currentSong.value
+    private fun refreshWebViewPolicies(reason: String) {
+        val uaModeBefore = YouTubePlayerUserAgent.mode
+        applyWebViewUserAgentPolicy()
+        val uaModeChanged = YouTubePlayerUserAgent.mode != uaModeBefore
+
+        val metered = isConnectionMetered()
+        val dataSaving = YouTubeQualityPolicy.isDataSavingActive(appSettings, metered)
+        val effective = YouTubeQualityPolicy.effectiveMode(appSettings, metered)
+        val previous = YouTubePlayerVideoQuality.preferred
+        YouTubePlayerVideoQuality.preferred = effective
+
         Timber.i(
-            "AYP-QUALITY change setting=$quality mode=${YouTubePlayerVideoQuality.preferred} " +
-                    "song=${song?.id} local=${song?.isLocal}"
+            "AYP-QUALITY refresh ($reason) uaMode=$uaModeBefore->${YouTubePlayerUserAgent.mode} " +
+                    "metered=$metered dataSaving=$dataSaving effective=$effective previous=$previous"
         )
 
-        // WebView non ancora creata: la policy verrà letta alla creazione.
+        if (dataSaving) {
+            // Nessun precaricamento del brano successivo: si risparmia traffico.
+            preloadNextTrackJob?.cancel()
+        } else {
+            // Risparmio dati disattivato: il preload torna disponibile.
+            schedulePreloadNextTrack(1200L)
+        }
+
+        if (!uaModeChanged && effective == previous) return
+        // WebView non ancora creata: le policy verranno lette alla creazione.
         if (_internalYouTubePlayerView.value == null) return
 
+        val song = currentSong.value
         if (song != null && !song.isLocal) {
             recreateOnlinePlayerAndResume(
                 song = song,
                 resumeSecond = recoveryPositionSecond(),
                 wasPlayingWhenError = hybridPlayer.youtubePlayWhenReady ||
                         _playerState.value.playbackState == PlaybackState.PLAYING,
-                reason = "quality-change",
+                reason = if (uaModeChanged) "ua-change" else "quality-change",
                 suspendInPageRecovery = false,
             )
         } else {
-            // Nessun brano online: si ricrea comunque la WebView così la nuova memoria qualità è
-            // pronta per il prossimo brano online (i brani locali non usano il player YouTube).
+            // Nessun brano online: si ricrea comunque la WebView così le nuove policy sono
+            // pronte per il prossimo brano online (i brani locali non usano il player YouTube).
             recreateOnlinePlayerView()
         }
     }
@@ -2520,6 +2556,11 @@ class PlayerService : MediaLibraryService(),
 
     private fun schedulePreloadNextTrack(delayMs: Long = 1200L) {
         preloadNextTrackJob?.cancel()
+        if (YouTubeQualityPolicy.isDataSavingActive(appSettings, isConnectionMetered())) {
+            // Risparmio dati: niente pre-buffering del brano successivo (è traffico extra).
+            Timber.d("PlayerService preloadNextTrack skipped: data saving active")
+            return
+        }
         val effectiveDelayMs = if (appSettings.crossfadeDuration != CrossfadeDuration.Off) {
             maxOf(delayMs, appSettings.crossfadeDuration.milliseconds + 800L)
         } else {
@@ -4873,6 +4914,11 @@ class PlayerService : MediaLibraryService(),
 
             override fun onNetworkRestored() {
                 serviceScope.launch(Dispatchers.Main) { handleNetworkRestored() }
+            }
+
+            override fun onMeteredChanged(isMetered: Boolean) {
+                // Rete mobile <-> Wi-Fi: la qualità effettiva (risparmio dati) può cambiare.
+                serviceScope.launch(Dispatchers.Main) { refreshWebViewPolicies("metered=$isMetered") }
             }
         }
 

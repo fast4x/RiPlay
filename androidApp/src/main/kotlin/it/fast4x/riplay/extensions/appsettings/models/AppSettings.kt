@@ -302,6 +302,18 @@ data class AppSettings(
      * dimensione del player e rete. Auto = nessun preset.
      */
     val youtubeVideoQuality: YouTubeVideoQuality = YouTubeVideoQuality.Auto,
+    /**
+     * Risparmio dati YouTube: limita la qualità video a 360p e disattiva il precaricamento del brano
+     * successivo, su qualsiasi rete. La qualità audio non viene toccata (YouTube può comunque scegliere
+     * diversamente in base a player/rete).
+     */
+    val youtubeDataSaving: Boolean = false,
+    /**
+     * Applica il risparmio dati solo quando la rete attiva è a consumo (rete mobile / hotspot).
+     * Default false: chi ha un piano dati capiente mantiene la qualità scelta anche in mobilità.
+     * Ignorato quando [youtubeDataSaving] è true (che vale su tutte le reti).
+     */
+    val youtubeDataSavingOnMobile: Boolean = false,
     val dnsOverHttpsType: DnsOverHttpsType = DnsOverHttpsType.None,
     val handleAudioFocusEnabled: Boolean = true,
     val showShuffleSongsAA: Boolean = true,

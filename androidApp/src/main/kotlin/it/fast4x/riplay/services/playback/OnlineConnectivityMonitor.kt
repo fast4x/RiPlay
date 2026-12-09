@@ -44,6 +44,12 @@ class OnlineConnectivityMonitor(private val context: Context) {
 
         /** La rete di default è appena tornata disponibile. */
         fun onNetworkRestored()
+
+        /**
+         * La rete attiva è cambiata da/verso una rete a consumo (rete mobile / hotspot).
+         * Notificato solo su transizione reale. Default no-op per i listener esistenti.
+         */
+        fun onMeteredChanged(isMetered: Boolean) {}
     }
 
     private val listeners = mutableListOf<Listener>()
@@ -56,6 +62,11 @@ class OnlineConnectivityMonitor(private val context: Context) {
     /** Lettura sincrona e sempre aggiornata dello stato di connettività. */
     @Volatile
     var isNetworkAvailable: Boolean = false
+        private set
+
+    /** True se la rete attiva è a consumo (rete mobile/hotspot). Aggiornato dai callback di sistema. */
+    @Volatile
+    var isNetworkMetered: Boolean = false
         private set
 
     private var defaultNetworkCallback: ConnectivityManager.NetworkCallback? = null
@@ -98,6 +109,7 @@ class OnlineConnectivityMonitor(private val context: Context) {
         // (o in un garage) dobbiamo saperlo PRIMA del primo callback di sistema.
         val initial = queryCurrentAvailability(connectivityManager)
         setAvailabilityInternal(initial, "stato-iniziale", dispatchToListeners = false)
+        setMeteredInternal(queryCurrentMetered(connectivityManager), "stato-iniziale", dispatchToListeners = false)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             val callback = object : ConnectivityManager.NetworkCallback() {
@@ -116,6 +128,10 @@ class OnlineConnectivityMonitor(private val context: Context) {
                     // può comunque ripartire; gli stalli residui li copre il watchdog.
                     updateAvailability(
                         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                        "onCapabilitiesChanged"
+                    )
+                    updateMetered(
+                        !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
                         "onCapabilitiesChanged"
                     )
                 }
@@ -184,6 +200,17 @@ class OnlineConnectivityMonitor(private val context: Context) {
         }.getOrDefault(false)
     }
 
+    /**
+     * Interrogazione diretta dello stato "a consumo" (rete mobile/hotspot) della rete attiva.
+     * Usata per lo stato iniziale e come fallback quando i callback non espongono le capabilities.
+     */
+    fun queryCurrentMetered(connectivityManager: ConnectivityManager? = null): Boolean {
+        val cm = connectivityManager
+            ?: context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        return runCatching { cm.isActiveNetworkMetered }.getOrDefault(false)
+    }
+
     // ─────────────────────────────── implementazione ───────────────────────────────
 
     private fun fallbackToRequestCallback(connectivityManager: ConnectivityManager) {
@@ -198,6 +225,13 @@ class OnlineConnectivityMonitor(private val context: Context) {
             override fun onAvailable(network: Network) = updateAvailability(true, "request.onAvailable")
             override fun onLost(network: Network) = updateAvailability(false, "request.onLost")
             override fun onUnavailable() = updateAvailability(false, "request.onUnavailable")
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                updateMetered(
+                    !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                    "request.onCapabilitiesChanged"
+                )
+            }
         }
 
         requestNetworkCallback = callback
@@ -216,6 +250,7 @@ class OnlineConnectivityMonitor(private val context: Context) {
             override fun onReceive(receiverContext: Context?, intent: Intent?) {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 updateAvailability(queryCurrentAvailability(cm), "legacy-broadcast")
+                updateMetered(queryCurrentMetered(cm), "legacy-broadcast")
             }
         }
         legacyReceiver = receiver
@@ -236,6 +271,29 @@ class OnlineConnectivityMonitor(private val context: Context) {
     private fun updateAvailability(available: Boolean, source: String) {
         if (available == isNetworkAvailable) return
         setAvailabilityInternal(available, source, dispatchToListeners = true)
+    }
+
+    /** Aggiorna lo stato "a consumo" SOLO su transizione reale e notifica i listener. */
+    @Synchronized
+    private fun updateMetered(metered: Boolean, source: String) {
+        if (metered == isNetworkMetered) return
+        setMeteredInternal(metered, source, dispatchToListeners = true)
+    }
+
+    private fun setMeteredInternal(metered: Boolean, source: String, dispatchToListeners: Boolean) {
+        isNetworkMetered = metered
+        Timber.i(
+            "OnlineConnectivityMonitor: rete ${if (metered) "a consumo (mobile/hotspot)" else "non a consumo"} " +
+                "(origine: $source)"
+        )
+
+        if (dispatchToListeners) {
+            val snapshot: List<Listener> = synchronized(listeners) { listeners.toList() }
+            snapshot.forEach { listener ->
+                runCatching { listener.onMeteredChanged(metered) }
+                    .onFailure { Timber.e("OnlineConnectivityMonitor: errore notifica metered: ${it.message}") }
+            }
+        }
     }
 
     private fun setAvailabilityInternal(available: Boolean, source: String, dispatchToListeners: Boolean) {

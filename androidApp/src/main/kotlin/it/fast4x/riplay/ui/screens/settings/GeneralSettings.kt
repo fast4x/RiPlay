@@ -141,6 +141,8 @@ fun GeneralSettings(
     val skipMediaOnError = appSettings.skipMediaOnError
     val youtubeNativeUserAgent = appSettings.youtubeNativeUserAgent
     val youtubeVideoQuality = appSettings.youtubeVideoQuality
+    val youtubeDataSaving = appSettings.youtubeDataSaving
+    val youtubeDataSavingOnMobile = appSettings.youtubeDataSavingOnMobile
     val volumeNormalization = appSettings.volumeNormalizationEnabled
 
     val useDnsOverHttpsType = appSettings.dnsOverHttpsType
@@ -1073,44 +1075,6 @@ fun GeneralSettings(
                         RestartPlayerService(restartService, onRestart = { restartService = false })
 
                     }
-                    if (search.matchesAny(R.string.youtube_native_user_agent)) {
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.youtube_native_user_agent),
-                            text = stringResource(R.string.youtube_native_user_agent_description),
-                            isChecked = youtubeNativeUserAgent,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    appSettingsManager.updateSettings(
-                                        appSettingsManager.activeSettings.value.copy(
-                                            youtubeNativeUserAgent = it
-                                        )
-                                    )
-                                }
-                                restartService = true
-                            }, icon = R.drawable.globe,
-                        )
-
-                        RestartPlayerService(restartService, onRestart = { restartService = false })
-                    }
-                    if (search.matchesAny(R.string.youtube_video_quality)) {
-                        EnumValueSelectorSettingsEntry(
-                            title = stringResource(R.string.youtube_video_quality),
-                            text = stringResource(R.string.youtube_video_quality_description),
-                            selectedValue = youtubeVideoQuality,
-                            onValueSelected = {
-                                coroutineScope.launch {
-                                    appSettingsManager.updateSettings(
-                                        appSettingsManager.activeSettings.value.copy(
-                                            youtubeVideoQuality = it
-                                        )
-                                    )
-                                }
-                            },
-                            valueText = { it.displayName }, icon = R.drawable.play,
-                        )
-                        // Nessun riavvio manuale: il PlayerService osserva il setting e ricrea la
-                        // WebView mantenendo brano e posizione (vedi reloadOnlinePlayerForQualityChange).
-                    }
                     if (search.matchesAny(R.string.skip_silence)) {
                         SwitchSettingEntry(
                             title = stringResource(R.string.skip_silence),
@@ -1202,6 +1166,96 @@ fun GeneralSettings(
 
                 }
                 }
+
+
+                if (search.matchesAny(
+                        R.string.youtube_video_quality,
+                        R.string.youtube_video_quality_description,
+                        R.string.youtube_data_saving,
+                        R.string.youtube_data_saving_description,
+                        R.string.youtube_data_saving_on_mobile,
+                        R.string.youtube_data_saving_on_mobile_description,
+                        R.string.youtube_native_user_agent,
+                        R.string.youtube_native_user_agent_description,
+                    )
+                ) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.settings_group_youtube))
+
+                    settingsGroupCard {
+                        if (search.matchesAny(R.string.youtube_video_quality)) {
+                            EnumValueSelectorSettingsEntry(
+                                title = stringResource(R.string.youtube_video_quality),
+                                text = stringResource(R.string.youtube_video_quality_description),
+                                selectedValue = youtubeVideoQuality,
+                                onValueSelected = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeVideoQuality = it
+                                            )
+                                        )
+                                    }
+                                },
+                                valueText = { it.displayName }, icon = R.drawable.play,
+                            )
+                            // Nessun riavvio manuale: il PlayerService osserva i setting e ricrea la
+                            // WebView mantenendo brano e posizione (vedi refreshYouTubeQualityPolicy).
+                        }
+                        if (search.matchesAny(R.string.youtube_data_saving)) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.youtube_data_saving),
+                                text = stringResource(R.string.youtube_data_saving_description),
+                                isChecked = youtubeDataSaving,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeDataSaving = it
+                                            )
+                                        )
+                                    }
+                                }, icon = R.drawable.datamobile,
+                            )
+                        }
+                        if (!youtubeDataSaving &&
+                            search.matchesAny(R.string.youtube_data_saving_on_mobile)
+                        ) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.youtube_data_saving_on_mobile),
+                                text = stringResource(R.string.youtube_data_saving_on_mobile_description),
+                                isChecked = youtubeDataSavingOnMobile,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeDataSavingOnMobile = it
+                                            )
+                                        )
+                                    }
+                                }, icon = R.drawable.datamobile,
+                            )
+                        }
+                        if (search.matchesAny(R.string.youtube_native_user_agent)) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.youtube_native_user_agent),
+                                text = stringResource(R.string.youtube_native_user_agent_description),
+                                isChecked = youtubeNativeUserAgent,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeNativeUserAgent = it
+                                            )
+                                        )
+                                    }
+                                }, icon = R.drawable.globe,
+                            )
+                            // Nessun riavvio manuale: il PlayerService osserva il setting e ricrea la
+                            // WebView con il nuovo UA mantenendo brano e posizione.
+                        }
+                    }
+                }
+
 
 
                 if (search.matchesAny(R.string.player_keep_minimized, R.string.when_click_on_a_song_player_start_minimized, R.string.player_collapsed_disable_swiping_down, R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down, R.string.discover, R.string.discoverinfo, R.string.playlistindicator, R.string.playlistindicatorinfo, R.string.now_playing_indicator)) {
