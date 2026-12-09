@@ -300,7 +300,20 @@ fun ArtistOverview(
                             links = artist?.links,
                             mbId = artist?.mbId,
                         )
-                        ArtistRepository().upsertSmart(artist)
+                        val savedId = ArtistRepository().upsertSmart(artist)
+                        if (savedId != browseId) {
+                            // Il merge "smart" (per mbId/nome) può salvare l'artista
+                            // su un id diverso. La pagina è però indicizzata per
+                            // browseId: garantiamo anche questa riga (ereditando lo
+                            // stato locale) così follow e preferiti funzionano.
+                            val merged = Database.artistDao().getById(savedId)
+                            Database.artistDao().upsert(
+                                artist.copy(
+                                    bookmarkedAt = merged?.bookmarkedAt,
+                                    isYoutubeArtist = merged?.isYoutubeArtist == true
+                                )
+                            )
+                        }
                         /*
                         Database.upsert(
                             Artist(
@@ -603,7 +616,22 @@ fun ArtistOverview(
                                 R.string.following
                             ),
                             onClick = {
-                                val follow = artist?.bookmarkedAt == null
+                                val channelId = artistPage?.artist?.channelId
+                                    ?: artist?.youtubeChannelId
+                                    ?: browseId
+                                // Se la riga locale non esiste (es. artista non ancora
+                                // in DB o salvato dal merge su un id diverso), la
+                                // creiamo dai dati della pagina: follow non deve
+                                // essere un no-op.
+                                val localArtist = artist ?: Artist(
+                                    id = browseId,
+                                    youtubeChannelId = channelId,
+                                    name = artistPage?.artist?.info?.name,
+                                    thumbnailUrl = artistPage?.artist?.thumbnail?.url,
+                                    timestamp = System.currentTimeMillis()
+                                )
+
+                                val follow = localArtist.bookmarkedAt == null
                                 val bookmarkedAt =
                                     if (follow) System.currentTimeMillis() else null
 
@@ -611,10 +639,14 @@ fun ArtistOverview(
                                 // subito la scelta anche se offline.
                                 coroutineScope.launch(Dispatchers.Main) {
                                     withContext(Dispatchers.IO) {
-                                        artist?.let {
-                                            Database.artistDao()
-                                                .upsert(it.copy(bookmarkedAt = bookmarkedAt))
-                                        }
+                                        Database.artistDao().upsert(
+                                            localArtist.copy(
+                                                bookmarkedAt = bookmarkedAt,
+                                                isYoutubeArtist =
+                                                    if (isYtSyncEnabled()) follow
+                                                    else localArtist.isYoutubeArtist
+                                            )
+                                        )
                                     }
 
 
@@ -634,19 +666,8 @@ fun ArtistOverview(
                                     updateDiscografyIfBookmarked = true
 
                                 if (isYtSyncEnabled()) {
-                                    val channelId = artistPage?.artist?.channelId
-                                        ?: artist?.youtubeChannelId
                                     if (channelId != null) {
                                         CoroutineScope(Dispatchers.IO).launch {
-                                            artist?.let {
-                                                Database.update(
-                                                    it.copy(
-                                                        bookmarkedAt = bookmarkedAt,
-                                                        isYoutubeArtist = follow
-                                                    )
-                                                )
-                                            }
-
                                             val queued = if (!isNetworkConnected) {
                                                 YouTubeSyncQueue.enqueueFollowArtist(channelId, follow)
                                                 true

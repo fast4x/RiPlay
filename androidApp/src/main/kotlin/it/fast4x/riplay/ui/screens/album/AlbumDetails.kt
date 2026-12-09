@@ -262,7 +262,21 @@ fun AlbumDetails(
                                 )
                             }
 
-                            AlbumRepository().upsertSmart(albumToSave)
+                            val savedId = AlbumRepository().upsertSmart(albumToSave)
+                            if (savedId != browseId) {
+                                // Il merge "smart" (per mbId/titolo+artista) può
+                                // salvare l'album su un id diverso. La pagina è
+                                // indicizzata per browseId: garantiamo anche questa
+                                // riga (ereditando lo stato locale) così i preferiti
+                                // funzionano.
+                                val merged = Database.albumDao().getById(savedId)
+                                Database.albumDao().upsert(
+                                    albumToSave.copy(
+                                        bookmarkedAt = merged?.bookmarkedAt,
+                                        isYoutubeAlbum = merged?.isYoutubeAlbum == true
+                                    )
+                                )
+                            }
                             Database.upsertSongsAlbumMaps(songAlbumMaps)
 
                             //Database.upsert(albumToSave, songAlbumMaps)
@@ -775,17 +789,37 @@ fun AlbumDetails(
                                     },
                                     color = colorPalette().accent,
                                     onClick = {
-                                        val like = album?.bookmarkedAt == null
+                                        // Se la riga locale non esiste (album non ancora
+                                        // in DB o salvato dal merge su un id diverso),
+                                        // la creiamo dai dati della pagina: il bookmark
+                                        // non deve essere un no-op.
+                                        val localAlbum = album ?: Album(
+                                            id = browseId,
+                                            youtubeAlbumId = browseId,
+                                            title = albumPage?.album?.title,
+                                            thumbnailUrl = albumPage?.album?.thumbnail?.url,
+                                            year = albumPage?.album?.year,
+                                            authorsText = albumPage?.album?.authors
+                                                ?.joinToString(", ") { it.name ?: "" },
+                                            shareUrl = albumPage?.url,
+                                            timestamp = System.currentTimeMillis()
+                                        )
+
+                                        val like = localAlbum.bookmarkedAt == null
                                         val bookmarkedAt =
                                             if (like) System.currentTimeMillis() else null
 
                                         // Aggiornamento locale immediato.
                                         coroutineScope.launch(Dispatchers.Main) {
                                             withContext(Dispatchers.IO) {
-                                                album?.let {
-                                                    Database.albumDao()
-                                                        .upsert(it.copy(bookmarkedAt = bookmarkedAt))
-                                                }
+                                                Database.albumDao().upsert(
+                                                    localAlbum.copy(
+                                                        bookmarkedAt = bookmarkedAt,
+                                                        isYoutubeAlbum =
+                                                            if (isYtSyncEnabled()) like
+                                                            else localAlbum.isYoutubeAlbum
+                                                    )
+                                                )
                                             }
 
 
@@ -805,17 +839,6 @@ fun AlbumDetails(
                                             albumPage?.album?.playlistId.let { playlistId ->
                                                 if (playlistId != null) {
                                                     CoroutineScope(Dispatchers.IO).launch {
-                                                        Database.asyncTransaction {
-                                                            album?.let {
-                                                                update(
-                                                                    it.copy(
-                                                                        bookmarkedAt = bookmarkedAt,
-                                                                        isYoutubeAlbum = like
-                                                                    )
-                                                                )
-                                                            }
-                                                        }
-
                                                         val queued = if (!isNetworkConnected) {
                                                             YouTubeSyncQueue.enqueueLikeAlbum(playlistId, like)
                                                             true
