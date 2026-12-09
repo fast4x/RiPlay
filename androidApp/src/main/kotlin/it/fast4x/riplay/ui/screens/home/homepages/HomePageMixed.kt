@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -82,6 +81,9 @@ import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.ui.components.ButtonsRow
 import it.fast4x.riplay.ui.components.themed.IconButton
+import androidx.compose.ui.draw.alpha
+import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
+import it.fast4x.riplay.ui.components.themed.OfflineBanner
 import it.fast4x.riplay.utils.HomeDataCache
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -118,6 +120,7 @@ fun HomePageMixed(
     val menuState = LocalGlobalSheetState.current
     val windowInsets = LocalPlayerAwareWindowInsets.current
     val playEventType = appSettings.playEventsType
+    val isOnline = rememberIsNetworkConnected()
 
     var trending by remember { mutableStateOf<Song?>(null) }
 
@@ -163,6 +166,8 @@ fun HomePageMixed(
         loadDataMutex.withLock {
             try {
                 withContext(Dispatchers.IO) {
+                    // Ripristina la cache persistente (Home disponibile all'avvio/offline).
+                    HomeDataCache.restoreFromDiskIfNeeded()
 
                     // 1. Charts
                     if (showCharts) {
@@ -274,6 +279,7 @@ fun HomePageMixed(
                             HomeDataCache.homePage = result
                         }
                     }
+                    HomeDataCache.persistToDisk()
                 }
             } catch (e: Exception) {
                 Timber.e("Explore loadData failed: ${e.message}")
@@ -377,10 +383,13 @@ fun HomePageMixed(
                     .background(colorPalette().background0)
                     .fillMaxHeight()
                     .verticalScroll(scrollState)
+                    .alpha(if (isOnline) 1f else 0.55f)
             ) {
 
 
 
+
+                if (!isOnline) OfflineBanner()
 
                 if (UiType.ViMusic.isCurrent())
                     HeaderWithIcon(

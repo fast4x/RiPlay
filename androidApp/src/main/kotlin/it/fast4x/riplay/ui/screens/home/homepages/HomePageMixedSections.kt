@@ -90,7 +90,8 @@ import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.asVideoMediaItem
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.forcePlay
+import it.fast4x.riplay.utils.navigateOnline
+import it.fast4x.riplay.utils.playOnline
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
@@ -223,7 +224,7 @@ fun HomePageMixedSections(
                 icon2 = R.drawable.play_now,
                 onClick2 = {
                     binder?.stopRadio()
-                    trending?.let { binder?.hybridPlayer?.forcePlay(it.asMediaItem) }
+                    trending?.let { playOnline(binder, it.asMediaItem) }
                     binder?.hybridPlayer?.addMediaItems(relatedInit?.songs?.map { it.asMediaItem }
                         ?: emptyList())
                 }
@@ -310,7 +311,7 @@ fun HomePageMixedSections(
                                             song.asVideoMediaItem
 
                                         binder?.stopRadio()
-                                        binder?.hybridPlayer?.forcePlay(mediaItem)
+                                        playOnline(binder, mediaItem)
                                         binder?.setupRadio(
                                             NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId)
                                         )
@@ -375,7 +376,7 @@ fun HomePageMixedSections(
                                             song.asVideoMediaItem
 
                                         binder?.stopRadio()
-                                        binder?.hybridPlayer?.forcePlay(mediaItem)
+                                        playOnline(binder, mediaItem)
                                         binder?.setupRadio(
                                             NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId)
                                         )
@@ -878,7 +879,7 @@ fun MoodAndGenresPart(
                                             .clickable(onClick = {
                                                 val mediaItem = song.asMediaItem
                                                 binder?.stopRadio()
-                                                binder?.hybridPlayer?.forcePlay(mediaItem)
+                                                playOnline(binder, mediaItem)
                                                 binder?.hybridPlayer?.addMediaItems(songs.map { it.asMediaItem })
                                             })
                                             .width(itemWidth),
@@ -1010,7 +1011,7 @@ fun ForYouPart(
                                     //disableScrollingText = disableScrollingText,
                                     //isNowPlaying = false,
                                     modifier = Modifier.clickable(onClick = {
-                                        binder?.hybridPlayer?.forcePlay(item.asMediaItem)
+                                        playOnline(binder, item.asMediaItem)
                                     })
                                 )
                             }
@@ -1024,7 +1025,7 @@ fun ForYouPart(
                                     thumbnailSizeDp = albumThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
                                     modifier = Modifier.clickable(onClick = {
-                                        navController.navigate("${NavRoutes.album.name}/${item.key}")
+                                        navigateOnline(navController, "${NavRoutes.album.name}/${item.key}")
                                     })
 
                                 )
@@ -1038,7 +1039,7 @@ fun ForYouPart(
                                     thumbnailSizeDp = artistThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
                                     modifier = Modifier.clickable(onClick = {
-                                        navController.navigate("${NavRoutes.artist.name}/${item.key}")
+                                        navigateOnline(navController, "${NavRoutes.artist.name}/${item.key}")
                                     })
                                 )
                             }
@@ -1052,7 +1053,7 @@ fun ForYouPart(
                                     thumbnailSizeDp = playlistThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
                                     modifier = Modifier.clickable(onClick = {
-                                        navController.navigate("${NavRoutes.playlist.name}/${item.key}")
+                                        navigateOnline(navController, "${NavRoutes.playlist.name}/${item.key}")
                                     })
                                 )
                             }
@@ -1067,9 +1068,9 @@ fun ForYouPart(
                                     modifier = Modifier.clickable(onClick = {
                                         binder?.stopRadio()
 //                                                if (isVideoEnabled())
-//                                                    binder?.player?.playOnline(item.asMediaItem)
+//                                                    binder?.player?.playOnline(binder, item.asMediaItem)
 //                                                else
-                                        binder?.hybridPlayer?.forcePlay(item.asMediaItem)
+                                        playOnline(binder, item.asMediaItem)
                                     })
                                 )
                             }

@@ -37,7 +37,10 @@ import kotlinx.coroutines.launch
 import it.fast4x.riplay.ui.components.ScreenContainer
 import it.fast4x.riplay.ui.screens.home.homepages.HomePageOnline
 import it.fast4x.riplay.ui.screens.home.homepages.HomePageMixed
+import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.utils.CheckForNewVersion
+import it.fast4x.riplay.utils.HomeDataCache
+import it.fast4x.riplay.utils.appContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
 
@@ -67,6 +70,13 @@ fun HomeScreen(
 
     val isNetworkConnected = rememberIsNetworkConnected()
 
+    // Blocca offline le navigazioni dalla Home (item "disattivati") mostrando un messaggio,
+    // senza impedire lo scroll dei contenuti in cache.
+    val offlineGuard: (() -> Unit) -> Unit = { action ->
+        if (isNetworkConnected) action()
+        else SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+    }
+
     val coroutineScope = rememberCoroutineScope()
 
     val openTabFromShortcut1 by remember{
@@ -83,11 +93,15 @@ fun HomeScreen(
     val offlineModeEnabled = appSettings.offlineModeEnabled
     LaunchedEffect(Unit, offlineModeEnabled) {
         if (offlineModeEnabled) {
-            appSettingsManager.updateSettings(
-                appSettingsManager.activeSettings.value.copy(
-                    homeScreenTabIndex = 1
+            // Se c'è una Home in cache la mostriamo anche offline; altrimenti fallback su Songs.
+            HomeDataCache.restoreFromDiskIfNeeded()
+            if (!HomeDataCache.hasData()) {
+                appSettingsManager.updateSettings(
+                    appSettingsManager.activeSettings.value.copy(
+                        homeScreenTabIndex = 1
+                    )
                 )
-            )
+            }
         }
     }
 
@@ -123,7 +137,7 @@ fun HomeScreen(
         transitionEffect = transitionEffect,
         navBarContent = { Item ->
 
-            Item(0, stringResource(R.string.home), R.drawable.home, isNetworkConnected)
+            Item(0, stringResource(R.string.home), R.drawable.home, true)
             Item(1, stringResource(R.string.songs), R.drawable.musical_notes, true)
             Item(2, stringResource(R.string.artists), R.drawable.music_artist, true)
             Item(3, stringResource(R.string.albums), R.drawable.music_album, true)
@@ -136,30 +150,34 @@ fun HomeScreen(
                 0 -> when(homePageType) {
                     HomePageMode.Mixed -> HomePageMixed(
                         onAlbumClick = {
-                            navController.navigate(route = "${NavRoutes.album.name}/$it")
+                            offlineGuard { navController.navigate(route = "${NavRoutes.album.name}/$it") }
                         },
                         onArtistClick = {
-                            navController.navigate(route = "${NavRoutes.artist.name}/$it")
+                            offlineGuard { navController.navigate(route = "${NavRoutes.artist.name}/$it") }
                         },
                         onPlaylistClick = {
-                            navController.navigate(route = "${NavRoutes.playlist.name}/$it")
+                            offlineGuard { navController.navigate(route = "${NavRoutes.playlist.name}/$it") }
                         },
                         onSearchClick = {
-                            navController.navigate(NavRoutes.search.name)
+                            offlineGuard { navController.navigate(NavRoutes.search.name) }
                         },
                         onMoodAndGenresClick = { mood ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "mood",
-                                mood.toUiMood()
-                            )
-                            navController.navigate(NavRoutes.mood.name)
+                            offlineGuard {
+                                navController.currentBackStackEntry?.savedStateHandle?.set(
+                                    "mood",
+                                    mood.toUiMood()
+                                )
+                                navController.navigate(NavRoutes.mood.name)
+                            }
                         },
                         onChipClick = { chip ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "chip",
-                                chip.toUiChip()
-                            )
-                            navController.navigate(route = NavRoutes.chip.name)
+                            offlineGuard {
+                                navController.currentBackStackEntry?.savedStateHandle?.set(
+                                    "chip",
+                                    chip.toUiChip()
+                                )
+                                navController.navigate(route = NavRoutes.chip.name)
+                            }
                         },
                         onSettingsClick = {
                             navController.navigate(NavRoutes.settings.name)
@@ -170,30 +188,34 @@ fun HomeScreen(
                     HomePageMode.Online -> HomePageOnline(
                         recommendationService = recommendationService,
                         onAlbumClick = {
-                            navController.navigate(route = "${NavRoutes.album.name}/$it")
+                            offlineGuard { navController.navigate(route = "${NavRoutes.album.name}/$it") }
                         },
                         onArtistClick = {
-                            navController.navigate(route = "${NavRoutes.artist.name}/$it")
+                            offlineGuard { navController.navigate(route = "${NavRoutes.artist.name}/$it") }
                         },
                         onPlaylistClick = {
-                            navController.navigate(route = "${NavRoutes.playlist.name}/$it")
+                            offlineGuard { navController.navigate(route = "${NavRoutes.playlist.name}/$it") }
                         },
                         onSearchClick = {
-                            navController.navigate(NavRoutes.search.name)
+                            offlineGuard { navController.navigate(NavRoutes.search.name) }
                         },
                         onMoodAndGenresClick = { mood ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "mood",
-                                mood.toUiMood()
-                            )
-                            navController.navigate(NavRoutes.mood.name)
+                            offlineGuard {
+                                navController.currentBackStackEntry?.savedStateHandle?.set(
+                                    "mood",
+                                    mood.toUiMood()
+                                )
+                                navController.navigate(NavRoutes.mood.name)
+                            }
                         },
                         onChipClick = { chip ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "chip",
-                                chip.toUiChip()
-                            )
-                            navController.navigate(route = NavRoutes.chip.name)
+                            offlineGuard {
+                                navController.currentBackStackEntry?.savedStateHandle?.set(
+                                    "chip",
+                                    chip.toUiChip()
+                                )
+                                navController.navigate(route = NavRoutes.chip.name)
+                            }
                         },
                         onSettingsClick = {
                             navController.navigate(NavRoutes.settings.name)

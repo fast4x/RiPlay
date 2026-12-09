@@ -60,7 +60,6 @@ import it.fast4x.riplay.LocalPlayerAwareWindowInsets
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.NavigationBarPosition
-import it.fast4x.riplay.enums.PlayEventsType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.NavRoutes
@@ -75,7 +74,6 @@ import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.isLandscape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
@@ -94,11 +92,15 @@ import it.fast4x.riplay.ui.items.PlaylistItem
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.items.VideoItem
 import it.fast4x.riplay.ui.styling.semiBold
+import androidx.compose.ui.draw.alpha
+import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
+import it.fast4x.riplay.ui.components.themed.OfflineBanner
 import it.fast4x.riplay.utils.HomeDataCache
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.asVideoMediaItem
-import it.fast4x.riplay.utils.forcePlay
+import it.fast4x.riplay.utils.navigateOnline
+import it.fast4x.riplay.utils.playOnline
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.toMediaItem
 import it.fast4x.riplay.utils.typography
@@ -106,7 +108,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -146,6 +147,7 @@ fun HomePageOnline(
     val menuState = LocalGlobalSheetState.current
     val windowInsets = LocalPlayerAwareWindowInsets.current
     val playEventType = appSettings.playEventsType
+    val isOnline = rememberIsNetworkConnected()
 
     // usata per i mood ed i generi
     var discoverPage by remember { mutableStateOf(HomeDataCache.discoverPage) }
@@ -166,6 +168,8 @@ fun HomePageOnline(
             //Timber.d("HOME-LOAD start: cache home=${HomeDataCache.homePage != null} discover=${HomeDataCache.discoverPage != null}")
             try {
                 withContext(Dispatchers.IO) {
+                    // Ripristina la cache persistente (Home disponibile all'avvio/offline).
+                    HomeDataCache.restoreFromDiskIfNeeded()
 
                     //  Leggo  dalla cache, POI la chiamata
                     if (homePage == null && HomeDataCache.homePage != null) {
@@ -222,6 +226,8 @@ fun HomePageOnline(
                             }
                         }
                     }
+                    // Salva su disco per le prossime aperture (anche offline).
+                    HomeDataCache.persistToDisk()
                 }
             } catch (e: Exception ) {
                 Timber.e(e, "HOME-LOAD FAILED")   // ← l'eccezione INTERA, non solo il messaggio!
@@ -330,7 +336,10 @@ fun HomePageOnline(
                     .background(colorPalette().background0)
                     .fillMaxHeight()
                     .verticalScroll(scrollState)
+                    .alpha(if (isOnline) 1f else 0.55f)
             ) {
+
+                if (!isOnline) OfflineBanner()
 
                 if (UiType.ViMusic.isCurrent())
                     HeaderWithIcon(
@@ -438,7 +447,7 @@ fun HomePageOnline(
 
                                                                 binder?.stopRadio()
                                                                 withContext(Dispatchers.Main) {
-                                                                    binder?.hybridPlayer?.forcePlay(mediaItem)
+                                                                    playOnline(binder, mediaItem)
                                                                 }
                                                                 binder?.setupRadio(
                                                                     NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId)
@@ -459,7 +468,7 @@ fun HomePageOnline(
                                                 thumbnailSizeDp = songThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
-                                                    navController.navigate("${NavRoutes.album.name}/${item.key}")
+                                                    navigateOnline(navController, "${NavRoutes.album.name}/${item.key}")
                                                 })
 
                                             )
@@ -473,7 +482,7 @@ fun HomePageOnline(
                                                 thumbnailSizeDp = songThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
-                                                    navController.navigate("${NavRoutes.artist.name}/${item.key}")
+                                                    navigateOnline(navController, "${NavRoutes.artist.name}/${item.key}")
                                                 })
                                             )
                                         }
@@ -487,11 +496,12 @@ fun HomePageOnline(
                                                 thumbnailSizeDp = songThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
-                                                    navController.navigate(
+                                                    navigateOnline(
+                                                        navController,
                                                         if (!item.key.startsWith("MPSP"))
-                                                        "${NavRoutes.playlist.name}/${item.key}"
+                                                            "${NavRoutes.playlist.name}/${item.key}"
                                                         else
-                                                        "${NavRoutes.podcast.name}/${item.key}"
+                                                            "${NavRoutes.podcast.name}/${item.key}"
                                                     )
                                                 })
                                             )
@@ -506,7 +516,7 @@ fun HomePageOnline(
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.hybridPlayer?.forcePlay(item.asMediaItem)
+                                                    playOnline(binder, item.asMediaItem)
                                                 })
                                             )
                                         }
@@ -532,7 +542,7 @@ fun HomePageOnline(
                                                 modifier = Modifier.width(300.dp)
                                                     .tvFocusRing(focusedScale = 1f)
                                                     .clickable(onClick = {
-                                                        binder?.hybridPlayer?.forcePlay(item.asMediaItem)
+                                                        playOnline(binder, item.asMediaItem)
                                                     })
                                             )
                                         }
@@ -546,7 +556,7 @@ fun HomePageOnline(
                                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
-                                                    navController.navigate("${NavRoutes.album.name}/${item.key}")
+                                                    navigateOnline(navController, "${NavRoutes.album.name}/${item.key}")
                                                 })
 
                                             )
@@ -560,7 +570,7 @@ fun HomePageOnline(
                                                 thumbnailSizeDp = artistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
-                                                    navController.navigate("${NavRoutes.artist.name}/${item.key}")
+                                                    navigateOnline(navController, "${NavRoutes.artist.name}/${item.key}")
                                                 })
                                             )
                                         }
@@ -574,7 +584,8 @@ fun HomePageOnline(
                                                 thumbnailSizeDp = playlistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
-                                                    navController.navigate(
+                                                    navigateOnline(
+                                                        navController,
                                                         if (!item.key.startsWith("MPSP"))
                                                             "${NavRoutes.playlist.name}/${item.key}"
                                                         else
@@ -593,7 +604,7 @@ fun HomePageOnline(
                                                 disableScrollingText = disableScrollingText,
                                                 modifier = Modifier.clickable(onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.hybridPlayer?.forcePlay(item.asMediaItem)
+                                                    playOnline(binder, item.asMediaItem)
                                                 })
                                             )
                                         }

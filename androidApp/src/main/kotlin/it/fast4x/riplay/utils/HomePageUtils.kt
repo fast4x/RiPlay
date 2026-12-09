@@ -29,6 +29,11 @@ import it.fast4x.riplay.utils.asSongItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
 
 class HiddenSongs private constructor(
     private val showHiddenState: MutableState<Boolean>
@@ -124,6 +129,17 @@ class PeriodSelector private constructor(
     override fun onShortClick() = super.onShortClick()
 }
 
+@Serializable
+private data class HomeCacheSnapshot(
+    val homePage: HomePage? = null,
+    val discoverPage: Environment.DiscoverPage? = null,
+    val relatedPage: Environment.RelatedPage? = null,
+    val chartsPage: Environment.ChartsPage? = null,
+    val trending: Song? = null,
+    val lastCountryCode: String? = null,
+    val lastPlayEventType: PlayEventsType? = null,
+)
+
 object HomeDataCache {
     var homePage: HomePage? = null
     var discoverPage: Environment.DiscoverPage? = null
@@ -133,6 +149,40 @@ object HomeDataCache {
 
     var lastCountryCode: String? = null
     var lastPlayEventType: PlayEventsType? = null
+
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; isLenient = true }
+    @Volatile private var restored = false
+
+    private fun cacheFile(): File = File(appContext().filesDir, "home_data_cache.json")
+
+    /** `true` se c'è contenuto in cache da poter mostrare (utile offline). */
+    fun hasData(): Boolean = homePage != null || discoverPage != null || relatedPage != null || chartsPage != null
+
+    /** Ripristina la cache dal disco una sola volta (Home disponibile all'avvio/offline). */
+    fun restoreFromDiskIfNeeded() {
+        if (restored) return
+        restored = true
+        runCatching {
+            val f = cacheFile()
+            if (!f.exists()) return@runCatching
+            val snap = json.decodeFromString<HomeCacheSnapshot>(f.readText())
+            if (homePage == null) homePage = snap.homePage
+            if (discoverPage == null) discoverPage = snap.discoverPage
+            if (relatedPage == null) relatedPage = snap.relatedPage
+            if (chartsPage == null) chartsPage = snap.chartsPage
+            if (trending == null) trending = snap.trending
+            if (lastCountryCode == null) lastCountryCode = snap.lastCountryCode
+            if (lastPlayEventType == null) lastPlayEventType = snap.lastPlayEventType
+        }.onFailure { Timber.e(it, "HomeDataCache restoreFromDiskIfNeeded failed") }
+    }
+
+    /** Salva su disco lo stato corrente (da chiamare dopo un caricamento riuscito). */
+    fun persistToDisk() {
+        runCatching {
+            val snap = HomeCacheSnapshot(homePage, discoverPage, relatedPage, chartsPage, trending, lastCountryCode, lastPlayEventType)
+            cacheFile().writeText(json.encodeToString(snap))
+        }.onFailure { Timber.e(it, "HomeDataCache persistToDisk failed") }
+    }
 
     fun clear() {
         homePage = null
