@@ -56,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -2097,8 +2099,16 @@ fun LocalPlaylistSongs(
                                         onThumbnailContent = {},
                                         modifier = Modifier
                                             .clickable {
-                                                binder?.stopRadio()
-                                                binder?.hybridPlayer?.forcePlay(it)
+                                                if (!isNetworkConnected && !it.isLocal) {
+                                                    SmartMessage(
+                                                        context.resources.getString(R.string.no_connection),
+                                                        context = context,
+                                                        type = PopupType.Error
+                                                    )
+                                                } else {
+                                                    binder?.stopRadio()
+                                                    binder?.hybridPlayer?.forcePlay(it)
+                                                }
                                             },
 
                                     )
@@ -2311,6 +2321,7 @@ fun LocalPlaylistSongs(
                                                 )
                                         },
                                         modifier = Modifier
+                                            .alpha(if (isNetworkConnected || song.asMediaItem.isLocal) 1f else 0.45f)
                                             .tvFocusRing(focusedScale = 1f)
                                             .combinedClickable(
                                                 //enabled = isReorderDisabled,
@@ -2356,7 +2367,14 @@ fun LocalPlaylistSongs(
                                                     )
                                                 },
                                                 onClick = {
-                                                    if (!selectItems) {
+                                                    if (!isNetworkConnected && !song.asMediaItem.isLocal) {
+                                                        // Offline: i brani online restano visibili ma non avviabili.
+                                                        SmartMessage(
+                                                            context.resources.getString(R.string.no_connection),
+                                                            context = context,
+                                                            type = PopupType.Error
+                                                        )
+                                                    } else if (!selectItems) {
                                                         if (song.song.thumbnailUrl == "") {
                                                             songMatchingDialogEnable = true
                                                             matchingSongEntity = song
@@ -2366,11 +2384,13 @@ fun LocalPlaylistSongs(
 
                                                             playlistSongs
                                                                 .map(SongEntity::asMediaItem)
+                                                                // Offline: in coda entrano solo i brani locali.
+                                                                .let { all -> if (isNetworkConnected) all else all.filter { it.isLocal } }
                                                                 .let { mediaItems ->
                                                                     binder?.stopRadio()
                                                                     binder?.hybridPlayer?.forcePlayAtIndex(
                                                                         mediaItems,
-                                                                        mediaItems.indexOf(song.asMediaItem)
+                                                                        mediaItems.indexOf(song.asMediaItem).coerceAtLeast(0)
                                                                     )
                                                                 }
                                                         }
@@ -2405,10 +2425,12 @@ fun LocalPlaylistSongs(
                     onClick = {
                             playlistSongs
                                 .let { songs ->
-                                    if (songs.isNotEmpty()) {
+                                    // Offline: lo shuffle considera solo i brani locali.
+                                    val playable = if (isNetworkConnected) songs else songs.filter { it.asMediaItem.isLocal }
+                                    if (playable.isNotEmpty()) {
                                         binder?.stopRadio()
                                         binder?.hybridPlayer?.forcePlayFromBeginning(
-                                            songs.shuffled().map(SongEntity::asMediaItem)
+                                            playable.shuffled().map(SongEntity::asMediaItem)
                                         )
                                     }
                                 }

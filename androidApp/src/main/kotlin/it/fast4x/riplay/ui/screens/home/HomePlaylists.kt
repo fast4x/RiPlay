@@ -592,10 +592,10 @@ fun HomePlaylists(
     // Etichetta "All" per coerenza con HomeAlbums/HomeArtists (la voce mostra
     // tutte le playlist).
     val buttonsList = mutableListOf(PlaylistType.Playlist to stringResource(R.string.all))
-    if (isNetworkConnected) {
-        buttonsList += PlaylistType.YTPlaylist to stringResource(R.string.library)
-        buttonsList += PlaylistType.PodcastPlaylist to stringResource(R.string.podcasts)
-    }
+    // Library e Podcast restano sempre presenti nel filtro (come in precedenza),
+    // anche offline/offline-mode: la lista risulterà vuota finché non torna la connessione.
+    buttonsList += PlaylistType.YTPlaylist to stringResource(R.string.library)
+    buttonsList += PlaylistType.PodcastPlaylist to stringResource(R.string.podcasts)
     if (showPinnedPlaylists) buttonsList += PlaylistType.PinnedPlaylist to stringResource(R.string.pinned_playlists)
     if (showMonthlyPlaylists) buttonsList += PlaylistType.MonthlyPlaylist to stringResource(R.string.monthly_playlists)
 
@@ -783,7 +783,7 @@ fun HomePlaylists(
                                             alternative = false,
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -794,7 +794,7 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                        if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) {
                                                             search.onItemSelected()
                                                             onPlaylistClick(preview)
                                                         } else {
@@ -903,7 +903,7 @@ fun HomePlaylists(
                                             showName = true,
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -914,7 +914,7 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                        if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) {
                                                             search.onItemSelected()
                                                             onPlaylistClick(preview)
                                                         } else {
@@ -1058,7 +1058,7 @@ fun HomePlaylists(
                                             iconSize = itemSize.size.dp,
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -1069,7 +1069,7 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                        if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) {
                                                             search.onItemSelected()
                                                             onPlaylistClick(preview)
                                                         } else {
@@ -1218,7 +1218,7 @@ fun HomePlaylists(
                                             showName = true,
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -1229,7 +1229,7 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                        if (isNetworkConnected || preview.isOnDevice || (!preview.playlist.isYoutubePlaylist && !preview.playlist.isPodcast)) {
                                                             search.onItemSelected()
                                                             onPlaylistClick(preview)
                                                         } else {

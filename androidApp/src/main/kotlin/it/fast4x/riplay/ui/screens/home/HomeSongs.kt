@@ -233,7 +233,11 @@ private enum class SongsOriginFilter(val titleRes: Int, val iconRes: Int) {
     Online(R.string.online, R.drawable.internet),
     MusicVault(R.string.settings_music_vault_title, R.drawable.ic_musicvault_completed),
     OnDevice(R.string.on_device, R.drawable.devices),
-    WebDav(R.string.webdav, R.drawable.cloud)
+    WebDav(R.string.webdav, R.drawable.cloud),
+    // Filtri "curati" (come le vecchie tab): vanno in coda per non cambiare gli ordinali persistiti.
+    Favorites(R.string.favorites, R.drawable.heart),
+    Disliked(R.string.disliked, R.drawable.alert),
+    Top(R.string.playlist_top, R.drawable.trophy)
 }
 
 /** `true` se un brano con questa origine supera il filtro [filter]. */
@@ -243,6 +247,8 @@ private fun SongOrigin.allows(filter: SongsOriginFilter): Boolean = when (filter
     SongsOriginFilter.MusicVault -> this == SongOrigin.MusicVault
     SongsOriginFilter.OnDevice -> this == SongOrigin.OnDevice
     SongsOriginFilter.WebDav -> this == SongOrigin.WebDav
+    // Filtri curati: non basati sull'origine (gestiti separatamente sul SongEntity).
+    SongsOriginFilter.Favorites, SongsOriginFilter.Disliked, SongsOriginFilter.Top -> true
 }
 
 
@@ -347,9 +353,18 @@ fun HomeSongs(
     // Filtro per origine applicato sopra la ricerca: "Tutto" non filtra nulla.
     // Scelta persistita in AppSettings (come il tipo delle altre schermate).
     val originFilter = SongsOriginFilter.entries.getOrElse(appSettings.songsOriginFilter) { SongsOriginFilter.All }
-    val originFilteredItems = remember(visibleItems, originFilter) {
-        if (originFilter == SongsOriginFilter.All) visibleItems
-        else visibleItems.filter { it.origin.allows(originFilter) }
+    val originFilteredItems = remember(visibleItems, originFilter, maxTopPlaylistItems) {
+        when (originFilter) {
+            SongsOriginFilter.All -> visibleItems
+            SongsOriginFilter.Online, SongsOriginFilter.MusicVault,
+            SongsOriginFilter.OnDevice, SongsOriginFilter.WebDav ->
+                visibleItems.filter { it.origin.allows(originFilter) }
+            SongsOriginFilter.Favorites -> visibleItems.filter { it.song.isLiked }
+            SongsOriginFilter.Disliked -> visibleItems.filter { it.song.isDisliked }
+            SongsOriginFilter.Top -> visibleItems
+                .sortedByDescending { it.song.totalPlayTimeMs }
+                .take(maxTopPlaylistItems.number.toInt())
+        }
     }
 
     val importLauncher =
@@ -552,13 +567,24 @@ fun HomeSongs(
     // Filter Menu Definition (filtro per origine: Tutto = default)
     val originFilterEnums: List<SongsOriginFilter> = buildList {
         add(SongsOriginFilter.All)
+        // Filtri curati (come prima): Preferiti / Non mi piace / I miei Top
+        add(SongsOriginFilter.Favorites)
+        add(SongsOriginFilter.Disliked)
+        add(SongsOriginFilter.Top)
+        // Filtri per origine
         add(SongsOriginFilter.Online)
         if (BuildConfig.FLAVOR == "full" && appSettings.musicVaultEnabled) add(SongsOriginFilter.MusicVault)
         if (showOnDevicePlaylist) add(SongsOriginFilter.OnDevice)
         if (appSettings.isWebDavEnabled) add(SongsOriginFilter.WebDav)
     }
     val originFilterOptions: List<ChoiceOption<SongsOriginFilter>> =
-        originFilterEnums.map { ChoiceOption(it, stringResource(it.titleRes), it.iconRes) }
+        originFilterEnums.map { filter ->
+            val label = when (filter) {
+                SongsOriginFilter.Top -> stringResource(R.string.my_playlist_top, maxTopPlaylistItems.number)
+                else -> stringResource(filter.titleRes)
+            }
+            ChoiceOption(filter, label, filter.iconRes)
+        }
     val originMenu: @Composable () -> Unit = {
         ChoiceMenu(
             title = stringResource(R.string.filter_by),
@@ -607,10 +633,13 @@ fun HomeSongs(
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
 
-                        // Filtra per origine
+                        // Filtra (origine + Preferiti/Non mi piace/Top)
                         ControlChip(
                             iconId = originFilter.iconRes,
-                            label = stringResource(originFilter.titleRes),
+                            label = when (originFilter) {
+                                SongsOriginFilter.Top -> stringResource(R.string.my_playlist_top, maxTopPlaylistItems.number)
+                                else -> stringResource(originFilter.titleRes)
+                            },
                             onClick = { menuState.display { originMenu() } }
                         )
 
