@@ -351,7 +351,7 @@
     <string name="settings.discord.connected_as">已连接为 {user}</string>
     <string name="settings.discord.login_instructions">在下方窗口中登录 Discord：窗口打开后会自动收集账户令牌（与 Android 端机制相同）。若无法使用，请在下方手动粘贴令牌。</string>
     <string name="settings.discord.manual_token_title">手动令牌（备选方式）</string>
-    <string name="settings.discord.manual_token_instructions">Discord 桌面客户端：设置 > 高级 > 启用开发者工具，然后 Ctrl+Shift+I > 控制台标签页 > 输入：(webpackChunkdiscord_app.push([[Symbol()],{},(r)=>r=Object.keys(r.c).map(x=>r.c[x].exports).find(e=>e.hasOwnProperty(\"default\")&amp;&amp;e.default!==void 0&amp;&amp;e.default.getToken!==void 0)).default.getToken(),0])，然后复制返回的结果。</string>
+    <string name="settings.discord.manual_token_instructions">Discord 桌面客户端：设置 &gt; 高级 &gt; 启用开发者工具，然后 Ctrl+Shift+I &gt; 控制台标签页 &gt; 输入：(webpackChunkdiscord_app.push([[Symbol()],{},(r)=&gt;r=Object.keys(r.c).map(x=&gt;r.c[x].exports).find(e=&gt;e.hasOwnProperty(\"default\")&amp;&amp;e.default!==void 0&amp;&amp;e.default.getToken!==void 0)).default.getToken(),0])，然后复制返回的结果。</string>
     <string name="settings.discord.manual_token_connect">连接</string>
     <string name="settings.discord.manual_token_empty">请先粘贴令牌。</string>
     <string name="zoundhub.badge.ai">AI</string>
