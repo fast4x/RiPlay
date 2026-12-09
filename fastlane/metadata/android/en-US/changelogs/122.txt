@@ -1,0 +1,6 @@
+* Add proxy support for WebViews
+* Unify HomeSongs list and modernize filter/sort controls across Home screens
+* Add quality setting for streaming
+* Add YouTube data saving mode and metered network monitoring
+* Enable cleartext traffic and enforce local network policy for UPnP casting
+* Updated translations
