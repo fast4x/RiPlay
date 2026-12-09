@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  UPnP/DLNA (Sonos, smart TV, speaker DLNA) e server di streaming locale parlano
+  HTTP in chiaro su indirizzi privati della LAN: con cleartext=false (default per
+  targetSdk >= 28) la lettura del device description XML e le chiamate SOAP
+  AVTransport/RenderingControl falliscono con
+  "CLEARTEXT communication ... not permitted".
+
+  Il Network Security Config NON supporta range CIDR ne' wildcard sugli IP:
+  non e' possibile whitelistare 192.168.0.0/16 e gli indirizzi dei renderer
+  scoperti via SSDP sono dinamici. L'unico modo per coprirli e' abilitare il
+  cleartext a livello base; il vincolo "solo rete locale" viene applicato nel
+  codice (cast/upnp/LocalNetworkAddressPolicy sugli URL http delle descrizioni
+  SSDP). Gli endpoint remoti (YouTube, Last.fm, ...) restano https e TLS resta
+  validato con le stesse trust-anchors.
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
             <certificates src="user" />

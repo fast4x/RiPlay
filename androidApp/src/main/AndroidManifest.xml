@@ -106,7 +106,6 @@
         android:requestLegacyExternalStorage="true"
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:usesCleartextTraffic="false"
         tools:targetApi="tiramisu"
         android:hardwareAccelerated="true">
 

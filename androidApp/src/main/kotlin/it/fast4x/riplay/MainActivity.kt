@@ -837,44 +837,71 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Launcher per la richiesta del permesso di runtime (Android 17+)
+            // Launcher per la richiesta del permesso di runtime (Android 17+).
+            // Usato da entrambi i tipi di cast che accedono alla LAN (NSD per RiTune,
+            // SSDP/socket per UPnP/DLNA).
             val permissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
             ) { isGranted ->
                 if (isGranted) {
-                    // Permesso concesso, avvia il discovery
-                    startNsdCollection()
+                    // Permesso concesso: solo RiTune deve avviare subito la raccolta
+                    // NSD, per UPnP la discovery parte all'apertura del selettore
+                    if (appSettings.value.castType == CastType.RITUNECAST) {
+                        startNsdCollection()
+                    }
                 } else {
                     // Permesso negato, resetta lo stato della UI per evitare loop o disattiva il cast
-                    GlobalSharedData.riTuneDevices.value = mutableListOf()
+                    when (appSettings.value.castType) {
+                        CastType.RITUNECAST -> GlobalSharedData.riTuneDevices.value = mutableListOf()
+                        CastType.UPNP -> GlobalSharedData.upnpDevices.value = emptyList()
+                        else -> Unit
+                    }
                     // Opzionale: rimetti appSettings.castType a CastType.NONE o mostra un avviso
                 }
             }
 
             // Gestione del ciclo di vita reattivo condizionale
             LaunchedEffect(appSettings.value.castType) {
-                if (appSettings.value.castType == CastType.RITUNECAST) {
-                    // Verifica se siamo su Android 17+ (API 37) o versioni successive
-                    if (Build.VERSION.SDK_INT >= 37) {
-                        val isGranted = ContextCompat.checkSelfPermission(
-                            this@MainActivity,
-                            localNetworkPermission
-                        ) == PackageManager.PERMISSION_GRANTED
+                when (appSettings.value.castType) {
+                    CastType.RITUNECAST -> {
+                        // Verifica se siamo su Android 17+ (API 37) o versioni successive
+                        if (Build.VERSION.SDK_INT >= 37) {
+                            val isGranted = ContextCompat.checkSelfPermission(
+                                this@MainActivity,
+                                localNetworkPermission
+                            ) == PackageManager.PERMISSION_GRANTED
 
-                        if (isGranted) {
-                            // Abbiamo già il permesso, partiamo direttamente in silenzio
-                            startNsdCollection()
+                            if (isGranted) {
+                                // Abbiamo già il permesso, partiamo direttamente in silenzio
+                                startNsdCollection()
+                            } else {
+                                // Primo avvio o permesso revocato: chiedi il consenso all'utente
+                                permissionLauncher.launch(localNetworkPermission)
+                            }
                         } else {
-                            // Primo avvio o permesso revocato: chiedi il consenso all'utente
+                            // Versioni precedenti ad Android 17: mDNS è libero, partiamo subito senza prompt!
+                            startNsdCollection()
+                        }
+                    }
+
+                    CastType.UPNP -> {
+                        // Android 17+: anche SSDP e i socket verso la LAN richiedono il
+                        // permesso runtime. Lo chiediamo in anticipo: la discovery parte
+                        // quando l'utente apre il selettore UPnP/DLNA.
+                        val needsLocalNetworkPermission = Build.VERSION.SDK_INT >= 37 &&
+                            ContextCompat.checkSelfPermission(
+                                this@MainActivity,
+                                localNetworkPermission
+                            ) != PackageManager.PERMISSION_GRANTED
+                        if (needsLocalNetworkPermission) {
                             permissionLauncher.launch(localNetworkPermission)
                         }
-                    } else {
-                        // Versioni precedenti ad Android 17: mDNS è libero, partiamo subito senza prompt!
-                        startNsdCollection()
                     }
-                } else {
-                    // Se l'utente cambia tipo di cast, svuota la lista in modo pulito
-                    GlobalSharedData.riTuneDevices.value = mutableListOf()
+
+                    else -> {
+                        // Se l'utente cambia tipo di cast, svuota la lista in modo pulito
+                        GlobalSharedData.riTuneDevices.value = mutableListOf()
+                    }
                 }
             }
 

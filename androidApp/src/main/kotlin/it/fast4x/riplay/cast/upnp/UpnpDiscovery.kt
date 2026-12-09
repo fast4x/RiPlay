@@ -15,6 +15,7 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URL
 import java.net.HttpURLConnection
+import java.net.UnknownServiceException
 
 /**
  * Discovery UPnP/DLNA via SSDP (UDP multicast su 239.255.255.250:1900).
@@ -81,7 +82,11 @@ class UpnpDiscovery(private val context: Context? = null) {
         withContext(Dispatchers.IO) {
             val base = "http://$host:$port"
             listOf("/xml/device_description.xml", "/description.xml", "/devicedescription.xml")
-                .firstNotNullOfOrNull { path -> fetchDeviceDescription("$base$path") }
+                .firstNotNullOfOrNull { path ->
+                    // host digitato dall'utente: input esplicito, esente dal
+                    // vincolo "solo rete locale" applicato alle risposte SSDP
+                    fetchDeviceDescription("$base$path", requireLocalNetwork = false)
+                }
                 ?: run {
                     Timber.d("UpnpDiscovery manual: nessuna descrizione raggiungibile, uso endpoint Sonos standard")
                     UpnpDevice(
@@ -148,13 +153,30 @@ class UpnpDiscovery(private val context: Context? = null) {
 
     /**
      * Scarica il device description XML dalla LOCATION SSDP e lo trasforma
-     * in [UpnpDevice]. Null se non raggiungibile o se non e' un renderer
-     * (nessun servizio AVTransport).
+     * in [UpnpDevice]. Null se non raggiungibile, se non e' un renderer
+     * (nessun servizio AVTransport) o se la LOCATION non e' un endpoint della
+     * rete locale.
+     *
+     * @param requireLocalNetwork true per le LOCATION arrivate via SSDP (non
+     *   autenticate): con il cleartext abilitato nel network security config un
+     *   responder ostile non deve poter far scaricare URL http esterni.
+     *   False per gli IP digitati a mano dall'utente (input esplicito).
      */
-    internal fun fetchDeviceDescription(location: String): UpnpDevice? {
+    internal fun fetchDeviceDescription(
+        location: String,
+        requireLocalNetwork: Boolean = true,
+    ): UpnpDevice? {
+        if (requireLocalNetwork && !LocalNetworkAddressPolicy.isAllowedLocation(location)) {
+            Timber.w("UpnpDiscovery: LOCATION ignorata, non e' un endpoint della rete locale ($location)")
+            return null
+        }
         return try {
             val xml = httpGet(location)
             UpnpDescriptionParser.parseDeviceDescription(xml, location)
+        } catch (e: UnknownServiceException) {
+            // Network security policy: http in chiaro non permesso verso questo host
+            Timber.e("UpnpDiscovery: cleartext HTTP bloccato dalla network security policy ($location): ${e.message}")
+            null
         } catch (e: Exception) {
             Timber.w("UpnpDiscovery descrizione non leggibile ($location): ${e.message}")
             null
