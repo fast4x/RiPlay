@@ -52,7 +52,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import it.fast4x.riplay.enums.PopupType
+import it.fast4x.riplay.ui.components.themed.SmartMessage
+import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
+import it.fast4x.riplay.utils.appContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -190,9 +195,9 @@ fun HomeAlbums(
 
     val isNetworkConnected = rememberIsNetworkConnected()
 
-    val buttonsList = AlbumsType.entries.map { it to it.textName }.filter {
-        if (isNetworkConnected) true else it.first.availableWhenOffline
-    }
+    // Mostra sempre tutte le tipologie, anche offline: gli elementi online restano
+    // visibili ma disattivati, quindi "All" (e Favorites/Library) deve restare selezionabile.
+    val buttonsList = AlbumsType.entries.map { it to it.textName }
     val coroutineScope = rememberCoroutineScope()
 
     val sortBy = appSettings.albumSortBy
@@ -203,17 +208,9 @@ fun HomeAlbums(
     )
 
     LaunchedEffect(isNetworkConnected, sortBy, sortOrder, albumType) {
-        // Determina il tipo effettivo per questo ciclo di raccolta dati
-        val targetAlbumType = if (!isNetworkConnected && albumType !in listOf(AlbumsType.OnDevice)) {
-            AlbumsType.OnDevice
-        } else {
-            albumType
-        }
-
-        // Se necessario, aggiorna lo stato esterno (opzionale, a seconda di come gestisci l'UI)
-        // if (albumType != targetAlbumType) albumType = targetAlbumType
-
-        when (targetAlbumType) {
+        // Il tipo scelto viene sempre mostrato. Offline gli album online restano
+        // visibili ma disattivati (alpha ridotta + click bloccato).
+        when (albumType) {
             AlbumsType.Favorites -> Database.albums(sortBy, sortOrder).collect { items = it }
             AlbumsType.Library -> Database.albumsInLibrary(sortBy, sortOrder).collect { items = it.filter { it.isYoutubeAlbum } }
             AlbumsType.OnDevice -> Database.albumsOnDevice(sortBy, sortOrder).collect { items = it }
@@ -463,6 +460,7 @@ fun HomeAlbums(
                                         thumbnailSizeDp = itemSize.size.dp,
                                         thumbnailSizePx = itemSize.size.px,
                                         modifier = Modifier
+                                            .alpha(if (isNetworkConnected || album.id.startsWith(LOCAL_KEY_PREFIX)) 1f else 0.45f)
                                             .animateItem( // Animazione Aggiunta
                                                 fadeInSpec = tween(durationMillis = 200),
                                                 fadeOutSpec = tween(durationMillis = 200),
@@ -553,8 +551,12 @@ fun HomeAlbums(
                                                     }
                                                 },
                                                 onClick = {
-                                                    search.onItemSelected()
-                                                    onAlbumClick(album)
+                                                    if (isNetworkConnected || album.id.startsWith(LOCAL_KEY_PREFIX)) {
+                                                        search.onItemSelected()
+                                                        onAlbumClick(album)
+                                                    } else {
+                                                        SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                    }
                                                 }
                                             )
                                             .clip(thumbnailShape()),
@@ -642,6 +644,7 @@ fun HomeAlbums(
                                         thumbnailSizeDp = itemSize.size.dp,
                                         thumbnailSizePx = itemSize.size.px,
                                         modifier = Modifier
+                                            .alpha(if (isNetworkConnected || album.id.startsWith(LOCAL_KEY_PREFIX)) 1f else 0.45f)
                                             .animateItem( // Animazione Aggiunta
                                                 fadeInSpec = tween(durationMillis = 200),
                                                 fadeOutSpec = tween(durationMillis = 200),
@@ -733,8 +736,12 @@ fun HomeAlbums(
                                                     }
                                                 },
                                                 onClick = {
-                                                    search.onItemSelected()
-                                                    onAlbumClick(album)
+                                                    if (isNetworkConnected || album.id.startsWith(LOCAL_KEY_PREFIX)) {
+                                                        search.onItemSelected()
+                                                        onAlbumClick(album)
+                                                    } else {
+                                                        SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                    }
                                                 }
                                             )
                                             .clip(thumbnailShape()),

@@ -125,6 +125,8 @@ import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.NewPlaylistDialog
 import it.fast4x.riplay.ui.components.themed.PlaylistsItemMenu
 import it.fast4x.riplay.ui.components.themed.SmartMessage
+import androidx.compose.ui.draw.alpha
+import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.CheckAndCreateMonthlyPlaylist
 import it.fast4x.riplay.utils.LazyListContainer
@@ -781,6 +783,7 @@ fun HomePlaylists(
                                             alternative = false,
                                             modifier = Modifier
                                                 .fillMaxSize()
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -791,8 +794,12 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        search.onItemSelected()
-                                                        onPlaylistClick(preview)
+                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                            search.onItemSelected()
+                                                            onPlaylistClick(preview)
+                                                        } else {
+                                                            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                        }
                                                     },
                                                     onLongClick = {
                                                         menuState.display {
@@ -896,6 +903,7 @@ fun HomePlaylists(
                                             showName = true,
                                             modifier = Modifier
                                                 .fillMaxSize()
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -906,8 +914,12 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        search.onItemSelected()
-                                                        onPlaylistClick(preview)
+                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                            search.onItemSelected()
+                                                            onPlaylistClick(preview)
+                                                        } else {
+                                                            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                        }
                                                     },
                                                     onLongClick = {
                                                         menuState.display {
@@ -1046,6 +1058,7 @@ fun HomePlaylists(
                                             iconSize = itemSize.size.dp,
                                             modifier = Modifier
                                                 .fillMaxSize()
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -1056,8 +1069,12 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        search.onItemSelected()
-                                                        onPlaylistClick(preview)
+                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                            search.onItemSelected()
+                                                            onPlaylistClick(preview)
+                                                        } else {
+                                                            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                        }
                                                     },
                                                     onLongClick = {
                                                         menuState.display {
@@ -1201,6 +1218,7 @@ fun HomePlaylists(
                                             showName = true,
                                             modifier = Modifier
                                                 .fillMaxSize()
+                                                .alpha(if (isNetworkConnected || preview.isOnDevice) 1f else 0.45f)
                                                 .animateItem( // Animazione
                                                     fadeInSpec = tween(durationMillis = 200),
                                                     fadeOutSpec = tween(durationMillis = 200),
@@ -1211,8 +1229,12 @@ fun HomePlaylists(
                                                 )
                                                 .combinedClickable(
                                                     onClick = {
-                                                        search.onItemSelected()
-                                                        onPlaylistClick(preview)
+                                                        if (isNetworkConnected || preview.isOnDevice) {
+                                                            search.onItemSelected()
+                                                            onPlaylistClick(preview)
+                                                        } else {
+                                                            SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                        }
                                                     },
                                                     onLongClick = {
                                                         menuState.display {

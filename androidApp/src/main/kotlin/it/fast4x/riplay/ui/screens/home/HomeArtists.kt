@@ -96,7 +96,11 @@ import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.EnumsMenu
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiFiltered
+import androidx.compose.ui.draw.alpha
+import it.fast4x.riplay.enums.PopupType
+import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
+import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.importYTMSubscribedChannels
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
@@ -175,9 +179,9 @@ fun HomeArtists(
 
     val isNetworkConnected = rememberIsNetworkConnected()
 
-    val buttonsList = ArtistsType.entries.map { it to it.textName }.filter {
-        if (isNetworkConnected) true else it.first.availableWhenOffline
-    }
+    // Mostra sempre tutte le tipologie, anche offline: gli elementi online restano
+    // visibili ma disattivati, quindi "All" (e Favorites/Library) deve restare selezionabile.
+    val buttonsList = ArtistsType.entries.map { it to it.textName }
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -215,15 +219,9 @@ fun HomeArtists(
     }
 
     LaunchedEffect(isNetworkConnected, sortBy, sortOrder, artistType, reloadKey) {
-        // Calcolo del tipo effettivo in base alla rete
-        val targetArtistType = if (!isNetworkConnected && artistType !in listOf(ArtistsType.OnDevice)) {
-            ArtistsType.OnDevice
-        } else {
-            artistType
-        }
-
-        // Caricamento dati usando il tipo effettivo calcolato
-        when (targetArtistType) {
+        // Il tipo scelto viene sempre mostrato. In offline gli elementi online
+        // restano visibili ma disattivati (alpha ridotta + click bloccato).
+        when (artistType) {
             ArtistsType.Favorites -> Database.artists(sortBy, sortOrder).collect { items = it }
             ArtistsType.Library -> Database.artistsInLibrary(sortBy, sortOrder).collect { items = it.filter { it.isYoutubeArtist } }
             ArtistsType.OnDevice -> Database.artistsOnDevice(sortBy, sortOrder).collect { items = it }
@@ -395,6 +393,7 @@ fun HomeArtists(
                                         iconSize = itemSize.size.dp,
                                         alternative = false,
                                         modifier = Modifier
+                                            .alpha(if (isNetworkConnected || artist.id.startsWith(LOCAL_KEY_PREFIX)) 1f else 0.45f)
                                             .animateItem( // Abilitata animazione fluida
                                                 fadeInSpec = tween(durationMillis = 200),
                                                 fadeOutSpec = tween(durationMillis = 200),
@@ -405,8 +404,12 @@ fun HomeArtists(
                                             )
                                             .combinedClickable(
                                                 onClick = {
-                                                    search.onItemSelected()
-                                                    onArtistClick(artist)
+                                                    if (isNetworkConnected || artist.id.startsWith(LOCAL_KEY_PREFIX)) {
+                                                        search.onItemSelected()
+                                                        onArtistClick(artist)
+                                                    } else {
+                                                        SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                    }
                                                 },
                                                 onLongClick = {
                                                     menuState.display {
@@ -447,6 +450,7 @@ fun HomeArtists(
                                         iconSize = itemSize.size.dp,
                                         alternative = true,
                                         modifier = Modifier
+                                            .alpha(if (isNetworkConnected || artist.id.startsWith(LOCAL_KEY_PREFIX)) 1f else 0.45f)
                                             .animateItem( // Abilitata animazione fluida
                                                 fadeInSpec = tween(durationMillis = 200),
                                                 fadeOutSpec = tween(durationMillis = 200),
@@ -457,8 +461,12 @@ fun HomeArtists(
                                             )
                                             .combinedClickable(
                                                 onClick = {
-                                                    search.onItemSelected()
-                                                    onArtistClick(artist)
+                                                    if (isNetworkConnected || artist.id.startsWith(LOCAL_KEY_PREFIX)) {
+                                                        search.onItemSelected()
+                                                        onArtistClick(artist)
+                                                    } else {
+                                                        SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error)
+                                                    }
                                                 },
                                                 onLongClick = {
                                                     menuState.display {
