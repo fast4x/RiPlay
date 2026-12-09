@@ -1433,9 +1433,9 @@
     <string name="upnp_relay_server_url">服务器地址（点击复制）</string>
     <string name="upnp_relay_server_playlist">当前队列播放列表（M3U，点击复制）</string>
     <string name="upnp_relay_server_copied">链接已复制</string>
-    <string name="upnp_relay_server_inactive">流媒体服务器未启用：请在“设置 > 通用 > 投屏”中启用。</string>
+    <string name="upnp_relay_server_inactive">流媒体服务器未启用：请在“设置 &gt; 通用 &gt; 投屏”中启用。</string>
     <string name="upnp_relay_server_no_ip">服务器正在监听，但未检测到局域网 IP 地址：请确认手机已连接 Wi-Fi，然后重新打开此面板。</string>
-    <string name="upnp_local_content_no_relay">流媒体服务器已停用：请在“设置 > 通用 > 投屏”中启用，以发送本地文件。</string>
+    <string name="upnp_local_content_no_relay">流媒体服务器已停用：请在“设置 &gt; 通用 &gt; 投屏”中启用，以发送本地文件。</string>
     <string name="upnp_relay_unavailable">无法连接流媒体服务器：请检查手机是否已连接 Wi-Fi。</string>
     <string name="audio">Audio</string>
     <string name="settings_disable_audio_drc">Disable audio DRC</string>
