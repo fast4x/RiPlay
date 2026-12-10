@@ -1,0 +1,11 @@
+* Add complete community theme manager with catalog, QR sharing and publishing
+* Local playlists + YouTube Music unlink/relink, more robust sync
+* Fix crash on Android < 13
+* Improve offline support in Home screens
+* Improve offline support and caching for home screen
+* Improve offline playback handling and add song origin filters
+* Refactor Medley mode playback duration handling
+* Fix album and artist bookmark handling
+* Refactor notification for new album releases from artists and autobackup feature
+* Refactor all playlist imports (RiPlay, SpotifyCsv, DeezerCsv)
+* Uodated translations
