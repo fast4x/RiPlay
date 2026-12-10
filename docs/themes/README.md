@@ -1,28 +1,31 @@
 # RiPlay Theme Catalog
 
-Il catalogo dei temi è servito da GitHub Pages:
+**English** · [Italiano](README.it.md)
+
+The theme catalog is served by GitHub Pages:
 
 ```
-https://fast4x.github.io/RiPlay/themes/catalog.json   (v2, consigliato)
+https://fast4x.github.io/RiPlay/themes/catalog.json   (v2, recommended)
 https://fast4x.github.io/RiPlay/themes/index.json    (legacy, fallback)
 ```
 
-L'app scarica il catalogo al massimo ogni 6 ore (con ETag) e mostra i temi non
-installati nella sezione **Community** del Themes Manager.
+The app downloads the catalog at most every 6 hours (with ETag) and shows in
+**Community** all themes from the remote catalog, including installed ones (with
+a status indicator). Built-in themes remain separate.
 
-## Struttura
+## Structure
 
 ```
 docs/themes/
-  catalog.json                 catalogo v2 generato dai manifest
-  index.json                   fallback legacy
-  schema/catalog.schema.json   JSON Schema del catalogo
-  schema/theme.schema.json     JSON Schema del manifest
-  <author>/<slug>/theme.json   manifest del tema (fonte di verità)
-  images/<preview>.png         anteprime
+  catalog.json                 v2 catalog generated from manifests
+  index.json                   legacy fallback
+  schema/catalog.schema.json   catalog JSON Schema
+  schema/theme.schema.json     manifest JSON Schema
+  <author>/<slug>/theme.json   theme manifest (source of truth)
+  images/<preview>.png         previews
 ```
 
-## Formato `theme.json`
+## `theme.json` format
 
 ```json
 {
@@ -41,69 +44,83 @@ docs/themes/
 }
 ```
 
-### Regole
+### Rules
 
-- `id` deve essere univoco e non può coincidere con un tema built-in
+- `id` must be unique and must not match a built-in theme
   (`aura`, `deck`, `zen`, `noir`, `prism`, `groove`).
-- `settings` è una **delta**: contiene solo i campi diversi dai default di
-  `AppearanceSettings`. I campi mancanti usano i default dell'app.
-- `version` segue il formato semver (`1.0.0`).
-- `image_url` è opzionale ma consigliato: se presente deve puntare a un'immagine pubblica (es. GitHub Pages / raw).
-- `checksum` è opzionale; se presente è `sha256:` + hash delle impostazioni.
-- L'app ignora i temi con id built-in e non aggiorna silenziosamente le
-  impostazioni di un tema già installato.
+- `settings` is a **delta**: it contains only the fields that differ from the
+  `AppearanceSettings` defaults. Missing fields use the app defaults.
+- `version` follows semver (`1.0.0`).
+- `image_url` is optional but recommended: if present, it must point to a public
+  image (e.g. GitHub Pages / raw).
+- `checksum` is optional; if present it is `sha256:` + the settings hash.
+- The app ignores themes with a built-in id and does not silently update the
+  settings of an already installed theme.
+- If a theme is removed from the catalog, the next full sync deletes uninstalled
+  copies and keeps installed ones as local themes.
 
-## Validare e rigenerare il catalogo
+## Validate and regenerate the catalog
 
-Il catalogo è generato dai manifest: non modificare `catalog.json` a mano.
+The catalog is generated from manifests: do not edit `catalog.json` by hand.
 
 ```bash
-# verifica (usato dalla CI)
+# validate (used by CI)
 python tools/validate_themes.py --root docs/themes
 
-# rigenera catalog.json e index.json dopo aver aggiunto/modificato un manifest
+# regenerate catalog.json and index.json after adding/editing a manifest
 python tools/validate_themes.py --root docs/themes --write
 ```
 
-La CI installa `jsonschema` e valida manifest e catalogo sia manualmente sia
-contro gli schemi in `schema/`.
+CI installs `jsonschema` and validates manifests and catalog both manually and
+against the schemas in `schema/`.
 
-## Pubblicare un tema
+### Update the catalog after a removal
 
-### Dall'app (percorso consigliato)
+After removing a `theme.json` and committing/pushing it (or merging the PR):
 
-1. Nel Themes Manager selezionare il tema personale.
-2. Menu `⋮` → **Publish theme**.
-3. Compilare id, nome, autore, descrizione, versione, tag e preview.
-4. **Copy manifest** oppure **Open GitHub issue**.
-5. Nell'issue incollare il manifest e, se possibile, allegare la preview, quindi inviare.
-   La preview è consigliata ma non obbligatoria.
+1. open **Actions**;
+2. select **Update theme catalog**;
+3. click **Run workflow** on the `main` branch.
 
-La GitHub Action `theme-submission.yml` intercetta l'issue, valida il manifest,
-crea branch + commit + PR e commenta il link. La PR avvia automaticamente il
-workflow `themes.yml` di validazione del catalogo.
+The workflow regenerates `catalog.json` and `index.json` with
+`validate_themes.py --write`. If `main` is protected it automatically opens a
+`chore: update theme catalog` PR; if direct pushes are allowed it updates `main`
+and also triggers the GitHub Pages deployment.
 
-> **Nota per i maintainer:** per permettere la creazione automatica delle PR,
-> abilitare in *Settings → Actions → General → Workflow permissions* l'opzione
-> **Allow GitHub Actions to create and approve pull requests**. Senza questa
-> opzione il branch viene comunque creato e l'issue riceve un commento con il
-> link per aprire la PR manualmente.
+## Publishing a theme
 
-### Con una PR manuale
+### From the app (recommended)
 
-1. Nel Themes Manager usare **Condividi** o **Esporta** per ottenere il JSON.
-2. Aggiungere `docs/themes/<author>/<slug>/theme.json` e l'immagine in
+1. In the Themes Manager, select your personal theme.
+2. Open the `⋮` menu → **Publish theme**.
+3. Fill in id, name, author, description, version, tags and preview.
+4. Use **Copy manifest** or **Open GitHub issue**.
+5. In the issue, paste the manifest and, if possible, attach the preview, then
+   submit. The preview is recommended but optional.
+
+The `theme-submission.yml` GitHub Action picks up the issue, validates the
+manifest, creates a branch + commit + PR and comments the link. The PR
+automatically starts the `themes.yml` catalog validation workflow.
+
+> **Maintainer note:** to allow automatic PR creation, enable
+> *Settings → Actions → General → Workflow permissions* →
+> **Allow GitHub Actions to create and approve pull requests**. Without this
+> option the branch is still created and the issue receives a comment with the
+> link to open the PR manually.
+
+### With a manual PR
+
+1. In the Themes Manager, use **Share** or **Export** to get the JSON.
+2. Add `docs/themes/<author>/<slug>/theme.json` and the image under
    `docs/themes/images/`.
-3. Eseguire `python tools/validate_themes.py --root docs/themes --write`.
-4. Aprire la PR; i controlli partono automaticamente.
+3. Run `python tools/validate_themes.py --root docs/themes --write`.
+4. Open the PR; checks start automatically.
 
-## Condivisione, QR e import
+## Sharing, QR and import
 
-- Export file: JSON delta.
-- Share: link/codice `riplay://theme?...`.
-- **Show QR code**: QR con URL catalogo (`?id=...`) per i temi community,
-  oppure deep link per i temi personali.
-- Import: file, link, QR, URL catalogo con `?id=<theme-id>` o URL diretto a
-  `theme.json` (host `fast4x.github.io` / `raw.githubusercontent.com`).
-
-
+- Export file: delta JSON.
+- Share: `riplay://theme?...` link/code.
+- **Show QR code**: QR with the catalog URL (`?id=...`) for community themes,
+  or a deep link for personal themes.
+- Import: file, link, QR, catalog URL with `?id=<theme-id>` or a direct
+  `theme.json` URL (hosts `fast4x.github.io` / `raw.githubusercontent.com`).

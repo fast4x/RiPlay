@@ -13,8 +13,11 @@ interface AppearancePresetDao {
     @Query("SELECT * FROM appearance_presets WHERE installed = 1 ORDER BY isBuiltIn DESC, name ASC")
     fun getAllPresets(): Flow<List<AppearancePresetEntity>>
 
-    @Query("SELECT * FROM appearance_presets WHERE installed = 0 ORDER BY name ASC")
+    @Query("SELECT * FROM appearance_presets WHERE source = 'REMOTE' ORDER BY installed ASC, name ASC")
     fun getCatalogPresets(): Flow<List<AppearancePresetEntity>>
+
+    @Query("SELECT * FROM appearance_presets WHERE source = 'REMOTE'")
+    suspend fun getRemotePresets(): List<AppearancePresetEntity>
 
     @Query("SELECT * FROM appearance_presets WHERE id = :id")
     suspend fun getPresetById(id: String): AppearancePresetEntity?
@@ -31,6 +34,9 @@ interface AppearancePresetDao {
 
     @Query("DELETE FROM appearance_presets WHERE id = :id")
     suspend fun deletePreset(id: String)
+
+    @Query("DELETE FROM appearance_presets WHERE id = :id AND source = 'REMOTE'")
+    suspend fun deleteRemotePreset(id: String)
 
 
     @Query("DELETE FROM appearance_presets WHERE isBuiltIn = 0")

@@ -52,6 +52,8 @@ import it.fast4x.riplay.enums.QueueType
 import it.fast4x.riplay.enums.ThumbnailType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.extensions.appsettings.models.AppSettings
+import it.fast4x.riplay.extensions.appearancesettings.ui.AppearancePresetDialogHost
+import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.components.themed.SmartMessage
@@ -151,6 +153,7 @@ fun UiSettings(
     val loaderStyle = appSettings.loaderStyle
     val swipeToNext = appSettings.swipeToNext
     val uiType = appSettings.uiType
+    var appearanceChooser by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     Column(
@@ -215,6 +218,13 @@ fun UiSettings(
                     }
                 }
             )
+        }
+
+        CustomModalBottomSheet(
+            showSheet = appearanceChooser,
+            onDismissRequest = { appearanceChooser = false }
+        ) {
+            AppearancePresetDialogHost(context) { appearanceChooser = false }
         }
     }
 
@@ -365,9 +375,20 @@ fun UiSettings(
                 }
                 }
 
-                if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors)) {
-                settingsGroupHeader(context.resources.getString(R.string.theme))
+                if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors, R.string.settings_group_themes, R.string.settings_themes_manager, R.string.settings_themes_manager_title_swithes_between_themes)) {
+                settingsGroupHeader(context.resources.getString(R.string.settings_group_themes))
                 settingsGroupCard {
+
+                if (search.matchesAny(R.string.settings_themes_manager, R.string.settings_themes_manager_title_swithes_between_themes, R.string.settings_group_themes)) {
+                    ButtonBarSettingEntry(
+                        title = stringResource(R.string.settings_themes_manager),
+                        text = stringResource(R.string.settings_themes_manager_title_swithes_between_themes),
+                        icon = R.drawable.color_palette,
+                        onClick = { appearanceChooser = true },
+                    )
+                    if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors))
+                        SettingsGroupDivider()
+                }
 
                 if (search.matchesAny(R.string.theme))
                     EnumValueSelectorSettingsEntry(

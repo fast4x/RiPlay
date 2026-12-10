@@ -7,6 +7,8 @@ import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
 import it.fast4x.riplay.extensions.appearancesettings.models.PresetSource
 import it.fast4x.riplay.extensions.appearancesettings.models.ThemeFileJson
 import it.fast4x.riplay.extensions.appearancesettings.models.ThemePublishJson
+import it.fast4x.riplay.extensions.appearancesettings.repository.RemotePresetAction
+import it.fast4x.riplay.extensions.appearancesettings.repository.remotePresetAction
 import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDomain
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDto
@@ -151,4 +153,39 @@ class AppearancePresetP1Test {
         assertEquals("1.0.0", obj["version"]?.jsonPrimitive?.content)
         assertTrue(obj.containsKey("settings"))
     }
+
+    @Test
+    fun `missing remote theme is deleted only when not installed`() {
+        assertEquals(
+            RemotePresetAction.DELETE,
+            remotePresetAction(remoteEntity("gone", installed = false), emptySet(), false)
+        )
+        assertEquals(
+            RemotePresetAction.KEEP_LOCAL,
+            remotePresetAction(remoteEntity("installed", installed = true), emptySet(), false)
+        )
+    }
+
+    @Test
+    fun `remote theme still in catalog or built in is left untouched`() {
+        assertEquals(
+            RemotePresetAction.LEAVE,
+            remotePresetAction(remoteEntity("present", installed = false), setOf("present"), false)
+        )
+        assertEquals(
+            RemotePresetAction.LEAVE,
+            remotePresetAction(remoteEntity("aura", installed = true), emptySet(), true)
+        )
+    }
+
+    private fun remoteEntity(id: String, installed: Boolean) = AppearancePresetEntity(
+        id = id,
+        name = id,
+        author = null,
+        imageUrl = null,
+        localImageRes = null,
+        settingsJson = "{}",
+        installed = installed,
+        source = "REMOTE"
+    )
 }

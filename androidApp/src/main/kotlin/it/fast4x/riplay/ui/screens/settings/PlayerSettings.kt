@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,13 +54,11 @@ import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.AudioVisualizerStyle
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.extensions.appearancesettings.AppearancePreferences
-import it.fast4x.riplay.extensions.appearancesettings.ui.AppearancePresetDialogHost
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
 import it.fast4x.riplay.extensions.appearancesettings.utils.fromShareString
 import it.fast4x.riplay.ui.components.themed.Search
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
 import it.fast4x.riplay.utils.RestartActivity
-import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.utils.LazyListContainer
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -199,7 +196,6 @@ fun PlayerSettings(
     val wallpaperType = appSettings.wallpaperType
     val topPadding = appearanceSettings.topPadding
     val animatedGradient = appearanceSettings.animatedGradient
-    var appearanceChooser by remember{ mutableStateOf(false)}
     val albumCoverRotation = appearanceSettings.albumCoverRotation
 
     val blurStrength = appearanceSettings.blurStrength
@@ -430,21 +426,7 @@ fun PlayerSettings(
             }
         }
 
-        // NEW FEATURE THEMES REPO
-        CustomModalBottomSheet(
-            showSheet = appearanceChooser,
-            onDismissRequest = { appearanceChooser = false },
-            containerColor = colorPalette().background0,
-            dragHandle = {
-                Surface(
-                    modifier = Modifier.padding(vertical = 0.dp),
-                    color = colorPalette().background0,
-                ) {}
-            },
-            shape = thumbnailRoundness.shape(),
-        ) {
-            AppearancePresetDialogHost(context) { appearanceChooser = false }
-        }
+        // NEW FEATURE THEMES REPO: il Themes Manager è nella tab UI.
 
         val coroutineScope = rememberCoroutineScope()
 
@@ -471,19 +453,6 @@ fun PlayerSettings(
 
                 settingsSearchBarItem {
                     search.SearchBar(this)
-                }
-
-                if (search.matchesAny(R.string.settings_group_themes, R.string.settings_themes_manager, R.string.appearancepresets, R.string.settings_themes_manager_title_swithes_between_themes)) {
-                    settingsGroupHeader(title = context.resources.getString(R.string.settings_group_themes))
-                    settingsGroupCard {
-                        ButtonBarSettingEntry(
-                            title = stringResource(R.string.settings_themes_manager),
-                            text = stringResource(R.string.settings_themes_manager_title_swithes_between_themes),
-                            icon = R.drawable.color_palette,
-                            iconColor = colorPalette().text,
-                            onClick = { appearanceChooser = true },
-                        )
-                    }
                 }
 
                 if (search.matchesAny(R.string.player_transitions_enabled, R.string.player_transitions_enabled_description, R.string.player_transition_animation, R.string.player_transition_animation_description, R.string.show_player_top_actions_bar, R.string.blankspace, R.string.playertype, R.string.queuetype, R.string.miniplayertype, R.string.player_swap_controls_with_timeline, R.string.pcontrols_type, R.string.disable_scrolling_text, R.string.scrolling_text_is_used_for_long_texts, R.string.disable_horizontal_swipe, R.string.disable_vertical_swipe, R.string.disable_vertical_swipe_secondary, R.string.disable_song_switching_via_swipe)) {

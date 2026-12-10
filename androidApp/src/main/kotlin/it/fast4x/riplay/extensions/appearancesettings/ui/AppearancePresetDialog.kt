@@ -610,15 +610,19 @@ fun AppearancePresetDialog(
 
                     if (showCatalog) {
                         val preset = presets.getOrNull(pagerStateAppearance.settledPage)
-                        if (preset != null)
+                        if (preset != null) {
+                            val isInstalled = preset.installed || preset.id == activePresetId
                             IconButton(
-                                icon = R.drawable.download,
+                                icon = if (isInstalled) R.drawable.checkmark else R.drawable.download,
                                 color = ThemeManagerPalette.text,
                                 indication = ripple(false),
-                                onClick = { onInstall(preset) },
+                                onClick = {
+                                    if (isInstalled) onSelect(preset) else onInstall(preset)
+                                },
                                 modifier = Modifier
                                     .size(24.dp)
                             )
+                        }
                     } else if (presets.getOrNull(pagerStateAppearance.settledPage)?.id != activePresetId) {
                         IconButton(
                             icon = R.drawable.checkmark,

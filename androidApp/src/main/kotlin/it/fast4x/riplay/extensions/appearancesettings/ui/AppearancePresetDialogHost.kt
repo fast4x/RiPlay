@@ -83,6 +83,7 @@ fun AppearancePresetDialogHost(
     var themeQrTitle by remember { mutableStateOf("") }
     var publishPreset by remember { mutableStateOf<AppearancePreset?>(null) }
     var pendingImportedTheme by remember { mutableStateOf<AppearancePreset?>(null) }
+    var pendingApplyPreset by remember { mutableStateOf<AppearancePreset?>(null) }
 
     // ---------------------------------------------------------
     // 1. LAUNCHER PER L'EXPORT (Salvataggio su file)
@@ -267,6 +268,23 @@ fun AppearancePresetDialogHost(
     }
 
     // ---------------------------------------------------------
+    // 5c. CONFERMA APPLICAZIONE TEMA
+    // ---------------------------------------------------------
+    pendingApplyPreset?.let { preset ->
+        ThemeApplyConfirmDialog(
+            preset = preset,
+            onDismiss = { pendingApplyPreset = null },
+            onConfirm = {
+                pendingApplyPreset = null
+                coroutineScope.launch {
+                    appearanceSettings.applyPreset(preset)
+                    onDismiss()
+                }
+            }
+        )
+    }
+
+    // ---------------------------------------------------------
     // 6. MOSTRA QR DEL TEMA
     // ---------------------------------------------------------
     themeQrContent?.let { content ->
@@ -378,10 +396,7 @@ fun AppearancePresetDialogHost(
             uiState = uiState,
             onDismiss = onDismiss,
             onSelect = {
-                coroutineScope.launch {
-                    appearanceSettings.applyPreset(it) // applica
-                    onDismiss() // chiude
-                }
+                pendingApplyPreset = it
             },
             onShare = { preset ->
                 // Se condivido il tema attivo includo le personalizzazioni correnti.

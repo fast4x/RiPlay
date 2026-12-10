@@ -24,6 +24,7 @@ import java.util.UUID
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import it.fast4x.riplay.data.Database
+import it.fast4x.riplay.data.models.AppearancePresetEntity
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePreset
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePresetDto
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
@@ -129,6 +130,13 @@ class AppearancePresetRepositoryImpl(
             }
         }
 
+        // Un catalogo v2 (anche vuoto) o un index legacy non vuoto è una
+        // fotografia completa: i temi remoti assenti non esistono più.
+        // Un JSON malformato/vuoto senza schemaVersion non deve cancellare nulla.
+        if (response.schemaVersion == 2 || response.themes.isNotEmpty()) {
+            pruneMissingRemotePresets(response.themes.mapTo(mutableSetOf()) { it.id })
+        }
+
         prefs.edit {
             putLong(PREF_THEMES_LAST_SYNC, now)
             if (!fetch.etag.isNullOrBlank()) putString(PREF_THEMES_ETAG, fetch.etag)
@@ -137,6 +145,18 @@ class AppearancePresetRepositoryImpl(
         emit(Unit)
 
     }.flowOn(Dispatchers.IO)
+
+    private suspend fun pruneMissingRemotePresets(catalogIds: Set<String>) {
+        dao.getRemotePresets().forEach { preset ->
+            when (remotePresetAction(preset, catalogIds, isBuiltInPreset(preset.id))) {
+                RemotePresetAction.DELETE -> dao.deleteRemotePreset(preset.id)
+                RemotePresetAction.KEEP_LOCAL -> dao.upsertPreset(
+                    preset.copy(source = PresetSource.IMPORTED.name)
+                )
+                RemotePresetAction.LEAVE -> Unit
+            }
+        }
+    }
 
     private fun fetchCatalogWithFallback(etag: String?): CatalogFetch {
         return try {
@@ -440,4 +460,26 @@ class AppearancePresetRepositoryImpl(
         private fun gunzip(bytes: ByteArray): ByteArray =
             GZIPInputStream(ByteArrayInputStream(bytes)).use { it.readBytes() }
     }
+}
+
+internal enum class RemotePresetAction {
+    DELETE,
+    KEEP_LOCAL,
+    LEAVE
+}
+
+/**
+ * Decide cosa fare a un tema remoto non più presente nel catalogo.
+ * Un tema installato non deve sparire dal dispositivo: viene conservato
+ * come tema locale/importato. Un tema solo catalogo viene eliminato.
+ */
+internal fun remotePresetAction(
+    preset: AppearancePresetEntity,
+    catalogIds: Set<String>,
+    isBuiltIn: Boolean
+): RemotePresetAction = when {
+    preset.id in catalogIds -> RemotePresetAction.LEAVE
+    isBuiltIn -> RemotePresetAction.LEAVE
+    preset.installed -> RemotePresetAction.KEEP_LOCAL
+    else -> RemotePresetAction.DELETE
 }
