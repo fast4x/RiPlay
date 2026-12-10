@@ -138,20 +138,32 @@ object SpotifyTrackMatcher {
         title * 3 + artist * 2 + duration * 2 + rawTitle
 }
 
-/** una traccia di Spotify con il corrispondente brano su YouTube Music */
+/**
+ * Metadati minimi di una traccia proveniente da una fonte esterna (Spotify, Deezer, ...).
+ *
+ * Il matcher non ha bisogno di altro: titolo, artista e (quando disponibile) durata
+ * sono sufficienti per cercare il brano corrispondente su YouTube Music.
+ */
+data class ExternalTrackMeta(
+    val title: String?,
+    val artist: String? = null,
+    val durationMs: Long? = null
+)
+
+/** una traccia esterna con il corrispondente brano su YouTube Music */
 data class MatchedTrack(
-    val spotify: SpotifyTrackMeta,
+    val source: ExternalTrackMeta,
     val candidate: Environment.SongItem,
     val score: Double
 )
 
 /**
- * Cerca su YouTube Music la traccia di Spotify che corrisponde.
+ * Cerca su YouTube Music la traccia esterna che corrisponde.
  * @return null se non e' stato trovato un brano abbastanza simile.
  */
-suspend fun findMatchingSong(spotifyTrack: SpotifyTrackMeta): MatchedTrack? {
-    val title = spotifyTrack.name?.takeIf { it.isNotBlank() } ?: return null
-    val artist = spotifyTrack.artist.orEmpty()
+suspend fun findMatchingSong(track: ExternalTrackMeta): MatchedTrack? {
+    val title = track.title?.takeIf { it.isNotBlank() } ?: return null
+    val artist = track.artist.orEmpty()
 
     val query = listOf(title, artist)
         .filter { it.isNotBlank() }
@@ -168,15 +180,15 @@ suspend fun findMatchingSong(spotifyTrack: SpotifyTrackMeta): MatchedTrack? {
 
     if (results.isEmpty()) return null
 
-    val spotifyDuration = spotifyTrack.durationMs
+    val spotifyDuration = track.durationMs
 
     val scored = results.asSequence()
         .filter { it.key.isNotBlank() }
         .map { candidate ->
             val candidateArtists = candidate.authors?.mapNotNull { it.name }.orEmpty()
-            val titleScore = SpotifyTrackMatcher.titleScore(spotifyTrack.name, candidate.info?.name)
-            val rawTitleScore = SpotifyTrackMatcher.rawTitleScore(spotifyTrack.name, candidate.info?.name)
-            val artistScore = SpotifyTrackMatcher.artistScore(spotifyTrack.artist, candidateArtists)
+            val titleScore = SpotifyTrackMatcher.titleScore(track.title, candidate.info?.name)
+            val rawTitleScore = SpotifyTrackMatcher.rawTitleScore(track.title, candidate.info?.name)
+            val artistScore = SpotifyTrackMatcher.artistScore(track.artist, candidateArtists)
             val durationScore = SpotifyTrackMatcher.durationScore(
                 spotifyDuration,
                 candidate.durationText?.let { durationTextToMillis(it) }
@@ -185,7 +197,7 @@ suspend fun findMatchingSong(spotifyTrack: SpotifyTrackMeta): MatchedTrack? {
             val acceptable = SpotifyTrackMatcher.isAcceptable(titleScore, artistScore, durationScore)
 
             MatchedTrack(
-                spotify = spotifyTrack,
+                source = track,
                 candidate = candidate,
                 score = SpotifyTrackMatcher.overallScore(titleScore, artistScore, durationScore, rawTitleScore)
             ) to acceptable
@@ -196,3 +208,16 @@ suspend fun findMatchingSong(spotifyTrack: SpotifyTrackMeta): MatchedTrack? {
 
     return scored.maxByOrNull { it.score }
 }
+
+/**
+ * Compatibilita' con il flusso di import da url di Spotify: la traccia Spotify
+ * viene convertita nei metadati generici richiesti dal matcher.
+ */
+suspend fun findMatchingSong(spotifyTrack: SpotifyTrackMeta): MatchedTrack? =
+    findMatchingSong(
+        ExternalTrackMeta(
+            title = spotifyTrack.name,
+            artist = spotifyTrack.artist,
+            durationMs = spotifyTrack.durationMs
+        )
+    )

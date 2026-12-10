@@ -1111,7 +1111,7 @@ fun LocalPlaylistSongs(
                                     Spacer(modifier = Modifier.height(5.dp))
                                     IconInfo(
                                         title = "($unmatchedSongsCount)",
-                                        icon = painterResource(R.drawable.alert)
+                                        icon = painterResource(R.drawable.sync)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(5.dp))
@@ -1282,7 +1282,7 @@ fun LocalPlaylistSongs(
 
                             if ((playlistPreview?.playlist?.isYoutubePlaylist) == false && unmatchedSongsCount>0) {
                                 HeaderIconButton(
-                                    icon = R.drawable.alert,
+                                    icon = R.drawable.sync,
                                     enabled = playlistSongs.any { !(it.song.id.startsWith(
                                             LOCAL_KEY_PREFIX
                                         ))

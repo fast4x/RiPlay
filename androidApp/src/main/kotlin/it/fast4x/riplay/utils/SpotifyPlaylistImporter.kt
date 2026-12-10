@@ -1,10 +1,7 @@
 package it.fast4x.riplay.utils
 
-import it.fast4x.riplay.data.update
-import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Playlist
-import it.fast4x.riplay.data.models.SongPlaylistMap
 import it.fast4x.spotifymeta.SpotifyPlaylist
 import it.fast4x.spotifymeta.SpotifyPlaylistMeta
 import kotlinx.coroutines.CancellationException
@@ -196,68 +193,5 @@ object SpotifyPlaylistImporter {
             total = playlist.tracks.size,
             partial = !playlist.isComplete
         )
-    }
-
-    /**
-     * Salva il brano trovato su YouTube Music e lo aggiunge alla playlist.
-     *
-     * Le scritture sul database (prima causa di crash) non usano piu' una transazione
-     * asincrona: ogni operazione e' eseguita direttamente sul dispatcher IO e protetta
-     * singolarmente, cosi' che nessuna eccezione possa sfuggire al chiamante e l'esito
-     * riportato rifletta il reale esito della scrittura.
-     *
-     * @return true se il brano e' stato salvato e collegato alla playlist,
-     *         false se il brano va considerato scartato
-     */
-    private suspend fun saveMatchedSong(
-        match: MatchedTrack,
-        playlistId: Long,
-        position: Int
-    ): Boolean {
-        val candidate = match.candidate
-
-        // conversione protetta: un candidate incompleto non deve crashare l'app
-        val mediaItem = try {
-            candidate.asMediaItem
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "SpotifyPlaylistImporter: unable to build MediaItem from the match candidate")
-            return false
-        }
-
-        // un mediaId vuoto renderebbe il salvataggio inutile e potenzialmente dannoso
-        if (mediaItem.mediaId.isBlank()) {
-            Timber.e("SpotifyPlaylistImporter: matched song has an empty mediaId, skipped")
-            return false
-        }
-
-        // salvataggio del brano: protetto
-        try {
-            Database.insert(mediaItem)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "SpotifyPlaylistImporter: db insert failed for ${mediaItem.mediaId}")
-            return false
-        }
-
-        // collegamento alla playlist: protetto
-        try {
-            Database.insert(
-                SongPlaylistMap(
-                    songId = mediaItem.mediaId,
-                    playlistId = playlistId,
-                    position = position
-                ).default()
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "SpotifyPlaylistImporter: db link to playlist failed for ${mediaItem.mediaId}")
-            return false
-        }
-
-        return true
     }
 }

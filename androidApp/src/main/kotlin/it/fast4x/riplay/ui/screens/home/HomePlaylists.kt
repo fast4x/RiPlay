@@ -124,12 +124,18 @@ import it.fast4x.riplay.ui.components.themed.ChoiceOption
 import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.NewPlaylistDialog
 import it.fast4x.riplay.ui.components.themed.PlaylistsItemMenu
+import it.fast4x.riplay.ui.components.themed.ExternalImportResultDialog
+import it.fast4x.riplay.ui.components.themed.ExistingPlaylistDialog
+import it.fast4x.riplay.ui.components.themed.ImportProgressDialog
 import it.fast4x.riplay.ui.components.themed.SmartMessage
 import androidx.compose.ui.draw.alpha
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.CheckAndCreateMonthlyPlaylist
 import it.fast4x.riplay.utils.LazyListContainer
+import it.fast4x.riplay.utils.ExternalImportProgress
+import it.fast4x.riplay.utils.ExternalImportResult
+import it.fast4x.riplay.utils.ExistingPlaylistAction
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.cleanOnDeviceName
 import it.fast4x.riplay.utils.forcePlayFromBeginning
@@ -140,7 +146,9 @@ import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.convertPlaylistToLocal
 import it.fast4x.riplay.utils.relinkPlaylistToYouTube
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -148,6 +156,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.ExperimentalSerializationApi
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -177,6 +186,9 @@ fun HomePlaylists(
     val menuState = LocalGlobalSheetState.current
     val binder = LocalPlayerServiceBinder.current
     val selectedQueue = LocalSelectedQueue.current
+    // Stato di rete: usato anche per decidere se convertire automaticamente i brani
+    // importati da Spotify/Deezer (il match richiede una ricerca su YouTube Music)
+    val isNetworkConnected = rememberIsNetworkConnected()
 
     val appearanceSettingsManager = LocalAppearanceSettingsManager.current
     val appearanceSettings = appearanceSettingsManager.activeSettings.collectAsStateWithLifecycle().value
@@ -191,6 +203,81 @@ fun HomePlaylists(
     var items by remember { mutableStateOf(emptyList<PlaylistPreview>()) }
     val search = Search.init()
     var showSpotifyUrlImport by remember { mutableStateOf(false) }
+
+    // Avanzamento ed esito delle importazioni da file Spotify/Deezer.
+    // Mostrati con gli stessi dialog dell'import da url, cosi' i due flussi sono coerenti.
+    var importProgress by remember { mutableStateOf<ExternalImportProgress?>(null) }
+    var importResult by remember { mutableStateOf<ExternalImportResult?>(null) }
+
+    // Conferma quando la playlist da importare esiste gia' (null = nessuna richiesta)
+    var existingPlaylistName by remember { mutableStateOf<String?>(null) }
+    var existingPlaylistDecision by remember {
+        mutableStateOf<CompletableDeferred<ExistingPlaylistAction>?>(null)
+    }
+
+    /**
+     * Chiede all'utente cosa fare quando esiste gia' una playlist con lo stesso nome.
+     *
+     * L'importazione resta sospesa (senza bloccare alcun thread) finche' l'utente non
+     * risponde. Se la schermata viene abbandonata il dialog non puo' piu' comparire:
+     * dopo un timeout di sicurezza si prosegue con il comportamento storico
+     * (aggiunta alla playlist esistente) invece di lasciare l'import sospeso.
+     */
+    suspend fun askExistingPlaylistAction(playlistName: String): ExistingPlaylistAction {
+        val pending = CompletableDeferred<ExistingPlaylistAction>()
+
+        withContext(Dispatchers.Main) {
+            existingPlaylistName = playlistName
+            existingPlaylistDecision = pending
+        }
+
+        // Timeout di sicurezza: se la schermata viene abbandonata mentre il dialog e'
+        // aperto, l'import prosegue con il comportamento storico invece di restare
+        // sospeso per sempre.
+        val action = withTimeoutOrNull(90 * 1000L) { pending.await() }
+            ?: ExistingPlaylistAction.AddToExisting
+
+        withContext(Dispatchers.Main) {
+            existingPlaylistName = null
+            existingPlaylistDecision = null
+        }
+
+        return action
+    }
+
+    /** Nome libero per una nuova playlist, es. "Nome (2)". */
+    suspend fun uniquePlaylistName(baseName: String): String {
+        var copyIndex = 2
+        while (copyIndex <= 99) {
+            val candidate = "$baseName ($copyIndex)"
+            if (Database.playlistExistByName(candidate) == 0L) return candidate
+            copyIndex++
+        }
+        return "$baseName ${System.currentTimeMillis()}"
+    }
+
+    /**
+     * Nome definitivo della playlist da importare: se il nome e' gia' in uso l'utente
+     * sceglie se accodare i brani, creare una nuova playlist o annullare l'importazione.
+     *
+     * @throws CancellationException se l'utente annulla: l'importazione viene interrotta
+     *         e i dialog di avanzamento/esito vengono chiusi.
+     */
+    suspend fun resolveImportPlaylistName(baseName: String): String {
+        if (Database.playlistExistByName(baseName) == 0L) return baseName
+
+        return when (askExistingPlaylistAction(baseName)) {
+            ExistingPlaylistAction.AddToExisting -> baseName
+            ExistingPlaylistAction.CreateNew -> uniquePlaylistName(baseName)
+            ExistingPlaylistAction.Cancel -> {
+                withContext(Dispatchers.Main) {
+                    importProgress = null
+                    importResult = null
+                }
+                throw CancellationException("Importazione annullata: la playlist esiste gia'")
+            }
+        }
+    }
 
     val blacklistIds by remember {
         Database.blacklisted(listOf(BlacklistType.Playlist.name))
@@ -280,19 +367,30 @@ fun HomePlaylists(
 
 
     val importPlaylistSpotifyDialog = ImportSongsFromSpotifyCSV.init(
-        beforeTransaction = { _, row, pname ->
-            time = formattedDate
-            val playlistName = row["PlaylistName"] ?: "${pname?.substringBeforeLast('.')} $time"
-            plistId = playlistName.let {
-                runBlocking { Database.playlistExistByName(it) }
+        beforeTransaction = { index, row, pname ->
+            // Nome e playlist vengono risolti una sola volta (prima riga): se esiste
+            // gia' una playlist con lo stesso nome l'utente decide cosa fare.
+            if (index == 0) {
+                time = formattedDate
+                plistId = 0L
+                val baseName = row["PlaylistName"] ?: "${pname?.substringBeforeLast('.')} $time"
+                val playlistName = resolveImportPlaylistName(baseName)
+
+                plistId = Database.playlistExistByName(playlistName)
+                if (plistId == 0L)
+                    plistId = Database.insert(
+                        Playlist(name = playlistName, browseId = row["PlaylistBrowseId"])
+                    )
+                // Rete di sicurezza: senza un id valido le SongPlaylistMap violerebbero
+                // la foreign key, quindi si rilegge la playlist appena creata.
+                if (plistId <= 0L)
+                    plistId = Database.playlistExistByName(playlistName)
+
+                SmartMessage(
+                    context.resources.getString(R.string.info_import_importing, playlistName),
+                    context = context
+                )
             }
-
-            SmartMessage( context.resources.getString(R.string.info_import_importing, playlistName), context = context)
-
-            if (plistId == 0L)
-                plistId = playlistName.let {
-                    runBlocking { Database.insert(Playlist(plistId, it, row["PlaylistBrowseId"])) }
-                }
         },
         afterTransaction = { index, song, album, artists ->
             if (song.id.isBlank()) return@init
@@ -320,11 +418,15 @@ fun HomePlaylists(
                     )
                 }
             }
-            if (artists.isNotEmpty()) {
+            // Solo artisti con un id reale: i segnaposto Spotify hanno id vuoto e non
+            // devono creare un artista "fantasma" (il brano puo' essere gia' la
+            // traccia YouTube convertita automaticamente).
+            val realArtists = artists.filter { it.id.isNotBlank() }
+            if (realArtists.isNotEmpty()) {
                 runBlocking {
                     Database.insert(
-                        artists,
-                        artists.map { artist ->
+                        realArtists,
+                        realArtists.map { artist ->
                             SongArtistMap(
                                 songId = song.id,
                                 artistId = artist.id
@@ -333,24 +435,42 @@ fun HomePlaylists(
                     )
                 }
             }
+        },
+        // Match automatico al momento dell'importazione: come per l'import da url,
+        // ogni traccia Spotify viene cercata su YouTube Music. Senza rete il brano
+        // resta come segnaposto, convertibile a mano dall'icona in SongItem.
+        autoMatch = isNetworkConnected,
+        onProgress = { progress -> importProgress = progress },
+        onFinished = { result ->
+            importProgress = null
+            importResult = result
         }
     )
 
 
     val importPlaylistDeezerDialog = ImportSongsFromDeezerCSV.init(
-        beforeTransaction = { _, row, pname ->
-            time = formattedDate
-            val playlistName = row["Playlist name"] ?: "${pname?.substringBeforeLast('.')} $time"
-            plistId = playlistName.let {
-                runBlocking { Database.playlistExistByName(it) }
+        beforeTransaction = { index, row, pname ->
+            // Nome e playlist vengono risolti una sola volta (prima riga): se esiste
+            // gia' una playlist con lo stesso nome l'utente decide cosa fare.
+            if (index == 0) {
+                time = formattedDate
+                plistId = 0L
+                val baseName = row["Playlist name"] ?: "${pname?.substringBeforeLast('.')} $time"
+                val playlistName = resolveImportPlaylistName(baseName)
+
+                plistId = Database.playlistExistByName(playlistName)
+                if (plistId == 0L)
+                    plistId = Database.insert(Playlist(name = playlistName))
+                // Rete di sicurezza: senza un id valido le SongPlaylistMap violerebbero
+                // la foreign key, quindi si rilegge la playlist appena creata.
+                if (plistId <= 0L)
+                    plistId = Database.playlistExistByName(playlistName)
+
+                SmartMessage(
+                    context.resources.getString(R.string.info_import_importing, playlistName),
+                    context = context
+                )
             }
-
-            SmartMessage( context.resources.getString(R.string.info_import_importing, playlistName), context = context)
-
-            if (plistId == 0L)
-                plistId = playlistName.let {
-                    runBlocking { Database.insert(Playlist(plistId, it)) }
-                }
         },
         afterTransaction = { index, song, album, artists ->
             if (song.id.isBlank()) return@init
@@ -374,10 +494,12 @@ fun HomePlaylists(
                     )
                 ) }
             }
-            if (artists.isNotEmpty()) {
+            // Solo artisti con un id reale (vedi import Spotify sopra)
+            val realArtists = artists.filter { it.id.isNotBlank() }
+            if (realArtists.isNotEmpty()) {
                 runBlocking { Database.insert(
-                    artists,
-                    artists.map { artist ->
+                    realArtists,
+                    realArtists.map { artist ->
                         SongArtistMap(
                             songId = song.id,
                             artistId = artist.id
@@ -385,23 +507,41 @@ fun HomePlaylists(
                     }
                 ) }
             }
+        },
+        // Match automatico al momento dell'importazione (vedi import Spotify sopra)
+        autoMatch = isNetworkConnected,
+        onProgress = { progress -> importProgress = progress },
+        onFinished = { result ->
+            importProgress = null
+            importResult = result
         }
     )
 
     val importPlaylistDialog = ImportSongsFromCSV.init(
-        beforeTransaction = { _, row ->
-            time = formattedDate
-            val playlistName = row["PlaylistName"] ?: "New Playlist $time"
-            plistId = playlistName.let {
-                runBlocking { Database.playlistExistByName(it) }
+        beforeTransaction = { index, row ->
+            // Nome e playlist vengono risolti una sola volta (prima riga): se esiste
+            // gia' una playlist con lo stesso nome l'utente decide cosa fare.
+            if (index == 0) {
+                time = formattedDate
+                plistId = 0L
+                val baseName = row["PlaylistName"] ?: "New Playlist $time"
+                val playlistName = resolveImportPlaylistName(baseName)
+
+                plistId = Database.playlistExistByName(playlistName)
+                if (plistId == 0L)
+                    plistId = Database.insert(
+                        Playlist(name = playlistName, browseId = row["PlaylistBrowseId"])
+                    )
+                // Rete di sicurezza: senza un id valido le SongPlaylistMap violerebbero
+                // la foreign key, quindi si rilegge la playlist appena creata.
+                if (plistId <= 0L)
+                    plistId = Database.playlistExistByName(playlistName)
+
+                SmartMessage(
+                    context.resources.getString(R.string.info_import_importing, playlistName),
+                    context = context
+                )
             }
-
-            SmartMessage( context.resources.getString(R.string.info_import_importing, playlistName), context = context)
-
-            if (plistId == 0L)
-                plistId = playlistName.let {
-                    runBlocking { Database.insert(Playlist(plistId, it, row["PlaylistBrowseId"])) }
-                }
         },
         afterTransaction = { index, song, album, artists ->
             if (song.id.isBlank()) return@init
@@ -426,17 +566,24 @@ fun HomePlaylists(
                 ) }
             }
             if (artists.isNotEmpty()) {
-                runBlocking { Database.insert(
-                    artists,
-                    artists.map { artist ->
-                        SongArtistMap(
-                            songId = song.id,
-                            artistId = artist.id
-                        )
-                    }
-                ) }
+                // Solo artisti con un id reale (stessa regola degli altri import)
+                val realArtists = artists.filter { it.id.isNotBlank() }
+                if (realArtists.isNotEmpty())
+                    runBlocking { Database.insert(
+                        realArtists,
+                        realArtists.map { artist ->
+                            SongArtistMap(
+                                songId = song.id,
+                                artistId = artist.id
+                            )
+                        }
+                    ) }
             }
-        }
+        },
+        // Avanzamento e fine importazione: il progresso usa lo stesso dialog degli
+        // altri import, il riepilogo finale resta il messaggio testuale dell'importer.
+        onProgress = { progress -> importProgress = progress },
+        onFinished = { _ -> importProgress = null }
     )
 
     val importType = appSettings.importPlaylistType
@@ -519,8 +666,6 @@ fun HomePlaylists(
         targetValue = if (sortOrder == SortOrder.Ascending) 0f else 180f,
         animationSpec = tween(durationMillis = 400, easing = LinearEasing), label = ""
     )
-
-    val isNetworkConnected = rememberIsNetworkConnected()
 
     // Ricollega una playlist locale a YouTube Music allineando i brani.
     fun relinkPlaylist(playlist: Playlist) {
@@ -606,6 +751,52 @@ fun HomePlaylists(
     if (showSpotifyUrlImport) {
         ImportPlaylistFromSpotifyUrlDialog(
             onDismiss = { showSpotifyUrlImport = false }
+        )
+    }
+
+    // Avanzamento dell'importazione da file (Spotify/Deezer): stesso dialog
+    // dell'import da url, cosi' l'utente vede sempre lo stesso tipo di feedback.
+    // Viene nascosto mentre e' aperta la conferma sulla playlist gia' esistente.
+    importProgress?.let { progress ->
+        if (existingPlaylistName == null) {
+            ImportProgressDialog(
+                title = stringResource(R.string.import_playlist),
+                current = progress.current,
+                total = progress.total,
+                trackName = progress.trackName
+            )
+        }
+    }
+
+    // La playlist esiste gia': accodare i brani, creare una nuova playlist o annullare
+    existingPlaylistName?.let { name ->
+        ExistingPlaylistDialog(
+            playlistName = name,
+            onAddToExisting = {
+                existingPlaylistDecision?.complete(ExistingPlaylistAction.AddToExisting)
+            },
+            onCreateNew = {
+                existingPlaylistDecision?.complete(ExistingPlaylistAction.CreateNew)
+            },
+            onCancel = {
+                existingPlaylistDecision?.complete(ExistingPlaylistAction.Cancel)
+            }
+        )
+    }
+
+    // Esito dell'importazione da file: brani importati, convertiti e da convertire.
+    importResult?.let { result ->
+        ExternalImportResultDialog(
+            title = stringResource(
+                if (result.error == null) R.string.importing_spotify_playlist_done
+                else R.string.importing_spotify_playlist_failed
+            ),
+            imported = result.imported,
+            converted = result.converted,
+            toConvert = result.toConvert,
+            total = result.total,
+            error = result.error,
+            onDismiss = { importResult = null }
         )
     }
 

@@ -20,6 +20,8 @@ import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.ui.components.tab.toolbar.Descriptive
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
+import it.fast4x.riplay.utils.ExternalImportProgress
+import it.fast4x.riplay.utils.ExternalImportResult
 import it.fast4x.riplay.utils.formatAsDuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -99,7 +101,7 @@ class ImportSongsFromCSV private constructor(
         private suspend fun processRow(
             index: Int,
             rowData: CsvRowData,
-            beforeTransaction: (Int, Map<String, String>) -> Unit,
+            beforeTransaction: suspend (Int, Map<String, String>) -> Unit,
             afterTransaction: (Int, Song, Album, List<Artist>) -> Unit
         ): Boolean {
             val row = rowData.rawRowMap
@@ -177,14 +179,22 @@ class ImportSongsFromCSV private constructor(
         private fun openFile(
             uri: Uri,
             externalScope: CoroutineScope, // Sfrutta lo scope persistente dell'app
-            beforeTransaction: (Int, Map<String, String>) -> Unit = { _, _ -> },
-            afterTransaction: (Int, Song, Album, List<Artist>) -> Unit = { _, _, _, _ -> }
+            beforeTransaction: suspend (Int, Map<String, String>) -> Unit = { _, _ -> },
+            afterTransaction: (Int, Song, Album, List<Artist>) -> Unit = { _, _, _, _ -> },
+            onProgress: ((ExternalImportProgress) -> Unit)? = null,
+            onFinished: ((ExternalImportResult) -> Unit)? = null
         ) {
             // Eseguiamo tutto direttamente sotto il pool IO dello scope globale condiviso
             externalScope.launch(Dispatchers.IO) {
                 val context = appContext().applicationContext
 
+                // Il dialog di avanzamento appare subito, prima del primo brano elaborato
+                runCatching {
+                    onProgress?.invoke(ExternalImportProgress(current = 0, total = 0))
+                }
+
                 var errorResId: Int? = null
+                var totalCount = 0    // righe lette dal file
                 var importedCount = 0 // righe importate con successo
                 var skippedCount = 0  // righe scartate perché prive dei dati essenziali
                 var failedCount = 0   // righe interrotte da errori imprevisti
@@ -192,6 +202,7 @@ class ImportSongsFromCSV private constructor(
                 try {
                     // 1. Fase di parsing sincrona e immediata: svuota il CSV in memoria e chiude il file
                     val parsedRows = readCsvRows(context, uri)
+                    totalCount = parsedRows.size
 
                     if (parsedRows.isEmpty()) {
                         // Il file è vuoto o non contiene alcuna riga di dati
@@ -219,6 +230,20 @@ class ImportSongsFromCSV private constructor(
                             failedCount++
                             Timber.e(e, "ImportSongsFromCSV: row ${index + 1} skipped due to an error")
                         }
+
+                        // Avanzamento: un errore nella ui non deve interrompere l'importazione
+                        runCatching {
+                            onProgress?.invoke(
+                                ExternalImportProgress(
+                                    current = index + 1,
+                                    total = parsedRows.size,
+                                    trackName = rowData.rawRowMap[COLUMN_TITLE]
+                                        ?: rowData.rawRowMap[COLUMN_TRACK_NAME]
+                                )
+                            )
+                        }.onFailure {
+                            Timber.w(it, "ImportSongsFromCSV: progress callback failed")
+                        }
                     }
 
                     // Nessun brano importato: la struttura di fatto non è utilizzabile
@@ -237,11 +262,28 @@ class ImportSongsFromCSV private constructor(
                     errorResId = R.string.error_import_failed
                 }
 
-                // 4. Feedback all'utente, sempre sul main thread
+                val result = ExternalImportResult(
+                    imported = importedCount,
+                    skipped = skippedCount,
+                    failed = failedCount,
+                    total = totalCount,
+                    error = errorResId?.let { resId ->
+                        runCatching { context.resources.getString(resId) }.getOrNull()
+                    }
+                )
+
+                // 4. Feedback all'utente, sempre sul main thread.
+                //    Per l'import da RiPlay non c'è un dialog di esito (i brani sono già
+                //    tracce YouTube): il riepilogo resta il messaggio testuale.
                 withContext(Dispatchers.Main) {
-                    val failureResId = errorResId
+                    if (onFinished != null) {
+                        runCatching { onFinished.invoke(result) }
+                            .onFailure { Timber.w(it, "ImportSongsFromCSV: finish callback failed") }
+                    }
+
+                    val failureMessage = result.error
                     val message = when {
-                        failureResId != null -> context.resources.getString(failureResId)
+                        failureMessage != null -> failureMessage
                         importedCount > 0 && (skippedCount + failedCount) > 0 ->
                             context.resources.getString(
                                 R.string.info_import_completed_with_skipped,
@@ -261,8 +303,10 @@ class ImportSongsFromCSV private constructor(
         @JvmStatic
         @Composable
         fun init(
-            beforeTransaction: (Int, Map<String, String>) -> Unit = { _, _ -> },
-            afterTransaction: (Int, Song, Album, List<Artist>) -> Unit = { _, _, _, _ -> }
+            beforeTransaction: suspend (Int, Map<String, String>) -> Unit = { _, _ -> },
+            afterTransaction: (Int, Song, Album, List<Artist>) -> Unit = { _, _, _, _ -> },
+            onProgress: ((ExternalImportProgress) -> Unit)? = null,
+            onFinished: ((ExternalImportResult) -> Unit)? = null
         ) = ImportSongsFromCSV(
             rememberLauncherForActivityResult(
                 ActivityResultContracts.OpenDocument()
@@ -271,7 +315,14 @@ class ImportSongsFromCSV private constructor(
 
                 // Recuperiamo lo scope globale dell'applicazione prima di invocare openFile
                 val appScopeIO = Dependencies.application.appScopeIO
-                openFile(uri, appScopeIO, beforeTransaction, afterTransaction)
+                openFile(
+                    uri = uri,
+                    externalScope = appScopeIO,
+                    beforeTransaction = beforeTransaction,
+                    afterTransaction = afterTransaction,
+                    onProgress = onProgress,
+                    onFinished = onFinished
+                )
             }
         )
     }

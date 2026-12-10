@@ -1711,6 +1711,17 @@
     <string name="info_import_completed">Importazione completata. Brani importati: %1$d</string>
     <string name="info_import_completed_with_skipped">Importazione completata con avvisi. Brani importati: %1$d, brani saltati: %2$d</string>
     <string name="info_import_importing">Importazione: %1$s</string>
+<string name="info_import_result_imported">Brani importati: %1$d</string>
+<string name="info_import_result_converted">Convertiti su YouTube: %1$d su %2$d</string>
+<string name="info_import_result_to_convert">Da convertire manualmente: %1$d</string>
+<string name="import_playlist_exists_title">La playlist esiste già</string>
+<string name="import_playlist_exists_message">La playlist %1$s esiste già. Vuoi aggiungere ad essa i brani importati?</string>
+<string name="import_playlist_exists_add">Aggiungi alla playlist esistente</string>
+<string name="import_playlist_exists_create_new">Crea una nuova playlist</string>
+<string name="import_playlist_exists_cancel">Annulla importazione</string>
+<string name="song_match_started">Ricerca del brano su YouTube Music...</string>
+<string name="song_match_completed">Brano convertito in video YouTube</string>
+<string name="song_match_failed">Nessun brano corrispondente trovato su YouTube Music</string>
     <string name="error_song_rematch_failed">Non è possibile completare l\'operazione: si è verificato un errore durante l\'aggiornamento del brano.</string>
     <string name="info_song_rematch_completed">Brano aggiornato correttamente.</string>
     <!-- Alarm (Sveglia) -->

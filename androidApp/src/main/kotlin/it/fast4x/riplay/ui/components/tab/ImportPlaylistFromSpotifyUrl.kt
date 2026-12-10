@@ -25,8 +25,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import it.fast4x.riplay.R
+import it.fast4x.riplay.ui.components.themed.ImportProgressDialog
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
-import it.fast4x.riplay.ui.components.themed.ProgressIndicator
 import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.SpotifyImportProgress
@@ -113,69 +113,17 @@ fun ImportPlaylistFromSpotifyUrlDialog(
             }
         )
 
-        SpotifyImportPhase.IMPORTING -> SpotifyImportProgressDialog(progress)
+        SpotifyImportPhase.IMPORTING -> ImportProgressDialog(
+            title = stringResource(R.string.importing_spotify_playlist),
+            current = progress.current,
+            total = progress.total,
+            trackName = progress.trackName
+        )
 
         SpotifyImportPhase.DONE -> SpotifyImportResultDialog(
             result = result,
             onDismiss = onDismiss
         )
-    }
-}
-
-@Composable
-private fun SpotifyImportProgressDialog(progress: SpotifyImportProgress) {
-    Dialog(onDismissRequest = { }) {
-        Surface(
-            modifier = Modifier.widthIn(min = 280.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-            tonalElevation = 6.dp,
-            color = colorPalette().background1
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.importing_spotify_playlist),
-                    style = typography().s.semiBold,
-                    color = colorPalette().text
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                ProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    progress = if (progress.total > 0)
-                        progress.current.toFloat() / progress.total.toFloat()
-                    else null
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = if (progress.total > 0)
-                        stringResource(
-                            R.string.importing_spotify_playlist_progress,
-                            progress.current,
-                            progress.total
-                        )
-                    else stringResource(R.string.importing_spotify_playlist_waiting),
-                    style = typography().xs,
-                    color = colorPalette().textSecondary
-                )
-
-                progress.trackName?.let { trackName ->
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = trackName,
-                        style = typography().xs,
-                        color = colorPalette().textDisabled,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
     }
 }
 

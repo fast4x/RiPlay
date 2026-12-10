@@ -22,8 +22,13 @@ import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.ui.components.tab.toolbar.Descriptive
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
 import it.fast4x.riplay.utils.DEEZER_TRACK_KEY_PREFIX
+import it.fast4x.riplay.utils.ExternalImportProgress
+import it.fast4x.riplay.utils.ExternalImportResult
+import it.fast4x.riplay.utils.ExternalTrackMeta
+import it.fast4x.riplay.utils.findMatchingSong
 import it.fast4x.riplay.utils.formatAsDuration
 import it.fast4x.riplay.utils.getFileNameFromUri
+import it.fast4x.riplay.utils.toSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,19 +97,28 @@ class ImportSongsFromDeezerCSV private constructor(
         }
 
         /**
+         * Esito dell'elaborazione di una singola riga del CSV.
+         */
+        private enum class RowOutcome { Skipped, Imported, Converted }
+
+        /**
          * 2. Elaborazione di una singola riga del CSV.
          *
-         * @return true  -> la riga è stata elaborata e il brano salvato
-         *         false -> la riga è stata scartata perché priva dei dati essenziali
+         * Quando [autoMatch] e' attivo il brano viene cercato su YouTube Music: se il
+         * match va a buon fine viene salvata la traccia YouTube, altrimenti resta il
+         * segnaposto `deezer:track:` (convertibile in un secondo momento da SongItem).
+         *
+         * @return l'esito reale della riga: scartata, importata o convertita
          * @throws Throwable eventuali errori imprevisti, gestiti riga per riga dal chiamante
          */
         private suspend fun processRow(
             index: Int,
             rowData: CsvRowData,
             fileName: String?,
-            beforeTransaction: (Int, Map<String, String>, String?) -> Unit,
+            autoMatch: Boolean,
+            beforeTransaction: suspend (Int, Map<String, String>, String?) -> Unit,
             afterTransaction: (Int, Song, Album, List<Artist>) -> Unit
-        ): Boolean {
+        ): RowOutcome {
             val row = rowData.rawRowMap
 
             val isrc = row[COLUMN_ISRC]?.trim().orEmpty()
@@ -113,7 +127,7 @@ class ImportSongsFromDeezerCSV private constructor(
             val albumName = row["Album"].orEmpty()
 
             // Dati essenziali mancanti: la riga viene scartata senza interrompere l'importazione
-            if (isrc.isBlank() || trackName.isBlank()) return false
+            if (isrc.isBlank() || trackName.isBlank()) return RowOutcome.Skipped
 
             val songId = "$DEEZER_TRACK_KEY_PREFIX$isrc"
 
@@ -145,34 +159,72 @@ class ImportSongsFromDeezerCSV private constructor(
                 )
             }
 
-            // afterTransaction può lanciare eccezioni (es. DB): sono gestite
-            // dal chiamante, che scarta la singola riga senza crashare.
-            afterTransaction(index, song, album, artists)
+            // Match automatico su YouTube Music: la durata fornita da Deezer rende il
+            // confronto piu' preciso. Protetto: un errore di rete non interrompe
+            // l'importazione e il brano resta come segnaposto da convertire a mano.
+            val match = if (autoMatch) {
+                try {
+                    findMatchingSong(
+                        ExternalTrackMeta(
+                            title = trackName,
+                            artist = artistName,
+                            durationMs = trackInfo?.duration?.times(1000L)
+                        )
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "ImportSongsFromDeezerCSV: match lookup failed for $trackName")
+                    null
+                }
+            } else null
 
-            try {
-                Database.upsert(song)
-                Timber.d("ImportPlaylist in background inserito nel DB: $trackName")
-            } catch (e: Exception) {
-                Timber.e(e, "ImportSongsFromDeezerCSV: db write failed for: $trackName")
+            var finalSong = song
+            var outcome = RowOutcome.Imported
+
+            if (match != null) {
+                finalSong = match.toSong()
+                outcome = RowOutcome.Converted
             }
 
-            return true
+            // afterTransaction può lanciare eccezioni (es. DB): sono gestite
+            // dal chiamante, che scarta la singola riga senza crashare.
+            afterTransaction(index, finalSong, album, artists)
+
+            try {
+                Database.upsert(finalSong)
+                Timber.d("ImportPlaylist in background inserito nel DB: ${finalSong.title}")
+            } catch (e: Exception) {
+                Timber.e(e, "ImportSongsFromDeezerCSV: db write failed for: ${finalSong.title}")
+            }
+
+            return outcome
         }
 
         private fun openFile(
             uri: Uri,
             externalScope: CoroutineScope, // Riceve lo scope persistente
-            beforeTransaction: (Int, Map<String, String>, String?) -> Unit = { _, _, _ -> },
-            afterTransaction: (Int, Song, Album, List<Artist>) -> Unit = { _, _, _, _ -> }
+            autoMatch: Boolean,
+            beforeTransaction: suspend (Int, Map<String, String>, String?) -> Unit = { _, _, _ -> },
+            afterTransaction: (Int, Song, Album, List<Artist>) -> Unit = { _, _, _, _ -> },
+            onProgress: ((ExternalImportProgress) -> Unit)? = null,
+            onFinished: ((ExternalImportResult) -> Unit)? = null
         ) {
             // Avviamo il lavoro sullo scope dell'applicazione
             externalScope.launch(Dispatchers.IO) {
                 val context = appContext().applicationContext
 
+                // Il dialog di avanzamento appare subito, prima del primo brano elaborato
+                runCatching {
+                    onProgress?.invoke(ExternalImportProgress(current = 0, total = 0))
+                }
+
                 var errorResId: Int? = null
-                var importedCount = 0 // righe importate con successo
-                var skippedCount = 0  // righe scartate perché prive dei dati essenziali
-                var failedCount = 0   // righe interrotte da errori imprevisti
+                var totalCount = 0      // righe lette dal file
+                var importedCount = 0   // righe importate con successo
+                var convertedCount = 0  // righe convertite in una traccia YouTube
+                var skippedCount = 0    // righe scartate perché prive dei dati essenziali
+                var failedCount = 0     // righe interrotte da errori imprevisti
 
                 try {
                     // Nome file: solo informativo, un eventuale errore non deve bloccare l'import
@@ -185,6 +237,7 @@ class ImportSongsFromDeezerCSV private constructor(
 
                     // 1. Fase di parsing sincrona e rapida: chiude l'inputStream immediatamente
                     val parsedRows = readCsvRows(context, uri)
+                    totalCount = parsedRows.size
 
                     if (parsedRows.isEmpty()) {
                         // Il file è vuoto o non contiene alcuna riga di dati
@@ -201,15 +254,32 @@ class ImportSongsFromDeezerCSV private constructor(
                     //    un errore su una riga non blocca né le altre né l'applicazione.
                     parsedRows.forEachIndexed { index, rowData ->
                         try {
-                            if (processRow(index, rowData, fileName, beforeTransaction, afterTransaction))
-                                importedCount++
-                            else
-                                skippedCount++
+                            when (processRow(index, rowData, fileName, autoMatch, beforeTransaction, afterTransaction)) {
+                                RowOutcome.Converted -> {
+                                    importedCount++
+                                    convertedCount++
+                                }
+                                RowOutcome.Imported -> importedCount++
+                                RowOutcome.Skipped -> skippedCount++
+                            }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Throwable) {
                             failedCount++
                             Timber.e(e, "ImportSongsFromDeezerCSV: row ${index + 1} skipped due to an error")
+                        }
+
+                        // 4. Avanzamento: un errore nella ui non deve interrompere l'importazione
+                        runCatching {
+                            onProgress?.invoke(
+                                ExternalImportProgress(
+                                    current = index + 1,
+                                    total = parsedRows.size,
+                                    trackName = rowData.rawRowMap[COLUMN_TRACK_NAME]
+                                )
+                            )
+                        }.onFailure {
+                            Timber.w(it, "ImportSongsFromDeezerCSV: progress callback failed")
                         }
                     }
 
@@ -229,23 +299,40 @@ class ImportSongsFromDeezerCSV private constructor(
                     errorResId = R.string.error_import_failed
                 }
 
-                // 4. Feedback all'utente, sempre sul main thread
-                withContext(Dispatchers.Main) {
-                    val failureResId = errorResId
-                    val message = when {
-                        failureResId != null -> context.resources.getString(failureResId)
-                        importedCount > 0 && (skippedCount + failedCount) > 0 ->
-                            context.resources.getString(
-                                R.string.info_import_completed_with_skipped,
-                                importedCount,
-                                skippedCount + failedCount
-                            )
-                        importedCount > 0 ->
-                            context.resources.getString(R.string.info_import_completed, importedCount)
-                        else ->
-                            context.resources.getString(R.string.error_import_invalid_structure)
+                val result = ExternalImportResult(
+                    imported = importedCount,
+                    converted = convertedCount,
+                    toConvert = importedCount - convertedCount,
+                    skipped = skippedCount,
+                    failed = failedCount,
+                    total = totalCount,
+                    error = errorResId?.let { resId ->
+                        runCatching { context.resources.getString(resId) }.getOrNull()
                     }
-                    SmartMessage(message, type = if (importedCount > 0) PopupType.Success else PopupType.Warning, context = context)
+                )
+
+                // 5. Feedback all'utente, sempre sul main thread
+                withContext(Dispatchers.Main) {
+                    if (onFinished != null) {
+                        runCatching { onFinished.invoke(result) }
+                            .onFailure { Timber.w(it, "ImportSongsFromDeezerCSV: finish callback failed") }
+                    } else {
+                        val failureMessage = result.error
+                        val message = when {
+                            failureMessage != null -> failureMessage
+                            importedCount > 0 && (skippedCount + failedCount) > 0 ->
+                                context.resources.getString(
+                                    R.string.info_import_completed_with_skipped,
+                                    importedCount,
+                                    skippedCount + failedCount
+                                )
+                            importedCount > 0 ->
+                                context.resources.getString(R.string.info_import_completed, importedCount)
+                            else ->
+                                context.resources.getString(R.string.error_import_invalid_structure)
+                        }
+                        SmartMessage(message, type = if (importedCount > 0) PopupType.Success else PopupType.Warning, context = context)
+                    }
                 }
             }
         }
@@ -253,8 +340,11 @@ class ImportSongsFromDeezerCSV private constructor(
         @JvmStatic
         @Composable
         fun init(
-            beforeTransaction: (Int, Map<String, String>, String?) -> Unit = { _,_,_ ->},
-            afterTransaction: ( Int, Song, Album, List<Artist> ) -> Unit = { _,_,_,_ -> }
+            beforeTransaction: suspend (Int, Map<String, String>, String?) -> Unit = { _,_,_ ->},
+            afterTransaction: ( Int, Song, Album, List<Artist> ) -> Unit = { _,_,_,_ -> },
+            autoMatch: Boolean = false,
+            onProgress: ((ExternalImportProgress) -> Unit)? = null,
+            onFinished: ((ExternalImportResult) -> Unit)? = null
         ): ImportSongsFromDeezerCSV {
 
             val launcher = rememberLauncherForActivityResult(
@@ -263,7 +353,15 @@ class ImportSongsFromDeezerCSV private constructor(
                 if (uri == null) return@rememberLauncherForActivityResult
 
                 val appScopeIO = Dependencies.application.appScopeIO // Eseguo su scope globale per evitare interruzioni
-                openFile(uri, appScopeIO, beforeTransaction, afterTransaction)
+                openFile(
+                    uri = uri,
+                    externalScope = appScopeIO,
+                    autoMatch = autoMatch,
+                    beforeTransaction = beforeTransaction,
+                    afterTransaction = afterTransaction,
+                    onProgress = onProgress,
+                    onFinished = onFinished
+                )
             }
             return ImportSongsFromDeezerCSV(launcher)
         }

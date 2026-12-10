@@ -348,7 +348,7 @@ suspend fun Result<LibraryPage?>.completed(): Result<LibraryPage> = runCatching 
 
 @ExperimentalSerializationApi
 @OptIn(UnstableApi::class)
-suspend fun matchSong(song: Song, playlistId : Long = -1L, position : Int = -1, playlist : Playlist? = null) {
+suspend fun matchSong(song: Song, playlistId : Long = -1L, position : Int = -1, playlist : Playlist? = null): Boolean {
 
     Timber.d("matchSong called: song = $song playlistId = $playlistId position = $position playlist = $playlist")
 
@@ -455,6 +455,10 @@ suspend fun matchSong(song: Song, playlistId : Long = -1L, position : Int = -1, 
         }
 
     Timber.d("matchSong: $matchedIndex $matchedSong $matchedSongId $artistNameString $realAlbumId $artistPairs")
+
+    // Esito della ricerca: viene restituito al chiamante prima di avviare la
+    // transazione asincrona, cosi' la ui puo' mostrare un feedback reale.
+    val matchedFound = matchedIndex != -1 && matchedSong != null && matchedSongId != null
 
     Database.asyncTransaction {
         try {
@@ -632,6 +636,8 @@ suspend fun matchSong(song: Song, playlistId : Long = -1L, position : Int = -1, 
             Timber.e(e, "matchSongInPlaylist: db write failed for song ${song.id} (playlist $playlistId)")
         }
     }
+
+    return matchedFound
 }
 
 /**

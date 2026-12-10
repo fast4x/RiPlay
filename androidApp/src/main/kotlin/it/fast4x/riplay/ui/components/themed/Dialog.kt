@@ -2076,8 +2076,13 @@ fun SongMatchingDialog(
                                                 var errorMessageResId: Int? = null
 
                                                 try {
-                                                    // 1. Rimozione del vecchio collegamento
-                                                    if (isYtSyncEnabled() && playlist?.isYoutubePlaylist == true && playlist.isEditable) {
+                                                    // 1. Rimozione del vecchio collegamento.
+                                                    //    Nel match "singolo" (playlistId = -1) le mappe
+                                                    //    vengono spostate al punto 3, dopo l'inserimento
+                                                    //    del nuovo brano: qui non c'e' nulla da staccare.
+                                                    if (playlistId == -1L) {
+                                                        // nessuna playlist nel contesto
+                                                    } else if (isYtSyncEnabled() && playlist?.isYoutubePlaylist == true && playlist.isEditable) {
                                                         // Chiamata di rete YT, protetta: un errore non deve
                                                         // interrompere il rematch locale
                                                         try {
@@ -2106,14 +2111,29 @@ fun SongMatchingDialog(
                                                         Database.insertMediaItem(song.asMediaItem)
                                                     }
 
-                                                    // 3. Nuova associazione song-playlist
-                                                    insert(
-                                                        SongPlaylistMap(
-                                                            songId = song.asMediaItem.mediaId,
-                                                            playlistId = playlistId,
-                                                            position = position
-                                                        ).default()
-                                                    )
+                                                    // 3. Nuova associazione song-playlist.
+                                                    //    Con una playlist nel contesto si crea la mappa;
+                                                    //    nel match "singolo" si spostano sul nuovo brano tutte
+                                                    //    le mappe esistenti (posizione e data di aggiunta comprese)
+                                                    //    e si elimina il segnaposto ormai inutilizzabile.
+                                                    if (playlistId != -1L) {
+                                                        insert(
+                                                            SongPlaylistMap(
+                                                                songId = song.asMediaItem.mediaId,
+                                                                playlistId = playlistId,
+                                                                position = position
+                                                            ).default()
+                                                        )
+                                                    } else {
+                                                        Database.songPlaylistMaps(songToRematch.id).forEach { map ->
+                                                            deleteSongFromPlaylist(songToRematch.id, map.playlistId)
+                                                            insert(map.copy(songId = song.asMediaItem.mediaId))
+                                                        }
+
+                                                        if (songToRematch.id != song.asMediaItem.mediaId) {
+                                                            delete(songToRematch)
+                                                        }
+                                                    }
 
                                                     // 4. Album + associazione song-album SOLO se il browseId è valido:
                                                     //    con id vuoto si aveva un insert di Album con id "" che alla

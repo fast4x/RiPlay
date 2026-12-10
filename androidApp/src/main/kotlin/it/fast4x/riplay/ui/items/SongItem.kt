@@ -51,6 +51,7 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.LocalUnplayableTracks
 import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.cleanPrefix
+import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.ColorPaletteName
 import it.fast4x.riplay.data.models.Song
@@ -63,6 +64,7 @@ import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
 import it.fast4x.riplay.ui.components.themed.SmartMessage
+import it.fast4x.riplay.ui.components.themed.SongMatchingDialog
 import it.fast4x.riplay.ui.components.themed.TextPlaceholder
 import it.fast4x.riplay.ui.styling.LocalAppearance
 import it.fast4x.riplay.ui.styling.favoritesIcon
@@ -88,8 +90,12 @@ import it.fast4x.riplay.utils.isRelated
 import it.fast4x.riplay.utils.isSpotifyTrack
 import it.fast4x.riplay.utils.isWebDav
 import it.fast4x.riplay.utils.matchSong
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
+import timber.log.Timber
 
 
 @UnstableApi
@@ -293,6 +299,10 @@ fun SongItem(
     val context = LocalContext.current
     val colorPalette = LocalAppearance.current.colorPalette
 
+    // Brano in formato Song: usato per il badge di provenienza e per il match manuale
+    val song = remember(mediaItem) { mediaItem.asSong }
+    var showMatchingDialog by remember(mediaItem.mediaId) { mutableStateOf(false) }
+
     // Stato "liked" con chiave stabile
     var likedAt by remember(mediaItem.mediaId) { mutableStateOf<Long?>(null) }
     LaunchedEffect(mediaItem.mediaId) {
@@ -332,6 +342,40 @@ fun SongItem(
 
     val shape = getRoundnessShape()
 
+    // Conversione automatica di una traccia esterna (Spotify/Deezer) in video YouTube:
+    // il tap mostra subito un feedback, il long press apre la scelta manuale del match.
+    val onMatchClick: () -> Unit = remember(mediaItem, context) {
+        {
+            SmartMessage(
+                context.resources.getString(R.string.song_match_started),
+                context = context
+            )
+            Dependencies.application.appScopeIO.launch {
+                val matched = try {
+                    matchSong(song = mediaItem.asSong)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "SongItem: matchSong failed for ${mediaItem.mediaId}")
+                    false
+                }
+                withContext(Dispatchers.Main) {
+                    SmartMessage(
+                        context.resources.getString(
+                            if (matched) R.string.song_match_completed else R.string.song_match_failed
+                        ),
+                        type = if (matched) PopupType.Success else PopupType.Warning,
+                        context = context
+                    )
+                }
+            }
+        }
+    }
+
+    val onMatchLongClick = remember {
+        { showMatchingDialog = true }
+    }
+
     ItemContainer(
         alternative = false,
         thumbnailSizeDp = thumbnailSizeDp,
@@ -368,6 +412,21 @@ fun SongItem(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .absoluteOffset(8.dp, 0.dp)
+                )
+
+            // Badge di provenienza: il brano arriva da una playlist Spotify/Deezer ed e'
+            // ancora un segnaposto da convertire (nessun allarme: e' uno stato "in attesa")
+            if (song.isSpotifyTrack || song.isDeezerTrack)
+                IconButton(
+                    icon = if (song.isSpotifyTrack) R.drawable.logo_spotify else R.drawable.logo_deezer,
+                    color = colorPalette.text,
+                    enabled = true,
+                    onClick = noOp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(14.dp)
+                        .background(colorPalette.background1.copy(alpha = 0.75f), CircleShape)
+                        .padding(all = 2.dp)
                 )
         }
 
@@ -473,7 +532,6 @@ fun SongItem(
                         .size(20.dp)
                         .clipToBounds()
                 ) {
-                    val song = mediaItem.asSong
                     when {
                         isUnplayableTrack -> IconButton(
                             icon = R.drawable.music_off,
@@ -488,16 +546,13 @@ fun SongItem(
                             onClick = noOp,
                         )
                         song.isSpotifyTrack || song.isDeezerTrack -> IconButton(
-                            icon = R.drawable.alert,
+                            // Azione (non stato): converte il segnaposto in una traccia YouTube.
+                            // Tap = ricerca automatica, long press = scelta manuale del match.
+                            icon = R.drawable.sync,
                             color = colorPalette.accent,
                             enabled = true,
-                            onClick = {
-                                Dependencies.application.appScopeIO.launch {
-                                    matchSong(
-                                        song = mediaItem.asSong
-                                    )
-                                }
-                            },
+                            onClick = onMatchClick,
+                            onLongClick = onMatchLongClick,
                         )
                         song.isWebDav -> IconButton(
                             icon = R.drawable.cloud,
@@ -511,5 +566,17 @@ fun SongItem(
                 }
             }
         }
+    }
+
+    // Scelta manuale del brano YouTube da associare al segnaposto Spotify/Deezer.
+    // Viene aperto dal long press sull'icona di conversione.
+    if (showMatchingDialog) {
+        SongMatchingDialog(
+            songToRematch = song,
+            playlistId = -1L,
+            position = -1,
+            playlist = null,
+            onDismiss = { showMatchingDialog = false }
+        )
     }
 }
