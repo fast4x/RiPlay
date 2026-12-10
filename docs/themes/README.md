@@ -58,6 +58,8 @@ docs/themes/
   settings of an already installed theme.
 - If a theme is removed from the catalog, the next full sync deletes uninstalled
   copies and keeps installed ones as local themes.
+- When you change a published theme’s settings, bump `version`: installed copies
+  are updated on the next sync only when the catalog version changes.
 
 ## Validate and regenerate the catalog
 

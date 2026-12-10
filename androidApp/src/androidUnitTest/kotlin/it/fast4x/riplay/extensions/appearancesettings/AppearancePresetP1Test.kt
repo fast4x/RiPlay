@@ -9,6 +9,7 @@ import it.fast4x.riplay.extensions.appearancesettings.models.ThemeFileJson
 import it.fast4x.riplay.extensions.appearancesettings.models.ThemePublishJson
 import it.fast4x.riplay.extensions.appearancesettings.repository.RemotePresetAction
 import it.fast4x.riplay.extensions.appearancesettings.repository.remotePresetAction
+import it.fast4x.riplay.extensions.appearancesettings.repository.shouldRefreshInstalledTheme
 import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDomain
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDto
@@ -176,6 +177,13 @@ class AppearancePresetP1Test {
             RemotePresetAction.LEAVE,
             remotePresetAction(remoteEntity("aura", installed = true), emptySet(), true)
         )
+    }
+
+    @Test
+    fun `installed catalog theme refreshes only when version changes`() {
+        assertTrue(shouldRefreshInstalledTheme(true, "1.0.0", "1.0.1"))
+        assertFalse(shouldRefreshInstalledTheme(true, "1.0.1", "1.0.1"))
+        assertFalse(shouldRefreshInstalledTheme(false, "1.0.0", "1.0.1"))
     }
 
     private fun remoteEntity(id: String, installed: Boolean) = AppearancePresetEntity(

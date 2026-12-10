@@ -111,9 +111,16 @@ class AppearancePresetRepositoryImpl(
                 val isInstalled = existing?.installed ?: false
                 val existingDomain = existing?.toDomain()
 
-                val resolvedSettings = if (isInstalled && existingDomain != null) {
-                    // Non sostituire silenziosamente le impostazioni di un tema
-                    // già installato: il catalogo aggiorna solo i temi disponibili.
+                val refreshInstalled = shouldRefreshInstalledTheme(
+                    installed = isInstalled,
+                    existingVersion = existingDomain?.version,
+                    catalogVersion = dto.version
+                )
+
+                val resolvedSettings = if (isInstalled && existingDomain != null && !refreshInstalled) {
+                    // Un tema installato mantiene le sue impostazioni finché la
+                    // versione del catalogo non cambia. Al cambio versione il
+                    // tema remoto viene aggiornato ai nuovi default.
                     existingDomain.settings
                 } else {
                     dto.settings
@@ -483,3 +490,14 @@ internal fun remotePresetAction(
     preset.installed -> RemotePresetAction.KEEP_LOCAL
     else -> RemotePresetAction.DELETE
 }
+
+/**
+ * Un tema remoto installato mantiene le impostazioni locali finché il
+ * catalogo non pubblica una nuova versione. Al cambio versione i default
+ * del catalogo possono essere riapplicati.
+ */
+internal fun shouldRefreshInstalledTheme(
+    installed: Boolean,
+    existingVersion: String?,
+    catalogVersion: String
+): Boolean = installed && existingVersion != catalogVersion

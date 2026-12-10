@@ -6,7 +6,7 @@
       "author": "RiPlay",
       "author_url": "https://github.com/fast4x/RiPlay",
       "description": "Tema scuro con i testi al centro: artwork discreto e coda in evidenza.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tags": [
         "lyrics",
         "dark",
@@ -16,7 +16,8 @@
       "settings": {
         "colorPaletteName": "PureBlack",
         "colorPaletteMode": "PitchBlack",
-        "playerBackgroundColors": "ColorPalette",
+        "playerBackgroundColors": "ThemeColorGradient",
+        "blackgradient": true,
         "bottomGradient": false,
         "transparentBar": false,
         "playerTimelineType": "ThinBar",
@@ -32,7 +33,7 @@
       "author": "RiPlay",
       "author_url": "https://github.com/fast4x/RiPlay",
       "description": "Tema chiaro, contrasto alto e animazioni ridotte per la massima leggibilità.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tags": [
         "light",
         "clean",
@@ -41,7 +42,7 @@
       "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png?v=2",
       "settings": {
         "colorPaletteMode": "Light",
-        "playerBackgroundColors": "ColorPalette",
+        "playerBackgroundColors": "ThemeColorGradient",
         "bottomGradient": false,
         "transparentBar": false,
         "thumbnailRoundness": "Light",
@@ -55,7 +56,7 @@
       "author": "RiPlay",
       "author_url": "https://github.com/fast4x/RiPlay",
       "description": "Copertina protagonista, controlli ridotti e layout da studio per la musica.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tags": [
         "artwork",
         "minimal",
@@ -63,7 +64,11 @@
       ],
       "image_url": "https://fast4x.github.io/RiPlay/themes/images/studio.png?v=2",
       "settings": {
+        "colorPaletteMode": "Dark",
+        "playerBackgroundColors": "BlurredCoverColor",
         "blurStrength": 50.0,
+        "noblur": false,
+        "bottomGradient": true,
         "thumbnailType": "Modern",
         "thumbnailRoundness": "Light",
         "playerThumbnailSize": "Expanded",

@@ -57,6 +57,8 @@ docs/themes/
   impostazioni di un tema già installato.
 - Se un tema viene rimosso dal catalogo, al successivo sync completo l'app
   elimina le copie non installate e conserva quelle installate come temi locali.
+- Quando cambi le impostazioni di un tema pubblicato, incrementa `version`: le
+  copie installate si aggiornano al successivo sync solo se cambia la versione.
 
 ## Validare e rigenerare il catalogo
 
