@@ -1598,7 +1598,7 @@
     <string name="settings_themes_publish_steps_title">How to publish</string>
     <string name="settings_themes_publish_steps">1. Fill in the fields below.\n2. Copy the manifest.\n3. Open the GitHub issue.\n4. Paste the manifest and attach a preview image.\n5. Submit the issue: the workflow validates the theme and opens a pull request.</string>
     <string name="settings_themes_publish_id">Theme id</string>
-    <string name="settings_themes_publish_name">Name</string>
+    <string name="settings_themes_publish_name">Ad</string>
     <string name="settings_themes_publish_author">Author</string>
     <string name="settings_themes_publish_author_url">Author URL (optional)</string>
     <string name="settings_themes_publish_description">Description</string>
