@@ -1,18 +1,28 @@
 package it.fast4x.riplay.extensions.appearancesettings.repository
 
 import android.content.Context
+import android.net.Uri
 import android.util.Base64
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDto
+import it.fast4x.riplay.extensions.preferences.preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import timber.log.Timber
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import androidx.core.net.toUri
+import java.util.UUID
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePreset
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePresetDto
@@ -20,11 +30,12 @@ import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
 import it.fast4x.riplay.extensions.appearancesettings.models.PresetSource
 import it.fast4x.riplay.extensions.appearancesettings.models.RemoteThemesResponse
 import it.fast4x.riplay.extensions.appearancesettings.utils.fromCurrentSettings
+import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDomain
 import it.fast4x.riplay.extensions.appearancesettings.utils.toEntity
+import it.fast4x.riplay.extensions.appearancesettings.utils.validateChecksum
 import it.fast4x.riplay.utils.JsonManager
 import it.fast4x.riplay.utils.appContext
-import kotlinx.coroutines.flow.map
 
 class AppearancePresetRepositoryImpl(
     private val context: Context
@@ -40,207 +51,393 @@ class AppearancePresetRepositoryImpl(
         }
     }
 
+    override fun getCatalogPresets(): Flow<List<AppearancePreset>> {
+        return dao.getCatalogPresets().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun installPreset(id: String) {
+        dao.setInstalled(id, true)
+    }
+
     override fun getActivePreset(): Flow<String?> {
         return dao.getActivePreset()
     }
 
-    override fun localPresets(): List<AppearancePreset> = listOf(
-        AppearancePreset(
-            id = "aura",
-            name = "Aura",
-            imageRes = R.drawable.preset0,
-            author = "Fast4x",
-            source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Aura
-        ),
-        AppearancePreset(
-            id = "deck",
-            name = "Deck",
-            imageRes = R.drawable.preset1,
-            author = "Fast4x",
-            source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Deck
-        ),
-        AppearancePreset(
-            id = "zen",
-            name = "Zen",
-            imageRes = R.drawable.preset2,
-            author = "Fast4x",
-            source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Zen
-        ),
-        AppearancePreset(
-            id = "noir",
-            name = "Noir",
-            imageRes = R.drawable.preset3,
-            author = "Fast4x",
-            source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Noir
-        ),
-        AppearancePreset(
-            id = "prism",
-            name = "Prism",
-            imageRes = R.drawable.preset4,
-            author = "Fast4x",
-            source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Prism
-        ),
-        AppearancePreset(
-            id = "groove",
-            name = "Groove",
-            imageRes = R.drawable.preset5,
-            author = "Fast4x",
-            source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Groove
-        ),
-    )
+    override fun localPresets(): List<AppearancePreset> = BUILT_IN_PRESETS
+
+    override fun isBuiltInPreset(id: String): Boolean =
+        BUILT_IN_PRESETS.any { it.id == id }
 
 
-    override fun syncRemotePresets(): Flow<Unit> = flow {
-        val url = URL("https://fast4x.github.io/RiPlay/themes/index.json")
-        val json = withContext(Dispatchers.IO) {
-            (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 5_000
-                readTimeout = 5_000
-                requestMethod = "GET"
-            }.run {
-                try { inputStream.bufferedReader().readText() } finally { disconnect() }
+    override fun syncRemotePresets(force: Boolean): Flow<Unit> = flow {
+        val prefs = context.preferences
+        val now = System.currentTimeMillis()
+        val lastSync = prefs.getLong(PREF_THEMES_LAST_SYNC, 0L)
+
+        // Cache locale: evita una richiesta di rete a ogni apertura del manager.
+        if (!force && lastSync > 0 && now - lastSync < SYNC_TTL_MS) {
+            emit(Unit)
+            return@flow
+        }
+
+        val fetch = withContext(Dispatchers.IO) {
+            fetchCatalogWithFallback(prefs.getString(PREF_THEMES_ETAG, null))
+        }
+
+        if (fetch.notModified) {
+            prefs.edit { putLong(PREF_THEMES_LAST_SYNC, now) }
+            emit(Unit)
+            return@flow
+        }
+
+        val response = JsonManager.decodeFromString<RemoteThemesResponse>(fetch.body ?: "{}")
+
+        response.themes.forEach { dto ->
+            // I tema del catalogo non sovrascrivono mai i built-in: quelli sono
+            // read-only e versionati dal codice dell'app.
+            if (!isBuiltInPreset(dto.id)) {
+                // Integrità: se il catalogo dichiara un checksum, deve combaciare
+                // con le impostazioni ricevute.
+                val expectedChecksum = dto.settings.checksum()
+                if (!dto.checksum.isNullOrBlank() && dto.checksum != expectedChecksum) {
+                    Timber.w("Theme catalog checksum mismatch for ${dto.id}")
+                    return@forEach
+                }
+
+                val existing = dao.getPresetById(dto.id)
+                val isInstalled = existing?.installed ?: false
+                val existingDomain = existing?.toDomain()
+
+                val resolvedSettings = if (isInstalled && existingDomain != null) {
+                    // Non sostituire silenziosamente le impostazioni di un tema
+                    // già installato: il catalogo aggiorna solo i temi disponibili.
+                    existingDomain.settings
+                } else {
+                    dto.settings
+                }
+
+                val domainPreset = dto.toDomain().copy(
+                    source = PresetSource.REMOTE,
+                    installed = isInstalled,
+                    settings = resolvedSettings,
+                    checksum = null // ricalcolato da toEntity sulle impostazioni effettive
+                )
+
+                dao.upsertPreset(domainPreset.toEntity())
             }
         }
 
-        val response = JsonManager.decodeFromString<RemoteThemesResponse>(json)
-
-        // SALVA NEL DATABASE i preset scaricati diventano entità persistenti.
-        response.themes.forEach { dto ->
-            val entity = dto.toDomain().toEntity() // DTO -> Domain -> Entity
-            dao.insertPreset(entity)
+        prefs.edit {
+            putLong(PREF_THEMES_LAST_SYNC, now)
+            if (!fetch.etag.isNullOrBlank()) putString(PREF_THEMES_ETAG, fetch.etag)
         }
 
         emit(Unit)
 
-    }.catch { e ->
-        //Timber.d("Appearance remote themes or presets not available ${e.message}")
-        emit(Unit)
     }.flowOn(Dispatchers.IO)
+
+    private fun fetchCatalogWithFallback(etag: String?): CatalogFetch {
+        return try {
+            // Catalogo v2 (con metadati e manifest per tema).
+            fetchCatalog(etag, REMOTE_CATALOG_URL)
+        } catch (catalogError: Exception) {
+            // Retrocompatibilità con i client/cataloghi precedenti.
+            try {
+                fetchCatalog(null, REMOTE_INDEX_URL)
+            } catch (indexError: Exception) {
+                indexError.addSuppressed(catalogError)
+                throw indexError
+            }
+        }
+    }
+
+    private fun fetchCatalog(etag: String?, url: String = REMOTE_INDEX_URL): CatalogFetch {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5_000
+            readTimeout = 5_000
+            requestMethod = "GET"
+            if (!etag.isNullOrBlank()) setRequestProperty("If-None-Match", etag)
+        }
+
+        return try {
+            when (val code = connection.responseCode) {
+                HttpURLConnection.HTTP_NOT_MODIFIED -> CatalogFetch(null, etag, true)
+                in 200..299 -> {
+                    val body = connection.inputStream.bufferedReader().use { it.readText() }
+                    CatalogFetch(body, connection.getHeaderField("ETag"), false)
+                }
+                else -> throw IllegalStateException("HTTP $code dal catalogo temi")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private data class CatalogFetch(
+        val body: String?,
+        val etag: String?,
+        val notModified: Boolean
+    )
+
+    override suspend fun previewSharedPreset(shareUrl: String): Result<AppearancePreset> =
+        runCatching {
+            resolveSharedPreset(shareUrl).toDomain()
+        }
 
     override suspend fun loadSharedPreset(shareUrl: String): Result<AppearancePreset> =
         runCatching {
-            // Estrae la parte encoded dall'URL (es: ?data=eyJ...)
-            val encodedData = shareUrl.toUri().getQueryParameter("data")
-                ?: throw IllegalArgumentException("URL non valido o mancante del parametro data")
+            val dto = resolveSharedPreset(shareUrl)
 
-            // Decodifica dal Base64
-            val json = String(Base64.decode(encodedData, Base64.DEFAULT))
+            // Un tema importato non deve mai sovrascrivere un tema esistente
+            // o un built-in: in caso di collisione viene creato un nuovo id.
+            var domainPreset = dto.toDomain()
+            if (isBuiltInPreset(domainPreset.id) || dao.getPresetById(domainPreset.id) != null) {
+                domainPreset = domainPreset.copy(
+                    id = UUID.randomUUID().toString(),
+                    name = "${domainPreset.name} (Imported)"
+                )
+            }
 
-            // Deserializza e mappa al dominio
-            val dto = JsonManager.decodeFromString<AppearancePresetDto>(json)
-            // IMPORTANTE: Lo salviamo nel DB prima di restituirlo!
-            val domainPreset = dto.toDomain()
-            dao.insertPreset(domainPreset.toEntity())
-
+            dao.upsertPreset(domainPreset.toEntity())
             domainPreset
         }
 
+    private suspend fun resolveSharedPreset(shareUrl: String): AppearancePresetDto {
+        val parsed = shareUrl.toUri()
+        val data = encodedQueryParameter(parsed, "data")
+        val themeId = encodedQueryParameter(parsed, "id")
+
+        // Supporta: link dati, codici RP1, URL catalogo con ?id=...,
+        // e URL diretti a un theme.json pubblicato.
+        val dto = when {
+            !data.isNullOrBlank() -> decodeSharePayload(data)
+            shareUrl.startsWith("RP1:", ignoreCase = true) -> decodeSharePayload(shareUrl.substring(4))
+            !themeId.isNullOrBlank() -> loadCatalogTheme(themeId)
+            isAllowedThemeUrl(parsed) -> fetchThemeManifest(shareUrl)
+            else -> throw IllegalArgumentException("URL non valido o tema non riconosciuto")
+        }
+        dto.validateChecksum()
+        return dto
+    }
+
+    private fun encodedQueryParameter(uri: Uri, key: String): String? {
+        val query = uri.encodedQuery ?: return null
+        return query
+            .split("&")
+            .firstOrNull { it.substringBefore("=") == key }
+            ?.substringAfter("=", "")
+            ?.let { Uri.decode(it) }
+    }
+
+    private fun decodeSharePayload(encodedData: String): AppearancePresetDto {
+        // Retrocompatibilità: i vecchi link erano Base64 standard + JSON
+        // non compresso, i nuovi sono Base64 URL-safe + gzip.
+        val raw = runCatching {
+            Base64.decode(encodedData, Base64.NO_WRAP or Base64.URL_SAFE)
+        }.getOrElse {
+            Base64.decode(encodedData, Base64.DEFAULT)
+        }
+
+        val jsonBytes = if (raw.size >= 2 &&
+            raw[0] == 0x1f.toByte() &&
+            raw[1] == 0x8b.toByte()
+        ) gunzip(raw) else raw
+
+        return JsonManager.decodeFromString(jsonBytes.toString(Charsets.UTF_8))
+    }
+
+    private suspend fun loadCatalogTheme(themeId: String): AppearancePresetDto {
+        val fetch = withContext(Dispatchers.IO) { fetchCatalogWithFallback(null) }
+        val body = fetch.body
+            ?: throw IllegalArgumentException("Catalogo temi vuoto")
+        val response = JsonManager.decodeFromString<RemoteThemesResponse>(body)
+        return response.themes.firstOrNull { it.id == themeId }
+            ?: throw IllegalArgumentException("Tema '$themeId' non trovato nel catalogo")
+    }
+
+    private suspend fun fetchThemeManifest(url: String): AppearancePresetDto {
+        val body = withContext(Dispatchers.IO) { fetchText(url) }
+        return JsonManager.decodeFromString(body)
+    }
+
+    private fun isAllowedThemeUrl(uri: Uri): Boolean {
+        if (uri.scheme != "https") return false
+        val host = uri.host ?: return false
+        return host == "fast4x.github.io" || host == "raw.githubusercontent.com"
+    }
+
+    private fun fetchText(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5_000
+            readTimeout = 5_000
+            requestMethod = "GET"
+        }
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+
     override suspend fun sharePreset(preset: AppearancePreset): Result<String> =
         runCatching {
-            // Converte in DTO
-            val dto = preset.toDto()
-
-            // Serializza in JSON (con encodeDefaults=false sarà minuscolo!)
-            val json = JsonManager.encodeToString(dto)
-
-            // Codifica in Base64 URL-safe per non rompere i link
+            // Serializza solo i campi diversi dai default: link molto più corti.
+            val json = ShareJson.encodeToString(preset.toDto())
             val encoded = Base64.encodeToString(
-                json.toByteArray(Charsets.UTF_8),
+                gzip(json.toByteArray(Charsets.UTF_8)),
                 Base64.NO_WRAP or Base64.URL_SAFE
             )
 
-            // Ipotesi di url per condividere il preset
-            "https://riplayapp.xxx/preset?data=$encoded"
+            require(encoded.length <= MAX_SHARE_LENGTH) {
+                "Tema troppo grande per essere condiviso tramite link"
+            }
+
+            "$SHARE_LINK_PREFIX$encoded"
         }
 
     override suspend fun ensurePresetsMigrated() {
-        // Se il DB non congtiene user_custom_legacy_preset vuol dire che la migrazione non c'è stata
-        if (dao.getPresetById(user_custom_legacy_preset) == null) {
-            val context = appContext()
+        val existingLegacy = dao.getPresetById(user_custom_legacy_preset)
 
-            // Estrae le impostazioni vecchie usando la tua vecchia funzione
-            val oldSettings = AppearanceSettings.fromCurrentSettings(context)
+        if (existingLegacy == null) {
+            // Estrae le impostazioni vecchie usando la vecchia funzione
+            val oldSettings = AppearanceSettings.fromCurrentSettings(appContext())
 
-            // Crea un preset "Tema Personalizzato" con le impostazioni da sharedPrefernces
-            val customPreset =
-                AppearancePreset(
-                    id = user_custom_legacy_preset,
-                    name = "My old theme",
-                    author = "You",
-                    source = PresetSource.BUILTIN,
-                    settings = oldSettings
-                )
-            dao.insertPreset(customPreset.toEntity())
+            // Il tema migrato è dell'utente, non un built-in: deve essere eliminabile.
+            val customPreset = AppearancePreset(
+                id = user_custom_legacy_preset,
+                name = "My old theme",
+                author = "You",
+                source = PresetSource.SHARED,
+                settings = oldSettings
+            )
+            dao.upsertPreset(customPreset.toEntity())
 
-            // Imposto come attivo!
+            // Imposto come attivo solo alla prima migrazione.
             dao.setActivePreset(user_custom_legacy_preset)
+        } else if (existingLegacy.isBuiltIn) {
+            // Fix per le installazioni precedenti in cui il tema migrato
+            // era stato marcato erroneamente come built-in (non eliminabile).
+            dao.upsertPreset(existingLegacy.copy(isBuiltIn = false))
         }
 
-        // Infine popolo il resto dei preset built-in
+        // Upsert dei built-in: aggiunge i nuovi temi e aggiorna le definizioni
+        // senza mai toccare gli override dell'utente (salvati in app_settings).
         ensureBuiltInPresetsExist()
     }
 
-    // Chiamato una tantum all'avvio dell'app per migrare i preset built-in
-    suspend fun ensureBuiltInPresetsExist() {
-        // Controlla se esiste almeno un preset built-in
-        if (dao.getPresetById("aura") == null) {
-            val builtIns = listOf(
-                AppearancePreset(
-                    id = "aura",
-                    name = "Aura",
-                    imageRes = R.drawable.preset0,
-                    author = "Fast4x",
-                    source = PresetSource.BUILTIN,
-                    settings = AppearanceSettings.Aura
-                ),
-                AppearancePreset(
-                    id = "deck",
-                    name = "Deck",
-                    imageRes = R.drawable.preset1,
-                    author = "Fast4x",
-                    source = PresetSource.BUILTIN,
-                    settings = AppearanceSettings.Deck
-                ),
-                AppearancePreset(
-                    id = "zen",
-                    name = "Zen",
-                    imageRes = R.drawable.preset2,
-                    author = "Fast4x",
-                    source = PresetSource.BUILTIN,
-                    settings = AppearanceSettings.Zen
-                ),
-                AppearancePreset(
-                    id = "noir",
-                    name = "Noir",
-                    imageRes = R.drawable.preset3,
-                    author = "Fast4x",
-                    source = PresetSource.BUILTIN,
-                    settings = AppearanceSettings.Noir
-                ),
-                AppearancePreset(
-                    id = "prism",
-                    name = "Prism",
-                    imageRes = R.drawable.preset4,
-                    author = "Fast4x",
-                    source = PresetSource.BUILTIN,
-                    settings = AppearanceSettings.Prism
-                ),
-                AppearancePreset(
-                    id = "groove",
-                    name = "Groove",
-                    imageRes = R.drawable.preset5,
-                    author = "Fast4x",
-                    source = PresetSource.BUILTIN,
-                    settings = AppearanceSettings.Groove
-                ),
-            )
-            builtIns.map { it.toEntity() }.forEach { dao.insertPreset(it) }
+    // Chiamato all'avvio e all'apertura del themes manager.
+    override suspend fun ensureBuiltInPresetsExist() {
+        BUILT_IN_PRESETS.forEach { preset ->
+            val entity = preset.toEntity()
+            val existing = dao.getPresetById(entity.id)
+
+            // Upsert solo se il built-in è nuovo o è cambiato: evita scritture
+            // inutili a ogni avvio e non tocca gli override dell'utente.
+            val changed = existing == null ||
+                existing.checksum != entity.checksum ||
+                existing.version != entity.version ||
+                existing.name != entity.name ||
+                existing.author != entity.author ||
+                existing.imageUrl != entity.imageUrl ||
+                existing.localImageRes != entity.localImageRes ||
+                existing.description != entity.description ||
+                existing.source != entity.source ||
+                existing.installed != entity.installed ||
+                existing.isBuiltIn != entity.isBuiltIn
+
+            if (changed) {
+                dao.upsertPreset(entity)
+            }
         }
+    }
+
+    companion object {
+
+        private const val REMOTE_INDEX_URL =
+            "https://fast4x.github.io/RiPlay/themes/index.json"
+        private const val REMOTE_CATALOG_URL =
+            "https://fast4x.github.io/RiPlay/themes/catalog.json"
+        private const val SHARE_LINK_PREFIX = "riplay://theme?data="
+        private const val MAX_SHARE_LENGTH = 8_000
+
+        // Cache del catalogo: 6 ore, con supporto ETag per la validazione.
+        private const val PREF_THEMES_LAST_SYNC = "appearance_themes_last_sync"
+        private const val PREF_THEMES_ETAG = "appearance_themes_etag"
+        private const val SYNC_TTL_MS = 6 * 60 * 60 * 1000L
+
+        // Config dedicata alla condivisione: niente campi a default e niente null,
+        // così il payload compresso resta piccolo.
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        private val ShareJson = Json {
+            encodeDefaults = false
+            explicitNulls = false
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
+
+        private val BUILT_IN_PRESETS = listOf(
+            AppearancePreset(
+                id = "aura",
+                name = "Aura",
+                imageRes = R.drawable.preset0,
+                author = "Fast4x",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Aura
+            ),
+            AppearancePreset(
+                id = "deck",
+                name = "Deck",
+                imageRes = R.drawable.preset1,
+                author = "Fast4x",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Deck
+            ),
+            AppearancePreset(
+                id = "zen",
+                name = "Zen",
+                imageRes = R.drawable.preset2,
+                author = "Fast4x",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Zen
+            ),
+            AppearancePreset(
+                id = "noir",
+                name = "Noir",
+                imageRes = R.drawable.preset3,
+                author = "Fast4x",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Noir
+            ),
+            AppearancePreset(
+                id = "prism",
+                name = "Prism",
+                imageRes = R.drawable.preset4,
+                author = "Fast4x",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Prism
+            ),
+            AppearancePreset(
+                id = "groove",
+                name = "Groove",
+                imageRes = R.drawable.preset5,
+                author = "Fast4x",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Groove
+            ),
+        )
+
+        private fun gzip(bytes: ByteArray): ByteArray {
+            val output = ByteArrayOutputStream()
+            GZIPOutputStream(output).use { it.write(bytes) }
+            return output.toByteArray()
+        }
+
+        private fun gunzip(bytes: ByteArray): ByteArray =
+            GZIPInputStream(ByteArrayInputStream(bytes)).use { it.readBytes() }
     }
 }

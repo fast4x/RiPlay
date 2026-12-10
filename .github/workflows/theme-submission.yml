@@ -1,0 +1,87 @@
+name: Theme submission to PR
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: theme-submission-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  create-pr:
+    if: startsWith(github.event.issue.title, '[THEME]') || contains(github.event.issue.labels.*.name, 'theme')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install JSON Schema validator
+        run: pip install jsonschema
+
+      - name: Build theme manifest and catalog
+        id: build
+        run: python tools/issue_to_theme_pr.py --root docs/themes
+
+      - name: Create branch and commit
+        env:
+          BRANCH: ${{ steps.build.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add docs/themes
+          git commit -m "Add community theme from issue #${{ github.event.issue.number }}"
+          git push origin "$BRANCH"
+
+      - name: Create pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TITLE: ${{ steps.build.outputs.pr_title }}
+          BRANCH: ${{ steps.build.outputs.branch }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          URL=$(gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base master \
+            --head "$BRANCH" \
+            --title "$PR_TITLE" \
+            --body "Automatic theme submission from #$ISSUE_NUMBER. The theme catalog workflow will validate this PR.")
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Comment on issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --body "Thanks! I created a pull request for this theme: $PR_URL
+
+          The theme catalog validation workflow will run automatically. A maintainer will review it before merging."
+
+      - name: Comment on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ -f theme-submission-error.txt ]; then
+            MESSAGE=$(cat theme-submission-error.txt)
+          else
+            MESSAGE="Automatic theme submission failed. Please check the manifest and the workflow logs."
+          fi
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"

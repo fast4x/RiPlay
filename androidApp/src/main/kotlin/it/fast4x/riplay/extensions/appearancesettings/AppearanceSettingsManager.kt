@@ -3,8 +3,11 @@ package it.fast4x.riplay.extensions.appearancesettings
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePreset
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
+import it.fast4x.riplay.extensions.appearancesettings.models.PresetSource
 import it.fast4x.riplay.extensions.appearancesettings.repository.AppearancePresetRepository
 import it.fast4x.riplay.extensions.appearancesettings.repository.AppearancePresetRepositoryImpl
+import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
+import it.fast4x.riplay.extensions.appearancesettings.utils.toDomain
 import it.fast4x.riplay.extensions.appearancesettings.utils.toEntity
 import it.fast4x.riplay.extensions.appsettings.models.AppSettings
 import it.fast4x.riplay.utils.JsonManager
@@ -41,10 +44,14 @@ class AppearanceSettingsManager {
             // Verifico se presente almeno aura il preset di default
             val defaultPreset = daoAppearance.getPresetById("aura")
             if (defaultPreset == null) {
-                // Se non lo è lo inserisco nel DB e migro il preset esistente da sharedPreferences
+                // Prima installazione: migro il preset esistente da sharedPreferences
+                // e inserisco i built-in (ensurePresetsMigrated li crea alla fine).
                 appearanncePresetRepository.ensurePresetsMigrated()
                 Timber.d("AppearanceSettingsManager init: Default presets inserted and migrated user preset")
             } else {
+                // Utenti esistenti: upsert dei built-in per recepire nuovi temi
+                // e definizioni aggiornate senza toccare gli override utente.
+                appearanncePresetRepository.ensureBuiltInPresetsExist()
                 Timber.d("AppearanceSettingsManager init: Default preset aura already exists")
             }
         } catch (e: Exception) {
@@ -119,36 +126,115 @@ class AppearanceSettingsManager {
 
     suspend fun importAndApplyPreset(preset: AppearancePreset) {
 
-        var presetToImport = preset
+        // Un tema importato è dell'utente ed è sempre installato.
+        var presetToImport = preset.copy(
+            source = PresetSource.IMPORTED,
+            installed = true
+        )
 
-        // Prendo il preset corrente, se l'ID importato è un id di default cambio id per non sovrascriverlo,
-        if (isBuiltInPreset(preset.id)) {
-            presetToImport = preset.copy(
+        // Non sovrascrivere mai un tema esistente o un built-in:
+        // in caso di collisione l'import crea un nuovo tema.
+        if (isBuiltInPreset(presetToImport.id) ||
+            daoAppearance.getPresetById(presetToImport.id) != null
+        ) {
+            presetToImport = presetToImport.copy(
                 id = UUID.randomUUID().toString(), // Nuovo ID univoco
                 name = "${presetToImport.name} (Imported)"
             )
         }
 
-        daoAppearance.insertPreset(presetToImport.toEntity())
+        daoAppearance.upsertPreset(presetToImport.toEntity())
         daoAppearance.setActivePreset(presetToImport.id)
         _activeSettings.value = presetToImport.settings
+        _activeId.value = presetToImport.id
 
         // L'utente ha scelto di importare il template, quindi resetto le personalizzazioni
         daoApp.updateActiveAppearanceSettings("{}")
     }
 
-    suspend fun deletePreset(id: String) {
-        val currentId = _activeId.value
-        if (currentId == id || isBuiltInPreset(id)) return
+    /** Salva le impostazioni correnti come nuovo tema dell'utente. */
+    suspend fun saveAsNewTheme(name: String, author: String = "You"): AppearancePreset {
+        val preset = AppearancePreset(
+            id = UUID.randomUUID().toString(),
+            name = name.trim().ifBlank { "My theme" },
+            author = author,
+            source = PresetSource.USER,
+            installed = true,
+            version = "1.0.0",
+            updatedAt = System.currentTimeMillis(),
+            settings = _activeSettings.value
+        )
 
-        daoAppearance.deletePreset(id)
+        daoAppearance.upsertPreset(preset.toEntity())
+        daoAppearance.setActivePreset(preset.id)
+        _activeId.value = preset.id
+        _activeSettings.value = preset.settings
         daoApp.updateActiveAppearanceSettings("{}")
 
+        return preset
     }
 
-    // Sono i preset di default, al momento li gestisco in modo semplice, in futuro sarà da migliorare
-    private fun isBuiltInPreset(id: String): Boolean {
-        return listOf("aura", "deck", "zen", "noir", "prism", "groove").contains(id)
+    /**
+     * Salva le personalizzazioni correnti nel tema attivo.
+     * Se il tema attivo è built-in o del catalogo (read-only), crea una copia utente.
+     */
+    suspend fun saveCurrentOverride(): AppearancePreset? {
+        val entity = daoAppearance.getPresetById(_activeId.value) ?: return null
+        val settings = _activeSettings.value
+
+        if (entity.isBuiltIn || entity.source == PresetSource.REMOTE.name) {
+            return saveAsNewTheme("${entity.name} Custom")
+        }
+
+        val updated = entity.copy(
+            settingsJson = JsonManager.encodeToString(settings),
+            checksum = settings.checksum(),
+            source = PresetSource.USER.name,
+            updatedAt = System.currentTimeMillis(),
+            installed = true
+        )
+        daoAppearance.upsertPreset(updated)
+        daoApp.updateActiveAppearanceSettings("{}")
+
+        return updated.toDomain()
     }
+
+    /** Installa un tema dal catalogo e lo applica. */
+    suspend fun installPreset(preset: AppearancePreset) {
+        val installed = preset.copy(
+            installed = true,
+            source = if (isBuiltInPreset(preset.id)) PresetSource.BUILTIN else PresetSource.REMOTE,
+            updatedAt = System.currentTimeMillis()
+        )
+
+        daoAppearance.upsertPreset(installed.toEntity())
+        applyPreset(installed)
+    }
+
+    suspend fun deletePreset(id: String) {
+        val entity = daoAppearance.getPresetById(id) ?: return
+        if (isBuiltInPreset(id)) return
+
+        // Se sto eliminando il tema attivo, prima applico un fallback valido.
+        // Per gli altri temi NON devo toccare gli override del tema attivo.
+        if (_activeId.value == id) {
+            // Se non esiste un fallback valido non elimino il tema attivo,
+            // per evitare di lasciare l'app senza un preset applicabile.
+            val fallback = daoAppearance.getPresetById("aura") ?: return
+            applyPreset(fallback.toDomain())
+        }
+
+        // I temi del catalogo non vengono cancellati: tornano disponibili
+        // nella sezione Community come "non installati".
+        if (entity.source == PresetSource.REMOTE.name) {
+            daoAppearance.setInstalled(id, false)
+        } else {
+            daoAppearance.deletePreset(id)
+        }
+    }
+
+    // I preset di default sono definiti in un'unica fonte di verità nel repository.
+    private fun isBuiltInPreset(id: String): Boolean =
+        appearanncePresetRepository.isBuiltInPreset(id)
 
 }

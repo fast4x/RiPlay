@@ -228,7 +228,9 @@ import it.fast4x.riplay.extensions.appsettings.AppSettingsManager
 import it.fast4x.riplay.extensions.appsettings.models.AppSettings
 import it.fast4x.riplay.extensions.webdavlibrary.WebDavLibraryViewModel
 import it.fast4x.riplay.extensions.shazam.handleShazamShare
+import it.fast4x.riplay.extensions.qrcodeanalyzer.isThemeLink
 import it.fast4x.riplay.extensions.qrcodeanalyzer.qrCodeToAction
+import it.fast4x.riplay.extensions.qrcodeanalyzer.themeLinkToAction
 import it.fast4x.riplay.extensions.musicbrainz.viewmodels.AlbumInsightsViewModel
 import it.fast4x.riplay.extensions.musicbrainz.viewmodels.ArtistInsightsViewModel
 import it.fast4x.riplay.extensions.nsd.NsdDiscoveryManager
@@ -1857,6 +1859,11 @@ class MainActivity : AppCompatActivity() {
                 var uri = intentUriData ?: return@LaunchedEffect
 
                 Timber.d("MainActivity LaunchedEffect intentUriData uri = $uri scheme = ${uri.scheme}")
+
+                if (isThemeLink(uri.toString())) {
+                    themeLinkToAction(uri.toString())
+                    return@LaunchedEffect
+                }
 
                 if (uri.scheme == "riplay") {
                     val binder = snapshotFlow { binder }.filterNotNull().first()

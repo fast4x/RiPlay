@@ -106,6 +106,7 @@ import it.fast4x.riplay.extensions.preferences.PreferenceKey.TRANSPARENT_BAR
 import it.fast4x.riplay.extensions.preferences.PreferenceKey.VISUALIZER_ENABLED
 import it.fast4x.riplay.utils.JsonManager
 import kotlin.Boolean
+import java.security.MessageDigest
 
 
 
@@ -118,8 +119,32 @@ fun AppearancePreset.toEntity(): AppearancePresetEntity {
         imageUrl = imageUrl,
         localImageRes = imageRes,
         isBuiltIn = source == PresetSource.BUILTIN,
-        settingsJson = JsonManager.encodeToString(settings) // Usiamo il converter
+        settingsJson = JsonManager.encodeToString(settings), // Usiamo il converter
+        description = description,
+        authorUrl = authorUrl,
+        version = version,
+        updatedAt = if (updatedAt > 0L) updatedAt else System.currentTimeMillis(),
+        installed = installed,
+        tags = tags.takeIf { it.isNotEmpty() }?.joinToString(","),
+        checksum = checksum ?: settings.checksum(),
+        source = source.name
     )
+}
+
+/** SHA-256 stabile delle impostazioni, usato per integrità e aggiornamenti. */
+fun AppearanceSettings.checksum(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+        .digest(JsonManager.encodeToString(this).toByteArray(Charsets.UTF_8))
+    return "sha256:" + digest.joinToString("") { byte ->
+        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+    }
+}
+
+/** Verifica il checksum dichiarato dal DTO, se presente. */
+fun AppearancePresetDto.validateChecksum() {
+    if (!checksum.isNullOrBlank() && checksum != settings.checksum()) {
+        throw IllegalArgumentException("Checksum del tema non valido")
+    }
 }
 
 // --- Da Room a Domain (Per mostrare all'utente) ---
@@ -130,8 +155,20 @@ fun AppearancePresetEntity.toDomain(): AppearancePreset {
         author = author,
         imageUrl = imageUrl,
         imageRes = localImageRes,
-        source = if (isBuiltIn) PresetSource.BUILTIN else PresetSource.SHARED,
-        settings = JsonManager.decodeFromString(settingsJson)
+        source = runCatching { PresetSource.valueOf(source) }
+            .getOrElse { if (isBuiltIn) PresetSource.BUILTIN else PresetSource.IMPORTED },
+        settings = JsonManager.decodeFromString(settingsJson),
+        description = description,
+        authorUrl = authorUrl,
+        version = version,
+        updatedAt = updatedAt,
+        installed = installed,
+        tags = tags
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?: emptyList(),
+        checksum = checksum
     )
 }
 
@@ -142,7 +179,12 @@ fun AppearancePreset.toDto(): AppearancePresetDto {
         name = name,
         imageUrl = imageUrl, // Ignoriamo volutamente imageRes
         author = author,
+        authorUrl = authorUrl,
         shareUrl = shareUrl,
+        description = description,
+        version = version,
+        tags = tags,
+        checksum = checksum,
         settings = settings
     )
 }
@@ -155,9 +197,15 @@ fun AppearancePresetDto.toDomain(): AppearancePreset {
         imageRes = null, // Il JSON non ha le risorse locali
         imageUrl = imageUrl,
         author = author,
+        authorUrl = authorUrl,
         shareUrl = shareUrl,
         source = PresetSource.SHARED, // Lo stiamo importando/condividendo
-        settings = settings
+        settings = settings,
+        description = description,
+        version = version,
+        tags = tags,
+        checksum = checksum,
+        installed = true
     )
 }
 

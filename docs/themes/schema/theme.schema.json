@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fast4x.github.io/RiPlay/themes/schema/theme.schema.json",
+  "title": "RiPlay Theme Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "author", "version", "settings"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "description": "Unique theme id, e.g. author.slug"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "author": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "author_url": { "type": "string", "format": "uri" },
+    "description": { "type": "string", "maxLength": 280 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "tags": {
+      "type": "array",
+      "maxItems": 12,
+      "items": { "type": "string", "pattern": "^[a-z0-9-]{1,24}$" }
+    },
+    "image_url": { "type": "string", "format": "uri" },
+    "share_url": { "type": "string", "format": "uri" },
+    "checksum": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "settings": {
+      "type": "object",
+      "description": "Delta of AppearanceSettings fields (only non-default values).",
+      "additionalProperties": true
+    }
+  }
+}

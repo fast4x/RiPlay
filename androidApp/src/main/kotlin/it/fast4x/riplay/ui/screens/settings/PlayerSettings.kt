@@ -473,6 +473,19 @@ fun PlayerSettings(
                     search.SearchBar(this)
                 }
 
+                if (search.matchesAny(R.string.settings_group_themes, R.string.settings_themes_manager, R.string.appearancepresets, R.string.settings_themes_manager_title_swithes_between_themes)) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.settings_group_themes))
+                    settingsGroupCard {
+                        ButtonBarSettingEntry(
+                            title = stringResource(R.string.settings_themes_manager),
+                            text = stringResource(R.string.settings_themes_manager_title_swithes_between_themes),
+                            icon = R.drawable.color_palette,
+                            iconColor = colorPalette().text,
+                            onClick = { appearanceChooser = true },
+                        )
+                    }
+                }
+
                 if (search.matchesAny(R.string.player_transitions_enabled, R.string.player_transitions_enabled_description, R.string.player_transition_animation, R.string.player_transition_animation_description, R.string.show_player_top_actions_bar, R.string.blankspace, R.string.playertype, R.string.queuetype, R.string.miniplayertype, R.string.player_swap_controls_with_timeline, R.string.pcontrols_type, R.string.disable_scrolling_text, R.string.scrolling_text_is_used_for_long_texts, R.string.disable_horizontal_swipe, R.string.disable_vertical_swipe, R.string.disable_vertical_swipe_secondary, R.string.disable_song_switching_via_swipe)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_player_layout))
 
@@ -1288,18 +1301,11 @@ if (search.matchesAny(R.string.play_button, R.string.buttonzoomout, R.string.ico
                 }
 
 
-if (search.matchesAny(R.string.settings_themes_manager, R.string.appearancepresets, R.string.settings_themes_manager_title_swithes_between_themes, R.string.background_colors, R.string.gradienttype, R.string.blackgradient, R.string.bottomgradient)) {
+if (search.matchesAny(R.string.background_colors, R.string.gradienttype, R.string.blackgradient, R.string.bottomgradient)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_background))
 
 
                 settingsGroupCard {
-                    ButtonBarSettingEntry(
-                        title = stringResource(R.string.settings_themes_manager), //stringResource(R.string.appearancepresets),
-                        text = stringResource(R.string.settings_themes_manager_title_swithes_between_themes),
-                        icon = R.drawable.color_palette,
-                        iconColor = colorPalette().text,
-                        onClick = { appearanceChooser = true },
-                    )
                     if (search.matchesAny(R.string.background_colors))
                         EnumValueSelectorSettingsEntry(
                             title = stringResource(R.string.background_colors),

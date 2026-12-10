@@ -97,7 +97,7 @@ expect object DatabaseInitializerConstructor : RoomDatabaseConstructor<DatabaseI
     views = [
         SortedSongPlaylistMap::class
     ],
-    version = 72,
+    version = 73,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -214,6 +214,7 @@ abstract class DatabaseInitializer : RoomDatabase() {
             From69To70Migration(),
             From70To71Migration(),
             From71To72Migration(),
+            From72To73Migration(),
         )
     }
 
@@ -980,6 +981,40 @@ abstract class DatabaseInitializer : RoomDatabase() {
                 db.execSQL("ALTER TABLE `youtube_sync_operation` ADD COLUMN `ownerKey` TEXT")
             } catch (e: Exception) {
                 println("Database From71To72Migration error ${e.stackTraceToString()}")
+            }
+        }
+    }
+
+    /**
+     * Aggiunge i metadati dei temi (P1): descrizione, autore URL, versione,
+     * timestamp, flag installato, tag, checksum e sorgente.
+     * I preset esistenti restano installati; i built-in vengono marcati come tali.
+     */
+    class From72To73Migration : Migration(72, 73) {
+        override fun migrate(db: SQLiteConnection) {
+            fun addColumn(sql: String) {
+                try {
+                    db.execSQL(sql)
+                } catch (e: Exception) {
+                    println("Database From72To73Migration error ${e.stackTraceToString()}")
+                }
+            }
+
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `description` TEXT")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `authorUrl` TEXT")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `version` TEXT NOT NULL DEFAULT '1.0.0'")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `installed` INTEGER NOT NULL DEFAULT 1")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `tags` TEXT")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `checksum` TEXT")
+            addColumn("ALTER TABLE `appearance_presets` ADD COLUMN `source` TEXT NOT NULL DEFAULT 'IMPORTED'")
+
+            runCatching {
+                db.execSQL("UPDATE `appearance_presets` SET `source` = 'BUILTIN' WHERE `isBuiltIn` = 1")
+                db.execSQL("UPDATE `appearance_presets` SET `source` = 'USER' WHERE `id` = 'user_custom_legacy_preset'")
+                db.execSQL("UPDATE `appearance_presets` SET `installed` = 1 WHERE `isBuiltIn` = 1")
+            }.onFailure {
+                println("Database From72To73Migration backfill error ${it.stackTraceToString()}")
             }
         }
     }

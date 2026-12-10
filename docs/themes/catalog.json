@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-12T00:00:00Z",
+  "themes": [
+    {
+      "id": "riplay.oled",
+      "name": "OLED Pure",
+      "author": "RiPlay",
+      "author_url": "https://github.com/fast4x/RiPlay",
+      "description": "Nero puro, gradienti disattivati e controlli minimi per display OLED.",
+      "version": "1.0.0",
+      "tags": ["oled", "dark", "minimal"],
+      "image_url": "https://fast4x.github.io/RiPlay/themes/images/oled.png",
+      "manifest": "riplay/oled/theme.json",
+      "settings": {
+        "colorPaletteName": "PureBlack",
+        "colorPaletteMode": "PitchBlack",
+        "playerBackgroundColors": "ColorPalette",
+        "noblur": true,
+        "bottomGradient": false,
+        "transparentBar": false
+      }
+    }
+  ]
+}

@@ -19,9 +19,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class AppearancePresetViewModel(
     private val repository: AppearancePresetRepository
@@ -29,15 +31,43 @@ class AppearancePresetViewModel(
 
     val dao = Database.appearancePresetDao()
 
-    private val _uiState = MutableStateFlow<PresetUiState>(PresetUiState.Loading)
-    val uiState: StateFlow<PresetUiState> = _uiState.asStateFlow()
-
     val presetList: StateFlow<List<AppearancePreset>> = repository.getAllPresets()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    val catalogList: StateFlow<List<AppearancePreset>> = repository.getCatalogPresets()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    private val _isSyncing = MutableStateFlow(false)
+    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private val _syncError = MutableStateFlow<String?>(null)
+    val syncError: StateFlow<String?> = _syncError.asStateFlow()
+
+    val uiState: StateFlow<PresetUiState> = combine(
+        presetList,
+        catalogList,
+        _isSyncing,
+        _syncError
+    ) { installed, catalog, loading, error ->
+        PresetUiState.Success(
+            presets = installed,
+            catalog = catalog,
+            isLoading = loading,
+            error = error
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = PresetUiState.Loading
+    )
 
     private val _events = Channel<PresetEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -52,14 +82,28 @@ class AppearancePresetViewModel(
     init {
         viewModelScope.launch {
             repository.ensurePresetsMigrated() // Migra da sharedPreferences
-            repository.syncRemotePresets().collect() // Aggiorna i preset remoti
-            loadPresetsIntoUiState() // Carica i preset nel UiState
+            syncRemotePresets(force = false) // Usa cache/TTL; forza con refresh manuale
         }
     }
 
-    private fun loadPresetsIntoUiState() {
+    fun refreshRemotePresets(force: Boolean = true) {
         viewModelScope.launch {
-            _uiState.value = PresetUiState.Success(presetList.value)
+            syncRemotePresets(force = force)
+        }
+    }
+
+    private suspend fun syncRemotePresets(force: Boolean) {
+        if (_isSyncing.value) return
+
+        _isSyncing.value = true
+        _syncError.value = null
+        try {
+            repository.syncRemotePresets(force).collect()
+        } catch (e: Exception) {
+            Timber.e(e, "AppearancePresetViewModel: syncRemotePresets failed")
+            _syncError.value = e.message ?: "Unable to refresh themes"
+        } finally {
+            _isSyncing.value = false
         }
     }
 
@@ -70,6 +114,18 @@ class AppearancePresetViewModel(
                 .onFailure { _events.send(PresetEvent.Error(it.message ?: "Errore condivisione")) }
         }
     }
+
+    /** Importa un tema da link/codice condiviso e lo restituisce (già persistito). */
+    suspend fun importSharedPreset(shareUrl: String): Result<AppearancePreset> =
+        repository.loadSharedPreset(shareUrl)
+
+    /** Decodifica un tema condiviso senza salvarlo, per la conferma di importazione. */
+    suspend fun previewSharedPreset(shareUrl: String): Result<AppearancePreset> =
+        repository.previewSharedPreset(shareUrl)
+
+    /** Crea il link condivisibile per un tema (senza applicarlo). */
+    suspend fun createShareLink(preset: AppearancePreset): Result<String> =
+        repository.sharePreset(preset)
     suspend fun getCurrentActivePreset(): AppearancePreset {
         val id = activePresetId.value
         return dao.getPresetById(id.toString())?.toDomain() ?: AppearancePreset(

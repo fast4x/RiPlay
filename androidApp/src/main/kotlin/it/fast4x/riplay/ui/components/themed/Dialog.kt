@@ -921,7 +921,7 @@ fun InputTextDialog(
                         text = it
                         errorMessage = null
                     },
-                    label = { Text(placeholder) },
+                    label = { Text(placeholder, color = colorPalette().textSecondary) },
                     isError = errorMessage != null,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -942,9 +942,16 @@ fun InputTextDialog(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = colorPalette().accent,
                         unfocusedBorderColor = colorPalette().textDisabled,
-                        cursorColor = colorPalette().text,
+                        cursorColor = colorPalette().accent,
                         focusedTextColor = colorPalette().text,
-                        unfocusedTextColor = colorPalette().text
+                        unfocusedTextColor = colorPalette().text,
+                        focusedLabelColor = colorPalette().textSecondary,
+                        unfocusedLabelColor = colorPalette().textSecondary,
+                        focusedPlaceholderColor = colorPalette().textSecondary,
+                        unfocusedPlaceholderColor = colorPalette().textSecondary,
+                        focusedContainerColor = colorPalette().background1,
+                        unfocusedContainerColor = colorPalette().background1,
+                        errorTextColor = colorPalette().red
                     )
                 )
 
@@ -961,7 +968,8 @@ fun InputTextDialog(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.set_custom_value),
-                            style = typography().xs.medium
+                            style = typography().xs.medium,
+                            color = colorPalette().text
                         )
                     }
                 }

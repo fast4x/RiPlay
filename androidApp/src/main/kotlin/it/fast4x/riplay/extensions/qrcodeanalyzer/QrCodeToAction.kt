@@ -3,6 +3,7 @@ package it.fast4x.riplay.extensions.qrcodeanalyzer
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import android.net.Uri
 import it.fast4x.environment.Environment
 import it.fast4x.environment.requests.song
 import it.fast4x.riplay.MainApplication
@@ -22,6 +23,11 @@ import kotlinx.coroutines.withContext
 @OptIn(UnstableApi::class)
 suspend fun qrCodeToAction(content: String, binder: PlayerService.Binder, navController: NavController){
     if (content.isNotEmpty()) {
+
+        if (isThemeLink(content)) {
+            themeLinkToAction(content)
+            return
+        }
 
         val context = appContext()
         val appSettingsManager = (context as MainApplication).appSettingsManager
@@ -61,4 +67,55 @@ suspend fun qrCodeToAction(content: String, binder: PlayerService.Binder, navCon
 
         }
     }
+}
+
+/** True per link/codici tema supportati (deep link, catalogo, manifest, RP1). */
+fun isThemeLink(content: String): Boolean {
+    if (content.startsWith("RP1:", ignoreCase = true)) return true
+
+    val uri = runCatching { Uri.parse(content) }.getOrNull() ?: return false
+
+    if (uri.scheme == "riplay" && uri.host == "theme") return true
+
+    if (uri.scheme == "https" && uri.host == "fast4x.github.io") {
+        val path = uri.path ?: return false
+        if (!path.startsWith("/RiPlay/themes")) return false
+        return uri.getQueryParameter("id") != null ||
+            uri.getQueryParameter("data") != null ||
+            path.endsWith("theme.json")
+    }
+
+    if (uri.scheme == "https" && uri.host == "raw.githubusercontent.com") {
+        val path = uri.path ?: return false
+        return path.contains("/themes/") && path.endsWith("theme.json")
+    }
+
+    return false
+}
+
+/** Importa un tema da un deep link/codice e lo applica. */
+suspend fun themeLinkToAction(content: String) {
+    val context = appContext()
+    val manager = (context as MainApplication).appearanceSettingsManager
+
+    manager.appearanncePresetRepository.loadSharedPreset(content)
+        .onSuccess { preset ->
+            manager.applyPreset(preset)
+            withContext(Dispatchers.Main) {
+                SmartMessage(
+                    "Theme applied: ${preset.name}",
+                    type = PopupType.Info,
+                    context = context
+                )
+            }
+        }
+        .onFailure {
+            withContext(Dispatchers.Main) {
+                SmartMessage(
+                    "Invalid or unsupported theme link",
+                    type = PopupType.Warning,
+                    context = context
+                )
+            }
+        }
 }
