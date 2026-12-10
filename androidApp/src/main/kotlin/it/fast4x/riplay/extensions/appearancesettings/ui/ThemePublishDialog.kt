@@ -33,7 +33,7 @@ import androidx.compose.ui.window.DialogProperties
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePreset
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePresetDto
-import it.fast4x.riplay.extensions.appearancesettings.models.ThemeFileJson
+import it.fast4x.riplay.extensions.appearancesettings.models.ThemePublishJson
 import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
 import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
@@ -76,7 +76,7 @@ fun ThemePublishDialog(
     val manifest = remember(
         themeId, name, author, authorUrl, description, version, tags, previewUrl, preset.settings
     ) {
-        ThemeFileJson.encodeToString(
+        ThemePublishJson.encodeToString(
             AppearancePresetDto(
                 id = themeId.trim(),
                 name = name.trim(),

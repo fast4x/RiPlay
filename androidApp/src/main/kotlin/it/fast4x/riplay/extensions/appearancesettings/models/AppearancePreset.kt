@@ -60,3 +60,16 @@ val ThemeFileJson = Json {
     coerceInputValues = true
     prettyPrint = true
 }
+
+/**
+ * Formato usato per il manifest di pubblicazione: include sempre i campi
+ * obbligatori come `version` e `settings`, anche quando coincidono con i default.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+val ThemePublishJson = Json {
+    encodeDefaults = true
+    explicitNulls = false
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+    prettyPrint = true
+}

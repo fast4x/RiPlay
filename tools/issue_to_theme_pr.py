@@ -61,7 +61,11 @@ def looks_like_theme(value) -> bool:
     return (
         isinstance(value, dict)
         and isinstance(value.get("id"), str)
-        and isinstance(value.get("settings"), dict)
+        and (
+            isinstance(value.get("settings"), dict)
+            or isinstance(value.get("version"), str)
+            or isinstance(value.get("name"), str)
+        )
     )
 
 
@@ -225,8 +229,20 @@ def main() -> int:
     theme_id = theme.get("id")
     if not isinstance(theme_id, str) or not ID_RE.match(theme_id):
         return fail(["manifest id is invalid"])
+
+    # I manifest esportati con encodeDefaults=false possono omettere
+    # version/settings quando coincidono con i default.
+    if not isinstance(theme.get("settings"), dict):
+        theme["settings"] = {}
+
+    version = theme.get("version")
+    if version is None or (isinstance(version, str) and not version.strip()):
+        theme["version"] = "1.0.0"
+    elif isinstance(version, str):
+        theme["version"] = version.strip()
+
     if not isinstance(theme.get("version"), str) or not SEMVER_RE.match(theme["version"]):
-        return fail(["manifest version must be semver"])
+        return fail([f"manifest version must be semver, got {theme.get('version')!r}"])
 
     errors = validate_theme(theme, Path("theme.json"), None)
 
