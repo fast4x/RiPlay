@@ -1616,6 +1616,9 @@
     <string name="settings_themes_browse_gallery_hint">Grid view with search</string>
     <string name="settings_themes_search">Search themes</string>
     <string name="settings_themes_no_results">No themes found</string>
+    <string name="settings_themes_apply_confirm_title">Apply theme?</string>
+    <string name="settings_themes_apply_confirm_message">Apply \"%1$s\" by %2$s? Unsaved appearance changes will be replaced.</string>
+    <string name="settings_themes_apply_confirm_action">Apply</string>
     <string name="settings_themes_active_badge">Active</string>
     <string name="settings_themes_tab_installed">Installed</string>
     <string name="settings_themes_tab_community">Community</string>
