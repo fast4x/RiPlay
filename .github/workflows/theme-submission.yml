@@ -60,8 +60,14 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add docs/themes
-          git commit -m "Add community theme from issue #${{ github.event.issue.number }}"
-          git push origin "$BRANCH"
+          if git diff --cached --quiet; then
+            echo "No generated changes to commit"
+          else
+            git commit -m "Add community theme from issue #${{ github.event.issue.number }}"
+          fi
+          # Branch is bot-owned: force-push keeps retries idempotent after a
+          # previous run created the branch but failed to open the PR.
+          git push --force origin "$BRANCH"
 
       - name: Create pull request
         if: steps.existing.outputs.exists != 'true'
@@ -72,16 +78,45 @@ jobs:
           BRANCH: ${{ steps.build.outputs.branch }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          URL=$(gh pr create \
+          set +e
+          PR_OUTPUT=$(gh pr create \
             --repo "$GITHUB_REPOSITORY" \
             --base master \
             --head "$BRANCH" \
             --title "$PR_TITLE" \
-            --body "Automatic theme submission from #$ISSUE_NUMBER. The theme catalog workflow will validate this PR.")
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
+            --body "Automatic theme submission from #$ISSUE_NUMBER. The theme catalog workflow will validate this PR." 2>&1)
+          STATUS=$?
+          set -e
+
+          if [ "$STATUS" -eq 0 ]; then
+            echo "url=$PR_OUTPUT" >> "$GITHUB_OUTPUT"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "::error::$PR_OUTPUT"
+          COMPARE_URL="https://github.com/$GITHUB_REPOSITORY/compare/master...$BRANCH?expand=1"
+          echo "url=$COMPARE_URL" >> "$GITHUB_OUTPUT"
+          echo "created=false" >> "$GITHUB_OUTPUT"
+
+          if echo "$PR_OUTPUT" | grep -q "not permitted to create"; then
+            REASON="GitHub Actions is not allowed to create pull requests. A maintainer must enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** and then re-run this workflow."
+          else
+            REASON="GitHub Actions could not create the pull request automatically."
+          fi
+
+          gh issue comment "$ISSUE_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --body "The theme branch \`$BRANCH\` was created successfully, but the pull request was not opened.
+
+          $REASON
+
+          You can also open it manually: $COMPARE_URL
+
+          Error: \`$PR_OUTPUT\`"
 
       - name: Comment on issue
-        if: success() && steps.existing.outputs.exists != 'true'
+        if: success() && steps.existing.outputs.exists != 'true' && steps.pr.outputs.created == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}

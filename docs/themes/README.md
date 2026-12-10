@@ -83,6 +83,12 @@ La GitHub Action `theme-submission.yml` intercetta l'issue, valida il manifest,
 crea branch + commit + PR e commenta il link. La PR avvia automaticamente il
 workflow `themes.yml` di validazione del catalogo.
 
+> **Nota per i maintainer:** per permettere la creazione automatica delle PR,
+> abilitare in *Settings → Actions → General → Workflow permissions* l'opzione
+> **Allow GitHub Actions to create and approve pull requests**. Senza questa
+> opzione il branch viene comunque creato e l'issue riceve un commento con il
+> link per aprire la PR manualmente.
+
 ### Con una PR manuale
 
 1. Nel Themes Manager usare **Condividi** o **Esporta** per ottenere il JSON.
