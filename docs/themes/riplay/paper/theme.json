@@ -1,0 +1,19 @@
+{
+  "id": "riplay.paper",
+  "name": "Paper Light",
+  "author": "RiPlay",
+  "author_url": "https://github.com/fast4x/RiPlay",
+  "description": "Tema chiaro, contrasto alto e animazioni ridotte per la massima leggibilità.",
+  "version": "1.0.0",
+  "tags": ["light", "clean", "accessibility"],
+  "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png",
+  "settings": {
+    "colorPaletteMode": "Light",
+    "playerBackgroundColors": "ColorPalette",
+    "bottomGradient": false,
+    "transparentBar": false,
+    "thumbnailRoundness": "Light",
+    "showTopActionsBar": false,
+    "playerTransitionsEnabled": false
+  }
+}
