@@ -119,7 +119,8 @@ fun SettingsScreen(
             item(5, stringResource(R.string.tab_data), R.drawable.server, true)
             item(6, stringResource(R.string.tab_accounts), R.drawable.person, true)
             item(7, stringResource(R.string.tab_miscellaneous), R.drawable.equalizer, true)
-            item(8, stringResource(R.string.about), R.drawable.information, true)
+            item(8, stringResource(R.string.settings_plugins_title), R.drawable.ic_plugin, true)
+            item(9, stringResource(R.string.about), R.drawable.information, true)
 
         }
     ) { currentTabIndex ->
@@ -133,7 +134,8 @@ fun SettingsScreen(
                 5 -> DataSettings(navController = navController)
                 6 -> AccountsSettings(navController = navController)
                 7 -> MiscSettings(navController = navController)
-                8 -> About(navController = navController)
+                8 -> PluginsSettings(navController = navController)
+                9 -> About(navController = navController)
 
             }
         }

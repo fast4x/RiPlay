@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fast4x.github.io/RiPlay/plugins/schema/index.schema.json",
+  "title": "RiPlay Plugin Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "plugins"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "generatedAt": { "type": "string" },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "author",
+          "protocol",
+          "protocolVersion",
+          "package",
+          "repo_url",
+          "manifest"
+        ],
+        "properties": {
+          "manifest": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path of the source manifest, relative to docs/plugins."
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

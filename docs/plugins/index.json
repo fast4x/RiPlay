@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-10T21:14:29Z",
+  "plugins": [
+    {
+      "schemaVersion": 1,
+      "id": "musicvault",
+      "name": "Music Vault",
+      "author": "fast4x",
+      "author_url": "https://github.com/fast4x",
+      "description": "Keeps a personal copy of tracks and thumbnails in a local vault. The yt-dlp engine runs inside the plugin.",
+      "protocol": "musicvault",
+      "protocolVersion": 1,
+      "package": "com.musicvault.app",
+      "minAndroidSdk": 24,
+      "version": "0.0.3",
+      "versionCode": 3,
+      "repo_url": "https://github.com/fast4x/MusicVault",
+      "apk": {
+        "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault.apk",
+        "sha256": "sha256:401b3bad02c74140691dab16752cd0a3c7413fe0739d32dbf7699caeb54d4083",
+        "sizeBytes": 53137240
+      },
+      "tags": [
+        "download",
+        "offline",
+        "media"
+      ],
+      "manifest": "musicvault/plugin.json"
+    }
+  ]
+}

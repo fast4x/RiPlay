@@ -17,9 +17,9 @@ package it.fast4x.riplay.musicvault
  *   - ACTION_RESULT_COMPLETED: elaborazione conclusa con successo
  *   - ACTION_RESULT_FAILED:   elaborazione fallita
  *
- * La specifica completa (extras, modalita' di consegna file) e' in
- * docs/musicvault-external-plugin.md e nel PROTOCOL.md dell'app plugin
- * di riferimento "MusicVault" (package com.musicvault.app).
+ * La specifica host-side e' in docs/plugins/protocol.md; gli extras e le
+ * modalita' di consegna file sono nel PROTOCOL.md dell'app plugin di
+ * riferimento "MusicVault" (package com.musicvault.app).
  */
 object VaultPluginContract {
 

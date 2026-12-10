@@ -185,6 +185,9 @@ data class AppSettings(
     val musicVaultEnabled: Boolean = false,
     val musicVaultDisclaimerAccepted: Boolean = false,
     val musicVaultPath: String = "",
+    // Plugin abilitati, chiave = id del catalogo ("musicvault", ...).
+    // musicVaultEnabled resta come mirror legacy per un eventuale downgrade.
+    val enabledPluginIds: Set<String> = emptySet(),
     val isShowingThumbnailInLockscreen: Boolean = true,
     // Modalità medley: durata massima in secondi di riproduzione di ogni brano
     // prima di passare al successivo. 0 = modalità disattivata (nessun job attivo).
@@ -366,4 +369,10 @@ data class AppSettings(
     val widgetShowProgress: Boolean = true
 
 )
+
+/**
+ * true se il plugin [pluginId] è abilitato dall'utente.
+ * Chiave = `id` del catalogo (es. "musicvault").
+ */
+fun AppSettings.isPluginEnabled(pluginId: String): Boolean = pluginId in enabledPluginIds
 

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fast4x.github.io/RiPlay/plugins/schema/plugin.schema.json",
+  "title": "RiPlay Plugin Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "author",
+    "description",
+    "protocol",
+    "protocolVersion",
+    "package",
+    "repo_url"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "description": "Unique plugin id. Used as enable/disable key in RiPlay."
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "author": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "author_url": { "type": "string", "format": "uri" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 280 },
+    "tags": {
+      "type": "array",
+      "maxItems": 12,
+      "items": { "type": "string", "pattern": "^[a-z0-9-]{1,24}$" }
+    },
+    "icon_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional public PNG. When absent RiPlay uses the installed app icon."
+    },
+    "protocol": {
+      "type": "string",
+      "enum": ["musicvault", "maintenance"],
+      "description": "IPC contract implemented by the plugin. The action string is NOT declared here: RiPlay derives it from the protocol (see docs/plugins/protocol.md)."
+    },
+    "protocolVersion": { "type": "integer", "minimum": 1 },
+    "package": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"
+    },
+    "minAndroidSdk": { "type": "integer", "minimum": 21 },
+    "minRiPlayVersionCode": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum RiPlay versionCode that can manage this plugin. Omit for any."
+    },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "versionCode": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Must match the versionCode of the published APK."
+    },
+    "repo_url": { "type": "string", "format": "uri" },
+    "apk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "sha256"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "https URL of the APK. The {version} placeholder is allowed and resolves to the manifest version."
+        },
+        "sha256": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "sizeBytes": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["apk"] },
+      "then": { "required": ["version", "versionCode"] }
+    },
+    {
+      "if": { "required": ["version"] },
+      "then": { "required": ["versionCode"] }
+    },
+    {
+      "if": { "required": ["versionCode"] },
+      "then": { "required": ["version"] }
+    }
+  ]
+}

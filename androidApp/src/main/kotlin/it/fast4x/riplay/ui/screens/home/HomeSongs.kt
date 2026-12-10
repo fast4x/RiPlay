@@ -8,6 +8,9 @@ import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
 import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
+import it.fast4x.riplay.extensions.appsettings.models.isPluginEnabled
+import it.fast4x.riplay.plugins.PluginProtocol
+import it.fast4x.riplay.plugins.isMusicVaultFeatureAvailable
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -573,7 +576,7 @@ fun HomeSongs(
         add(SongsOriginFilter.Top)
         // Filtri per origine
         add(SongsOriginFilter.Online)
-        if (BuildConfig.FLAVOR == "full" && appSettings.musicVaultEnabled) add(SongsOriginFilter.MusicVault)
+        if (isMusicVaultFeatureAvailable() && appSettings.isPluginEnabled(PluginProtocol.MUSIC_VAULT.id)) add(SongsOriginFilter.MusicVault)
         if (showOnDevicePlaylist) add(SongsOriginFilter.OnDevice)
         if (appSettings.isWebDavEnabled) add(SongsOriginFilter.WebDav)
     }

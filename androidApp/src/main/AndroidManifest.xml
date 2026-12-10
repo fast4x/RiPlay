@@ -16,6 +16,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Rimozione dei plugin: ACTION_DELETE con targetSdk recente richiede
+         questo permesso normale (nessun prompt runtime). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <!-- Required only when user enable overlay lyrics window: "Show over other apps" -->
@@ -91,6 +95,13 @@
     <queries>
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+    </queries>
+    <!-- Plugin RiPlay: visibilità dei service che dichiarano il protocollo
+         generico "Extension" (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="it.fast4x.riplay.plugin.action.EXTENSION" />
         </intent>
     </queries>
 

@@ -19,6 +19,8 @@ import it.fast4x.riplay.R
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.enums.MusicVaultState
+import it.fast4x.riplay.extensions.appsettings.models.isPluginEnabled
+import it.fast4x.riplay.plugins.PluginProtocol
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.isExclusivelyLocal
 import timber.log.Timber
@@ -41,8 +43,7 @@ fun MusicVaultButton(
     val appSettingsManager = LocalAppSettingsManager.current
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
 
-    val musicVaultEnabled = appSettings.musicVaultEnabled
-    if (!musicVaultEnabled) return
+    if (!appSettings.isPluginEnabled(PluginProtocol.MUSIC_VAULT.id)) return
 
     // Nessun plugin compatibile installato: niente pulsante (il flag e' comunque
     // nascosto in impostazioni; qui si copre il caso plugin disinstallato dopo)

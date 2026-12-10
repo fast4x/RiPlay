@@ -44,6 +44,7 @@ import it.fast4x.riplay.extensions.musicbrainz.MusicBrainz
 import it.fast4x.riplay.extensions.musicbrainz.workers.WorkScheduler
 import it.fast4x.riplay.extensions.musicbrainz.workers.WorkerDependencies
 import it.fast4x.riplay.musicvault.initializeMusicVault
+import it.fast4x.riplay.plugins.isMusicVaultFeatureAvailable
 import it.fast4x.riplay.server.installAndroidMusicAssistantBridge
 import it.fast4x.riplay.server.installAndroidRelayServer
 import it.fast4x.riplay.services.playback.PlayerService
@@ -241,7 +242,7 @@ class MainApplication : Application(), ImageLoaderFactory {
         runCatching { AppUpdateTracker.onProcessStart(this) }
             .onFailure { Timber.e("MainApplication AppUpdateTracker.onProcessStart failed: $it") }
 
-        if (BuildConfig.FLAVOR == "full") {
+        if (isMusicVaultFeatureAvailable()) {
             initializeMusicVault(appScopeIO, this@MainApplication)
         }
 

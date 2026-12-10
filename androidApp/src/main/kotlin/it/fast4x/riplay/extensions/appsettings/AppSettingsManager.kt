@@ -2,6 +2,7 @@ package it.fast4x.riplay.extensions.appsettings
 
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.extensions.appsettings.models.AppSettings
+import it.fast4x.riplay.plugins.PluginProtocol
 import it.fast4x.riplay.utils.JsonManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +34,14 @@ class AppSettingsManager {
             Timber.d("AppSettingsManager inizializzazione AppSettings dal DB")
             val json = dao.getSettings().first()
             if (json != "{}") {
-                _activeSettings.value = JsonManager.decodeFromString<AppSettings>(json)
+                val loaded = JsonManager.decodeFromString<AppSettings>(json)
+                val migrated = loaded.migratePluginSettings()
+                _activeSettings.value = migrated
+                // Persistiamo la migrazione una sola volta: evita di rifarla a
+                // ogni avvio se l'utente non tocca altre impostazioni.
+                if (migrated != loaded) {
+                    dao.updateSettings(JsonManager.encodeToString(migrated))
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "AppSettingsManager Errore inizializzazione AppSettings dal DB, uso i default")
@@ -42,6 +50,13 @@ class AppSettingsManager {
             isInitialized = true
         }
     }
+
+    // Da versione con plugin manager: il vecchio flag booleano diventa una voce
+    // in enabledPluginIds. Idempotente, non azzera il campo legacy.
+    private fun AppSettings.migratePluginSettings(): AppSettings =
+        if (musicVaultEnabled && PluginProtocol.MUSIC_VAULT.id !in enabledPluginIds)
+            copy(enabledPluginIds = enabledPluginIds + PluginProtocol.MUSIC_VAULT.id)
+        else this
 
     suspend fun waitForInitialization(): AppSettings {
         // Se l'Application ha già finito, ritorna subito i dati

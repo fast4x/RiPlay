@@ -2,6 +2,8 @@ package it.fast4x.riplay.musicvault
 
 import android.content.Context
 import it.fast4x.riplay.MainApplication
+import it.fast4x.riplay.extensions.appsettings.models.isPluginEnabled
+import it.fast4x.riplay.plugins.PluginProtocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -14,7 +16,7 @@ import timber.log.Timber
 fun initializeMusicVault(coroutineScope: CoroutineScope, context: Context) {
     coroutineScope.launch(Dispatchers.IO) {
         val settings = (context as? MainApplication)?.appSettingsManager?.activeSettings?.value
-        if (settings == null || !settings.musicVaultEnabled) {
+        if (settings == null || !settings.isPluginEnabled(PluginProtocol.MUSIC_VAULT.id)) {
             Timber.d("MusicVault disabilitato: skip rilevamento plugin")
             return@launch
         }
