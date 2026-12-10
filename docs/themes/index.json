@@ -6,7 +6,7 @@
       "author": "RiPlay",
       "author_url": "https://github.com/fast4x/RiPlay",
       "description": "Tema scuro con i testi al centro: artwork discreto e coda in evidenza.",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "tags": [
         "lyrics",
         "dark",
@@ -24,7 +24,8 @@
         "showLyricsThumbnail": true,
         "showBackgroundLyrics": true,
         "showNextSongsInPlayer": true,
-        "showSecondLine": true
+        "showSecondLine": true,
+        "showTopActionsBar": true
       }
     },
     {
@@ -33,7 +34,7 @@
       "author": "RiPlay",
       "author_url": "https://github.com/fast4x/RiPlay",
       "description": "Tema chiaro, contrasto alto e animazioni ridotte per la massima leggibilità.",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "tags": [
         "light",
         "clean",
@@ -46,7 +47,7 @@
         "bottomGradient": false,
         "transparentBar": false,
         "thumbnailRoundness": "Light",
-        "showTopActionsBar": false,
+        "showTopActionsBar": true,
         "playerTransitionsEnabled": false
       }
     },
@@ -56,7 +57,7 @@
       "author": "RiPlay",
       "author_url": "https://github.com/fast4x/RiPlay",
       "description": "Copertina protagonista, controlli ridotti e layout da studio per la musica.",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "tags": [
         "artwork",
         "minimal",
@@ -75,7 +76,7 @@
         "expandedPlayer": false,
         "playerInfoType": "Modern",
         "playerType": "Modern",
-        "showTopActionsBar": false,
+        "showTopActionsBar": true,
         "topPadding": false,
         "transparentBar": false,
         "carousel": false

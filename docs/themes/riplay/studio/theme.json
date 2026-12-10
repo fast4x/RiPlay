@@ -4,7 +4,7 @@
   "author": "RiPlay",
   "author_url": "https://github.com/fast4x/RiPlay",
   "description": "Copertina protagonista, controlli ridotti e layout da studio per la musica.",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "tags": ["artwork", "minimal", "editorial"],
   "image_url": "https://fast4x.github.io/RiPlay/themes/images/studio.png?v=2",
   "settings": {
@@ -19,7 +19,7 @@
     "expandedPlayer": false,
     "playerInfoType": "Modern",
     "playerType": "Modern",
-    "showTopActionsBar": false,
+    "showTopActionsBar": true,
     "topPadding": false,
     "transparentBar": false,
     "carousel": false

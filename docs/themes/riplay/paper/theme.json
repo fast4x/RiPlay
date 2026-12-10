@@ -4,7 +4,7 @@
   "author": "RiPlay",
   "author_url": "https://github.com/fast4x/RiPlay",
   "description": "Tema chiaro, contrasto alto e animazioni ridotte per la massima leggibilità.",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "tags": ["light", "clean", "accessibility"],
   "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png?v=2",
   "settings": {
@@ -13,7 +13,7 @@
     "bottomGradient": false,
     "transparentBar": false,
     "thumbnailRoundness": "Light",
-    "showTopActionsBar": false,
+    "showTopActionsBar": true,
     "playerTransitionsEnabled": false
   }
 }
