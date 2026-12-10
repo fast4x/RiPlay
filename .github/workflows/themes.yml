@@ -6,7 +6,7 @@ on:
       - "docs/themes/**"
       - "tools/validate_themes.py"
   push:
-    branches: ["master"]
+    branches: ["main"]
     paths:
       - "docs/themes/**"
       - "tools/validate_themes.py"

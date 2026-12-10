@@ -76,12 +76,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_TITLE: ${{ steps.build.outputs.pr_title }}
           BRANCH: ${{ steps.build.outputs.branch }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           set +e
           PR_OUTPUT=$(gh pr create \
             --repo "$GITHUB_REPOSITORY" \
-            --base master \
+            --base "$BASE_BRANCH" \
             --head "$BRANCH" \
             --title "$PR_TITLE" \
             --body "Automatic theme submission from #$ISSUE_NUMBER. The theme catalog workflow will validate this PR." 2>&1)
@@ -95,7 +96,7 @@ jobs:
           fi
 
           echo "::error::$PR_OUTPUT"
-          COMPARE_URL="https://github.com/$GITHUB_REPOSITORY/compare/master...$BRANCH?expand=1"
+          COMPARE_URL="https://github.com/$GITHUB_REPOSITORY/compare/$BASE_BRANCH...$BRANCH?expand=1"
           echo "url=$COMPARE_URL" >> "$GITHUB_OUTPUT"
           echo "created=false" >> "$GITHUB_OUTPUT"
 
