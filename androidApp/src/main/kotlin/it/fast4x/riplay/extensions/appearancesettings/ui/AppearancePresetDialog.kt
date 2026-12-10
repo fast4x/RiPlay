@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -459,6 +460,23 @@ fun AppearancePresetDialog(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
+
+            // Sfumatura dietro titolo/autore: le preview possono essere chiare
+            // e il testo del manager usa sempre una palette scura.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.72f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
 
             AnimatedContent(
                 targetState = presets.getOrNull(pagerStateAppearance.currentPage),

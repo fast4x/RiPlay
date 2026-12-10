@@ -6,7 +6,7 @@
   "description": "Copertina protagonista, controlli ridotti e layout da studio per la musica.",
   "version": "1.0.0",
   "tags": ["artwork", "minimal", "editorial"],
-  "image_url": "https://fast4x.github.io/RiPlay/themes/images/studio.png",
+  "image_url": "https://fast4x.github.io/RiPlay/themes/images/studio.png?v=2",
   "settings": {
     "blurStrength": 50.0,
     "thumbnailType": "Modern",

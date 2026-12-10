@@ -6,7 +6,7 @@
   "description": "Tema chiaro, contrasto alto e animazioni ridotte per la massima leggibilità.",
   "version": "1.0.0",
   "tags": ["light", "clean", "accessibility"],
-  "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png",
+  "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png?v=2",
   "settings": {
     "colorPaletteMode": "Light",
     "playerBackgroundColors": "ColorPalette",

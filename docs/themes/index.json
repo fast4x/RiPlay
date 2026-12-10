@@ -12,7 +12,7 @@
         "dark",
         "karaoke"
       ],
-      "image_url": "https://fast4x.github.io/RiPlay/themes/images/lyrics.png",
+      "image_url": "https://fast4x.github.io/RiPlay/themes/images/lyrics.png?v=2",
       "settings": {
         "colorPaletteName": "PureBlack",
         "colorPaletteMode": "PitchBlack",
@@ -38,7 +38,7 @@
         "clean",
         "accessibility"
       ],
-      "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png",
+      "image_url": "https://fast4x.github.io/RiPlay/themes/images/paper.png?v=2",
       "settings": {
         "colorPaletteMode": "Light",
         "playerBackgroundColors": "ColorPalette",
@@ -61,7 +61,7 @@
         "minimal",
         "editorial"
       ],
-      "image_url": "https://fast4x.github.io/RiPlay/themes/images/studio.png",
+      "image_url": "https://fast4x.github.io/RiPlay/themes/images/studio.png?v=2",
       "settings": {
         "blurStrength": 50.0,
         "thumbnailType": "Modern",

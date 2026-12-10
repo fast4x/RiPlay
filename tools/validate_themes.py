@@ -14,6 +14,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -101,7 +102,11 @@ def validate_preview(theme: dict, root: Path, manifest: Path) -> list[str]:
     prefix = "https://fast4x.github.io/RiPlay/themes/"
     if not image_url.startswith(prefix):
         return []
-    candidate = root / image_url[len(prefix):]
+    # La query (es. ?v=2) serve a invalidare la cache di Coil/Pages:
+    # per la verifica locale va ignorata.
+    url_path = urlsplit(image_url).path
+    prefix_path = urlsplit(prefix).path
+    candidate = root / url_path[len(prefix_path):]
     if not candidate.is_file():
         return [f"{manifest}: preview image not found: {candidate}"]
     return []

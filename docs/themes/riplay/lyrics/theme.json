@@ -6,7 +6,7 @@
   "description": "Tema scuro con i testi al centro: artwork discreto e coda in evidenza.",
   "version": "1.0.0",
   "tags": ["lyrics", "dark", "karaoke"],
-  "image_url": "https://fast4x.github.io/RiPlay/themes/images/lyrics.png",
+  "image_url": "https://fast4x.github.io/RiPlay/themes/images/lyrics.png?v=2",
   "settings": {
     "colorPaletteName": "PureBlack",
     "colorPaletteMode": "PitchBlack",
