@@ -21,19 +21,120 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_themes import ID_RE, SEMVER_RE, dump_json, validate_theme  # noqa: E402
 
 MAX_BODY = 128 * 1024
+MAX_MANIFEST = 256 * 1024
 MAX_IMAGE = 8 * 1024 * 1024
 ERROR_FILE = Path("theme-submission-error.txt")
 
+HEADING_RE = re.compile(r"^(#{2,6})\s+(.+?)\s*$", re.MULTILINE)
+FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
+
+
+def normalize_heading(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+
+
+def parse_sections(body: str) -> dict[str, str]:
+    fences = [(match.start(), match.end()) for match in FENCE_RE.finditer(body)]
+
+    def in_fence(position: int) -> bool:
+        return any(start <= position < end for start, end in fences)
+
+    headings = [match for match in HEADING_RE.finditer(body) if not in_fence(match.start())]
+    sections: dict[str, str] = {}
+    for index, match in enumerate(headings):
+        start = match.end()
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(body)
+        sections[normalize_heading(match.group(2))] = body[start:end].strip()
+    return sections
+
 
 def section(body: str, label: str) -> str:
-    pattern = rf"^###\s+{re.escape(label)}\s*$(.*?)(?=^###\s+|\Z)"
-    match = re.search(pattern, body, re.MULTILINE | re.DOTALL)
-    return match.group(1).strip() if match else ""
+    return parse_sections(body).get(normalize_heading(label), "")
 
 
 def strip_fence(text: str) -> str:
     match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL | re.IGNORECASE)
     return match.group(1).strip() if match else text.strip()
+
+
+def looks_like_theme(value) -> bool:
+    return (
+        isinstance(value, dict)
+        and isinstance(value.get("id"), str)
+        and isinstance(value.get("settings"), dict)
+    )
+
+
+def parse_json_theme(text: str) -> dict | None:
+    if not text:
+        return None
+
+    for candidate in (strip_fence(text), text.strip()):
+        try:
+            value = json.loads(candidate)
+            if looks_like_theme(value):
+                return value
+        except Exception:
+            pass
+
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", text):
+        try:
+            value, _ = decoder.raw_decode(text[match.start():])
+        except Exception:
+            continue
+        if looks_like_theme(value):
+            return value
+
+    return None
+
+
+def fetch_text(url: str) -> str:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "RiPlayThemeBot/1.0"}
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        data = response.read(MAX_MANIFEST + 1)
+
+    if len(data) > MAX_MANIFEST:
+        raise ValueError("manifest is larger than 256 KB")
+    return data.decode("utf-8-sig", errors="replace")
+
+
+def extract_manifest(body: str) -> dict | None:
+    for label in ("theme.json manifest", "theme manifest", "manifest"):
+        value = parse_json_theme(section(body, label))
+        if value:
+            return value
+
+    for block in re.findall(r"```(?:json)?\s*(.*?)\s*```", body, re.DOTALL | re.IGNORECASE):
+        value = parse_json_theme(block)
+        if value:
+            return value
+
+    value = parse_json_theme(body)
+    if value:
+        return value
+
+    # Fallback: the user attached the manifest as a file, or pasted a URL.
+    for url in re.findall(r"https?://[^\s)\]]+", body):
+        if not any(
+            host in url
+            for host in (
+                "user-attachments",
+                "raw.githubusercontent.com",
+                "fast4x.github.io",
+            )
+        ):
+            continue
+        try:
+            value = parse_json_theme(fetch_text(url))
+        except Exception:
+            continue
+        if value:
+            return value
+
+    return None
 
 
 def slug(value: str, fallback: str) -> str:
@@ -112,17 +213,14 @@ def main() -> int:
     if len(body.encode("utf-8")) > MAX_BODY:
         return fail(["the issue body is too large"])
 
-    manifest_text = strip_fence(section(body, "theme.json manifest"))
-    if not manifest_text:
-        return fail(["missing the 'theme.json manifest' section"])
-
-    try:
-        theme = json.loads(manifest_text)
-    except Exception as exc:  # noqa: BLE001
-        return fail([f"manifest is not valid JSON: {exc}"])
-
-    if not isinstance(theme, dict):
-        return fail(["manifest must be a JSON object"])
+    theme = extract_manifest(body)
+    if theme is None:
+        headings = ", ".join(sorted(parse_sections(body).keys())) or "none"
+        return fail([
+            "could not find a theme JSON manifest. "
+            "Paste the manifest content (recommended) or attach the theme.json file. "
+            f"Headings found: {headings}"
+        ])
 
     theme_id = theme.get("id")
     if not isinstance(theme_id, str) or not ID_RE.match(theme_id):

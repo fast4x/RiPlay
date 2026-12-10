@@ -2,7 +2,7 @@ name: Theme submission to PR
 
 on:
   issues:
-    types: [opened]
+    types: [opened, edited]
 
 permissions:
   contents: write
@@ -33,7 +33,26 @@ jobs:
         id: build
         run: python tools/issue_to_theme_pr.py --root docs/themes
 
+      - name: Check existing pull request
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.build.outputs.branch }}
+        run: |
+          COUNT=$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$BRANCH" \
+            --state open \
+            --json number \
+            --jq 'length')
+          if [ "$COUNT" -gt 0 ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create branch and commit
+        if: steps.existing.outputs.exists != 'true'
         env:
           BRANCH: ${{ steps.build.outputs.branch }}
         run: |
@@ -45,6 +64,7 @@ jobs:
           git push origin "$BRANCH"
 
       - name: Create pull request
+        if: steps.existing.outputs.exists != 'true'
         id: pr
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +81,7 @@ jobs:
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
       - name: Comment on issue
-        if: success()
+        if: success() && steps.existing.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -72,6 +92,18 @@ jobs:
             --body "Thanks! I created a pull request for this theme: $PR_URL
 
           The theme catalog validation workflow will run automatically. A maintainer will review it before merging."
+
+      - name: Comment existing pull request
+        if: steps.existing.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          BRANCH: ${{ steps.build.outputs.branch }}
+        run: |
+          PR_URL=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json url --jq '.[0].url')
+          gh issue comment "$ISSUE_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --body "A pull request for this theme already exists: $PR_URL"
 
       - name: Comment on failure
         if: failure()
