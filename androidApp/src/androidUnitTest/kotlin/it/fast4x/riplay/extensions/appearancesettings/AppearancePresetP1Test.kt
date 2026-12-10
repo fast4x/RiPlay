@@ -6,11 +6,14 @@ import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePresetDto
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
 import it.fast4x.riplay.extensions.appearancesettings.models.PresetSource
 import it.fast4x.riplay.extensions.appearancesettings.models.ThemeFileJson
+import it.fast4x.riplay.extensions.appearancesettings.models.ThemePublishJson
 import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDomain
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDto
 import it.fast4x.riplay.extensions.appearancesettings.utils.toEntity
 import it.fast4x.riplay.extensions.appearancesettings.utils.validateChecksum
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import it.fast4x.riplay.utils.JsonManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,5 +139,16 @@ class AppearancePresetP1Test {
         val restored = ThemeFileJson.decodeFromString<AppearancePresetDto>(json)
         assertEquals(77f, restored.settings.blurStrength)
         assertEquals(AppearanceSettings().showThumbnail, restored.settings.showThumbnail)
+    }
+
+    @Test
+    fun `publish json always includes version and settings`() {
+        val json = ThemePublishJson.encodeToString(
+            AppearancePresetDto(id = "publish", name = "Publish")
+        )
+
+        val obj = ThemePublishJson.parseToJsonElement(json).jsonObject
+        assertEquals("1.0.0", obj["version"]?.jsonPrimitive?.content)
+        assertTrue(obj.containsKey("settings"))
     }
 }

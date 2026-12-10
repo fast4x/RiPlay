@@ -49,7 +49,15 @@ def parse_sections(body: str) -> dict[str, str]:
 
 
 def section(body: str, label: str) -> str:
-    return parse_sections(body).get(normalize_heading(label), "")
+    sections = parse_sections(body)
+    key = normalize_heading(label)
+    if key in sections:
+        return sections[key]
+    # GitHub issue forms append "(optional)" to optional field labels.
+    for name, value in sections.items():
+        if name.startswith(key + " "):
+            return value
+    return ""
 
 
 def strip_fence(text: str) -> str:
@@ -121,7 +129,7 @@ def extract_manifest(body: str) -> dict | None:
         return value
 
     # Fallback: the user attached the manifest as a file, or pasted a URL.
-    for url in re.findall(r"https?://[^\s)\]]+", body):
+    for url in re.findall(r"https?://[^\s)\]\"'>]+", body):
         if not any(
             host in url
             for host in (
@@ -146,14 +154,32 @@ def slug(value: str, fallback: str) -> str:
     return (cleaned or fallback)[:40]
 
 
-def find_image_url(text: str) -> str | None:
-    for url in re.findall(r"https?://[^\s)\]]+", text):
-        if (
-            "user-attachments/assets" in url
-            or "user-images.githubusercontent.com" in url
-            or "private-user-images" in url
+def find_candidate_urls(text: str) -> list[str]:
+    urls: list[str] = []
+    for url in re.findall(r"https?://[^\s)\]\"'>]+", text):
+        if any(
+            host in url
+            for host in (
+                "user-attachments",
+                "user-images.githubusercontent.com",
+                "private-user-images",
+                "raw.githubusercontent.com",
+                "/assets/",
+            )
         ):
-            return url
+            urls.append(url)
+    return urls
+
+
+def image_extension(data: bytes) -> str | None:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if data.startswith(b"GIF87a") or data.startswith(b"GIF89a"):
+        return ".gif"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return ".webp"
     return None
 
 
@@ -162,18 +188,14 @@ def download_image(url: str, target_base: Path) -> Path:
         url, headers={"User-Agent": "RiPlayThemeBot/1.0"}
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        content_type = response.headers.get_content_type()
         data = response.read(MAX_IMAGE + 1)
 
     if len(data) > MAX_IMAGE:
         raise ValueError("preview image is larger than 8 MB")
 
-    extension = {
-        "image/png": ".png",
-        "image/jpeg": ".jpg",
-        "image/webp": ".webp",
-        "image/gif": ".gif",
-    }.get(content_type, ".png")
+    extension = image_extension(data)
+    if extension is None:
+        raise ValueError("attachment is not a supported image")
 
     target_base.parent.mkdir(parents=True, exist_ok=True)
     target = target_base.with_suffix(extension)
@@ -261,18 +283,29 @@ def main() -> int:
             break
 
     preview_section = section(body, "Preview image")
-    image_url = find_image_url(preview_section)
-    if image_url:
+    candidate_urls = find_candidate_urls(preview_section)
+    for url in find_candidate_urls(body):
+        if url not in candidate_urls:
+            candidate_urls.append(url)
+
+    preview_path = None
+    preview_error = None
+    for image_url in candidate_urls:
         try:
             image_name = theme_id.replace(".", "-")
             preview_path = download_image(image_url, root / "images" / image_name)
             theme["image_url"] = (
                 "https://fast4x.github.io/RiPlay/themes/images/" + preview_path.name
             )
+            break
         except Exception as exc:  # noqa: BLE001
-            errors.append(f"cannot download the preview image: {exc}")
-    elif not theme.get("image_url"):
-        errors.append("a preview image attachment (or image_url) is required")
+            preview_error = exc
+
+    if preview_path is None and preview_error is not None:
+        print(
+            f"warning: preview image could not be downloaded: {preview_error}",
+            file=sys.stderr,
+        )
 
     if errors:
         return fail(errors)
@@ -301,7 +334,7 @@ def main() -> int:
         "branch": branch,
         "pr_title": f"Add theme: {theme.get('name', theme_id)}",
         "manifest": target.as_posix(),
-        "preview": preview_path.as_posix() if image_url else None,
+        "preview": preview_path.as_posix() if preview_path else None,
         "issue": issue_number,
     }
     dump_json(Path(args.meta), meta)

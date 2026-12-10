@@ -48,7 +48,7 @@ docs/themes/
 - `settings` è una **delta**: contiene solo i campi diversi dai default di
   `AppearanceSettings`. I campi mancanti usano i default dell'app.
 - `version` segue il formato semver (`1.0.0`).
-- `image_url` deve puntare a un'immagine pubblica (es. GitHub Pages / raw).
+- `image_url` è opzionale ma consigliato: se presente deve puntare a un'immagine pubblica (es. GitHub Pages / raw).
 - `checksum` è opzionale; se presente è `sha256:` + hash delle impostazioni.
 - L'app ignora i temi con id built-in e non aggiorna silenziosamente le
   impostazioni di un tema già installato.
@@ -76,7 +76,8 @@ contro gli schemi in `schema/`.
 2. Menu `⋮` → **Publish theme**.
 3. Compilare id, nome, autore, descrizione, versione, tag e preview.
 4. **Copy manifest** oppure **Open GitHub issue**.
-5. Nell'issue incollare il manifest e allegare la preview, quindi inviare.
+5. Nell'issue incollare il manifest e, se possibile, allegare la preview, quindi inviare.
+   La preview è consigliata ma non obbligatoria.
 
 La GitHub Action `theme-submission.yml` intercetta l'issue, valida il manifest,
 crea branch + commit + PR e commenta il link. La PR avvia automaticamente il

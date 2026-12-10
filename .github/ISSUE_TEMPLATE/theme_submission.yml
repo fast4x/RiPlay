@@ -23,10 +23,8 @@ body:
   - type: textarea
     id: preview
     attributes:
-      label: Preview image
-      description: Attach a 16:9 or portrait screenshot/preview. It will be copied into docs/themes/images/.
-    validations:
-      required: true
+      label: Preview image (optional)
+      description: Attach a 16:9 or portrait screenshot/preview. It will be copied into docs/themes/images/. You can also set image_url in the manifest.
 
   - type: checkboxes
     id: checklist
