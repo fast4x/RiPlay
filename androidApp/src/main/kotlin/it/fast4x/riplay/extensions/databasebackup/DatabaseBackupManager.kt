@@ -34,7 +34,12 @@ class DatabaseBackupManager(
     private val database: Database
 ) {
 
-    suspend fun backupDatabase(backupUri: Uri) = withContext(Dispatchers.IO) {
+    /**
+     * Copia il database verso [backupUri].
+     *
+     * @return dimensione in byte del backup scritto.
+     */
+    suspend fun backupDatabase(backupUri: Uri): Long = withContext(Dispatchers.IO) {
         val temp = File(context.cacheDir, "riplay-backup-${System.currentTimeMillis()}.db")
         temp.delete()
 
@@ -60,6 +65,8 @@ class DatabaseBackupManager(
             context.contentResolver.openOutputStream(backupUri)?.use { out ->
                 temp.inputStream().use { it.copyTo(out) }
             } ?: error("backupDatabase: Impossibile aprire la destinazione")
+
+            temp.length()
 
         } finally {
             temp.delete()

@@ -20,6 +20,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import it.fast4x.riplay.extensions.persist.persist
-import it.fast4x.riplay.extensions.persist.persistList
 import it.fast4x.environment.Environment
 import it.fast4x.environment.requests.discoverPageNewAlbums
 import it.fast4x.riplay.LocalAppSettingsManager
@@ -68,7 +69,7 @@ fun NewAlbumsFromArtists(
         discoverPage = Environment.discoverPageNewAlbums()
     }
 
-    var preferitesArtists by persistList<Artist>("home/artists")
+    var preferitesArtists by remember { mutableStateOf<List<Artist>>(emptyList()) }
     LaunchedEffect(Unit) {
         Database.preferitesArtistsByName().collect { preferitesArtists = it }
     }
@@ -90,6 +91,28 @@ fun NewAlbumsFromArtists(
 
     val disableScrollingText = appearanceSettings.disableScrollingText
 
+    // Lista derivata (non persistita e senza accumulo): in precedenza il
+    // codice faceva `newReleaseAlbumsFiltered += album` DENTRO la composizione,
+    // duplicando gli album ad ogni recomposition e facendo crescere la lista
+    // salvata in modo indefinito.
+    val favoriteArtistNames = remember(preferitesArtists) {
+        preferitesArtists.mapNotNull { it.name?.trim()?.lowercase() }.toSet()
+    }
+
+    val newReleaseAlbumsFiltered = remember(discoverPage, favoriteArtistNames) {
+        discoverPage
+            ?.getOrNull()
+            ?.newReleaseAlbums
+            .orEmpty()
+            .filter { album ->
+                album.authors.orEmpty().any { author ->
+                    author.name?.trim()?.lowercase()?.let { it in favoriteArtistNames } == true
+                }
+            }
+            .distinctBy { it.key }
+            .sortedByDescending { it.year?.toIntOrNull() ?: 0 }
+    }
+
 
     Column(
         modifier = Modifier
@@ -106,16 +129,7 @@ fun NewAlbumsFromArtists(
     ) {
 
         /***************/
-        discoverPage?.getOrNull()?.let { page ->
-            var newReleaseAlbumsFiltered by persistList<Environment.AlbumItem>("discovery/newalbumsartist")
-            page.newReleaseAlbums.forEach { album ->
-                preferitesArtists.forEach { artist ->
-                    if (artist.name == album.authors?.first()?.name) {
-                        newReleaseAlbumsFiltered += album
-                    }
-                }
-            }
-
+        if (discoverPage?.getOrNull() != null) {
             LazyListContainer(
                 state = lazyGridState,
             ) {
@@ -146,7 +160,7 @@ fun NewAlbumsFromArtists(
 
                     if (newReleaseAlbumsFiltered.isNotEmpty()) {
                         items(
-                            items = newReleaseAlbumsFiltered.distinct(),
+                            items = newReleaseAlbumsFiltered,
                             key = { it.key }) {
                             AlbumItem(
                                 album = it,
@@ -165,7 +179,7 @@ fun NewAlbumsFromArtists(
                             contentType = 0,
                         ) {
                             BasicText(
-                                text = "There are no new releases for your favorite artists",
+                                text = stringResource(R.string.there_are_no_new_releases_for_your_favorite_artists),
                                 style = typography().s.secondary.center,
                                 modifier = Modifier
                                     .align(Alignment.CenterHorizontally)

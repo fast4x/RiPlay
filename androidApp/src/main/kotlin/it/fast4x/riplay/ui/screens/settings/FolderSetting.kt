@@ -1,8 +1,6 @@
 package it.fast4x.riplay.ui.screens.settings
 
 import android.content.Intent
-import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -22,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import it.fast4x.riplay.R
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.readablePathFromTreeUri
 import kotlinx.coroutines.launch
 
 /**
@@ -106,23 +105,3 @@ fun FolderSetting(
         }
     }
 }
-
-/**
- * Converte un URI SAF (content://.../tree/...) in un percorso leggibile, SOLO per
- * la UI. Preserva l'identità del volume così l'utente vede la vera destinazione:
- *  - memoria interna:   "primary:Music"                 -> "/Music"
- *  - scheda SD:         "1234-5678:Musik/DickBrave"     -> "/storage/1234-5678/Musik/DickBrave"
- * L'URI originale resta la fonte di verità e viene salvato così com'è.
- */
-private fun readablePathFromTreeUri(uri: Uri): String? = runCatching {
-    // getTreeDocumentId lancia IllegalArgumentException se l'URI non è un tree
-    // URI: runCatching la intercetta e ritorna null (evitiamo isTreeUri, API 24).
-    val docId = DocumentsContract.getTreeDocumentId(uri)
-    val split = docId.split(":")
-    val volume = split[0]
-    val relative = split.getOrNull(1).orEmpty()
-    if (volume.equals("primary", ignoreCase = true))
-        "/$relative".ifEmpty { "/" }
-    else
-        "/storage/$volume/$relative"
-}.getOrNull()

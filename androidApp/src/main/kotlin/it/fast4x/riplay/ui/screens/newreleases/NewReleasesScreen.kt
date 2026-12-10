@@ -51,6 +51,12 @@ fun NewreleasesScreen(
                 transitionEffect = transitionEffect,
                 navBarContent = { item ->
                     item(0, stringResource(R.string.new_albums), R.drawable.music_album, true)
+                    item(
+                        1,
+                        stringResource(R.string.new_albums_of_your_artists),
+                        R.drawable.artist,
+                        true
+                    )
                 }
             ) { currentTabIndex ->
                 saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {

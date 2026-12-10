@@ -1,10 +1,6 @@
 package it.fast4x.riplay.ui.screens.events
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -36,25 +32,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import it.fast4x.riplay.LocalAppSettingsManager
+import it.fast4x.riplay.LocalAutoBackupFolderPicker
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.EventType
+import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.extensions.scheduled.periodicAutoBackup
 import it.fast4x.riplay.extensions.scheduled.periodicCheckNewFromArtists
 import it.fast4x.riplay.extensions.scheduled.periodicCheckUpdate
+import it.fast4x.riplay.extensions.scheduled.runAutoBackupNow
+import it.fast4x.riplay.extensions.scheduled.runNewReleasesCheckNow
+import it.fast4x.riplay.extensions.scheduled.workers.AutoBackupWorker
 import it.fast4x.riplay.ui.components.ButtonsRow
+import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.folderDisplayName
 import it.fast4x.riplay.utils.formatTimeRemaining
 import it.fast4x.riplay.utils.getWorkStatusFlow
 import it.fast4x.riplay.utils.isWorkScheduled
 import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.styling.semiBold
-import kotlinx.coroutines.launch
-import timber.log.Timber
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
 
 const val workNameNewRelease = "weeklyOrDailyCheckNewFromArtistsWork"
+const val workNameNewReleaseNow = "checkNewFromArtistsNowWork"
 const val workNameCheckUpdate = "weeklyOrDailyCheckUpdateWork"
 const val workNameAutoBackup = "weeklyOrDailyAutoBackupWork"
+const val workNameAutoBackupNow = "autoBackupNowWork"
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,8 +81,42 @@ fun EventsScreen() {
     val workInfoNewRelease by context.getWorkStatusFlow(workNameNewRelease).collectAsStateWithLifecycle(initialValue = null)
     val workInfoCheckUpdate by context.getWorkStatusFlow(workNameCheckUpdate).collectAsStateWithLifecycle(initialValue = null)
     val workInfoAutoBackup by context.getWorkStatusFlow(workNameAutoBackup).collectAsStateWithLifecycle(initialValue = null)
+    val workInfoAutoBackupNow by context.getWorkStatusFlow(workNameAutoBackupNow).collectAsStateWithLifecycle(initialValue = null)
 
     var weeklyOrDaily by remember { mutableStateOf(true) }
+
+    // Feedback sul backup manuale: WorkManager mantiene l'ultimo WorkInfo anche
+    // dopo la fine, quindi teniamo traccia dell'id precedente per non mostrare
+    // l'esito di un'esecuzione vecchia.
+    var backupNowPending by remember { mutableStateOf(false) }
+    var backupNowPreviousId by remember { mutableStateOf<UUID?>(null) }
+
+    LaunchedEffect(workInfoAutoBackupNow?.id, workInfoAutoBackupNow?.state, backupNowPending) {
+        if (!backupNowPending) return@LaunchedEffect
+        val info = workInfoAutoBackupNow ?: return@LaunchedEffect
+        if (info.id == backupNowPreviousId) return@LaunchedEffect
+
+        when (info.state) {
+            WorkInfo.State.SUCCEEDED -> {
+                backupNowPending = false
+                SmartMessage(
+                    context.getString(R.string.event_backup_completed),
+                    context = context,
+                    type = PopupType.Success
+                )
+            }
+            WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                backupNowPending = false
+                SmartMessage(
+                    context.getString(R.string.event_backup_failed),
+                    context = context,
+                    durationLong = true,
+                    type = PopupType.Error
+                )
+            }
+            else -> Unit
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -142,7 +183,15 @@ fun EventsScreen() {
                                 WorkManager.getInstance(context).cancelUniqueWork(workNameNewRelease)
                             } else {
                                 periodicCheckNewFromArtists(context, weeklyOrDaily)
-                            }}
+                            }},
+                            onCheckNow = {
+                                runNewReleasesCheckNow(context)
+                                SmartMessage(
+                                    context.getString(R.string.event_check_started),
+                                    context = context,
+                                    type = PopupType.Info
+                                )
+                            }
                         )
                         EventType.CheckUpdate -> CheckUpdateContent(
                             context = context,
@@ -164,7 +213,17 @@ fun EventsScreen() {
                                 WorkManager.getInstance(context).cancelUniqueWork(workNameAutoBackup)
                             } else {
                                 periodicAutoBackup(context, weeklyOrDaily)
-                            }}
+                            }},
+                            onBackupNow = {
+                                backupNowPreviousId = workInfoAutoBackupNow?.id
+                                backupNowPending = true
+                                runAutoBackupNow(context)
+                                SmartMessage(
+                                    context.getString(R.string.event_backup_started),
+                                    context = context,
+                                    type = PopupType.Info
+                                )
+                            }
                         )
                     }
                 }
@@ -328,12 +387,41 @@ fun EventActionButton(
 
 
 @Composable
+fun SecondaryEventActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(
+            1.dp,
+            if (enabled) colorPalette().accent else colorPalette().textDisabled
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = colorPalette().accent,
+            disabledContentColor = colorPalette().textDisabled
+        )
+    ) {
+        Text(text = text, style = typography().m.semiBold)
+    }
+}
+
+
+@Composable
 fun NewArtistsContent(
     context: Context,
     workInfo: WorkInfo?,
     weeklyOrDaily: Boolean,
     onToggleFrequency: (Boolean) -> Unit,
-    onAction: () -> Unit
+    onAction: () -> Unit,
+    onCheckNow: () -> Unit = {}
 ) {
     val isScheduled = isWorkScheduled(workInfo)
 
@@ -354,9 +442,22 @@ fun NewArtistsContent(
         EventActionButton(isScheduled, onAction)
 
         Spacer(modifier = Modifier.height(12.dp))
+        SecondaryEventActionButton(
+            text = stringResource(R.string.event_check_now),
+            onClick = onCheckNow
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.event_if_there_are_new_releases_you_will_be_notified_with_a_system_notification_even_if_the_app_is_not_open),
             style = typography().xs,
+            textAlign = TextAlign.Center,
+            color = colorPalette().textSecondary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.event_first_check_stores_the_discography),
+            style = typography().xxs,
             textAlign = TextAlign.Center,
             color = colorPalette().textSecondary
         )
@@ -406,28 +507,23 @@ fun AutoBackupContent(
     workInfo: WorkInfo?,
     weeklyOrDaily: Boolean,
     onToggleFrequency: (Boolean) -> Unit,
-    onAction: () -> Unit
+    onAction: () -> Unit,
+    onBackupNow: () -> Unit = {}
 ) {
     val appSettingsManager = LocalAppSettingsManager.current
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
     val isScheduled = isWorkScheduled(workInfo)
-    val DEFAULT_DOWNLOADS_URI = "content://com.android.externalstorage.documents/tree/primary%3ADownload"
-    val selectedFolderUri = appSettings.autoBackupFolder
-    val scope = rememberCoroutineScope()
 
-    val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-            scope.launch {
-                appSettingsManager.updateSettings (
-                    appSettingsManager.activeSettings.value.copy(autoBackupFolder = uri.toString())
-                )
-            }
+    val selectedFolderUri = appSettings.autoBackupFolder
+
+    // Launcher registrato a livello Activity (vedi LocalAutoBackupFolderPicker):
+    // la sheet puo' essere ricreata mentre il picker SAF e' aperto.
+    val launchFolderPicker = LocalAutoBackupFolderPicker.current
+
+    val folderName by produceState(initialValue = "", key1 = selectedFolderUri) {
+        value = if (selectedFolderUri.isEmpty()) ""
+        else withContext(Dispatchers.IO) {
+            folderDisplayName(context.applicationContext, selectedFolderUri)
         }
     }
 
@@ -447,7 +543,7 @@ fun AutoBackupContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { folderPickerLauncher.launch(null) },
+                .clickable { launchFolderPicker(selectedFolderUri) },
             colors = CardDefaults.cardColors(containerColor = colorPalette().background0),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(
@@ -475,9 +571,16 @@ fun AutoBackupContent(
                         color = colorPalette().text
                     )
                     Text(
-                        text = selectedFolderUri.ifEmpty { "No folder selected" },
-                        style = typography().xxs,
-                        color = colorPalette().textSecondary,
+                        text = when {
+                            selectedFolderUri.isEmpty() ->
+                                stringResource(R.string.event_no_folder_selected_click_here_to_select_a_folder)
+                            folderName.isNotEmpty() -> folderName
+                            // risoluzione del nome in corso: non mostrare il
+                            // placeholder "nessuna cartella"
+                            else -> selectedFolderUri
+                        },
+                        style = typography().xs,
+                        color = if (selectedFolderUri.isNotEmpty()) colorPalette().accent else colorPalette().textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -497,6 +600,36 @@ fun AutoBackupContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         EventActionButton(isScheduled, onAction)
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        SecondaryEventActionButton(
+            text = stringResource(R.string.event_backup_now),
+            onClick = onBackupNow,
+            enabled = selectedFolderUri.isNotEmpty()
+        )
+
+        if (selectedFolderUri.isEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.event_select_a_folder_to_enable_backup_now),
+                style = typography().xxs,
+                textAlign = TextAlign.Center,
+                color = colorPalette().textSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(
+                R.string.event_backup_keeps_last_backups,
+                AutoBackupWorker.MAX_BACKUPS_TO_KEEP
+            ),
+            style = typography().xxs,
+            textAlign = TextAlign.Center,
+            color = colorPalette().textSecondary
+        )
     }
 }
 

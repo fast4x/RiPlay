@@ -952,6 +952,34 @@ class MainActivity : AppCompatActivity() {
                 backupManagerViewModel.performRestore(uri)
             }
 
+            // Picker della cartella di auto backup: registrato qui (livello
+            // Activity) perche' la sheet degli Events puo' essere ricreata
+            // mentre il picker SAF e' aperto.
+            val autoBackupFolderLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenDocumentTree()
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
+                    }.onFailure {
+                        Timber.w(it, "MainActivity: unable to take persistable uri permission")
+                    }
+
+                    (application as MainApplication).appScopeIO.launch {
+                        runCatching {
+                            appSettingsManager.updateSettings { settings ->
+                                settings.copy(autoBackupFolder = uri.toString())
+                            }
+                        }.onFailure {
+                            Timber.e(it, "MainActivity: unable to save the auto backup folder")
+                        }
+                    }
+                }
+            }
+
 //            try {
 //                internetConnectivityObserver.unregister()
 //            } catch (e: Exception) {
@@ -1417,6 +1445,13 @@ class MainActivity : AppCompatActivity() {
                                     LocalSelectedQueue provides selectedQueue,
                                     LocalAudioTagger provides audioTaggerViewModel,
                                     LocalBackupManager provides backupManagerViewModel,
+                                    LocalAutoBackupFolderPicker provides { initialFolderUri ->
+                                        autoBackupFolderLauncher.launch(
+                                            initialFolderUri
+                                                ?.takeIf { it.isNotBlank() }
+                                                ?.toUri()
+                                        )
+                                    },
                                     LocalOnDeviceViewModel provides onDeviceViewModel,
                                     //LocalCastSheetState provides castSheetState,
                                     LocalRiTuneSheetState provides castSheetState,
@@ -2319,6 +2354,20 @@ val LocalSelectedQueue = staticCompositionLocalOf<Queues?> { error("No selected 
 val LocalAudioTagger = staticCompositionLocalOf<AudioTagViewModel> { error("No audio tagger provided") }
 
 val LocalBackupManager = staticCompositionLocalOf<BackupViewModel> { error("No backup manager provided") }
+
+/**
+ * Apre il picker SAF per scegliere la cartella dell'auto backup, opzionalmente
+ * partendo dalla cartella già selezionata (parametro: URI/path salvato o null).
+ *
+ * Registrato a livello di Activity (e non dentro la sheet degli Events): il
+ * picker porta l'app in background e la sheet puo' essere ricreata, facendo
+ * perdere il risultato se il launcher vive nella composizione della sheet.
+ */
+val LocalAutoBackupFolderPicker = staticCompositionLocalOf<(String?) -> Unit> {
+    { _ ->
+        Timber.e("LocalAutoBackupFolderPicker non fornito: picker cartella non disponibile")
+    }
+}
 
 val LocalOnDeviceViewModel = staticCompositionLocalOf<OnDeviceViewModel> { error("No on device view model provided") }
 
