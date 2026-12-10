@@ -2,6 +2,11 @@ name: Update theme catalog
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/themes/**"
+      - "tools/validate_themes.py"
 
 permissions:
   contents: write

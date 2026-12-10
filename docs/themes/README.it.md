@@ -75,7 +75,9 @@ contro gli schemi in `schema/`.
 
 ### Aggiornare il catalogo dopo una rimozione
 
-Dopo aver rimosso un `theme.json` e aver fatto commit/push (o merge della PR):
+Il workflow **Update theme catalog** parte automaticamente a ogni push su
+`main` che modifica `docs/themes/**` o `tools/validate_themes.py`. Può anche
+essere avviato manualmente:
 
 1. aprire **Actions**;
 2. selezionare **Update theme catalog**;

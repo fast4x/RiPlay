@@ -5,11 +5,6 @@ on:
     paths:
       - "docs/themes/**"
       - "tools/validate_themes.py"
-  push:
-    branches: ["main"]
-    paths:
-      - "docs/themes/**"
-      - "tools/validate_themes.py"
   workflow_dispatch:
 
 jobs:

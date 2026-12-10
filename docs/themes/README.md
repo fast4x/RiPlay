@@ -76,7 +76,9 @@ against the schemas in `schema/`.
 
 ### Update the catalog after a removal
 
-After removing a `theme.json` and committing/pushing it (or merging the PR):
+The **Update theme catalog** workflow runs automatically on every push to
+`main` that changes `docs/themes/**` or `tools/validate_themes.py`. It can also
+be started manually:
 
 1. open **Actions**;
 2. select **Update theme catalog**;
