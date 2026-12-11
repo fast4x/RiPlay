@@ -42,7 +42,7 @@ fun isNetworkConnected(context: Context): Boolean {
 object CustomHttpClient {
     private val _proxy = ProxyPreferences.preference?.let { getProxy(it) }
 
-    var clientCache: Cache? = Cache(
+    val clientCache: Cache = Cache(
         directory = File(appContext().cacheDir, "http_cache"),
         maxSize = 50L * 1024L * 1024L // 50 MB
     )
@@ -53,6 +53,7 @@ object CustomHttpClient {
             .connectTimeout(15, TimeUnit.SECONDS) // 15 secondi per stabilire la connessione iniziale
             .readTimeout(120, TimeUnit.SECONDS)   // 2 minuti per attendere la risposta del server (es. dopo un upload lento o un MOVE complesso)
             .writeTimeout(120, TimeUnit.SECONDS)   // 2 minuti per inviare i byte del file del database al server
+            .pingInterval(30, TimeUnit.SECONDS)  // Evita connessioni zombie dopo un certo tempo di inattività
             .addInterceptor(HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG)
                     HttpLoggingInterceptor.Level.BASIC  // mai BODY in produzione

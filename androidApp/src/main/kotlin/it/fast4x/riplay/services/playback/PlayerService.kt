@@ -267,6 +267,7 @@ import it.fast4x.riplay.services.playback.common.PlaybackState
 import it.fast4x.riplay.services.playback.common.PlayerState
 import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.utils.BitmapLoader
+import it.fast4x.riplay.utils.CustomHttpClient
 import it.fast4x.riplay.utils.formatAsDuration
 import it.fast4x.riplay.utils.getDeviceVolume
 import it.fast4x.riplay.utils.isWebDav
@@ -278,6 +279,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 
 @UnstableApi
@@ -5458,13 +5460,15 @@ class PlayerService : MediaLibraryService(),
 
     fun createCacheDataSource(): CacheDataSource.Factory {
 
-        val okHttpClient = OkHttpClient.Builder()
-            .proxy(Environment.proxy)
+        // 1. Crea il client riutilizzando l'oggetto singleton
+        val okHttpClient = CustomHttpClient.okHttpClient.newBuilder()
             .apply {
-                if (appSettings.isWebDavEnabled)
+                if (appSettings.isWebDavEnabled) {
+                    // Configuriamo un interceptor che recupera le credenziali di autenticazione webdav
+                    // dall'account webdav corrispondente all'url della canzone da riprodurre
                     addInterceptor(DynamicWebDavAuthInterceptor())
-                // Configuriamo un interceptor che recupera le credenziali di autenticazione webdav
-                // dall'account webdav corrispondente all'url della canzone da riprodurre
+                    cache(null) // Evita di mettere in cache dati di autenticazione
+                }
             }
             .build()
 
