@@ -1907,6 +1907,7 @@
     <string name="settings_plugins_title">Eklentiler</string>
     <string name="settings_plugins_installed">Installed</string>
     <string name="settings_plugins_available">Available</string>
+    <string name="settings_plugins_available_empty">No new plugins available</string>
     <string name="settings_plugins_open">Open plugin</string>
     <string name="settings_plugins_version">Version %1$s</string>
     <string name="settings_plugins_installed_version">Installed version %1$s</string>
