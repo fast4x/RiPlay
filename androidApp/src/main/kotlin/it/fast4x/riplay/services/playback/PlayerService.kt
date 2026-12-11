@@ -2739,9 +2739,6 @@ class PlayerService : MediaLibraryService(),
 
                 if (currentSong.value?.isLocal == true) return
 
-                // Diciamo a HybridPlayer di passare all'engine YT
-                hybridPlayer.switchToYoutube()
-
                 // ═══ FIX "IL BRANO RIPARTE DA CAPO" ALLA RI-INIT WebView ═══
                 // Al primo avvio vale playFromSecond (posizione salvata nella coda
                 // persistente). Ma in una ri-inizializzazione A CALDO della WebView
@@ -2753,6 +2750,7 @@ class PlayerService : MediaLibraryService(),
                 else maxOf(playFromSecond, _currentSecond.value, maxObservedSecond)
                 _currentSecond.value = resumeSecond
                 if (resumeSecond > maxObservedSecond) maxObservedSecond = resumeSecond
+                hybridPlayer.switchToYoutube()
 
                 // Load di recovery in sospeso (errore stream / watchdog L3 / rete): se riguarda il brano corrente
                 // e' il blocco dedicato piu' sotto a caricare/cuare UNA sola volta alla posizione di recovery.
@@ -2856,6 +2854,15 @@ class PlayerService : MediaLibraryService(),
 
                 firstTimeStarted = false
 
+            }
+
+            override fun onClockSample(youTubePlayer: YouTubePlayer, videoId: String, value: Float, duration: Boolean) {
+                val item = exoPlayer.currentMediaItem ?: return
+                if (youTubePlayerView !== _internalYouTubePlayerView.value || item.isLocal || item.mediaId != videoId) {
+                    Timber.d("AA-MINIMAL ignored clock sample id=%s current=%s", videoId, item.mediaId)
+                    return
+                }
+                if (duration) onVideoDuration(youTubePlayer, value) else onCurrentSecond(youTubePlayer, value)
             }
 
             override fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float) {
@@ -3919,6 +3926,10 @@ class PlayerService : MediaLibraryService(),
                 if (!firstTimeStarted && !isCompletingOverlapCrossfade) // Ci assicuriamo di Non mostro il loader se è il primo avvio o se il crossfade dual-deck è già in riproduzione
                     setLoadPending(LoadPhase.PENDING, "onMediaItemTsransition >> firstTimeStarted = $firstTimeStarted << ")
 
+                if (!firstTimeStarted) {
+                    _currentDuration.value = 0f
+                    _currentSecond.value = 0f
+                }
                 exoPlayer.pause()
                 hybridPlayer.switchToYoutube()
                 updateExoPauseAtEndOfMediaItems()
@@ -3926,10 +3937,6 @@ class PlayerService : MediaLibraryService(),
                 maxObservedSecond = 0f // FIX: e anche il punto massimo raggiunto del brano precedente
                 streamRecoveryState = streamRecoveryState.forNewTrack() // nuovo brano: budget nuovo, breaker di sessione no
                 streamStallSuspectedMediaId = null
-                if (!firstTimeStarted) {
-                    _currentDuration.value = 0f
-                    _currentSecond.value = 0f
-                }
 
                 // ═══ FIX PICCO DI VOLUME ALL'AVVIO DI UN BRANO ═══
                 // Se il crossfade dual-deck JS è già attivo, il mixer JS governa la curva dei due deck
@@ -4953,7 +4960,7 @@ class PlayerService : MediaLibraryService(),
 
     /** True se il playback è guidato da un cast (RiTune/Chromecast): la rete
      *  del dispositivo non governa il player remoto, non interveniamo. */
-    private fun isCastDrivingPlayback(): Boolean {
+    internal fun isCastDrivingPlayback(): Boolean {
         if (GlobalSharedData.riTuneCastActive &&
             riTuneCastClient.connectionStatus.value == RiTuneConnectionStatus.Connected
         ) return true

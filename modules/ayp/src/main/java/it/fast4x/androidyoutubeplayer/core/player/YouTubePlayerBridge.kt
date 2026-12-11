@@ -138,6 +138,15 @@ class YouTubePlayerBridge(private val youTubePlayerOwner: YouTubePlayerBridgeCal
   }
 
   @JavascriptInterface
+  fun sendClockSample(videoId: String, seconds: String, duration: Boolean) {
+    val value = seconds.toFloatOrNull() ?: return
+    if (videoId.isBlank() || !value.isFinite() || value < 0f || (duration && value == 0f)) return
+    mainThreadHandler.post {
+      youTubePlayerOwner.listeners.forEach { it.onClockSample(youTubePlayerOwner.getInstance(), videoId, value, duration) }
+    }
+  }
+
+  @JavascriptInterface
   fun sendVideoCurrentTime(seconds: String) {
     val currentTimeSeconds = try {
       seconds.toFloat()
