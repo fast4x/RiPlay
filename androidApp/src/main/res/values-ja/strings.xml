@@ -31,7 +31,6 @@
     <string name="remove_from_queue">キューから削除</string>
     <string name="remove_from_playlist">プレイリストから削除</string>
     <string name="hide">非表示</string>
-    <string name="hide_from_quick_picks">「おすすめ」から隠す</string>
     <string name="related_albums">関連するアルバム</string>
     <string name="similar_artists">類似のアーティスト</string>
     <string name="playlists_you_might_like">気に入るかもしれないプレイリスト</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">歌詞を同期しない</string>
     <string name="synchronized_lyrics">同期している歌詞</string>
     <string name="provided_by">提供</string>
-    <string name="delete_playback_events">%1$s 再生イベントを削除</string>
     <string name="existing_data_will_be_overwritten">既存のデータは上書きされます。\n%1$s はデータベースの復元後に自動で閉じられます。</string>
     <string name="folder_cache">フォルダのキャッシュ</string>
     <string name="cache_reset_by_clicking_button">下のボタンをクリックすると、キャッシュのフォルダの保存先がデフォルトにリセットされます</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">オランダ語</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">本当にこのプレイリストで番号の順番を変更しますか？</string>
     <string name="renumber_songs_positions">番号の順番</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">本当にすべての再生イベントを削除しますか？</string>
     <string name="lang_sinhala">シンハラ語</string>
     <string name="update_available">最新版あり</string>
     <string name="actions_you_can_do">実行できる操作:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Видалити з черги</string>
     <string name="remove_from_playlist">Видалити з плейлиста</string>
     <string name="hide">Приховати</string>
-    <string name="hide_from_quick_picks">Приховати від \"Швидкі добірки\"</string>
     <string name="related_albums">Схожі альбоми</string>
     <string name="similar_artists">Схожі артисти</string>
     <string name="playlists_you_might_like">Плейлисти які можуть вам сподобатися</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">несинхронізовані тексти</string>
     <string name="synchronized_lyrics">синхронізовані тексти пісень</string>
     <string name="provided_by">Надано</string>
-    <string name="delete_playback_events">Видалити події відтворення %1$s</string>
     <string name="existing_data_will_be_overwritten">Наявні дані буде перезаписано. %1$s автоматично закриється після відновлення бази даних.</string>
     <string name="folder_cache">КЕШ-ПАПКА</string>
     <string name="cache_reset_by_clicking_button">Увага, натиснувши на кнопку нижче, папку розташування кешу буде скинуто до значень за замовчуванням</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Нідерландська (Nederlands)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Ви справді бажаєте перенумерувати позиції в цьому списку відтворення?</string>
     <string name="renumber_songs_positions">Перенумерувати позиції</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Ви дійсно хочете видалити всі події відтворення?</string>
     <string name="lang_sinhala">Сингальська</string>
     <string name="update_available">Доступно оновлення</string>
     <string name="actions_you_can_do">Дії, які ви можете виконати:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

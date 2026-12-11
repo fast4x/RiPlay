@@ -31,7 +31,6 @@
     <string name="remove_from_queue">कतार से निकालें</string>
     <string name="remove_from_playlist">प्‍लेलिस्‍ट से हटाएं</string>
     <string name="hide">छुपाएँ</string>
-    <string name="hide_from_quick_picks">त्वरित चयन से छुपें</string>
     <string name="related_albums">संबंधित एल्बम</string>
     <string name="similar_artists">समान कलाकार</string>
     <string name="playlists_you_might_like">प्लेलिस्ट जो आपको पसंद आ सकती हैं</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">अतुल्यकालिक गीत</string>
     <string name="synchronized_lyrics">समन्वयित गीत</string>
     <string name="provided_by">द्वारा उपलब्ध कराया गया</string>
-    <string name="delete_playback_events">प्लेबैक इवेंट %1$s हटाएं</string>
     <string name="existing_data_will_be_overwritten">मौजूदा डेटा अधिलेखित कर दिया जाएगा. %1$s डेटाबेस को पुनर्स्थापित करने के बाद स्वचालित रूप से बंद हो जाएगा.</string>
     <string name="folder_cache">फ़ोल्डर कैश</string>
     <string name="cache_reset_by_clicking_button">ध्यान दें नीचे दिए गए बटन पर क्लिक करके कैश लोकेशन फोल्डर डिफ़ॉल्ट पर रीसेट हो जाएगा</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">डच</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">क्या आप सचमुच इस प्लेलिस्ट में पदों को पुनः क्रमांकित करना चाहते हैं?</string>
     <string name="renumber_songs_positions">पदों को पुनः क्रमांकित करें</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">क्या आप सचमुच सभी प्लेबैक ईवेंट हटाना चाहते हैं?</string>
     <string name="lang_sinhala">सिंहला</string>
     <string name="update_available">अपडेट उपलब्ध</string>
     <string name="actions_you_can_do">क्रियाएँ जो आप कर सकते हैं:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

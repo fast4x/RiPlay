@@ -1,89 +1,105 @@
 package it.fast4x.riplay.ui.screens.history
 
-import androidx.annotation.OptIn
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.Checkbox
-import androidx.compose.material.CheckboxDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import it.fast4x.riplay.extensions.persist.persist
 import it.fast4x.environment.EnvironmentExt
 import it.fast4x.environment.requests.HistoryPage
-import it.fast4x.riplay.data.Database
-import it.fast4x.riplay.commonutils.EXPLICIT_PREFIX
+import it.fast4x.riplay.LocalAppSettingsManager
+import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
+import it.fast4x.riplay.commonutils.EXPLICIT_PREFIX
+import it.fast4x.riplay.data.Database
+import it.fast4x.riplay.enums.HistoryType
+import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.NavigationBarPosition
-import it.fast4x.riplay.data.models.DateAgo
+import it.fast4x.riplay.extensions.persist.persist
+import it.fast4x.riplay.services.playback.PlayerService
+import it.fast4x.riplay.ui.components.ButtonsRow
+import it.fast4x.riplay.ui.components.GlobalSheetState
+import it.fast4x.riplay.ui.components.InfoMessageCard
+import it.fast4x.riplay.ui.components.LocalContentTopInset
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
+import it.fast4x.riplay.ui.components.SummaryMetric
+import it.fast4x.riplay.ui.components.SummaryMetricsCard
+import it.fast4x.riplay.ui.components.listeningDurationLabel
+import it.fast4x.riplay.ui.components.themed.BoldSectionTitle
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.components.themed.NonQueuedMediaItemMenuLibrary
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
-import it.fast4x.riplay.ui.components.themed.Title
+import it.fast4x.riplay.ui.components.themed.Search
 import it.fast4x.riplay.ui.items.SongItem
+import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.utils.asMediaItem
-import kotlinx.coroutines.flow.map
-import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.enums.HistoryType
-import it.fast4x.riplay.enums.NavRoutes
-import it.fast4x.riplay.ui.components.ButtonsRow
-import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
-import it.fast4x.riplay.ui.components.themed.Search
+import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.LazyListContainer
+import it.fast4x.riplay.utils.asMediaItem
+import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.forcePlay
-import java.time.temporal.ChronoUnit
-
-
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import it.fast4x.riplay.LocalAppSettingsManager
-import it.fast4x.riplay.LocalAppearanceSettingsManager
-import it.fast4x.riplay.data.models.EventWithSong
-import it.fast4x.riplay.services.playback.PlayerService
-import it.fast4x.riplay.ui.components.GlobalSheetState
+import it.fast4x.riplay.utils.numberFormatter
+import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
-import java.time.DayOfWeek
-import java.time.Instant
+import java.text.SimpleDateFormat
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Date
+import java.util.Locale
+
+/** Giorni caricati all'apertura e a ogni "Mostra altri". */
+private const val INITIAL_WINDOW_DAYS = 30
+private const val WINDOW_STEP_DAYS = 30
+private const val MAX_EVENTS_PER_WINDOW = 5000
 
 @ExperimentalSerializationApi
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
-@UnstableApi
+@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, UnstableApi::class)
 @Composable
 fun HistoryList(
     navController: NavController
@@ -96,69 +112,123 @@ fun HistoryList(
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalGlobalSheetState.current
+    val palette = colorPalette()
 
     val thumbnailSizeDp = Dimensions.thumbnails.song
     val thumbnailSizePx = thumbnailSizeDp.px
 
-
     val parentalControlEnabled = appSettings.parentalControlEnabled
     val disableScrollingText = appearanceSettings.disableScrollingText
-    //val thumbnailRoundness by rememberPreference(THUMBNAIL_ROUNDNESS.key, ThumbnailRoundness.Light)
-    val thumbnailRoundness = appearanceSettings.thumbnailRoundness
+    val locale = LocalLocale.current.platformLocale
+    val zone = remember { ZoneId.systemDefault() }
+    val today = remember { LocalDate.now(zone) }
 
-    var isSelectionMode by remember { mutableStateOf(false) }
-    val selectedIds = remember { mutableStateSetOf<String>() }
-    val selectedMediaItems = remember { mutableStateListOf<MediaItem>() }
-
-
-    LaunchedEffect(selectedIds.size) {
-        // External sync?
-    }
-
+    // Quando la top bar si nasconde scrollando, PageContainer porta a 0 il padding
+    // del contenuto: l'header sticky recupera solo la parte di status bar che la
+    // top bar non copre più, così il titolo del giorno resta leggibile.
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val stickyHeaderTopPadding =
+        (statusBarInset - LocalContentTopInset.current).coerceAtLeast(0.dp)
 
     val search = Search.init()
+    val coroutineScope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
+    var windowDays by rememberSaveable { mutableIntStateOf(INITIAL_WINDOW_DAYS) }
 
-    val eventsState = Database.events()
-        .map { events ->
-            if (parentalControlEnabled) events.filter { !it.song.title.startsWith(EXPLICIT_PREFIX) }
-            else events
+    val windowStart = remember(today, windowDays) {
+        historyWindowStart(today, windowDays, zone)
+    }
+
+    // La finestra è per giorni di calendario: ogni giornata mostrata è completa e
+    // i conteggi nelle intestazioni non sono mai parziali.
+    val eventsFlow = remember(windowStart, parentalControlEnabled) {
+        Database.historyEventsSince(windowStart, MAX_EVENTS_PER_WINDOW).map { events ->
+            if (parentalControlEnabled) {
+                events.filterNot { it.song.title.startsWith(EXPLICIT_PREFIX) }
+            } else {
+                events
+            }
         }
-        .map { events ->
-            events.groupByDateAgo()
-        }
-        .collectAsState(initial = emptyMap(), context = Dispatchers.IO)
+    }
+    val events by eventsFlow.collectAsState(initial = null, context = Dispatchers.IO)
 
+    val totalsFlow = remember { Database.historyTotals() }
+    val totals by totalsFlow.collectAsState(initial = null, context = Dispatchers.IO)
 
-    val buttonsList = mutableListOf(HistoryType.History to stringResource(R.string.history))
-    if (isYtLoggedIn()) buttonsList += HistoryType.OnlineHistory to stringResource(R.string.online_history)
+    val savedType = appSettings.historyType
+    val historyType = if (savedType == HistoryType.OnlineHistory && !isYtLoggedIn()) {
+        HistoryType.History
+    } else {
+        savedType
+    }
+    val isLocalHistory = historyType == HistoryType.History
 
-    val historyType = appSettings.historyType
+    // Cronologia online (account collegato): è una fotografia, si carica una volta.
     var historyPage by persist<HistoryPage>("home/historyPage")
-
-    LaunchedEffect(Unit, historyType) {
-        if (isYtLoggedIn()) {
+    LaunchedEffect(historyType) {
+        if (historyType == HistoryType.OnlineHistory && isYtLoggedIn()) {
             historyPage = EnvironmentExt.getHistory(setLogin = true).getOrNull()
         }
     }
 
-    val colorPalette = colorPalette()
-    val coroutineScope = rememberCoroutineScope()
-    val state = rememberLazyListState()
+    val query = search.input
+    val filteredEvents = remember(events, query) {
+        events?.filter { matchesSearch(it.song.title, it.song.artistsText, query) }
+    }
+    val historyDays = remember(filteredEvents, zone) {
+        filteredEvents?.let { groupHistoryByDay(it, zone) }
+    }
+    val onlineSections = remember(historyPage, query) {
+        historyPage?.sections
+            ?.map { section ->
+                section.title to section.songs
+                    .filter {
+                        matchesSearch(
+                            it.title,
+                            it.authors?.joinToString { artist -> artist.name.toString() },
+                            query,
+                        )
+                    }
+                    .map { it.asMediaItem }
+            }
+            ?.filter { (_, songs) -> songs.isNotEmpty() }
+            .orEmpty()
+    }
+
+    val totalsValue = totals
+    val summaryRange = remember(totalsValue?.firstTimestamp, totalsValue?.lastTimestamp, zone, locale) {
+        val first = totalsValue?.firstTimestamp
+        val last = totalsValue?.lastTimestamp
+        if (first != null && last != null) historyRangeLabel(first, last, zone, locale) else ""
+    }
+    val summaryAverage = (totalsValue?.playTime ?: 0L) /
+        (totalsValue?.days ?: 0).coerceAtLeast(1)
+
+    // Ora locale dell'ascolto, rispettando la preferenza 12/24 ore del sistema.
+    val timeFormatter = remember(context, locale) {
+        val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+        SimpleDateFormat(if (is24Hour) "HH:mm" else "h:mm a", locale)
+    }
+
+    val buttonsList = buildList {
+        add(HistoryType.History to stringResource(R.string.history))
+        if (isYtLoggedIn()) add(HistoryType.OnlineHistory to stringResource(R.string.online_history))
+    }
 
     Column(
         modifier = Modifier
-            .background(color = colorPalette().background0)
+            .background(color = palette.background0)
             .fillMaxHeight()
             .fillMaxWidth(
                 if (NavigationBarPosition.Right.isCurrent()) Dimensions.contentWidthRightBar else 1f
             )
     ) {
-        LazyListContainer(state) {
+        LazyListContainer(listState) {
             LazyColumn(
-                state = state,
+                state = listState,
                 modifier = Modifier
-                    .background(color = colorPalette().background0)
+                    .background(color = palette.background0)
                     .fillMaxSize()
             ) {
                 item(key = "header") {
@@ -179,146 +249,237 @@ fun HistoryList(
                         currentValue = historyType,
                         onValueUpdate = {
                             coroutineScope.launch {
-                                appSettingsManager.updateSettings(appSettingsManager.activeSettings.value.copy(historyType = it))
+                                appSettingsManager.updateSettings(
+                                    appSettingsManager.activeSettings.value.copy(historyType = it)
+                                )
                             }
                         },
                         modifier = Modifier.padding(horizontal = 12.dp)
                     )
                 }
 
-                item {
+                item(key = "search") {
                     Column {
                         search.ToolBarButton()
                         search.SearchBar(this)
                     }
                 }
 
-                when (historyType) {
-                    HistoryType.History -> {
-                        eventsState.value.forEach { (dateAgo, events) ->
-                            renderHistoryGroup(
-                                headerTitle = when (dateAgo) {
-                                    DateAgo.Today -> context.resources.getString((R.string.today))
-                                    DateAgo.Yesterday -> context.resources.getString((R.string.yesterday))
-                                    DateAgo.ThisWeek -> context.resources.getString((R.string.this_week))
-                                    DateAgo.LastWeek -> context.resources.getString((R.string.last_week))
-                                    is DateAgo.Other -> dateAgo.date.format(
-                                        DateTimeFormatter.ofPattern(
-                                            "yyyy/MM"
+                if (isLocalHistory && events == null) {
+                    item(key = "loading") {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = palette.accent,
+                            trackColor = palette.background3,
+                        )
+                    }
+                }
+
+                if (isLocalHistory && totalsValue != null && totalsValue.plays > 0) {
+                    item(key = "summary") {
+                        SummaryMetricsCard(
+                            title = stringResource(R.string.history_summary_title),
+                            subtitle = summaryRange.ifEmpty { null },
+                            headline = listeningDurationLabel(totalsValue.playTime),
+                            metrics = listOf(
+                                SummaryMetric(
+                                    numberFormatter(totalsValue.plays),
+                                    stringResource(R.string.statistics_plays),
+                                ),
+                                SummaryMetric(
+                                    numberFormatter(totalsValue.songs),
+                                    stringResource(R.string.songs),
+                                ),
+                                SummaryMetric(
+                                    numberFormatter(totalsValue.days),
+                                    stringResource(R.string.statistics_days_with_music),
+                                ),
+                                SummaryMetric(
+                                    listeningDurationLabel(summaryAverage),
+                                    stringResource(R.string.statistics_daily_average),
+                                ),
+                            ),
+                        )
+                    }
+                }
+
+                if (isLocalHistory) {
+                    val days = historyDays
+                    when {
+                        days == null -> Unit
+
+                        days.isEmpty() -> item(key = "empty") {
+                            if (query.isBlank()) {
+                                InfoMessageCard(
+                                    iconId = R.drawable.history,
+                                    title = stringResource(R.string.history_empty_title),
+                                    description = stringResource(R.string.history_empty_description),
+                                )
+                            } else {
+                                InfoMessageCard(
+                                    iconId = R.drawable.search,
+                                    title = stringResource(R.string.no_results_found),
+                                    description = null,
+                                )
+                            }
+                        }
+
+                        else -> {
+                            days.forEach { day ->
+                                stickyHeader(key = "day_${day.date}") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(palette.background0)
+                                    ) {
+                                        BoldSectionTitle(
+                                            title = historyDayHeader(day.date, today, locale),
+                                            modifier = Modifier.padding(top = stickyHeaderTopPadding),
+                                            trailingContent = {
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.history_songs_count,
+                                                        numberFormatter(day.songCount)
+                                                    ),
+                                                    style = typography().xxs.semiBold,
+                                                    color = palette.textSecondary,
+                                                    maxLines = 1,
+                                                )
+                                            },
                                         )
-                                    )
-                                },
-                                modifier = Modifier.background(
-                                    color = colorPalette.background3,
-                                    shape = thumbnailRoundness.shape()
-                                )
-                            ) {
-                                val filteredEvents = events
-                                    .filter { matchesSearch(it .song.title, it.song.artistsText, search.input) }
-                                    .distinctBy { it.song.id }
+                                    }
+                                }
 
-                                items(filteredEvents, key = { it.event.id }) { event ->
-                                    val mediaItem = event.song.asMediaItem
+                                items(
+                                    items = day.entries,
+                                    key = { entry -> "event_${entry.played.event.id}" }
+                                ) { entry ->
                                     HistoryItemRow(
-                                        mediaItem = mediaItem,
+                                        mediaItem = entry.played.song.asMediaItem,
                                         thumbnailSizeDp = thumbnailSizeDp,
                                         thumbnailSizePx = thumbnailSizePx,
                                         binder = binder,
-                                        isSelectionMode = isSelectionMode,
-                                        isSelected = mediaItem.mediaId in selectedIds,
-                                        onSelectionToggle = { selected ->
-                                            if (selected) {
-                                                selectedIds.add(mediaItem.mediaId)
-                                                selectedMediaItems.add(mediaItem)
-                                            } else {
-                                                selectedIds.remove(mediaItem.mediaId)
-                                                selectedMediaItems.remove(mediaItem)
-                                            }
-                                        },
+                                        plays = entry.plays,
+                                        timeLabel = timeFormatter.format(Date(entry.played.event.timestamp)),
                                         navController = navController,
                                         menuState = menuState,
-                                        disableScrollingText = disableScrollingText
+                                        disableScrollingText = disableScrollingText,
                                     )
+                                }
+                            }
+
+                            val hasOlderEvents = totalsValue?.firstTimestamp
+                                ?.let { it < windowStart } == true
+                            if (hasOlderEvents) {
+                                item(key = "load_more") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        TextButton(onClick = { windowDays += WINDOW_STEP_DAYS }) {
+                                            Text(
+                                                text = stringResource(R.string.history_load_more),
+                                                style = typography().xs.semiBold,
+                                                color = palette.accent,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                    HistoryType.OnlineHistory -> {
-                        historyPage?.sections?.forEach { section ->
-                            renderHistoryGroup(
-                                headerTitle = section.title,
-                                modifier = Modifier.background(
-                                    color = colorPalette.background3,
-                                    shape = thumbnailRoundness.shape()
-                                )
-                            ) {
-                                val filteredSongs = section.songs
-                                    .filter { matchesSearch(it.title, it.authors?.joinToString { it.name.toString() }, search.input) }
-                                    .map { it.asMediaItem }
+                }
 
-                                items(filteredSongs, key = { it.mediaId }) { song ->
-                                    HistoryItemRow(
-                                        mediaItem = song,
-                                        thumbnailSizeDp = thumbnailSizeDp,
-                                        thumbnailSizePx = thumbnailSizePx,
-                                        binder = binder,
-                                        isSelectionMode = isSelectionMode,
-                                        isSelected = song.mediaId in selectedIds,
-                                        onSelectionToggle = { selected ->
-                                            if (selected) {
-                                                selectedIds.add(song.mediaId)
-                                                selectedMediaItems.add(song)
-                                            } else {
-                                                selectedIds.remove(song.mediaId)
-                                                selectedMediaItems.remove(song)
-                                            }
-                                        },
-                                        navController = navController,
-                                        menuState = menuState,
-                                        disableScrollingText = disableScrollingText
-                                    )
-                                }
-                            }
+                if (!isLocalHistory) {
+                    if (onlineSections.isEmpty()) {
+                        item(key = "empty_online") {
+                            InfoMessageCard(
+                                iconId = R.drawable.history,
+                                title = stringResource(R.string.history_empty_title),
+                                description = stringResource(R.string.history_empty_description),
+                            )
                         }
                     }
+
+                    onlineSections.forEach { (title, songs) ->
+                        stickyHeader(key = "online_$title") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(palette.background0)
+                            ) {
+                                BoldSectionTitle(
+                                    title = title,
+                                    modifier = Modifier.padding(top = stickyHeaderTopPadding),
+                                    trailingContent = {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.history_songs_count,
+                                                numberFormatter(songs.size)
+                                            ),
+                                            style = typography().xxs.semiBold,
+                                            color = palette.textSecondary,
+                                            maxLines = 1,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+
+                        items(items = songs, key = { it.mediaId }) { song ->
+                            HistoryItemRow(
+                                mediaItem = song,
+                                thumbnailSizeDp = thumbnailSizeDp,
+                                thumbnailSizePx = thumbnailSizePx,
+                                binder = binder,
+                                plays = 1,
+                                timeLabel = null,
+                                navController = navController,
+                                menuState = menuState,
+                                disableScrollingText = disableScrollingText,
+                            )
+                        }
+                    }
+                }
+
+                // Mini player flottante: senza questo spazio le ultime righe non si
+                // possono portare sopra il player (convenzione di tutte le liste).
+                item(key = "bottom_spacer") {
+                    Spacer(modifier = Modifier.height(Dimensions.bottomSpacer))
                 }
             }
         }
     }
 }
 
-
-@OptIn(ExperimentalFoundationApi::class)
-fun LazyListScope.renderHistoryGroup(
-    headerTitle: String,
-    modifier: Modifier = Modifier,
-    content: LazyListScope.() -> Unit
-) {
-    stickyHeader(key = headerTitle) {
-        Title(
-            title = headerTitle,
-            modifier = modifier,
-        )
+@Composable
+private fun historyDayHeader(date: LocalDate, today: LocalDate, locale: Locale): String {
+    return when (ChronoUnit.DAYS.between(date, today)) {
+        0L -> stringResource(R.string.today)
+        1L -> stringResource(R.string.yesterday)
+        else -> remember(date, today, locale) { historyDayLabel(date, today, locale) }
     }
-    content()
 }
 
-@kotlin.OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
-@UnstableApi
 @ExperimentalSerializationApi
+@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalTextApi::class)
+@UnstableApi
 @Composable
 fun HistoryItemRow(
     mediaItem: MediaItem,
     thumbnailSizeDp: Dp,
     thumbnailSizePx: Int,
     binder: PlayerService.Binder?,
-    isSelectionMode: Boolean,
-    isSelected: Boolean,
-    onSelectionToggle: (Boolean) -> Unit,
+    plays: Int,
+    timeLabel: String?,
     navController: NavController,
     menuState: GlobalSheetState,
-    disableScrollingText: Boolean
+    disableScrollingText: Boolean,
 ) {
+    val palette = colorPalette()
+
     SongItem(
         song = mediaItem,
         thumbnailSizeDp = thumbnailSizeDp,
@@ -326,16 +487,27 @@ fun HistoryItemRow(
         onThumbnailContent = {
             NowPlayingSongIndicator(mediaItem.mediaId, binder?.hybridPlayer)
         },
-        trailingContent = {
-            if (isSelectionMode) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = onSelectionToggle,
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = colorPalette().accent,
-                        uncheckedColor = colorPalette().text
+        trailingContent = timeLabel?.let { label ->
+            {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = typography().xxs,
+                        color = palette.textSecondary,
+                        maxLines = 1,
                     )
-                )
+                    if (plays > 1) {
+                        Text(
+                            text = "×$plays",
+                            style = typography().xxs.semiBold,
+                            color = palette.accent,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         },
         modifier = Modifier
@@ -347,21 +519,19 @@ fun HistoryItemRow(
                             mediaItem = mediaItem,
                             onDismiss = { menuState.hide() },
                             onInfo = {
-                                navController.navigate("${NavRoutes.videoOrSongInfo.name}/${mediaItem.mediaId}")
+                                navController.navigate(
+                                    "${NavRoutes.videoOrSongInfo.name}/${mediaItem.mediaId}"
+                                )
                             },
-                            disableScrollingText = disableScrollingText
+                            disableScrollingText = disableScrollingText,
                         )
                     }
                 },
                 onClick = {
-                    if (isSelectionMode) {
-                        onSelectionToggle(!isSelected)
-                    } else {
-                        binder?.hybridPlayer?.forcePlay(mediaItem)
-                    }
+                    binder?.hybridPlayer?.forcePlay(mediaItem)
                 }
             )
-            .background(color = colorPalette().background0)
+            .background(color = palette.background0)
             .animateContentSize()
     )
 }
@@ -370,37 +540,5 @@ private fun matchesSearch(title: String?, artists: String?, query: String): Bool
     if (query.isEmpty()) return true
     val q = query.lowercase()
     return title?.contains(q, ignoreCase = true) == true ||
-            artists?.contains(q, ignoreCase = true) == true
+        artists?.contains(q, ignoreCase = true) == true
 }
-
-
-private fun List<EventWithSong>.groupByDateAgo(): Map<DateAgo, List<EventWithSong>> {
-    val today = LocalDate.now()
-    val thisMonday = today.with(DayOfWeek.MONDAY)
-    val lastMonday = thisMonday.minusDays(7)
-
-    return this.groupBy {
-        val date = LocalDateTime.ofInstant(
-            Instant.ofEpochMilli(it.event.timestamp),
-            ZoneId.systemDefault()
-        ).toLocalDate()
-
-        val daysAgo = ChronoUnit.DAYS.between(date, today).toInt()
-        when {
-            daysAgo == 0 -> DateAgo.Today
-            daysAgo == 1 -> DateAgo.Yesterday
-            date >= thisMonday -> DateAgo.ThisWeek
-            date >= lastMonday -> DateAgo.LastWeek
-            else -> DateAgo.Other(date.withDayOfMonth(1))
-        }
-    }.toSortedMap(compareBy { dateAgo ->
-        when (dateAgo) {
-            is DateAgo.Today -> 0L
-            is DateAgo.Yesterday -> 1L
-            is DateAgo.ThisWeek -> 2L
-            is DateAgo.LastWeek -> 3L
-            is DateAgo.Other -> ChronoUnit.DAYS.between(dateAgo.date, today)
-        }
-    })
-}
-

@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Alisin sa queue</string>
     <string name="remove_from_playlist">Alisin sa playlist</string>
     <string name="hide">Itago</string>
-    <string name="hide_from_quick_picks">Huwag ipakita sa \"Quick picks\"</string>
     <string name="related_albums">Relatibo na album</string>
     <string name="similar_artists">Mga Katulad na Artista</string>
     <string name="playlists_you_might_like">Mga playlist na maaaring ma-gustuhan mo</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">hindi naka-synchronize na lyrics</string>
     <string name="synchronized_lyrics">naka-synchronize na lyrics</string>
     <string name="provided_by">Pangkalooban ni</string>
-    <string name="delete_playback_events">Burahin ang %1$s playback events</string>
     <string name="existing_data_will_be_overwritten">Ang existing data ay magiging overwritten. %1$s ito ay awtomatikong mamatay after ma-restore ang database.</string>
     <string name="folder_cache">FOLDER CACHE</string>
     <string name="cache_reset_by_clicking_button">Attention! sa pamamagitan ng pag-click sa pindutan sa ibaba, ang folder ng lokasyon ng cache ay ire-reset sa default</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Dutch</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Gussto mo ba talagang i-renumber ang positions sa playlist na ito?</string>
     <string name="renumber_songs_positions">I-renumber ang position</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Gusto mo ba talagang burahin lahat ng playback events?</string>
     <string name="lang_sinhala">Sinhala</string>
     <string name="update_available">Mayroong update</string>
     <string name="actions_you_can_do">Actions na pwede mo gawin:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

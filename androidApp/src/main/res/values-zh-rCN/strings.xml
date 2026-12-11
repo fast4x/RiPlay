@@ -31,7 +31,6 @@
     <string name="remove_from_queue">从队列中删除</string>
     <string name="remove_from_playlist">从播放列表中删除</string>
     <string name="hide">隐藏</string>
-    <string name="hide_from_quick_picks">从\"快速选择\"中隐藏</string>
     <string name="related_albums">相关专辑</string>
     <string name="similar_artists">类似的艺术家</string>
     <string name="playlists_you_might_like">您可能喜欢的播放列表</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">不同步的歌词</string>
     <string name="synchronized_lyrics">同步歌词</string>
     <string name="provided_by">提供:</string>
-    <string name="delete_playback_events">删除 %1$s 的播放事件</string>
     <string name="existing_data_will_be_overwritten">现有数据将被覆盖。\n%1$s 恢复数据库后将自动关闭。</string>
     <string name="folder_cache">文件夹缓存</string>
     <string name="cache_reset_by_clicking_button">请注意，点击下面的按钮，缓存位置文件夹将重置为默认值</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">荷兰语</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">你真的要重新排列播放列表中的位置吗?</string>
     <string name="renumber_songs_positions">重新排列</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">您真的要删除所有播放事件吗?</string>
     <string name="lang_sinhala">僧伽罗语</string>
     <string name="update_available">有可用更新</string>
     <string name="actions_you_can_do">你可以做的操作:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

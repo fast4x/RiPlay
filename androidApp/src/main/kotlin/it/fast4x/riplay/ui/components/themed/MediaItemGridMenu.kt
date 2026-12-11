@@ -113,7 +113,6 @@ fun NonQueuedMediaItemGridMenu(
     modifier: Modifier = Modifier,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onHideFromDatabase: (() -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     disableScrollingText: Boolean,
     onBlacklist: (() -> Unit)? = null,
 ) {
@@ -139,7 +138,6 @@ fun NonQueuedMediaItemGridMenu(
         onEnqueue = { binder?.hybridPlayer?.enqueue(mediaItem, context, it) },
         onRemoveFromPlaylist = onRemoveFromPlaylist,
         onHideFromDatabase = onHideFromDatabase,
-        onRemoveFromQuickPicks = onRemoveFromQuickPicks,
         disableScrollingText = disableScrollingText,
         onBlacklist = onBlacklist,
     )
@@ -161,7 +159,6 @@ fun BaseMediaItemGridMenu(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onHideFromDatabase: (() -> Unit)? = null,
     onDeleteFromDatabase: (() -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     onClosePlayer: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)? = null,
     onAddToPreferites: (() -> Unit)? = null,
@@ -232,7 +229,6 @@ fun BaseMediaItemGridMenu(
             context.startActivity(Intent.createChooser(sendIntent, null))
         },
          */
-        onRemoveFromQuickPicks = onRemoveFromQuickPicks,
         onGoToPlaylist = {
             navController.navigate(route = "${NavRoutes.localPlaylist.name}/$it")
         },
@@ -315,7 +311,6 @@ fun MediaItemGridMenu (
     onAddToPlaylist: ((Playlist, Int) -> Unit)? = null,
     onGoToAlbum: ((String) -> Unit)? = null,
     onGoToArtist: ((String) -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)?,
     onInfo: (() -> Unit)? = null,
     onSelectUnselect: (() -> Unit)? = null,
@@ -1144,19 +1139,6 @@ fun MediaItemGridMenu (
                         onClick = {
                             //onDismiss()
                             onDeleteFromDatabase()
-                        }
-                    )
-                }
-
-                if (!isLocal) onRemoveFromQuickPicks?.let { onRemoveFromQuickPicks ->
-                    GridMenuItem(
-                        icon = R.drawable.trash,
-                        title = R.string.hide_from_quick_picks,
-                        colorIcon = colorPalette.text,
-                        colorText = colorPalette.text,
-                        onClick = {
-                            onDismiss()
-                            onRemoveFromQuickPicks()
                         }
                     )
                 }

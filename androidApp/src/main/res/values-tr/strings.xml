@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Sıradan kaldır</string>
     <string name="remove_from_playlist">Oynatma listesinden kaldır</string>
     <string name="hide">Gizle</string>
-    <string name="hide_from_quick_picks">Hızlı seçimlerden gizle</string>
     <string name="related_albums">İlgili albümler</string>
     <string name="similar_artists">Benzer sanatçılar</string>
     <string name="playlists_you_might_like">Beğenebileceğin oynatma listeleri</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">senkronize edilmemiş sözler</string>
     <string name="synchronized_lyrics">senkron sözler</string>
     <string name="provided_by">Sağlayıcı</string>
-    <string name="delete_playback_events">%1$s oynatma olayını sil</string>
     <string name="existing_data_will_be_overwritten">Mevcut verilerin üzerine yazılacak. %1$s veritabanını geri yükledikten sonra otomatik olarak kendini kapatacaktır.</string>
     <string name="folder_cache">ÖNBELLEK KLASÖRÜ</string>
     <string name="cache_reset_by_clicking_button">Dikkat, aşağıdaki butona tıklandığında önbellek klasör konumu varsayılana sıfırlanacaktır</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Flemekençe (Dutch)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Bu oynatma listesindeki konumları gerçekten yeniden numaralandırmak istiyor musunuz?</string>
     <string name="renumber_songs_positions">Konumları yeniden numaralandır</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Gerçekten tüm oynatma olaylarını silmek istiyor musunuz?</string>
     <string name="lang_sinhala">Sinhala</string>
     <string name="update_available">Güncelleme var</string>
     <string name="actions_you_can_do">Yapabileceğiniz işlemler:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">%1$d saat içinde</string>
     <string name="formattedtime_soon">Yakında</string>
     <string name="genres">Türler</string>
-    <string name="reset_playback_events"> Oynatma olayını sil</string>
-    <string name="no_playback_events">Oynatma olayı yok</string>
     <string name="playback_events">Oynatma olayları</string>
     <string name="event_enable_auto_backup">Otomatik yedeklemeyi etkinleştir</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">Seçili bir klasör yok, bir klasör seçmek için buraya tıklayın</string>

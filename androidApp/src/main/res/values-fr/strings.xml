@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Supprimer de la file d\'attente</string>
     <string name="remove_from_playlist">Supprimer de la playlist</string>
     <string name="hide">Masquer</string>
-    <string name="hide_from_quick_picks">Masquer de la \"Sélection Rapide\"</string>
     <string name="related_albums">Albums Associés</string>
     <string name="similar_artists">Artistes Similaires</string>
     <string name="playlists_you_might_like">Playlists que vous pourriez aimer</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">Paroles non synchronisées</string>
     <string name="synchronized_lyrics">Paroles synchronisées</string>
     <string name="provided_by">Fournies par</string>
-    <string name="delete_playback_events">Supprimer %1$s événements de la lecture</string>
     <string name="existing_data_will_be_overwritten">Les données existantes seront écrasées. %1$s se fermera automatiquement une fois la base de données restaurée.</string>
     <string name="folder_cache">DOSSIER CACHE</string>
     <string name="cache_reset_by_clicking_button">Attention : en cliquant sur le bouton ci-dessous, le dossier de cache sera réinitialisé à sa valeur par défaut.</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Néerlandais (Nederlands)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Voulez-vous vraiment renuméroter les titres de cette playlist ?</string>
     <string name="renumber_songs_positions">Renuméroter les positions</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Voulez-vous vraiment supprimer tous les événements de lecture ?</string>
     <string name="lang_sinhala">Cingalais (සිංහල)</string>
     <string name="update_available">Mise à jour disponible</string>
     <string name="actions_you_can_do">Ce que vous pouvez faire :</string>
@@ -1358,8 +1355,6 @@ Volume BAS : titre précédent</string>
     <string name="formattedtime_within_hours">Dans les %1$d heures</string>
     <string name="formattedtime_soon">Bientôt</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Réinitialiser les événements de lecture</string>
-    <string name="no_playback_events">Aucun événement de lecture</string>
     <string name="playback_events">Événements de lecture</string>
     <string name="event_enable_auto_backup">Activer la sauvegarde automatique</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">Aucun dossier sélectionné, cliquez ici pour sélectionner un dossier</string>

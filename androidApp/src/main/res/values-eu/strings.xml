@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Ilaratik ezabatu</string>
     <string name="remove_from_playlist">Zerrendatik ezabatu</string>
     <string name="hide">Ezkutatu</string>
-    <string name="hide_from_quick_picks">\"Hautaketa azkar\"etatik ezkutatu</string>
     <string name="related_albums">Erlazionatutako albumak</string>
     <string name="similar_artists">Antzeko artistak</string>
     <string name="playlists_you_might_like">Playlists you might like</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">Sinkronizatu gabeko letrak</string>
     <string name="synchronized_lyrics">Sinkronizatutako letrak</string>
     <string name="provided_by">Honek eskainia:</string>
-    <string name="delete_playback_events">Ezabatu %1$s erreprodukzio-gertaera</string>
     <string name="existing_data_will_be_overwritten">Existitzen diren datuak gainidatziko dira. %1$s-k automatikoki itxiko du bere burua datu basea berrezartzean.</string>
     <string name="folder_cache">KARPETA CACHE</string>
     <string name="cache_reset_by_clicking_button">Kontuz azpiko botoia klikatzean, chache-a kokatua dagoen karpeta berrezarriko da</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Nederlandera</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Benetan erreprodukzio-zerrenda hontako posizioak berriro zenbakitu nahi dituzu?</string>
     <string name="renumber_songs_positions">Postuak birzenbatu</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Erreprodukzio-gertaera guztiak ezabatu nahi dituzu?</string>
     <string name="lang_sinhala">Sinhala</string>
     <string name="update_available">Eguneratzea eskuragarri</string>
     <string name="actions_you_can_do">Egin ditzazkezun ekintzak:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

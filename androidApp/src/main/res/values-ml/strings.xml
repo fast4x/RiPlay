@@ -31,7 +31,6 @@
     <string name="remove_from_queue">ക്യൂവിൽ നിന്ന് നീക്കംചെയ്യുക</string>
     <string name="remove_from_playlist">പ്ലേലിസ്റ്റിൽ നിന്ന് നീക്കംചെയ്യുക</string>
     <string name="hide">മറയ്ക്കുക</string>
-    <string name="hide_from_quick_picks">\"ക്വിക് പിക്സ്\" ലിസ്റ്റിൽ നിന്ന് മറയ്ക്കുക</string>
     <string name="related_albums">ബന്ധപ്പെട്ട ആൽബങ്ങൾ</string>
     <string name="similar_artists">സമാന ആർട്ടിസ്റ്റുകൾ</string>
     <string name="playlists_you_might_like">നിങ്ങൾക്ക് ഇഷ്ടപ്പെടാവുന്ന പ്ലെയ്ലിസ്റ്റുകൾ</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">അസമയംചിതമായ ലിറിക്സ്</string>
     <string name="synchronized_lyrics">സമയംചിതമായ ലിറിക്സ്</string>
     <string name="provided_by">പ്രദാനം ചെയ്തത്</string>
-    <string name="delete_playback_events">%1$s പ്ലേബാക്ക് ഇവന്റുകൾ നീക്കം ചെയ്യുക</string>
     <string name="existing_data_will_be_overwritten">Existing data will be overwritten. %1$s will automatically close itself after restoring the database.</string>
     <string name="folder_cache">ഫോൾഡർ കാഷെ</string>
     <string name="cache_reset_by_clicking_button">Attention by clicking on the button below, the cache location folder will be reset to the default</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">ഡച്ച് (Nederlands)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">ഈ പ്ലേലിസ്റ്റിൽ സ്ഥാനങ്ങൾ പുനരംഗീകരിക്കാൻ നിങ്ങൾ താൽപ്പര്യമുണ്ടോ?</string>
     <string name="renumber_songs_positions">സ്ഥാനങ്ങൾ പുനരംഗീകരിക്കുക</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">എല്ലാ പ്ലേബാക്ക് ഇവന്റുകളും മായ്ക്കാൻ നിങ്ങൾ താൽപ്പര്യമുണ്ടോ?</string>
     <string name="lang_sinhala">സിംഹള (සිංහල)</string>
     <string name="update_available">അപ്ഡേറ്റ് ലഭ്യമാണ്</string>
     <string name="actions_you_can_do">നിങ്ങൾ ചെയ്യാവുന്ന പ്രവർത്തനങ്ങൾ:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

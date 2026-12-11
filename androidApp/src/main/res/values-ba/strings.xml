@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Сираттан юйырға</string>
     <string name="remove_from_playlist">Плейлисттаң юйырға</string>
     <string name="hide">Йәшерергә</string>
-    <string name="hide_from_quick_picks">\"Тиҙ һайлауҙан\" йәшерергә</string>
     <string name="related_albums">Оҡшаған альбомдар</string>
     <string name="similar_artists">Оҡшаған артисттар</string>
     <string name="playlists_you_might_like">Был плейлисттар һеҙгә моғайындыр оҡшарҙар</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">синхронлаштырылмаған йырҙың тексттар</string>
     <string name="synchronized_lyrics">синхронлаштырылған йырҙың тексттар</string>
     <string name="provided_by">Бирелгән</string>
-    <string name="delete_playback_events">Уйнатыу ваҡиғаларын %1$s юйырға</string>
     <string name="existing_data_will_be_overwritten">Булған мәғлүмәттәр яңынан. Мәғлүмәт базаһы ҡайтарылыу һуң %1$sавтоматик ябыла.</string>
     <string name="folder_cache">Кэш папкаһы</string>
     <string name="cache_reset_by_clicking_button">Иғтибар итегеҙ, аҫҡы төймәгә баҫҡан саҡта кэш уранлашыуын папкаһы ғәҙәти режимға быраҡтырыла</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Нидерланд</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Һеҙ сындап та был плейлистта йырҙарҙы тергеҙергә теләйһегеҙмә?</string>
     <string name="renumber_songs_positions">Эҙмә-эҙлектәрҙе тергеҙергә</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Һеҙ сындап та бөтә уйнатыу сараларҙы юйғы киләһегеҙмә?</string>
     <string name="lang_sinhala">Сингала</string>
     <string name="update_available">Яңыртыу бар</string>
     <string name="actions_you_can_do">Һеҙ эштәй ала хәрәкәттәр:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

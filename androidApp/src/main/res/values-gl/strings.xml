@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Eliminar da cola</string>
     <string name="remove_from_playlist">Eliminar da lista de reprodución</string>
     <string name="hide">Agochar</string>
-    <string name="hide_from_quick_picks">Agochar de \'Escollas rápidas</string>
     <string name="related_albums">Álbums relacionados</string>
     <string name="similar_artists">Artistas semellantes</string>
     <string name="playlists_you_might_like">Listas de reprodución que poderían gustarche</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">letra non sincronizada</string>
     <string name="synchronized_lyrics">letras sincronizada</string>
     <string name="provided_by">Proporcionado por</string>
-    <string name="delete_playback_events">Eliminar %1$s eventos de reprodución</string>
     <string name="existing_data_will_be_overwritten">Os datos existentes sobrescribiranse. %1$s pecharase automaticamente despois de restaurar a base de datos.</string>
     <string name="folder_cache">CARTAFOL DA CACHÉ</string>
     <string name="cache_reset_by_clicking_button">Atención ao facer clic no botón de abaixo, o cartafol de localización da caché restablecerase ao valor predeterminado</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Neerlandés</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Realmente queres volver numerar as posicións desta lista de reprodución?</string>
     <string name="renumber_songs_positions">Renumerar posicións</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Queres realmente eliminar todos os eventos de reprodución?</string>
     <string name="lang_sinhala">Cingalés</string>
     <string name="update_available">Actualización dispoñible</string>
     <string name="actions_you_can_do">Accións que podes facer:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

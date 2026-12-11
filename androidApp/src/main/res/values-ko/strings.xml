@@ -31,7 +31,6 @@
     <string name="remove_from_queue">대기열에서 삭제</string>
     <string name="remove_from_playlist">재생목록에서 삭제</string>
     <string name="hide">숨기기</string>
-    <string name="hide_from_quick_picks">\"추천 목록\"에서 숨기기</string>
     <string name="related_albums">관련 앨범</string>
     <string name="similar_artists">비슷한 아티스트</string>
     <string name="playlists_you_might_like">당신을 위한 재생목록</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">동기화되지 않은 가사</string>
     <string name="synchronized_lyrics">동기화된 가사</string>
     <string name="provided_by">제공:</string>
-    <string name="delete_playback_events">재생 이벤트(%1$s) 삭제</string>
     <string name="existing_data_will_be_overwritten">기존 데이터를 덮어씁니다.\n%1$s는 데이터베이스를 복원하면 자동으로 닫힙니다.</string>
     <string name="folder_cache">폴더 캐시</string>
     <string name="cache_reset_by_clicking_button">주의 아래 버튼을 클릭하면 캐시 폴더 위치가 기본값으로 재설정됩니다.</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">네덜란드어</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">이 재생목록의 위치를 바꾸고 싶으신가요?</string>
     <string name="renumber_songs_positions">재생목록 위치 변경</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">정말로 모든 재생 이벤트를 삭제하실건가요?</string>
     <string name="lang_sinhala">싱할라어</string>
     <string name="update_available">업데이트 가능</string>
     <string name="actions_you_can_do">할 수 있는 작업:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

@@ -239,17 +239,10 @@ fun GeneralSettings(
     val disableAudioDRC = appSettings.disableAudioDrc
 
 
-    val eventsCount by remember {
-        Database.eventsCount().distinctUntilChanged()
-    }.collectAsState(initial = 0)
-    var clearEvents by remember { mutableStateOf(false) }
-    if (clearEvents) {
-        ConfirmationDialog(
-            text = stringResource(R.string.do_you_really_want_to_delete_all_playback_events),
-            onDismiss = { clearEvents = false },
-            onConfirm = { coroutineScope.launch {  Database.clearEvents() }  }
-        )
-    }
+    // La cancellazione degli eventi di ascolto è un'operazione di manutenzione
+    // distruttiva (Statistiche, Rewind, Listener Level e suggerimenti si basano su
+    // questi dati): non è più esposta nelle impostazioni, verrà delegata a uno
+    // strumento/plugin di manutenzione dedicato.
     val unplayableTracksCount by remember {
         Database.unplayableTracksDao().countAll().distinctUntilChanged()
     }.collectAsState(initial = 0)
@@ -1883,7 +1876,7 @@ fun GeneralSettings(
                 }
 
 
-                if (search.matchesAny(R.string.player_pause_listen_history, R.string.player_pause_listen_history_info, R.string.reset_playback_events, R.string.delete_playback_events, R.string.no_playback_events, R.string.reset_unplayable_tracks, R.string.clear_unplayable_tracks_summary, R.string.clear_unplayable_tracks, R.string.no_unplayable_tracks)) {
+                if (search.matchesAny(R.string.player_pause_listen_history, R.string.player_pause_listen_history_info, R.string.reset_unplayable_tracks, R.string.clear_unplayable_tracks_summary, R.string.clear_unplayable_tracks, R.string.no_unplayable_tracks)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.playback_events))
 
                 settingsGroupCard {
@@ -1906,17 +1899,6 @@ fun GeneralSettings(
                             }, icon = R.drawable.history,
                         )
                         RestartPlayerService(restartService, onRestart = { restartService = false })
-
-                        SettingsEntry(
-                            title = stringResource(R.string.reset_playback_events),
-                            text = if (eventsCount > 0) {
-                                stringResource(R.string.delete_playback_events, eventsCount)
-                            } else {
-                                stringResource(R.string.no_playback_events)
-                            },
-                            isEnabled = eventsCount > 0,
-                            onClick = { clearEvents = true }, icon = R.drawable.refresh,
-                        )
 
                         SettingsEntry(
                             title = stringResource(R.string.reset_unplayable_tracks),

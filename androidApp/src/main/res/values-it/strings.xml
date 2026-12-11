@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Rimuovi dalla coda</string>
     <string name="remove_from_playlist">Rimuovi dalla playlist</string>
     <string name="hide">Nascondi</string>
-    <string name="hide_from_quick_picks">Nascondi da \"Scelte rapide\"</string>
     <string name="related_albums">Album correlati</string>
     <string name="similar_artists">Artisti simili</string>
     <string name="playlists_you_might_like">Playlist che potrebbero piacerti</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">lyrics non sincronizzate</string>
     <string name="synchronized_lyrics">lyrics sincronizzate</string>
     <string name="provided_by">Fornito da</string>
-    <string name="delete_playback_events">Elimina %1$s eventi di riproduzione</string>
     <string name="existing_data_will_be_overwritten">I dati esistenti verranno sovrascritti. %1$s si chiuderà automaticamente dopo aver ripristinato il database.</string>
     <string name="folder_cache">CARTELLA CACHE</string>
     <string name="cache_reset_by_clicking_button">Attenzione cliccando sul pulsante in basso, la cartella di posizione della cache verrà ripristinata</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Olandese</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Vuoi davvero rinumerare le posizioni in questa playlist?</string>
     <string name="renumber_songs_positions">Rinumerare le posizioni</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Vuoi davvero eliminare tutti gli eventi di riproduzione?</string>
     <string name="lang_sinhala">Singalese</string>
     <string name="update_available">Aggiornamento disponibile</string>
     <string name="actions_you_can_do">Azioni che puoi fare:</string>
@@ -1375,8 +1372,6 @@
     <string name="formattedtime_within_hours">Entro %1$d ore</string>
     <string name="formattedtime_soon">A breve</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">Nessun evento di riproduzione</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Abilita backup automatico</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">Nessuna cartella selezionata, fare clic qui per selezionare una cartella</string>
@@ -1400,7 +1395,7 @@
     <string name="there_are_no_new_releases_for_your_favorite_artists">Non ci sono nuove uscite dei tuoi artisti preferiti.</string>
     <string name="event_enable_automatic_update_check">Abilita il controllo degli aggiornamento automatico</string>
     <string name="event_show_notification_to_prompt_app_update_when_new_version_is_available.">Mostra notifica per richiedere l\'aggiornamento dell\'app quando è disponibile una nuova versione.</string>
-    <string name="online_history">Online history</string>
+    <string name="online_history">Cronologia online</string>
     <string name="loading_please_wait">Loading, please wait...</string>
     <string name="equalizer_equalizer">Equalizer</string>
     <string name="equalizer_flat">Flat</string>
@@ -1951,4 +1946,38 @@
     <string name="settings_plugins_update_confirm">Update %1$s to %2$s?</string>
     <string name="settings_plugins_remove_confirm">Uninstall %1$s? Android will ask you to confirm.</string>
     <string name="settings_plugins_unknown_sources">Allow RiPlay to install apps, then try again</string>
+    <!-- Statistics -->
+    <string name="statistics_listening_time">Tempo di ascolto</string>
+    <string name="statistics_plays">Ascolti</string>
+    <string name="statistics_activity">Attività di ascolto</string>
+    <string name="statistics_by_hour">Ascolti per ora</string>
+    <string name="statistics_peak">Picco</string>
+    <string name="statistics_favourite_hour">Ora preferita</string>
+    <string name="statistics_days_with_music">Giorni con musica</string>
+    <string name="statistics_daily_average">Media giornaliera</string>
+    <string name="statistics_vs_previous">rispetto al periodo precedente</string>
+    <string name="statistics_top_songs">Brani più ascoltati</string>
+    <string name="statistics_top_artists">Artisti più ascoltati</string>
+    <string name="statistics_top_albums">Album più ascoltati</string>
+    <string name="statistics_top_playlists">Playlist più ascoltate</string>
+    <string name="statistics_empty_title">Nessun dato di ascolto</string>
+    <string name="statistics_empty_description">In questo periodo non è stato ascoltato nulla. La cronologia apparirà qui.</string>
+    <string name="statistics_error">Impossibile caricare le statistiche</string>
+    <string name="statistics_retry">Riprova</string>
+    <string name="statistics_plays_count">%1$s ascolti</string>
+    <string name="statistics_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="statistics_duration_minutes_seconds">%1$d min %2$d s</string>
+    <string name="statistics_duration_minutes">%1$d min</string>
+    <string name="statistics_duration_days_hours">%1$d g %2$d h</string>
+    <string name="statistics_share_of_listening">%1$s di ascolto</string>
+    <string name="statistics_share">Quota di ascolto</string>
+    <string name="statistics_share_others">Altri</string>
+    <string name="statistics_share_top_summary">I top %1$d = %2$d%% del periodo</string>
+    <string name="statistics_items_count">%1$s elementi</string>
+    <!-- History -->
+    <string name="history_empty_title">Nessuna cronologia</string>
+    <string name="history_empty_description">I brani che ascolti appariranno qui.</string>
+    <string name="history_summary_title">La tua cronologia</string>
+    <string name="history_songs_count">%1$s brani</string>
+    <string name="history_load_more">Mostra altri</string>
 </resources>

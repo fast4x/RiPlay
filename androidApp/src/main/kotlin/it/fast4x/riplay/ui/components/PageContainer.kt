@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.BottomNavigationDefaults.windowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +72,15 @@ import it.fast4x.riplay.ui.components.tv.tvMiniPlayerVisible
 import it.fast4x.riplay.utils.colorPalette
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/**
+ * Distanza in dp tra il bordo superiore della finestra e l'inizio del contenuto
+ * della pagina (top bar inclusa, che si accorcia quando si nasconde scrollando).
+ *
+ * Serve a chi disegna header sticky: devono restare leggibili sotto la status bar
+ * anche quando la top bar è scomparsa, cioè quando questo valore arriva a 0.
+ */
+val LocalContentTopInset = compositionLocalOf { 0.dp }
 
 @Composable
 fun PageContainer(
@@ -260,7 +271,13 @@ fun PageContainer(
                         //.fillMaxWidth()
                         .fillMaxHeight()
                         .padding(top = topPadding),
-                    content = content
+                    content = { index ->
+                        // Le pagine possono leggere quanto la top bar copre ancora
+                        // il contenuto (es. per gli header sticky).
+                        CompositionLocalProvider(LocalContentTopInset provides topPaddingDp) {
+                            content(index)
+                        }
+                    }
                 )
             }
             //**

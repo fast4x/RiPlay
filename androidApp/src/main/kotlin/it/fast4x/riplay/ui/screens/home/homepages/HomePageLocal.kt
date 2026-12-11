@@ -598,11 +598,6 @@ fun HomePageLocal(
                                                             //forceRecompose = true
                                                         },
                                                         mediaItem = song.asMediaItem,
-                                                        onRemoveFromQuickPicks = {
-                                                            coroutineScope.launch {
-                                                                Database.clearEventsFor(song.id)
-                                                            }
-                                                        },
                                                         onInfo = {
                                                             navController.navigate("${NavRoutes.videoOrSongInfo.name}/${song.id}")
                                                         },

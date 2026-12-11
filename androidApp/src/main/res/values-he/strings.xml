@@ -31,7 +31,6 @@
     <string name="remove_from_queue">הסרה מהתור</string>
     <string name="remove_from_playlist">הסרה מרשימת ההשמעה</string>
     <string name="hide">הסתרה</string>
-    <string name="hide_from_quick_picks">הסתרה מ\"בחירות מהירות\"</string>
     <string name="related_albums">אלבומים קשורים</string>
     <string name="similar_artists">אומנים דומים</string>
     <string name="playlists_you_might_like">רשימות השמעה שאולי תאהבו</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">מילים לא מסונכרנות</string>
     <string name="synchronized_lyrics">מילים מסונכרנות</string>
     <string name="provided_by">סופק על ידי</string>
-    <string name="delete_playback_events">לִמְחוֹק %1$s אירועי השמעה</string>
     <string name="existing_data_will_be_overwritten">הנתונים הקיימים יוחלפו.%1$s\n יסגור את עצמו אוטומטית לאחר שחזור מסד הנתונים.</string>
     <string name="folder_cache">תיקיית מטמון</string>
     <string name="cache_reset_by_clicking_button">שימו לב לחיצה על הכפתור למטה, תיקיית מיקום המטמון תאופס לברירת המחדל</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">הולנדית</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">האם אתה באמת רוצה לספור מחדש מיקומים בפלייליסט הזה?</string>
     <string name="renumber_songs_positions">מספור עמדות מחדש</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">האם אתה באמת רוצה למחוק את כל אירועי ההשמעה?</string>
     <string name="lang_sinhala">סינהאלית</string>
     <string name="update_available">עדכון זמין</string>
     <string name="actions_you_can_do">פעולות שאתה יכול לעשות:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

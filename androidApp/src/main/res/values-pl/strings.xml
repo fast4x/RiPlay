@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Usuń z kolejki</string>
     <string name="remove_from_playlist">Usuń z playlisty</string>
     <string name="hide">Ukryj</string>
-    <string name="hide_from_quick_picks">Ukryj z \"Szybkiego wyboru\"</string>
     <string name="related_albums">Powiązane albumy</string>
     <string name="similar_artists">Podobni wykonawcy</string>
     <string name="playlists_you_might_like">Playlisty, które mogą ci się spodobać</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">niezsynchronizowany tekst</string>
     <string name="synchronized_lyrics">zsynchronizowany tekst</string>
     <string name="provided_by">Dostarczono przez</string>
-    <string name="delete_playback_events">Usuń %1$s akcje odtarzania</string>
     <string name="existing_data_will_be_overwritten">Istniejące dane zostaną nadpisane. %1$s zostanie automatycznie zamknięte po przywróceniu bazy danych.</string>
     <string name="folder_cache">FOLDER</string>
     <string name="cache_reset_by_clicking_button">Po wciśnięciu tego przycisku, lokalizacja folderu pamięci podręcznej zostanie zresetowana.</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Holenderski (Nederlands)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Na pewno chcesz zmienić kolejność utworów w tej playliście?</string>
     <string name="renumber_songs_positions">Zmień kolejność</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Czy na pewno chcesz zresetować wszystkie akcje odtwarzania?</string>
     <string name="lang_sinhala">Syngaleski (සිංහල)</string>
     <string name="update_available">Dostępna jest aktualizacja</string>
     <string name="actions_you_can_do">Działania, jakie masz do wyboru:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

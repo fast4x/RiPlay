@@ -76,6 +76,14 @@ import it.fast4x.riplay.extensions.rewind.data.PlaylistMostListened
 import it.fast4x.riplay.extensions.rewind.data.PlaylistsListenedCount
 import it.fast4x.riplay.extensions.rewind.data.SongMostListened
 import it.fast4x.riplay.extensions.rewind.data.SongsListenedCount
+import it.fast4x.riplay.extensions.history.data.HistoryTotals
+import it.fast4x.riplay.extensions.statistics.data.AlbumListened
+import it.fast4x.riplay.extensions.statistics.data.ArtistListened
+import it.fast4x.riplay.extensions.statistics.data.PlaylistListened
+import it.fast4x.riplay.extensions.statistics.data.SongListened
+import it.fast4x.riplay.extensions.statistics.data.StatisticsDailyBucket
+import it.fast4x.riplay.extensions.statistics.data.StatisticsHourlyBucket
+import it.fast4x.riplay.extensions.statistics.data.StatisticsTotals
 import it.fast4x.riplay.enums.MusicVaultState
 import androidx.room.execSQL
 import androidx.room.useWriterConnection
@@ -2953,6 +2961,118 @@ interface Database {
     //*************
 
 
+    //*****STATISTICS********
+    // Le statistiche lavorano su un intervallo di timestamp in millisecondi
+    // [from, to) calcolato sul fuso orario dell'utente lato Kotlin: in questo modo
+    // giorni, settimane, mesi e anni sono esatti anche con l'ora legale, cosa che
+    // le vecchie query basate su (:to - timestamp) <= :from (finestra scorrevole)
+    // e su strftime() in UTC non garantivano.
+    //
+    // Ogni valore temporale deriva da SUM(Event.playTime); gli eventi con
+    // playTime = 0 (brano interrotto prima di registrare il tempo) sono esclusi
+    // per non falsare le classifiche con ascolti "vuoti".
+    @Query("SELECT COALESCE((SELECT SUM(Event.playTime) FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0), 0) AS totalPlayTime, " +
+            "COALESCE((SELECT COUNT(*) FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0), 0) AS totalPlays, " +
+            "COALESCE((SELECT COUNT(DISTINCT Event.songId) FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0), 0) AS songs, " +
+            "COALESCE((SELECT COUNT(DISTINCT SongArtistMap.artistId) FROM SongArtistMap " +
+            "          WHERE SongArtistMap.songId IN (SELECT Event.songId FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0)), 0) AS artists, " +
+            "COALESCE((SELECT COUNT(DISTINCT SongAlbumMap.albumId) FROM SongAlbumMap " +
+            "          WHERE SongAlbumMap.albumId IS NOT NULL AND SongAlbumMap.songId IN (SELECT Event.songId FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0)), 0) AS albums, " +
+            "COALESCE((SELECT COUNT(DISTINCT Song.artistsText) FROM Song " +
+            "          WHERE Song.artistsText IS NOT NULL AND Song.id IN (SELECT Event.songId FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0)), 0) AS artistsByName, " +
+            "COALESCE((SELECT COUNT(DISTINCT Song.albumId) FROM Song " +
+            "          WHERE Song.albumId IS NOT NULL AND Song.id IN (SELECT Event.songId FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0)), 0) AS albumsBySong")
+    @RewriteQueriesToDropUnusedColumns
+    suspend fun statisticsTotals(from: Long, to: Long): StatisticsTotals
+
+    @Query("SELECT Song.*, agg.playTime AS playTime, agg.plays AS plays FROM Song " +
+            "INNER JOIN (SELECT Event.songId AS songId, SUM(Event.playTime) AS playTime, COUNT(*) AS plays FROM Event " +
+            "            WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0 GROUP BY Event.songId) agg " +
+            "ON agg.songId = Song.id " +
+            "ORDER BY agg.playTime DESC, agg.plays DESC, Song.title COLLATE NOCASE ASC LIMIT :limit")
+    @RewriteQueriesToDropUnusedColumns
+    suspend fun statisticsSongsMostListened(from: Long, to: Long, limit: Int): List<SongListened>
+
+    @Query("SELECT Artist.*, agg.playTime AS playTime, agg.plays AS plays FROM Artist " +
+            "INNER JOIN (SELECT SongArtistMap.artistId AS artistId, SUM(played.playTime) AS playTime, SUM(played.plays) AS plays " +
+            "            FROM SongArtistMap INNER JOIN " +
+            "              (SELECT Event.songId AS songId, SUM(Event.playTime) AS playTime, COUNT(*) AS plays FROM Event " +
+            "               WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0 GROUP BY Event.songId) played " +
+            "            ON played.songId = SongArtistMap.songId GROUP BY SongArtistMap.artistId) agg " +
+            "ON agg.artistId = Artist.id " +
+            "ORDER BY agg.playTime DESC, agg.plays DESC LIMIT :limit")
+    @RewriteQueriesToDropUnusedColumns
+    suspend fun statisticsArtistsMostListened(from: Long, to: Long, limit: Int): List<ArtistListened>
+
+    @Query("SELECT Album.*, agg.playTime AS playTime, agg.plays AS plays FROM Album " +
+            "INNER JOIN (SELECT SongAlbumMap.albumId AS albumId, SUM(played.playTime) AS playTime, SUM(played.plays) AS plays " +
+            "            FROM SongAlbumMap INNER JOIN " +
+            "              (SELECT Event.songId AS songId, SUM(Event.playTime) AS playTime, COUNT(*) AS plays FROM Event " +
+            "               WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0 GROUP BY Event.songId) played " +
+            "            ON played.songId = SongAlbumMap.songId GROUP BY SongAlbumMap.albumId) agg " +
+            "ON agg.albumId = Album.id " +
+            "ORDER BY agg.playTime DESC, agg.plays DESC LIMIT :limit")
+    @RewriteQueriesToDropUnusedColumns
+    suspend fun statisticsAlbumsMostListened(from: Long, to: Long, limit: Int): List<AlbumListened>
+
+    @Query("SELECT Playlist.*, agg.playTime AS playTime, agg.plays AS plays, " +
+            "       (SELECT COUNT(*) FROM SongPlaylistMap WHERE SongPlaylistMap.playlistId = Playlist.id) AS songCount " +
+            "FROM Playlist INNER JOIN (" +
+            "  SELECT SongPlaylistMap.playlistId AS playlistId, SUM(played.playTime) AS playTime, SUM(played.plays) AS plays " +
+            "  FROM SongPlaylistMap INNER JOIN " +
+            "    (SELECT Event.songId AS songId, SUM(Event.playTime) AS playTime, COUNT(*) AS plays FROM Event " +
+            "     WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0 GROUP BY Event.songId) played " +
+            "  ON played.songId = SongPlaylistMap.songId GROUP BY SongPlaylistMap.playlistId) agg " +
+            "ON agg.playlistId = Playlist.id " +
+            "ORDER BY agg.playTime DESC, agg.plays DESC LIMIT :limit")
+    @RewriteQueriesToDropUnusedColumns
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    suspend fun statisticsPlaylistsMostListened(from: Long, to: Long, limit: Int): List<PlaylistListened>
+
+    /**
+     * Ascolti aggregati per giorno *locale*: una riga solo per i giorni con ascolti,
+     * quindi il risultato resta compatto anche con anni di storico.
+     * 'localtime' usa il fuso del dispositivo, quindi il giorno è quello reale
+     * dell'utente (ora legale inclusa, gestita da SQLite).
+     */
+    @Query("SELECT strftime('%Y-%m-%d', Event.timestamp / 1000, 'unixepoch', 'localtime') AS day, " +
+            "       SUM(Event.playTime) AS playTime, COUNT(*) AS plays " +
+            "FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0 " +
+            "GROUP BY day ORDER BY day ASC")
+    suspend fun statisticsDailyListening(from: Long, to: Long): List<StatisticsDailyBucket>
+
+    /** Ascolti aggregati per ora locale (0..23) sull'intero periodo. */
+    @Query("SELECT CAST(strftime('%H', Event.timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) AS hour, " +
+            "       SUM(Event.playTime) AS playTime, COUNT(*) AS plays " +
+            "FROM Event WHERE Event.timestamp >= :from AND Event.timestamp < :to AND Event.playTime > 0 " +
+            "GROUP BY hour ORDER BY hour ASC")
+    suspend fun statisticsHourlyListening(from: Long, to: Long): List<StatisticsHourlyBucket>
+
+    //*****HISTORY********
+    /**
+     * Cronologia locale a partire da [from] (mezzanotte locale), più recente prima.
+     *
+     * Il limite superiore è per giorno (la UI chiede "altri 30 giorni"), così ogni
+     * giornata mostrata è completa e i conteggi per giorno non sono parziali.
+     * `timestampDay` mantiene il contratto di [EventWithSong].
+     */
+    @Query("SELECT (Event.timestamp / 86400000) AS timestampDay, Event.* FROM Event " +
+            "WHERE Event.playTime > 0 AND Event.timestamp >= :from " +
+            "ORDER BY Event.timestamp DESC, Event.id DESC LIMIT :limit")
+    @RewriteQueriesToDropUnusedColumns
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    fun historyEventsSince(from: Long, limit: Int = 5000): Flow<List<EventWithSong>>
+
+    /** Riepilogo dell'intera cronologia: ascolti, brani, giorni, tempo e intervallo. */
+    @Query("SELECT COUNT(*) AS plays, " +
+            "       COUNT(DISTINCT Event.songId) AS songs, " +
+            "       COUNT(DISTINCT strftime('%Y-%m-%d', Event.timestamp / 1000, 'unixepoch', 'localtime')) AS days, " +
+            "       COALESCE(SUM(Event.playTime), 0) AS playTime, " +
+            "       MIN(Event.timestamp) AS firstTimestamp, MAX(Event.timestamp) AS lastTimestamp " +
+            "FROM Event WHERE Event.playTime > 0")
+    @RewriteQueriesToDropUnusedColumns
+    fun historyTotals(): Flow<HistoryTotals>
+
     @Transaction
     @Query("SELECT Song.* FROM Event JOIN Song ON Song.id = songId ORDER BY timestamp DESC LIMIT :limit")
     @RewriteQueriesToDropUnusedColumns
@@ -2961,9 +3081,17 @@ interface Database {
     @Query("SELECT COUNT (*) FROM Event")
     fun eventsCount(): Flow<Int>
 
+    /**
+     * Manutenzione distruttiva: cancella TUTTI gli eventi di ascolto.
+     *
+     * Non è esposta nella UI dell'app perché Statistiche, Rewind, Listener Level e
+     * suggerimenti si basano su questi dati: l'operazione è riservata a uno
+     * strumento/plugin di manutenzione dedicato, con consenso esplicito.
+     */
     @Query("DELETE FROM Event")
     suspend fun clearEvents()
 
+    /** Come [clearEvents], limitato agli eventi di un singolo brano. */
     @Query("DELETE FROM Event WHERE songId = :songId")
     suspend fun clearEventsFor(songId: String)
 

@@ -31,7 +31,6 @@
     <string name="remove_from_queue">從播放佇列中移除</string>
     <string name="remove_from_playlist">從播放清單中移除</string>
     <string name="hide">隱藏</string>
-    <string name="hide_from_quick_picks">從\"精選\"中隱藏</string>
     <string name="related_albums">相關的專輯</string>
     <string name="similar_artists">類似的藝人</string>
     <string name="playlists_you_might_like">你可能喜歡的播放清單</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">不同步歌詞</string>
     <string name="synchronized_lyrics">同步歌詞</string>
     <string name="provided_by">提供者:</string>
-    <string name="delete_playback_events">移除 %1$s 個重播活動</string>
     <string name="existing_data_will_be_overwritten">現有資料將被覆蓋. \n%1$s 回復資料後將自動關閉.</string>
     <string name="folder_cache">暫存資料夾</string>
     <string name="cache_reset_by_clicking_button">請注意, 點擊下方的按鈕後, 暫存文件夾的位置將重置為預設</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">荷蘭語 (Nederlands)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">你真的要重新排列播放清單嗎?</string>
     <string name="renumber_songs_positions">重新排列</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">你真的要移除所有重播紀錄嗎?</string>
     <string name="lang_sinhala">僧伽羅語 (සිංහල)</string>
     <string name="update_available">有可用的更新</string>
     <string name="actions_you_can_do">你可以做的操作:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Odstranit z fronty</string>
     <string name="remove_from_playlist">Odstranit z playlistu</string>
     <string name="hide">Skrýt</string>
-    <string name="hide_from_quick_picks">Skrýt z \"Rychlý výběr\"</string>
     <string name="related_albums">Příbuzná alba</string>
     <string name="similar_artists">Podobní interpreti</string>
     <string name="playlists_you_might_like">Playlisty, které by se vám mohly líbit</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">nesynchronizovaný písňový text</string>
     <string name="synchronized_lyrics">synchronizovaný písňový text</string>
     <string name="provided_by">Poskytnuto od</string>
-    <string name="delete_playback_events">Smazat %1$s přehrávané akce</string>
     <string name="existing_data_will_be_overwritten">Stávající data budou přepsána. %1$s se po obnovení databáze automaticky uzavře.</string>
     <string name="folder_cache">SLOŽKA MEZIPAMĚTI</string>
     <string name="cache_reset_by_clicking_button">Pozor, kliknutím na tlačítko níže se složka umístění mezipaměti obnoví na výchozí hodnotu</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Holandština (Nederlands)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Opravdu chcete přečíslovat pozice v tomto playlistu?</string>
     <string name="renumber_songs_positions">Přečíslování pozic</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Opravdu chcete odstranit všechny události přehrávání?</string>
     <string name="lang_sinhala">Sinhálština (සිංහල)</string>
     <string name="update_available">Aktualizace k dispozici</string>
     <string name="actions_you_can_do">Akce, které můžete provést:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

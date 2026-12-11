@@ -288,7 +288,6 @@ fun NonQueuedMediaItemMenuLibrary(
     mediaItem: MediaItem,
     modifier: Modifier = Modifier,
     onRemoveFromPlaylist: (() -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     onMatchingSong: (() -> Unit)? = null,
     onInfo: (() -> Unit)? = null,
     onSelectUnselect: (() -> Unit)? = null,
@@ -362,7 +361,6 @@ fun NonQueuedMediaItemMenuLibrary(
             onEnqueue = { binder?.hybridPlayer?.enqueue(mediaItem, context, it) },
             onRemoveFromPlaylist = onRemoveFromPlaylist,
             onHideFromDatabase = { isHiding = true },
-            onRemoveFromQuickPicks = onRemoveFromQuickPicks,
             onAddToPreferites = {
                 if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
@@ -401,7 +399,6 @@ fun NonQueuedMediaItemMenuLibrary(
             onEnqueue = { binder?.hybridPlayer?.enqueue(mediaItem, context, it)},
             onRemoveFromPlaylist = onRemoveFromPlaylist,
             onHideFromDatabase = { isHiding = true },
-            onRemoveFromQuickPicks = onRemoveFromQuickPicks,
             onAddToPreferites = {
                 if (!isYtSyncEnabled()) {
                     Database.asyncTransaction {
@@ -439,7 +436,6 @@ fun NonQueuedMediaItemMenu(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onHideFromDatabase: (() -> Unit)? = null,
     onDeleteFromDatabase: (() -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     onAddToPreferites: (() -> Unit)? = null,
     onMatchingSong: (() -> Unit)? = null,
     onInfo: (() -> Unit)? = null,
@@ -478,7 +474,6 @@ fun NonQueuedMediaItemMenu(
             onRemoveFromPlaylist = onRemoveFromPlaylist,
             onHideFromDatabase = onHideFromDatabase,
             onDeleteFromDatabase = onDeleteFromDatabase,
-            onRemoveFromQuickPicks = onRemoveFromQuickPicks,
             onAddToPreferites = onAddToPreferites,
             onMatchingSong =  onMatchingSong,
             onInfo = onInfo,
@@ -508,7 +503,6 @@ fun NonQueuedMediaItemMenu(
             onRemoveFromPlaylist = onRemoveFromPlaylist,
             onHideFromDatabase = onHideFromDatabase,
             onDeleteFromDatabase = onDeleteFromDatabase,
-            onRemoveFromQuickPicks = onRemoveFromQuickPicks,
             onAddToPreferites = onAddToPreferites,
             onMatchingSong =  onMatchingSong,
             onInfo = onInfo,
@@ -654,7 +648,6 @@ fun BaseMediaItemMenu(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onHideFromDatabase: (() -> Unit)? = null,
     onDeleteFromDatabase: (() -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     onClosePlayer: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)? = null,
     onAddToPreferites: (() -> Unit)?,
@@ -734,7 +727,6 @@ fun BaseMediaItemMenu(
             showFastShare = true
 
         },
-        onRemoveFromQuickPicks = onRemoveFromQuickPicks,
         onGoToPlaylist = {
             navController.navigate(route = "${NavRoutes.localPlaylist.name}/$it")
         },
@@ -910,7 +902,6 @@ fun MediaItemMenu(
     onAddToPlaylist: ((Playlist, Int) -> Unit)? = null,
     onGoToAlbum: ((String) -> Unit)? = null,
     onGoToArtist: ((String) -> Unit)? = null,
-    onRemoveFromQuickPicks: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)? = null,
     onMatchingSong: (() -> Unit)? = null,
@@ -2173,17 +2164,6 @@ fun MediaItemMenu(
                         icon = R.drawable.trash,
                         text = stringResource(R.string.delete),
                         onClick = onDeleteFromDatabase
-                    )
-                }
-
-                if (!isLocal) onRemoveFromQuickPicks?.let {
-                    MenuEntry(
-                        icon = R.drawable.trash,
-                        text = stringResource(R.string.hide_from_quick_picks),
-                        onClick = {
-                            onDismiss()
-                            onRemoveFromQuickPicks()
-                        }
                     )
                 }
 

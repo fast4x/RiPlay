@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Fjern fra kø</string>
     <string name="remove_from_playlist">Fjern fra playliste</string>
     <string name="hide">Skjul</string>
-    <string name="hide_from_quick_picks">Skjul fra \"Hurtige valg\"</string>
     <string name="related_albums">Relaterede album</string>
     <string name="similar_artists">Lignende kunstnere</string>
     <string name="playlists_you_might_like">Playlister, du måske vil synes om</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">usynkroniserede sangtekster</string>
     <string name="synchronized_lyrics">synkroniserede sangtekster</string>
     <string name="provided_by">Leveret af</string>
-    <string name="delete_playback_events">Slet %1$s afspilningsbegivenheder</string>
     <string name="existing_data_will_be_overwritten">Eksisterende data overskrives. %1$s lukker sig selv automatisk efter gendannelse af databasen.</string>
     <string name="folder_cache">MAPPE CACHE</string>
     <string name="cache_reset_by_clicking_button">Bemærk: Ved at klikke på knappen nedenfor nulstilles mappen til cacheplacering til standard</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Hollandsk</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Vil du virkelig omnummerere positioner i denne playliste?</string>
     <string name="renumber_songs_positions">Omnummerér positioner</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Vil du virkelig slette alle afspilningsbegivenheder?</string>
     <string name="lang_sinhala">Singalesisk</string>
     <string name="update_available">Opdatering tilgængelig</string>
     <string name="actions_you_can_do">Handlinger, du kan gøre:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

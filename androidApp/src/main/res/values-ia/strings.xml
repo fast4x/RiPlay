@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Remover ab le cauda</string>
     <string name="remove_from_playlist">Remover ab le lista de reproduction</string>
     <string name="hide">Celar</string>
-    <string name="hide_from_quick_picks">Celar ab le \"Selectiones rapide\"</string>
     <string name="related_albums">Albumes affin</string>
     <string name="similar_artists">Artistas affin</string>
     <string name="playlists_you_might_like">Playlists you might like</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">parolas de canto non synchronisate</string>
     <string name="synchronized_lyrics">parolas de canto synchronisate</string>
     <string name="provided_by">Fornite per</string>
-    <string name="delete_playback_events">Deler %1$s eventos de reproduction</string>
     <string name="existing_data_will_be_overwritten">Existing data will be overwritten. %1$s will automatically close itself after restoring the database.</string>
     <string name="folder_cache">CACHE DE DOSSIER</string>
     <string name="cache_reset_by_clicking_button">Attention by clicking on the button below, the cache location folder will be reset to the default</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Nederlandese</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Desira tu vermente renumerar le positiones in iste lista de reproduction?</string>
     <string name="renumber_songs_positions">Renumerar le positiones</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Desira tu vermente deler tote le eventos de reproduction?</string>
     <string name="lang_sinhala">Sinhala</string>
     <string name="update_available">Actualisation disponibile</string>
     <string name="actions_you_can_do">Actiones que tu pote facer:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

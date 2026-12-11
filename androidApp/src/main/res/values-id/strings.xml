@@ -13,7 +13,6 @@
     <string name="remove_from_queue">Hapus dari antrean</string>
     <string name="remove_from_playlist">Hapus dari daftar putar</string>
     <string name="hide">Sembunyikan</string>
-    <string name="hide_from_quick_picks">Sembunyikan dari Pilihan cepat</string>
     <string name="related_albums">Album terkait</string>
     <string name="similar_artists">Artis yang serupa</string>
     <string name="playlists_you_might_like">Daftar putar yang mungkin anda sukai</string>
@@ -121,7 +120,6 @@
     <string name="unsynchronized_lyrics">lirik (subtitle)</string>
     <string name="synchronized_lyrics">lirik (karaoke)</string>
     <string name="provided_by">Diambil dari situs</string>
-    <string name="delete_playback_events">Hapus %1$s saran lagu dari Pilihan cepat</string>
     <string name="existing_data_will_be_overwritten">Data saat ini akan ditimpa. %1$s akan ditutup secara otomatis setelah memulihkan basis data.</string>
     <string name="folder_cache">CACHE</string>
     <string name="cache_reset_by_clicking_button">Perhatian! Dengan menekan tombol dibawah ini, lokasi folder cache akan diatur ulang ke setelan awal</string>
@@ -316,7 +314,6 @@
     <string name="lang_dutch">Belanda (Dutch)</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Apakah anda ingin mengacak posisi lagu dalam daftar putar ini?</string>
     <string name="renumber_songs_positions">Acak posisi lagu</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Apakah anda ingin menghapus semua saran lagu?</string>
     <string name="lang_sinhala">Sinhala (සිංහල)</string>
     <string name="update_available">Pembaruan tersedia</string>
     <string name="actions_you_can_do">Aksi yang bisa kamu lakukan:</string>
@@ -1303,8 +1300,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>

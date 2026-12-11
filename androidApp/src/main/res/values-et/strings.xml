@@ -31,7 +31,6 @@
     <string name="remove_from_queue">Eemalda järjekorrast</string>
     <string name="remove_from_playlist">Eemalda esitusloendist</string>
     <string name="hide">Peida</string>
-    <string name="hide_from_quick_picks">Peida kiirvalikutest</string>
     <string name="related_albums">Seotud albumid</string>
     <string name="similar_artists">Sarnased esitajad</string>
     <string name="playlists_you_might_like">Soovitatud esitusloendid</string>
@@ -139,7 +138,6 @@
     <string name="unsynchronized_lyrics">sünkroniseerimata laulusõnad</string>
     <string name="synchronized_lyrics">sünkroniseeritud laulusõnad</string>
     <string name="provided_by">Vahendab</string>
-    <string name="delete_playback_events">Kustuta %1$s taasesituse sündmused</string>
     <string name="existing_data_will_be_overwritten">Olemasolevad andmed kirjutatakse üle. %1$s sulgeb ennast ise peale andmebaasi taastamist.</string>
     <string name="folder_cache">KAUSTA VAHEMÄLU</string>
     <string name="cache_reset_by_clicking_button">Pöörake tähelepanu alloleval nupul toksates, vahemälu kausta asukoht lähtestatakse vaikesätteks</string>
@@ -334,7 +332,6 @@
     <string name="lang_dutch">Hollandi</string>
     <string name="do_you_really_want_to_renumbering_positions_in_this_playlist">Kas soovite segada lugude asukohad selles esitusloendis?</string>
     <string name="renumber_songs_positions">Sega lugude asukohad</string>
-    <string name="do_you_really_want_to_delete_all_playback_events">Kas soovite kustutada kõik taasesituse sündmused?</string>
     <string name="lang_sinhala">Singali</string>
     <string name="update_available">Värskendus saadaval</string>
     <string name="actions_you_can_do">Tegevused mida saate teha:</string>
@@ -1357,8 +1354,6 @@
     <string name="formattedtime_within_hours">Within %1$d hours</string>
     <string name="formattedtime_soon">Soon</string>
     <string name="genres">Genres</string>
-    <string name="reset_playback_events">Reset playback events</string>
-    <string name="no_playback_events">No playback events</string>
     <string name="playback_events">Playback events</string>
     <string name="event_enable_auto_backup">Enable auto backup</string>
     <string name="event_no_folder_selected_click_here_to_select_a_folder">No folder selected, click here to select a folder</string>
