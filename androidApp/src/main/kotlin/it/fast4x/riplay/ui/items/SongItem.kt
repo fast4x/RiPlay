@@ -533,6 +533,19 @@ fun SongItem(
                         .clipToBounds()
                 ) {
                     when {
+                        // I segnaposto Spotify/Deezer hanno il convert PRIMA del branch
+                        // "unplayable": non possono suonare per natura (id non YouTube),
+                        // quindi il tap di conversione deve restare raggiungibile anche
+                        // dopo che un tentativo di riproduzione li ha marcati unplayable.
+                        song.isSpotifyTrack || song.isDeezerTrack -> IconButton(
+                            // Azione (non stato): converte il segnaposto in una traccia YouTube.
+                            // Tap = ricerca automatica, long press = scelta manuale del match.
+                            icon = R.drawable.sync,
+                            color = colorPalette.accent,
+                            enabled = true,
+                            onClick = onMatchClick,
+                            onLongClick = onMatchLongClick,
+                        )
                         isUnplayableTrack -> IconButton(
                             icon = R.drawable.music_off,
                             color = colorPalette.textDisabled,
@@ -544,15 +557,6 @@ fun SongItem(
                             color = colorPalette.accent,
                             enabled = true,
                             onClick = noOp,
-                        )
-                        song.isSpotifyTrack || song.isDeezerTrack -> IconButton(
-                            // Azione (non stato): converte il segnaposto in una traccia YouTube.
-                            // Tap = ricerca automatica, long press = scelta manuale del match.
-                            icon = R.drawable.sync,
-                            color = colorPalette.accent,
-                            enabled = true,
-                            onClick = onMatchClick,
-                            onLongClick = onMatchLongClick,
                         )
                         song.isWebDav -> IconButton(
                             icon = R.drawable.cloud,
