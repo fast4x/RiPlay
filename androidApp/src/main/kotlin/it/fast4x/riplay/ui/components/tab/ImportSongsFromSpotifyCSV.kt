@@ -52,6 +52,18 @@ class ImportSongsFromSpotifyCSV private constructor(
         private const val COLUMN_TITLE = "Title"
 
         /**
+         * Durata dichiarata dalla riga del CSV esterno (fonte Spotify/Exportify).
+         * Exportify scrive la colonna "Track Duration (ms)"; altre fonti usano "Duration (ms)".
+         * Prima del fix veniva letta solo "Duration (ms)" e con un CSV Exportify la durata
+         * risultava 0:00 per ogni traccia.
+         *
+         * @return i millisecondi della prima colonna con un numero valido, altrimenti null.
+         */
+        internal fun spotifyCsvDurationMs(row: Map<String, String>): Long? =
+            row["Track Duration (ms)"]?.toLongOrNull()
+                ?: row["Duration (ms)"]?.toLongOrNull()
+
+        /**
          * Eccezione interna usata per interrompere l'importazione riportando
          * l'id della stringa da mostrare all'utente tramite SmartMessage.
          */
@@ -155,8 +167,8 @@ class ImportSongsFromSpotifyCSV private constructor(
                 // Gestione Artisti: Spotify usa "Artist Name(s)"
                 artistsText = row["Artist Name(s)"].orEmpty()
 
-                // Gestione Durata: Spotify usa "Duration (ms)"
-                durationMs = row["Duration (ms)"]?.toLongOrNull()
+                // Gestione Durata: Exportify usa "Track Duration (ms)", altre fonti "Duration (ms)"
+                durationMs = spotifyCsvDurationMs(row)
                 val durationText = formatAsDuration(durationMs ?: 0L)
 
                 rawTitle = title
