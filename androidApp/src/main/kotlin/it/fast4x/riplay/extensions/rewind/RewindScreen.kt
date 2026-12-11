@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -127,7 +128,10 @@ fun RewindScreen(year: Int? = null) {
             ) { pageIndex ->
                 val slide = pages.getOrNull(pageIndex) ?: return@HorizontalPager
                 val isPageActive = pagerState.currentPage == pageIndex
-                VisualBitmapCreator(modifier = Modifier.fillMaxSize()) {
+                VisualBitmapCreator(
+                    modifier = Modifier.fillMaxSize(),
+                    controlsModifier = Modifier.navigationBarsPadding()
+                ) {
                     DynamicRewindSlide(
                         slide = slide,
                         isPageActive = isPageActive
@@ -153,6 +157,7 @@ fun RewindScreen(year: Int? = null) {
 
             Box(
                 modifier = Modifier
+                    .navigationBarsPadding()
                     .padding(end = 8.dp, bottom = 8.dp)
                     .align(Alignment.BottomEnd)
             ) {
@@ -196,6 +201,7 @@ fun RewindScreen(year: Int? = null) {
                     .wrapContentHeight()
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
                     .padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
