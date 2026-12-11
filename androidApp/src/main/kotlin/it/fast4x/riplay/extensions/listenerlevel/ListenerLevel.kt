@@ -1,26 +1,17 @@
 package it.fast4x.riplay.extensions.listenerlevel
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,23 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import it.fast4x.riplay.LocalPlayerAwareWindowInsets
 import it.fast4x.riplay.R
 import it.fast4x.riplay.data.Database
-import it.fast4x.riplay.enums.NavRoutes
-import it.fast4x.riplay.extensions.timeline.AnimatedVerticalTimeline
 import it.fast4x.riplay.extensions.timeline.TimelinePoint
 import it.fast4x.riplay.ui.styling.bold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.typography
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import timber.log.Timber
 import java.util.Calendar
 
@@ -62,7 +45,7 @@ fun monthlyListenerLevel(
     val level = MonthlyListenerLevel.getLevelByMinutes(minutes.toInt())
     val nextLevel = MonthlyListenerLevel.getNextLevel(level)
 
-    val progress = minutes.toFloat() / MonthlyListenerLevel.getRangeLevel(level).second.toFloat()
+    val progress = MonthlyListenerLevel.getProgressInLevel(minutes.toInt())
     Timber.d("monthlyListenerLevel year $y month $m minutes ${minutes} level ${level.name} nextLevel ${nextLevel.name} progress $progress rangeLevel = ${MonthlyListenerLevel.getRangeLevel(level)}")
 
     return Triple(
@@ -88,7 +71,7 @@ fun annualListenerLevel(
     val level = AnnualListenerLevel.getLevelByMinutes(minutes.toInt())
     val nextLevel = AnnualListenerLevel.getNextLevel(level)
 
-    val progress = minutes.toFloat() / AnnualListenerLevel.getRangeLevel(level).second.toFloat()
+    val progress = AnnualListenerLevel.getProgressInLevel(minutes.toInt())
     Timber.d("annualListenerLevel year $y minutes ${minutes} level ${level.name} nextLevel ${nextLevel.name} progress $progress rangeLevel = ${AnnualListenerLevel.getRangeLevel(level)}")
 
     return Triple(
@@ -276,118 +259,3 @@ fun MonthlyListenerHistoryItems(): MutableList<TimelinePoint> {
     return timelinePoints.distinctBy { it.point } .toMutableList()
 }
 
-@Composable
-fun HomepageListenerLevelBadges(navController: NavController){
-    val ann = annualListenerLevel()
-    val mont = monthlyListenerLevel()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                navController.navigate(NavRoutes.listenerLevel.name)
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Column(modifier = Modifier.padding(all = 12.dp), horizontalAlignment = Alignment.CenterHorizontally)  {
-            IconBadge(mont.first, 40, 3)
-            Text(
-                text = stringResource(R.string.ll_your_monthly_level),
-                style = typography().xxs
-            )
-            Text(
-                text = mont.first.levelName,
-                style = typography().xxs
-            )
-        }
-        Column(modifier = Modifier.padding(all = 12.dp), horizontalAlignment = Alignment.CenterHorizontally)  {
-            IconBadge(ann.first, 40, 3)
-            Text(
-                text = stringResource(R.string.ll_your_annual_level),
-                style = typography().xxs
-            )
-            Text(
-                text = ann.first.levelName,
-                style = typography().xxs
-            )
-        }
-
-    }
-}
-
-@Composable
-fun ListenerLevelCharts() {
-
-    val scrollState = rememberScrollState()
-    val windowInsets = LocalPlayerAwareWindowInsets.current
-    Column (modifier = Modifier
-        .fillMaxSize()
-        .verticalScroll(scrollState)
-        .padding(windowInsets.asPaddingValues())
-        .padding(horizontal = 12.dp)
-    ) {
-        var showMonthlyChart by remember { mutableStateOf(false) }
-        var showAnnualChart by remember { mutableStateOf(false) }
-
-        Text(
-            text = stringResource(R.string.ll_listener_level_charts),
-            style = typography().xl,
-            modifier = Modifier.padding(bottom = 30.dp)
-        )
-
-        Text(
-            text = stringResource(R.string.ll_your_monthly_level),
-            style = typography().l
-        )
-
-        Row( verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable{ showMonthlyChart = !showMonthlyChart}) {
-            MonthlyLevelBadge(modifier = Modifier.fillMaxWidth(.9f), showProgress = true)
-            Image(
-                painter = painterResource(if (showMonthlyChart) R.drawable.chevron_up else R.drawable.chevron_down),
-                contentDescription = "showMonthlyChart",
-                modifier = Modifier
-                    .padding(all = 10.dp)
-                    .size(40.dp),
-                colorFilter = ColorFilter.tint(colorPalette().accent),
-            )
-        }
-        AnimatedVisibility(showMonthlyChart) {
-            Column {
-                MonthlyLevelChart()
-                Text(
-                    text = stringResource(R.string.history),
-                    style = typography().m
-                )
-                AnimatedVerticalTimeline(MonthlyListenerHistoryItems())
-            }
-        }
-
-        Text(
-            text = stringResource(R.string.ll_your_annual_level),
-            style = typography().l
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable{ showAnnualChart = !showAnnualChart}) {
-            AnnualLevelBadge(modifier = Modifier.fillMaxWidth(.9f), showProgress = true)
-            Image(
-                painter = painterResource(if (showAnnualChart) R.drawable.chevron_up else R.drawable.chevron_down),
-                contentDescription = "showAnnualChart",
-                modifier = Modifier
-                    .padding(all = 10.dp)
-                    .size(40.dp),
-                colorFilter = ColorFilter.tint(colorPalette().accent),
-            )
-        }
-        AnimatedVisibility(showAnnualChart) {
-            Column {
-                AnnualLevelChart()
-            }
-        }
-
-    }
-
-}

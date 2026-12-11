@@ -55,7 +55,7 @@ import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.screens.player.common.Queue
 import it.fast4x.riplay.ui.screens.alarm.AlarmScreen
 import it.fast4x.riplay.ui.screens.blacklist.BlacklistScreen
-import it.fast4x.riplay.extensions.listenerlevel.ListenerLevelCharts
+import it.fast4x.riplay.extensions.listenerlevel.ListenerLevelScreen
 import it.fast4x.riplay.extensions.musicbrainz.ui.AlbumInsightsScreen
 import it.fast4x.riplay.extensions.musicbrainz.ui.ArtistInsightsScreen
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
@@ -328,7 +328,7 @@ fun AppNavigation(
 
         composable(route = NavRoutes.listenerLevel.name) {
             modalBottomSheetPage {
-                ListenerLevelCharts()
+                ListenerLevelScreen()
             }
         }
 

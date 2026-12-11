@@ -1,8 +1,36 @@
 package it.fast4x.riplay.extensions.listenerlevel
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import it.fast4x.riplay.R
+
+/**
+ * Immutable snapshot of the listening progress used by the UI layer.
+ *
+ * [progress] is the progress *inside* the current level (0f..1f) and not the
+ * ratio between the listened minutes and the upper bound of the level, which
+ * made the bar jump back when a level was reached.
+ */
+data class AnnualLevelState(
+    val minutes: Long,
+    val level: AnnualListenerLevel,
+    val nextLevel: AnnualListenerLevel,
+    val progress: Float,
+    val minutesToNextLevel: Int,
+) {
+    val isMaxLevel: Boolean get() = level == nextLevel
+}
+
+data class MonthlyLevelState(
+    val minutes: Long,
+    val level: MonthlyListenerLevel,
+    val nextLevel: MonthlyListenerLevel,
+    val progress: Float,
+    val minutesToNextLevel: Int,
+) {
+    val isMaxLevel: Boolean get() = level == nextLevel
+}
 
 enum class AnnualListenerLevel {
     SonicWhisper,
@@ -33,6 +61,39 @@ enum class AnnualListenerLevel {
             TheSonicOracle -> stringResource(R.string.all_leveldesc_you_are_a_beacon_in_the_world_of_music_your_listening_is_a_ritual_a_deep_and_constant_connection_with_the_art_of_sound)
             TheLegend -> stringResource(R.string.all_leveldesc_you_are_not_just_a_listener_you_are_an_integral_part_of_the_sonic_universe_your_name_is_whispered_between_the_notes)
         }
+
+    /** Drawable used to render the level inside the circular badge. */
+    val icon: Int
+        get() = when (this) {
+            SonicWhisper -> R.drawable.musical_note
+            TheSoundExplorer -> R.drawable.headphones
+            TheDailyWanderer -> R.drawable.music
+            SoulNavigator -> R.drawable.music_album
+            TheSonicOracle -> R.drawable.music_equalizer
+            TheLegend -> R.drawable.trophy
+        }
+
+    /** Gradient used by the badge border, the level cards and the progress bar. */
+    val colors: List<Color>
+        get() = when (this) {
+            SonicWhisper -> listOf(Color(0xFFA0E0E0), Color(0xFF30B0B0))
+            TheSoundExplorer -> listOf(Color(0xFFA2D5A1), Color(0xFF60CC4E))
+            TheDailyWanderer -> listOf(Color(0xFFE0A17F), Color(0xFFD96334))
+            SoulNavigator -> listOf(Color(0xFFD081DE), Color(0xFFA029B4))
+            TheSonicOracle -> listOf(Color(0xFF6497D5), Color(0xFF1689D9))
+            TheLegend -> listOf(Color(0xFFFFD700), Color(0xFFFFA500))
+        }
+
+    /** First minute that unlocks this level. */
+    val minMinutes: Int
+        get() = getRangeLevel(this).first
+
+    /** Last minute still belonging to this level (Int.MAX_VALUE for the last one). */
+    val maxMinutes: Int
+        get() = getRangeLevel(this).second
+
+    val isMaxLevel: Boolean
+        get() = getNextLevel(this) == this
 
     val badge
         @Composable
@@ -85,6 +146,38 @@ enum class AnnualListenerLevel {
                 TheLegend -> Pair(80001, Int.MAX_VALUE)
             }
         }
+
+        /**
+         * Progress (0f..1f) inside the level reached with [minutes], so that the
+         * bar always restarts from zero when a new level is unlocked.
+         */
+        fun getProgressInLevel(minutes: Int): Float {
+            val level = getLevelByMinutes(minutes)
+            if (level.isMaxLevel) return 1f
+            val (min, max) = getRangeLevel(level)
+            val span = (max - min + 1).coerceAtLeast(1)
+            return ((minutes - min).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+        }
+
+        /** Minutes still needed to reach the next level (0 when the last one is reached). */
+        fun getMinutesToNextLevel(minutes: Int): Int {
+            val level = getLevelByMinutes(minutes)
+            if (level.isMaxLevel) return 0
+            val max = getRangeLevel(level).second
+            return (max - minutes + 1).coerceAtLeast(0)
+        }
+
+        fun stateOf(minutesListened: Long): AnnualLevelState {
+            val minutes = minutesListened.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val level = getLevelByMinutes(minutes)
+            return AnnualLevelState(
+                minutes = minutesListened.coerceAtLeast(0L),
+                level = level,
+                nextLevel = getNextLevel(level),
+                progress = getProgressInLevel(minutes),
+                minutesToNextLevel = getMinutesToNextLevel(minutes),
+            )
+        }
     }
 
 
@@ -124,6 +217,39 @@ enum class MonthlyListenerLevel {
             MonthlyIcon -> stringResource(R.string.mll_leveldesc_your_listening_level_is_legendary_you_re_a_sonic_reference_point_for_everyone_around_you)
         }
 
+    /** Drawable used to render the level inside the circular badge. */
+    val icon: Int
+        get() = when (this) {
+            SoundCheck -> R.drawable.play
+            TheMonthlyExplorer -> R.drawable.headset
+            TheDJofYourDay -> R.drawable.disc
+            FrequencyDominator -> R.drawable.equalizer
+            VibeMaster -> R.drawable.volume_up
+            MonthlyIcon -> R.drawable.star
+        }
+
+    /** Gradient used by the badge border, the level cards and the progress bar. */
+    val colors: List<Color>
+        get() = when (this) {
+            SoundCheck -> listOf(Color(0xFFABADAB), Color(0xFF606460))
+            TheMonthlyExplorer -> listOf(Color(0xFF92EE92), Color(0xFF2D6C2D))
+            TheDJofYourDay -> listOf(Color(0xFFEC5C61), Color(0xFFCB1126))
+            FrequencyDominator -> listOf(Color(0xFF7EA6EA), Color(0xFF0B67A2))
+            VibeMaster -> listOf(Color(0xFFDA92E7), Color(0xFFC841E0))
+            MonthlyIcon -> listOf(Color(0xFFFFD700), Color(0xFFFFA500))
+        }
+
+    /** First minute that unlocks this level. */
+    val minMinutes: Int
+        get() = getRangeLevel(this).first
+
+    /** Last minute still belonging to this level (Int.MAX_VALUE for the last one). */
+    val maxMinutes: Int
+        get() = getRangeLevel(this).second
+
+    val isMaxLevel: Boolean
+        get() = getNextLevel(this) == this
+
     val badge
         @Composable
         get() = IconBadge(this)
@@ -148,7 +274,7 @@ enum class MonthlyListenerLevel {
                 in 501..1500 -> TheDJofYourDay
                 in 1501..4000 -> FrequencyDominator
                 in 4001..6500 -> VibeMaster
-                in 6501 until Int.MAX_VALUE -> MonthlyIcon
+                in 6501..Int.MAX_VALUE -> MonthlyIcon
                 else -> SoundCheck
             }
         }
@@ -173,6 +299,38 @@ enum class MonthlyListenerLevel {
                 VibeMaster -> MonthlyIcon
                 MonthlyIcon -> MonthlyIcon
             }
+        }
+
+        /**
+         * Progress (0f..1f) inside the level reached with [minutes], so that the
+         * bar always restarts from zero when a new level is unlocked.
+         */
+        fun getProgressInLevel(minutes: Int): Float {
+            val level = getLevelByMinutes(minutes)
+            if (level.isMaxLevel) return 1f
+            val (min, max) = getRangeLevel(level)
+            val span = (max - min + 1).coerceAtLeast(1)
+            return ((minutes - min).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+        }
+
+        /** Minutes still needed to reach the next level (0 when the last one is reached). */
+        fun getMinutesToNextLevel(minutes: Int): Int {
+            val level = getLevelByMinutes(minutes)
+            if (level.isMaxLevel) return 0
+            val max = getRangeLevel(level).second
+            return (max - minutes + 1).coerceAtLeast(0)
+        }
+
+        fun stateOf(minutesListened: Long): MonthlyLevelState {
+            val minutes = minutesListened.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val level = getLevelByMinutes(minutes)
+            return MonthlyLevelState(
+                minutes = minutesListened.coerceAtLeast(0L),
+                level = level,
+                nextLevel = getNextLevel(level),
+                progress = getProgressInLevel(minutes),
+                minutesToNextLevel = getMinutesToNextLevel(minutes),
+            )
         }
     }
 
