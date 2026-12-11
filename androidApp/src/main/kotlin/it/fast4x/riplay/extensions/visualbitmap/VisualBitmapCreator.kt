@@ -49,6 +49,7 @@ import java.util.Locale
 @Composable
 fun VisualBitmapCreator(
     modifier: Modifier = Modifier,
+    controlsModifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -73,6 +74,7 @@ fun VisualBitmapCreator(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
+                    .then(controlsModifier)
                     .applyIf(isGenerated.value) {
                         background(bg)
                     },
