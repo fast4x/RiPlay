@@ -8,24 +8,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import it.fast4x.riplay.R
 
 enum class AnimationType {
     SLIDE_AND_FADE,
@@ -61,20 +49,6 @@ fun SequentialAnimationContainer(
             .fillMaxSize()
             .graphicsLayer { this.alpha = alpha }
     ) {
-        Box(modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .align(Alignment.BottomCenter)
-            .zIndex(2f)) {
-            Text(
-                text = stringResource(R.string.rw_riplay_rewind),
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Start,
-                lineHeight = 60.sp,
-                modifier = Modifier.padding(WindowInsets.systemBars.asPaddingValues())
-            )
-        }
         content()
     }
 }
