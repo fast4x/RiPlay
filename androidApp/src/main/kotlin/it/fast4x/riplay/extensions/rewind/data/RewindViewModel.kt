@@ -8,11 +8,11 @@ import it.fast4x.riplay.extensions.rewind.utils.RewindLog
 import it.fast4x.riplay.extensions.rewind.utils.getRewindYear
 import it.fast4x.riplay.extensions.rewind.utils.getYearRange
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,109 +58,105 @@ class RewindViewModel(y: Int? = null): ViewModel() {
             _uiState.value = RewindUiState(isLoading = true, year = year)
             val (from, to) = getYearRange(year)
             val startedAt = System.currentTimeMillis()
-            // Watchdog: una chiamata SQLite bloccata non è interrompibile (il timeout
-            // della coroutine non scatta), quindi il loader viene sbloccato da una
-            // coroutine indipendente che gira sul main thread.
-            val watchdog = launch {
-                delay(WATCHDOG_TIMEOUT_MS)
-                if (_uiState.value.isLoading) {
-                    RewindLog.e("rewind of $year still loading after $WATCHDOG_TIMEOUT_MS ms, releasing the loader")
-                    _uiState.value = RewindUiState(isLoading = false, year = year)
-                }
-            }
             try {
-                // All the queries run in parallel and are isolated from each other:
-                // a failure in a single section must not hide the whole summary.
-                val state = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-                    coroutineScope {
-                        val songsDeferred = async(Dispatchers.IO) {
-                            safeLoad("top songs", emptyList<SongMostListened>()) {
-                                Database.songMostListenedByYear(from, to, TOP_LIMIT)
-                            }
+                // The timeout limits the UI wait, not the lifetime of the database queries.
+                val state = coroutineScope {
+                    val songsDeferred = async(Dispatchers.IO) {
+                        safeLoad("top songs", emptyList<SongMostListened>()) {
+                            Database.songMostListenedByYear(from, to, TOP_LIMIT)
                         }
-                        val albumsDeferred = async(Dispatchers.IO) {
-                            safeLoad("top albums", emptyList<AlbumMostListened>()) {
-                                Database.albumMostListenedByYear(from, to, TOP_LIMIT)
-                            }
+                    }
+                    val albumsDeferred = async(Dispatchers.IO) {
+                        safeLoad("top albums", emptyList<AlbumMostListened>()) {
+                            Database.albumMostListenedByYear(from, to, TOP_LIMIT)
                         }
-                        val artistsDeferred = async(Dispatchers.IO) {
-                            safeLoad("top artists", emptyList<ArtistMostListened>()) {
-                                Database.artistMostListenedByYear(from, to, TOP_LIMIT)
-                            }
+                    }
+                    val artistsDeferred = async(Dispatchers.IO) {
+                        safeLoad("top artists", emptyList<ArtistMostListened>()) {
+                            Database.artistMostListenedByYear(from, to, TOP_LIMIT)
                         }
-                        val playlistsDeferred = async(Dispatchers.IO) {
-                            safeLoad("top playlists", emptyList<PlaylistMostListened>()) {
-                                Database.playlistMostListenedByYear(from, to, TOP_LIMIT)
-                            }
+                    }
+                    val playlistsDeferred = async(Dispatchers.IO) {
+                        safeLoad("top playlists", emptyList<PlaylistMostListened>()) {
+                            Database.playlistMostListenedByYear(from, to, TOP_LIMIT)
                         }
-                        val songsCountDeferred = async(Dispatchers.IO) {
-                            safeLoad<SongsListenedCount?>("songs count", null) {
-                                Database.songsListenedCountByYear(from, to)
-                            }
+                    }
+                    val songsCountDeferred = async(Dispatchers.IO) {
+                        safeLoad<SongsListenedCount?>("songs count", null) {
+                            Database.songsListenedCountByYear(from, to)
                         }
-                        val albumsCountDeferred = async(Dispatchers.IO) {
-                            safeLoad<AlbumsListenedCount?>("albums count", null) {
-                                Database.albumsListenedCountByYear(from, to)
-                            }
+                    }
+                    val albumsCountDeferred = async(Dispatchers.IO) {
+                        safeLoad<AlbumsListenedCount?>("albums count", null) {
+                            Database.albumsListenedCountByYear(from, to)
                         }
-                        val artistsCountDeferred = async(Dispatchers.IO) {
-                            safeLoad<ArtistsListenedCount?>("artists count", null) {
-                                Database.artistsListenedCountByYear(from, to)
-                            }
+                    }
+                    val artistsCountDeferred = async(Dispatchers.IO) {
+                        safeLoad<ArtistsListenedCount?>("artists count", null) {
+                            Database.artistsListenedCountByYear(from, to)
                         }
-                        val playlistsCountDeferred = async(Dispatchers.IO) {
-                            safeLoad<PlaylistsListenedCount?>("playlists count", null) {
-                                Database.playlistsListenedCountByYear(from, to)
-                            }
+                    }
+                    val playlistsCountDeferred = async(Dispatchers.IO) {
+                        safeLoad<PlaylistsListenedCount?>("playlists count", null) {
+                            Database.playlistsListenedCountByYear(from, to)
                         }
-                        val daysListenedDeferred = async(Dispatchers.IO) {
-                            safeLoad("days listened", 0) {
-                                Database.listeningDaysByYear(from, to)
-                            }
+                    }
+                    val daysListenedDeferred = async(Dispatchers.IO) {
+                        safeLoad("days listened", 0) {
+                            Database.listeningDaysByYear(from, to)
                         }
-                        val peakHourDeferred = async(Dispatchers.IO) {
-                            safeLoad<ListeningHour?>("favourite hour", null) {
-                                Database.favouriteHourByYear(from, to)
-                            }
+                    }
+                    val peakHourDeferred = async(Dispatchers.IO) {
+                        safeLoad<ListeningHour?>("favourite hour", null) {
+                            Database.favouriteHourByYear(from, to)
                         }
+                    }
 
-                        buildUiState(
-                            songs = songsDeferred.await(),
-                            albums = albumsDeferred.await(),
-                            artists = artistsDeferred.await(),
-                            playlists = playlistsDeferred.await(),
-                            songsCount = songsCountDeferred.await(),
-                            albumsCount = albumsCountDeferred.await(),
-                            artistsCount = artistsCountDeferred.await(),
-                            playlistsCount = playlistsCountDeferred.await(),
-                            daysListened = daysListenedDeferred.await(),
-                            peakHour = peakHourDeferred.await()?.hour
-                        )
+                    suspend fun snapshot(wait: Boolean): RewindUiState {
+                        val songsCount = songsCountDeferred.resultOr(null, wait)
+                        val albumsCount = albumsCountDeferred.resultOr(null, wait)
+                        val artistsCount = artistsCountDeferred.resultOr(null, wait)
+                        val playlistsCount = playlistsCountDeferred.resultOr(null, wait)
+                        return buildUiState(
+                            songs = songsDeferred.resultOr(emptyList(), wait),
+                            albums = albumsDeferred.resultOr(emptyList(), wait),
+                            artists = artistsDeferred.resultOr(emptyList(), wait),
+                            playlists = playlistsDeferred.resultOr(emptyList(), wait),
+                            songsCount = songsCount,
+                            albumsCount = albumsCount,
+                            artistsCount = artistsCount,
+                            playlistsCount = playlistsCount,
+                            daysListened = daysListenedDeferred.resultOr(0, wait),
+                            peakHour = peakHourDeferred.resultOr(null, wait)?.hour
+                        ).let {
+                            if (songsCount == null && albumsCount == null && artistsCount == null && playlistsCount == null)
+                                it.copy(totals = null) else it
+                        }
+                    }
+
+                    withTimeoutOrNull(LOAD_TIMEOUT_MS) { snapshot(true) } ?: run {
+                        RewindLog.w("rewind of $year still loading; showing available statistics")
+                        _uiState.value = snapshot(false)
+                        snapshot(true)
                     }
                 }
-                if (state == null) {
-                    // Never leave the screen on an endless loader: the summary is shown
-                    // with the sections that were available.
-                    RewindLog.e("rewind of $year not loaded within $LOAD_TIMEOUT_MS ms")
-                    _uiState.value = RewindUiState(isLoading = false, year = year)
-                } else {
-                    RewindLog.d(
-                        "rewind of $year loaded in ${System.currentTimeMillis() - startedAt} ms " +
-                            "(songs=${state.topSongs.size}, albums=${state.topAlbums.size}, " +
-                            "artists=${state.topArtists.size}, playlists=${state.topPlaylists.size})"
-                    )
-                    _uiState.value = state
-                }
+                RewindLog.d(
+                    "rewind of $year loaded in ${System.currentTimeMillis() - startedAt} ms " +
+                        "(songs=${state.topSongs.size}, albums=${state.topAlbums.size}, " +
+                        "artists=${state.topArtists.size}, playlists=${state.topPlaylists.size})"
+                )
+                _uiState.value = state
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 RewindLog.e("error while loading the rewind of $year", e)
-                _uiState.value = RewindUiState(isLoading = false, year = year)
-            } finally {
-                watchdog.cancel()
+                _uiState.value = _uiState.value.copy(isLoading = false)
             }
         }
     }
+
+    private suspend fun <T> Deferred<T>.resultOr(fallback: T, wait: Boolean): T =
+        if (wait || isCompleted) await() else fallback
 
     private suspend fun <T> safeLoad(
         section: String,
@@ -262,7 +258,6 @@ class RewindViewModel(y: Int? = null): ViewModel() {
     companion object {
         private const val TOP_LIMIT = 10
         private const val LOAD_TIMEOUT_MS = 15_000L
-        private const val WATCHDOG_TIMEOUT_MS = 20_000L
     }
 
     private fun calculateSongLevel(minutes: Long): SongLevel {
