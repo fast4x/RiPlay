@@ -49,6 +49,7 @@ import it.fast4x.riplay.server.installAndroidMusicAssistantBridge
 import it.fast4x.riplay.server.installAndroidRelayServer
 import it.fast4x.riplay.services.playback.PlayerService
 import it.fast4x.riplay.extensions.scheduled.workers.YouTubeSyncWorker
+import it.fast4x.riplay.utils.CustomHttpClient
 import it.fast4x.riplay.utils.InitializeEnvironment
 import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.isTVDevice
@@ -615,8 +616,13 @@ class MainApplication : Application(), ImageLoaderFactory {
             else -> coilDiskCacheMaxSize.bytes
         }
 
-
         return ImageLoader.Builder(this)
+            // Usa il client OkHttp condiviso dell'app: stessi timeout, proxy, DoH e logging.
+            // La variante senza HTTP cache evita il doppio caching (Coil ha già la sua DiskCache).
+            // Si usa l'overload lazy di callFactory: è quello raccomandato da Coil perché
+            // il client viene creato alla prima richiesta di rete (background thread) e non
+            // durante il primo accesso al loader sul main thread.
+            .callFactory { CustomHttpClient.okHttpClientWithoutCache }
             .crossfade(true)
             //.allowHardware(if (isAtLeastAndroid8) true else false)
             //.bitmapConfig(if (isAtLeastAndroid8) Bitmap.Config.HARDWARE else Bitmap.Config.ARGB_8888)

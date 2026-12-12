@@ -35,4 +35,20 @@ object CustomHttpClient {
             .build()
     }
 
+    /**
+     * Variante senza HTTP cache, pensata per Coil.
+     *
+     * Coil ha gia' una propria DiskCache dedicata alle immagini: usare anche la
+     * cache HTTP di okHttpClient significherebbe cachare due volte gli stessi byte
+     * e rischiare che le immagini evincano le risposte di API/WebDAV.
+     *
+     * Condivide con [okHttpClient] dispatcher, connection pool, timeout, DNS,
+     * proxy e interceptor: non vengono creati thread o connessioni aggiuntive.
+     */
+    val okHttpClientWithoutCache: OkHttpClient by lazy {
+        okHttpClient.newBuilder()
+            .cache(null)
+            .build()
+    }
+
 }
