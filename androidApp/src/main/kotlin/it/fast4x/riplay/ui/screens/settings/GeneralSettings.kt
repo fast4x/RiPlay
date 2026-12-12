@@ -68,6 +68,7 @@ import it.fast4x.riplay.enums.ArtistNature
 import it.fast4x.riplay.enums.CheckUpdateState
 import it.fast4x.riplay.enums.Countries
 import it.fast4x.riplay.enums.EqualizerType
+import it.fast4x.riplay.enums.LocalHiResMode
 import it.fast4x.riplay.extensions.updater.UpdateDialog
 import it.fast4x.riplay.extensions.zoundhub.ZoundHubClient
 import it.fast4x.riplay.server.RelayManager
@@ -138,6 +139,7 @@ fun GeneralSettings(
     }
 
     val skipSilence = appSettings.skipSilenceEnabled
+    val localHiResMode = appSettings.localHiResMode
     val skipMediaOnError = appSettings.skipMediaOnError
     val youtubeNativeUserAgent = appSettings.youtubeNativeUserAgent
     val youtubeVideoQuality = appSettings.youtubeVideoQuality
@@ -857,7 +859,7 @@ fun GeneralSettings(
                 }
 
 
-                if (search.matchesAny(R.string.video_content_mode_title, R.string.video_content_mode_description, R.string.jump_previous_title, R.string.jump_previous_description, R.string.min_listening_time, R.string.is_min_list_time_for_tips_or_quick_pics, R.string.exclude_songs_with_duration_limit, R.string.exclude_songs_with_duration_limit_description, R.string.pause_between_songs, R.string.player_pause_on_volume_zero, R.string.info_pauses_player_when_volume_zero, R.string.player_auto_load_songs_in_queue, R.string.player_auto_load_songs_in_queue_description, R.string.max_songs_in_queue, R.string.filter_content_type, R.string.persistent_queue, R.string.save_and_restore_playing_songs, R.string.resume_playback_on_start, R.string.resume_automatically_when_app_opens, R.string.close_app_with_back_button, R.string.when_you_use_the_back_button_from_the_home_page, R.string.skip_media_on_error, R.string.skip_media_on_error_description, R.string.skip_silence, R.string.skip_silent_parts_during_playback, R.string.minimum_silence_length, R.string.minimum_silence_length_description, R.string.format_ms, R.string.parental_control, R.string.info_prevent_play_songs_with_age_limitation, R.string.event_shake, R.string.shake_to_change_song)) {
+                if (search.matchesAny(R.string.video_content_mode_title, R.string.video_content_mode_description, R.string.jump_previous_title, R.string.jump_previous_description, R.string.min_listening_time, R.string.is_min_list_time_for_tips_or_quick_pics, R.string.exclude_songs_with_duration_limit, R.string.exclude_songs_with_duration_limit_description, R.string.pause_between_songs, R.string.player_pause_on_volume_zero, R.string.info_pauses_player_when_volume_zero, R.string.player_auto_load_songs_in_queue, R.string.player_auto_load_songs_in_queue_description, R.string.max_songs_in_queue, R.string.filter_content_type, R.string.persistent_queue, R.string.save_and_restore_playing_songs, R.string.resume_playback_on_start, R.string.resume_automatically_when_app_opens, R.string.close_app_with_back_button, R.string.when_you_use_the_back_button_from_the_home_page, R.string.skip_media_on_error, R.string.skip_media_on_error_description, R.string.skip_silence, R.string.skip_silent_parts_during_playback, R.string.local_hires_mode_title, R.string.local_hires_mode_description, R.string.local_hires_mode_auto, R.string.local_hires_mode_hires, R.string.local_hires_mode_compatibility, R.string.local_hires_mode_auto_description, R.string.local_hires_mode_hires_description, R.string.local_hires_mode_compatibility_description, R.string.minimum_silence_length, R.string.minimum_silence_length_description, R.string.format_ms, R.string.parental_control, R.string.info_prevent_play_songs_with_age_limitation, R.string.event_shake, R.string.shake_to_change_song)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_playback))
 
 
@@ -1067,6 +1069,47 @@ fun GeneralSettings(
 
                         RestartPlayerService(restartService, onRestart = { restartService = false })
 
+                    }
+                    // Qualità audio locale (Hi-Res/float): sta accanto alle due
+                    // funzioni che in media3 vengono disattivate dal path float,
+                    // cioè skip silenzio (qui sotto) e velocità/pitch (dialog del
+                    // player): la modalità scelta decide quale privilegiare.
+                    if (search.matchesAny(R.string.local_hires_mode_title, R.string.local_hires_mode_description)) {
+                        EnumValueSelectorSettingsEntry<LocalHiResMode>(
+                            title = stringResource(R.string.local_hires_mode_title),
+                            titleSecondary = stringResource(R.string.local_hires_mode_description),
+                            selectedValue = localHiResMode,
+                            onValueSelected = {
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings(
+                                        appSettingsManager.activeSettings.value.copy(
+                                            localHiResMode = it
+                                        )
+                                    )
+                                }
+                                restartService = true
+                            },
+                            valueText = {
+                                when (it) {
+                                    LocalHiResMode.Auto -> stringResource(R.string.local_hires_mode_auto)
+                                    LocalHiResMode.HiRes -> stringResource(R.string.local_hires_mode_hires)
+                                    LocalHiResMode.Compatibility -> stringResource(R.string.local_hires_mode_compatibility)
+                                }
+                            },
+                            icon = R.drawable.music_equalizer,
+                        )
+
+                        SettingsDescription(
+                            text = stringResource(
+                                when (localHiResMode) {
+                                    LocalHiResMode.Auto -> R.string.local_hires_mode_auto_description
+                                    LocalHiResMode.HiRes -> R.string.local_hires_mode_hires_description
+                                    LocalHiResMode.Compatibility -> R.string.local_hires_mode_compatibility_description
+                                }
+                            )
+                        )
+
+                        RestartPlayerService(restartService, onRestart = { restartService = false })
                     }
                     if (search.matchesAny(R.string.skip_silence)) {
                         SwitchSettingEntry(

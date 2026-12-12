@@ -24,7 +24,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
@@ -55,11 +57,13 @@ import androidx.media3.common.Player.STATE_IDLE
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
 import androidx.media3.exoplayer.ExoPlayer
@@ -70,6 +74,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioOffloadSupportProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
@@ -155,6 +160,7 @@ import it.fast4x.riplay.commonutils.setLikeState
 import it.fast4x.riplay.data.models.Format
 import it.fast4x.riplay.enums.LastFmScrobbleType
 import it.fast4x.riplay.enums.ListenBrainzScrobbleType
+import it.fast4x.riplay.enums.LocalHiResMode
 import it.fast4x.riplay.enums.WallpaperType
 import it.fast4x.riplay.extensions.lastfm.sendNowPlaying
 import it.fast4x.riplay.extensions.lastfm.sendScrobble
@@ -692,6 +698,18 @@ class PlayerService : MediaLibraryService(),
     // ═════════════════════════════════════════════════════════════════
 
     private var eqSetupDone = false
+
+    /**
+     * True se il [DefaultAudioSink] è stato creato con output PCM float
+     * (Hi-Res): in quel caso media3 NON applica la catena velocità/skip-silenzio.
+     * Usato solo per avvisare l'utente (una volta per sessione) se cambia
+     * velocità mentre il float è attivo in modalità [LocalHiResMode.Auto].
+     */
+    @Volatile
+    private var hiResFloatOutputActive = false
+
+    @Volatile
+    private var hiResFloatProcessingHintShown = false
 
     private var consecutivePermanentErrors = 0
 
@@ -1920,6 +1938,24 @@ class PlayerService : MediaLibraryService(),
         } else {
             // ExoPlayer gestisce speed e pitch in modo continuo e perfetto
             hybridPlayer.playbackParameters = PlaybackParameters(speed, pitch)
+
+            // Con l'output float attivo (Hi-Res) media3 bypassa Sonic e skip-silenzio:
+            // se l'utente cambia velocità/pitch in modalità Automatica la modifica
+            // non ha effetto sui brani Hi-Res finché il player non viene ricreato.
+            // Avvisiamo una sola volta per sessione, senza bloccare nulla.
+            if (hiResFloatOutputActive &&
+                appSettings.localHiResMode == LocalHiResMode.Auto &&
+                (kotlin.math.abs(speed - 1f) > 0.001f || kotlin.math.abs(pitch - 1f) > 0.001f) &&
+                !hiResFloatProcessingHintShown
+            ) {
+                hiResFloatProcessingHintShown = true
+                Timber.w("PlayerService Hi-Res float attivo in modalità Auto: velocità/pitch non applicati ai brani Hi-Res")
+                SmartMessage(
+                    message = getString(R.string.local_hires_mode_processing_hint),
+                    type = PopupType.Warning,
+                    context = this,
+                )
+            }
         }
     }
 
@@ -2520,6 +2556,10 @@ class PlayerService : MediaLibraryService(),
             .apply {
                 //addListener(this@PlayerService) // listener è registrato su hybridPlayer
                 //addAnalyticsListener(PlaybackStatsListener(false, this@PlayerService)) // listener è registrato dinamicamente dentro hybridPlayer
+                // Diagnostica Hi-Res: logga il formato PCM effettivo di ogni brano
+                // (bit depth/sample rate), così si può verificare dai log se il
+                // path float è attivo o se il file è stato degradato a 16 bit.
+                addAnalyticsListener(hiResAudioFormatListener)
                 sleepTimerListener = SleepTimerListener(this@PlayerService.serviceScope, this)
                 addListener(sleepTimerListener)
             }
@@ -5491,6 +5531,112 @@ class PlayerService : MediaLibraryService(),
             .setUpstreamDataSourceFactory(upstreamDataSourceFactory)
     }
 
+    /**
+     * Logga il formato SORGENTE che arriva al renderer audio, cioè **prima** del
+     * decoder. Per i file compressi (MP3, AAC, ...) `pcmEncoding` è
+     * invalid/compressed e non dice nulla sul bit depth reale; per i formati con
+     * PCM dichiarato (WAV/FLAC, dove l'extractor legge il bit depth) indica il
+     * bit depth del file.
+     *
+     * Il formato PCM **decodificato** (l'unico che decide il path float/Hi-Res)
+     * viene loggato dal sink come "HiRes sink format" in [createRendersFactory].
+     */
+    private val hiResAudioFormatListener = object : AnalyticsListener {
+        override fun onAudioInputFormatChanged(
+            eventTime: AnalyticsListener.EventTime,
+            format: androidx.media3.common.Format,
+            decoderReuseEvaluation: DecoderReuseEvaluation?
+        ) {
+            val hiRes = Util.isEncodingHighResolutionPcm(format.pcmEncoding)
+            Timber.d(
+                "PlayerService HiRes source format: hiResSource=$hiRes " +
+                    "mime=${format.sampleMimeType} " +
+                    "pcmEncoding=${format.pcmEncoding} (${pcmEncodingLabel(format.pcmEncoding)}) " +
+                    "sampleRate=${format.sampleRate} channels=${format.channelCount} " +
+                    "bitrate=${format.bitrate}"
+            )
+        }
+    }
+
+    /**
+     * Etichetta leggibile per un [C.PcmEncoding]: serve a capire subito dai log
+     * se il decoder ha consegnato 16, 24, 32 bit o float.
+     */
+    private fun pcmEncodingLabel(pcmEncoding: Int): String = when (pcmEncoding) {
+        androidx.media3.common.Format.NO_VALUE -> "n/a (not specified, tipico dei formati compressi)"
+        C.ENCODING_PCM_8BIT -> "8-bit"
+        C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> "16-bit"
+        C.ENCODING_PCM_24BIT, C.ENCODING_PCM_24BIT_BIG_ENDIAN -> "24-bit"
+        C.ENCODING_PCM_32BIT, C.ENCODING_PCM_32BIT_BIG_ENDIAN -> "32-bit"
+        C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_FLOAT_BIG_ENDIAN -> "float"
+        C.ENCODING_PCM_DOUBLE, C.ENCODING_PCM_DOUBLE_BIG_ENDIAN -> "double"
+        C.ENCODING_INVALID -> "invalid/compressed"
+        else -> "unknown($pcmEncoding)"
+    }
+
+    /**
+     * True se la periferica di uscita accetta PCM float
+     * ([AudioFormat.ENCODING_PCM_FLOAT]). Da API 21 in poi AudioTrack lo
+     * supporta sempre; il controllo difende comunque da HAL/periferiche che lo
+     * rifiutano (alcuni TV box): in quel caso meglio degradare a 16 bit che
+     * dichiarare i formati Hi-Res non riproducibili al sink.
+     */
+    private fun isFloatPcmOutputSupported(): Boolean = runCatching {
+        AudioTrack.getMinBufferSize(
+            FLOAT_OUTPUT_PROBE_SAMPLE_RATE,
+            AudioFormat.CHANNEL_OUT_STEREO,
+            AudioFormat.ENCODING_PCM_FLOAT
+        ) > 0
+    }.getOrDefault(false)
+
+    /**
+     * True quando la catena audio custom (Sonic per velocità/pitch +
+     * SilenceSkipping per lo skip del silenzio) deve restare attiva: in quel
+     * caso il path float non è utilizzabile, perché media3 non inserisce la
+     * catena nel pipeline quando il sink scrive float.
+     */
+    private fun isAudioProcessingChainRequired(): Boolean =
+        appSettings.skipSilenceEnabled ||
+            kotlin.math.abs(appSettings.playbackSpeed - 1f) > 0.001f ||
+            kotlin.math.abs(appSettings.playbackPitch - 1f) > 0.001f
+
+    /**
+     * Factory dei renderer usata dal player locale (ExoPlayer).
+     *
+     * La factory personalizzata serve a due esigenze che in media3 si escludono
+     * a vicenda:
+     *  - cambio velocità/pitch ([SonicAudioProcessor]) e rimozione dei silenzi
+     *    ([SilenceSkippingAudioProcessor]), che lavorano solo su PCM a 16 bit;
+     *  - output PCM float, necessario per non degradare i file Hi-Res
+     *    (24/32 bit o float) a 16 bit.
+     *
+     * La scelta è esposta all'utente con [LocalHiResMode] (impostazione "Local
+     * audio quality", accanto a skip silenzio):
+     *  - [LocalHiResMode.Auto]: float (Hi-Res) se all'avvio del player velocità
+     *    e pitch sono 1x e lo skip silenzio è disattivato, altrimenti 16 bit;
+     *  - [LocalHiResMode.HiRes]: float sempre abilitato (qualità massima);
+     *  - [LocalHiResMode.Compatibility]: float sempre disabilitato (16 bit,
+     *    velocità e skip silenzio sempre attivi).
+     *
+     * [DefaultRenderersFactory.setEnableAudioFloatOutput] abilita il float a
+     * livello di factory ma NON lo impone a tutti i brani: [DefaultAudioSink]
+     * usa il path float solo quando il formato PCM in ingresso è ad alta
+     * risoluzione (24 bit, 32 bit, float/double - vedi
+     * [Util.isEncodingHighResolutionPcm]) e il dispositivo supporta l'output
+     * float. Per i formati a 16 bit (MP3, AAC, OGG, FLAC 16 bit/44.1 kHz,
+     * streaming) resta sempre il path a 16 bit con la catena custom qui sotto,
+     * quindi velocità e skip silenzio continuano a funzionare.
+     *
+     * Vale per tutti i contenuti riprodotti da ExoPlayer: file locali, Music
+     * Vault e WebDAV (la decisione dipende dal formato PCM decodificato, non
+     * dal fatto che il file sia on-device o su cloud).
+     *
+     * Nota media3: quando scrive float, [DefaultAudioSink] non inserisce la
+     * catena nel pipeline (Sonic esce solo a 16 bit), quindi sui brani Hi-Res
+     * riprodotti in float velocità e rimozione silenzio non vengono applicate:
+     * è il compromesso documentato da ExoPlayer tra output float e audio
+     * processing.
+     */
     private fun createRendersFactory() = object : DefaultRenderersFactory(this) {
         override fun buildAudioSink(
             context: Context,
@@ -5501,8 +5647,34 @@ class PlayerService : MediaLibraryService(),
             val minimumSilenceDuration = (appSettings.minimumSilenceDuration)
                 .coerceIn(1000L..2_000_000L)
 
-            return DefaultAudioSink.Builder(applicationContext)
-                .setEnableFloatOutput(enableFloatOutput)
+            // `enableFloatOutput` arriva da setEnableAudioFloatOutput(true) qui
+            // sotto: lo teniamo solo se la periferica sa davvero scrivere PCM
+            // float, altrimenti i formati Hi-Res verrebbero dichiarati non
+            // supportati invece di essere convertiti a 16 bit e riprodotti.
+            val deviceSupportsFloatPcm = isFloatPcmOutputSupported()
+            val mode = appSettings.localHiResMode
+            val processingRequired = isAudioProcessingChainRequired()
+
+            // Hi-Res (float) e catena velocità/skip-silenzio si escludono: la
+            // modalità scelta decide quale privilegiare.
+            val floatOutput = enableFloatOutput &&
+                deviceSupportsFloatPcm &&
+                when (mode) {
+                    LocalHiResMode.HiRes -> true
+                    LocalHiResMode.Compatibility -> false
+                    LocalHiResMode.Auto -> !processingRequired
+                }
+
+            Timber.d(
+                "PlayerService createRendersFactory mode=$mode enableFloatOutput=$floatOutput " +
+                    "(factory=$enableFloatOutput deviceSupportsFloatPcm=$deviceSupportsFloatPcm " +
+                    "processingChainRequired=$processingRequired)"
+            )
+
+            hiResFloatOutputActive = floatOutput
+
+            val sink = DefaultAudioSink.Builder(applicationContext)
+                .setEnableFloatOutput(floatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioOffloadSupportProvider(
                     DefaultAudioOffloadSupportProvider(applicationContext)
@@ -5524,8 +5696,31 @@ class PlayerService : MediaLibraryService(),
                 .apply {
                     if (isAtLeastAndroid10) setOffloadMode(AudioSink.OFFLOAD_MODE_DISABLED)
                 }
+
+            // Diagnostica Hi-Res: al sink arriva il PCM *decodificato*, l'unico
+            // formato che conta per il path float (il log "HiRes source format"
+            // mostra invece il formato sorgente, prima del decoder: per MP3/AAC
+            // ha pcmEncoding invalid e non dice nulla sul bit depth).
+            // ForwardingAudioSink inoltra ogni chiamata: nessun cambio di comportamento.
+            return object : ForwardingAudioSink(sink) {
+                override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+                    val format = audioSinkConfig.format
+                    val floatPath = floatOutput && Util.isEncodingHighResolutionPcm(format.pcmEncoding)
+                    Timber.d(
+                        "PlayerService HiRes sink format: floatPath=$floatPath " +
+                            "pcmEncoding=${format.pcmEncoding} (${pcmEncodingLabel(format.pcmEncoding)}) " +
+                            "sampleRate=${format.sampleRate} channels=${format.channelCount}"
+                    )
+                    super.configure(audioSinkConfig)
+                }
+            }
         }
-    }.setExtensionRendererMode(EXTENSION_RENDERER_MODE_PREFER) // prefer extension renderers to opus format
+    }
+        .setExtensionRendererMode(EXTENSION_RENDERER_MODE_PREFER) // prefer extension renderers to opus format
+        // Hi-Res (locale/WebDAV): abilita il path float di DefaultAudioSink, che
+        // media3 applica SOLO ai formati PCM 24/32 bit o float. Il valore finale
+        // dipende da LocalHiResMode (vedi KDoc sopra e buildAudioSink).
+        .setEnableAudioFloatOutput(true)
 
     /**
      * Raccoglie lo stato corrente del player e lo pubblica alla pipeline widget.
@@ -6745,6 +6940,10 @@ class PlayerService : MediaLibraryService(),
         // richieste di salto sullo stesso brano (handlePlayNext ha un debounce di 2s).
         private const val MEDLEY_TICK_MS = 500L
         private const val MEDLEY_SKIP_RETRY_MS = 3_000L
+
+        // Sample rate usato solo per sondare il supporto di AudioTrack a PCM float
+        // (vedi isFloatPcmOutputSupported): 44.1 kHz stereo è il caso più comune.
+        private const val FLOAT_OUTPUT_PROBE_SAMPLE_RATE = 44_100
 
         const val NOTIFICATION_ID = 1001
         val NOTIFICATION_CHANNEL_ID = globalContext().resources.getString(R.string.player_notification_channel_id)
