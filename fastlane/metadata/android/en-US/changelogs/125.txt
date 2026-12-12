@@ -1,0 +1,4 @@
+* Refactor and redesign Listener Level UI
+* Refactor Statistics and History screens with detailed analytics and windowing
+* Add local Hi-Res PCM float audio output mode support
+* Uodated translations
