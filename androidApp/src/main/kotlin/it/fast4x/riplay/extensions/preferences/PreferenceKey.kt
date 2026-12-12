@@ -22,6 +22,7 @@ enum class PreferenceKey(val key: String) {
     COLOR_PALETTE_NAME("colorPaletteName"),
     COLOR_PALETTE_MODE("colorPaletteMode"),
     THUMBNAIL_ROUNDNESS("thumbnailRoundness"),
+    LEGACY_THEME_MIGRATION_DONE("legacy_theme_migration_done"),
     COIL_DISK_CACHE_MAX_SIZE("coilDiskCacheMaxSize"),
     EXO_PLAYER_DISK_CACHE_MAX_SIZE("exoPlayerDiskCacheMaxSize"),
     EXO_PLAYER_MIN_TIME_FOR_EVENT("exoPlayerMinTimeForEvent"),

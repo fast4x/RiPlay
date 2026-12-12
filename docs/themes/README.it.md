@@ -47,7 +47,7 @@ docs/themes/
 ### Regole
 
 - `id` deve essere univoco e non può coincidere con un tema built-in
-  (`aura`, `deck`, `zen`, `noir`, `prism`, `groove`).
+  (`aura`, `deck`, `zen`, `noir`, `prism`, `groove`, `studio`).
 - `settings` è una **delta**: contiene solo i campi diversi dai default di
   `AppearanceSettings`. I campi mancanti usano i default dell'app.
 - `version` segue il formato semver (`1.0.0`).

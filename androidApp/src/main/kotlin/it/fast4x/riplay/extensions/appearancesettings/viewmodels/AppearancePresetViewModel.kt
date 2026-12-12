@@ -133,7 +133,7 @@ class AppearancePresetViewModel(
             name = "Aura (Default)",
             author = "Fast4x",
             source = PresetSource.BUILTIN,
-            settings = AppearanceSettings.Aura
+            settings = AppearanceSettings.Aura.withCarouselAction()
         )
     }
 

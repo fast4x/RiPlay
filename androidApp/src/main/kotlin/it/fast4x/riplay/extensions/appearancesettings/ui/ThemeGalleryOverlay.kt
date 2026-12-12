@@ -158,7 +158,7 @@ private fun ThemeGalleryCard(
                 )
             } else {
                 Image(
-                    painter = painterResource(preset.imageRes ?: R.drawable.presetx),
+                    painter = painterResource(preset.imageRes ?: R.drawable.theme_preview_placeholder),
                     contentDescription = preset.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

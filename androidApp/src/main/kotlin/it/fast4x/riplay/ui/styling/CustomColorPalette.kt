@@ -21,6 +21,7 @@ fun customColorPalette(colorPalette: ColorPalette, context: Context, isSystemInD
         textSecondary = Color(appearanceSettings.customThemeLight_TextSecondary),
         textDisabled = Color(appearanceSettings.customThemeLight_TextDisabled),
         iconButtonPlayer = Color(appearanceSettings.customThemeLight_IconButtonPlayer),
+        onAccent = Color(appearanceSettings.customThemeLight_OnAccent),
         accent = Color(appearanceSettings.customThemeLight_Accent)
     )
 
@@ -34,6 +35,7 @@ fun customColorPalette(colorPalette: ColorPalette, context: Context, isSystemInD
         textSecondary = Color(appearanceSettings.customThemeDark_TextSecondary),
         textDisabled = Color(appearanceSettings.customThemeDark_TextDisabled),
         iconButtonPlayer = Color(appearanceSettings.customThemeDark_IconButtonPlayer),
+        onAccent = Color(appearanceSettings.customThemeDark_OnAccent),
         accent = Color(appearanceSettings.customThemeDark_Accent)
     )
 

@@ -22,7 +22,7 @@ TAG_RE = re.compile(r"^[a-z0-9-]{1,24}$")
 CHECKSUM_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 
 REQUIRED_FIELDS = ("id", "name", "author", "version", "settings")
-BUILTIN_IDS = {"aura", "deck", "zen", "noir", "prism", "groove"}
+BUILTIN_IDS = {"aura", "deck", "zen", "noir", "prism", "groove", "studio"}
 
 
 def load_json(path: Path):

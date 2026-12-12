@@ -1771,7 +1771,14 @@ fun AppearancePresetDialog(
     onClick4: () -> Unit,
     onClick5: () -> Unit
 ) {
-    val images = listOf(R.drawable.preset0,R.drawable.preset1,R.drawable.preset2,R.drawable.preset3,R.drawable.preset4,R.drawable.preset5)
+    val images = listOf(
+        R.drawable.theme_preview_aura,
+        R.drawable.theme_preview_deck,
+        R.drawable.theme_preview_zen,
+        R.drawable.theme_preview_noir,
+        R.drawable.theme_preview_prism,
+        R.drawable.theme_preview_groove
+    )
     val pagerStateAppearance = rememberPagerState(pageCount = { images.size })
 
     Dialog(

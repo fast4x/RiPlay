@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.appearancesettings.utils.toDto
+import it.fast4x.riplay.extensions.preferences.PreferenceKey
 import it.fast4x.riplay.extensions.preferences.preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -328,9 +329,21 @@ class AppearancePresetRepositoryImpl(
         }
 
     override suspend fun ensurePresetsMigrated() {
+        val preferences = context.preferences
+        val migrationAlreadyDone =
+            preferences.getBoolean(PreferenceKey.LEGACY_THEME_MIGRATION_DONE.key, false)
+        val auraExists = dao.getPresetById("aura") != null
         val existingLegacy = dao.getPresetById(user_custom_legacy_preset)
 
-        if (existingLegacy == null) {
+        // La migrazione legacy serve solo alla prima transizione al nuovo
+        // sistema temi. Se l'utente ha già cancellato "My old theme", non
+        // deve ricomparire a ogni apertura del theme manager o riavvio.
+        if (shouldMigrateLegacyThemePreset(
+                migrationAlreadyDone = migrationAlreadyDone,
+                auraExists = auraExists,
+                legacyExists = existingLegacy != null,
+            )
+        ) {
             // Estrae le impostazioni vecchie usando la vecchia funzione
             val oldSettings = AppearanceSettings.fromCurrentSettings(appContext())
 
@@ -346,10 +359,16 @@ class AppearancePresetRepositoryImpl(
 
             // Imposto come attivo solo alla prima migrazione.
             dao.setActivePreset(user_custom_legacy_preset)
-        } else if (existingLegacy.isBuiltIn) {
+        } else if (existingLegacy?.isBuiltIn == true) {
             // Fix per le installazioni precedenti in cui il tema migrato
             // era stato marcato erroneamente come built-in (non eliminabile).
             dao.upsertPreset(existingLegacy.copy(isBuiltIn = false))
+        }
+
+        if (!migrationAlreadyDone) {
+            preferences.edit {
+                putBoolean(PreferenceKey.LEGACY_THEME_MIGRATION_DONE.key, true)
+            }
         }
 
         // Upsert dei built-in: aggiunge i nuovi temi e aggiorna le definizioni
@@ -385,6 +404,17 @@ class AppearancePresetRepositoryImpl(
 
     companion object {
 
+        /**
+         * La migrazione legacy va eseguita una sola volta: solo se non è
+         * ancora stata fatta, non esistono built-in (prima transizione) e
+         * non esiste già "My old theme".
+         */
+        internal fun shouldMigrateLegacyThemePreset(
+            migrationAlreadyDone: Boolean,
+            auraExists: Boolean,
+            legacyExists: Boolean,
+        ): Boolean = !migrationAlreadyDone && !auraExists && !legacyExists
+
         private const val REMOTE_INDEX_URL =
             "https://fast4x.github.io/RiPlay/themes/index.json"
         private const val REMOTE_CATALOG_URL =
@@ -411,50 +441,79 @@ class AppearancePresetRepositoryImpl(
             AppearancePreset(
                 id = "aura",
                 name = "Aura",
-                imageRes = R.drawable.preset0,
-                author = "Fast4x",
+                imageRes = R.drawable.theme_preview_aura,
+                author = "RiPlay",
+                description = "Dynamic, airy and neutral.",
+                tags = listOf("dynamic", "minimal", "light", "dark"),
+                version = "1.1.0",
                 source = PresetSource.BUILTIN,
-                settings = AppearanceSettings.Aura
+                settings = AppearanceSettings.Aura.withCarouselAction()
             ),
             AppearancePreset(
                 id = "deck",
                 name = "Deck",
-                imageRes = R.drawable.preset1,
-                author = "Fast4x",
+                imageRes = R.drawable.theme_preview_deck,
+                author = "RiPlay",
+                description = "Pure black with stacked cover cards and carousel.",
+                tags = listOf("dark", "carousel", "editorial"),
+                version = "1.1.0",
                 source = PresetSource.BUILTIN,
-                settings = AppearanceSettings.Deck
+                settings = AppearanceSettings.Deck.withCarouselAction()
             ),
             AppearancePreset(
                 id = "zen",
                 name = "Zen",
-                imageRes = R.drawable.preset2,
-                author = "Fast4x",
+                imageRes = R.drawable.theme_preview_zen,
+                author = "RiPlay",
+                description = "No artwork, no distractions: just the music.",
+                tags = listOf("minimal", "dark", "focus"),
+                version = "1.1.0",
                 source = PresetSource.BUILTIN,
-                settings = AppearanceSettings.Zen
+                settings = AppearanceSettings.Zen.withCarouselAction()
             ),
             AppearancePreset(
                 id = "noir",
                 name = "Noir",
-                imageRes = R.drawable.preset3,
-                author = "Fast4x",
+                imageRes = R.drawable.theme_preview_noir,
+                author = "RiPlay",
+                description = "Pure black, expanded cover and vinyl mood.",
+                tags = listOf("black", "vinyl", "modern"),
+                version = "1.1.0",
                 source = PresetSource.BUILTIN,
-                settings = AppearanceSettings.Noir
+                settings = AppearanceSettings.Noir.withCarouselAction()
             ),
             AppearancePreset(
                 id = "prism",
                 name = "Prism",
-                imageRes = R.drawable.preset4,
-                author = "Fast4x",
+                imageRes = R.drawable.theme_preview_prism,
+                author = "RiPlay",
+                description = "Animated gradients and sharp shapes.",
+                tags = listOf("gradient", "vivid", "experimental"),
+                version = "1.1.0",
                 source = PresetSource.BUILTIN,
-                settings = AppearanceSettings.Prism
+                settings = AppearanceSettings.Prism.withCarouselAction()
             ),
             AppearancePreset(
                 id = "groove",
                 name = "Groove",
-                imageRes = R.drawable.preset5,
-                author = "Fast4x",
+                imageRes = R.drawable.theme_preview_groove,
+                author = "RiPlay",
+                description = "Cover colors, wavy timeline and playful controls.",
+                tags = listOf("colorful", "playful", "cover"),
+                version = "1.1.0",
                 source = PresetSource.BUILTIN,
-                settings = AppearanceSettings.Groove
+                settings = AppearanceSettings.Groove.withCarouselAction()
+            ),
+            AppearancePreset(
+                id = "studio",
+                name = "Studio",
+                imageRes = R.drawable.theme_preview_studio,
+                author = "RiPlay",
+                description = "Graphite surfaces and RiPlay green.",
+                tags = listOf("dark", "graphite", "green", "editorial"),
+                version = "1.1.0",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Studio.withCarouselAction()
             ),
         )
 

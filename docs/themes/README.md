@@ -47,7 +47,7 @@ docs/themes/
 ### Rules
 
 - `id` must be unique and must not match a built-in theme
-  (`aura`, `deck`, `zen`, `noir`, `prism`, `groove`).
+  (`aura`, `deck`, `zen`, `noir`, `prism`, `groove`, `studio`).
 - `settings` is a **delta**: it contains only the fields that differ from the
   `AppearanceSettings` defaults. Missing fields use the app defaults.
 - `version` follows semver (`1.0.0`).

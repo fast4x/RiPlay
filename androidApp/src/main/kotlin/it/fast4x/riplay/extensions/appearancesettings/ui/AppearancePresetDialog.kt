@@ -99,7 +99,7 @@ fun AppearancePresetDialog(
     val dialogScope = rememberCoroutineScope()
     val presets = if (showCatalog) catalogPresets else installedPresets
 
-    val images = presets.map { it.imageRes ?: R.drawable.preset0 }
+    val images = presets.map { it.imageRes ?: R.drawable.theme_preview_placeholder }
     val pagerStateAppearance = rememberPagerState(pageCount = { images.size })
 
     val appearanceSettingsManager = LocalAppearanceSettingsManager.current
@@ -445,7 +445,7 @@ fun AppearancePresetDialog(
                     )
                 } else {
                     Image(
-                        painter = painterResource(preset.imageRes ?: R.drawable.presetx),
+                        painter = painterResource(preset.imageRes ?: R.drawable.theme_preview_placeholder),
                         contentDescription = preset.name,
                         contentScale = ContentScale.Inside,
                         modifier = imageModifier

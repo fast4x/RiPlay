@@ -187,6 +187,7 @@ fun UiSettings(
                             customThemeLight_TextSecondary = DefaultLightColorPalette.textSecondary.hashCode(),
                             customThemeLight_TextDisabled = DefaultLightColorPalette.textDisabled.hashCode(),
                             customThemeLight_IconButtonPlayer = DefaultLightColorPalette.iconButtonPlayer.hashCode(),
+                            customThemeLight_OnAccent = DefaultLightColorPalette.onAccent.hashCode(),
                             customThemeLight_Accent = DefaultLightColorPalette.accent.hashCode()
                         )
                         appearanceSettingsManager.updatePreset(new)
@@ -212,6 +213,7 @@ fun UiSettings(
                             customThemeDark_TextSecondary = DefaultDarkColorPalette.textSecondary.hashCode(),
                             customThemeDark_TextDisabled = DefaultDarkColorPalette.textDisabled.hashCode(),
                             customThemeDark_IconButtonPlayer = DefaultDarkColorPalette.iconButtonPlayer.hashCode(),
+                            customThemeDark_OnAccent = DefaultDarkColorPalette.onAccent.hashCode(),
                             customThemeDark_Accent = DefaultDarkColorPalette.accent.hashCode()
                         )
                         appearanceSettingsManager.updatePreset(new)
