@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -79,7 +79,7 @@ fun InternalEqualizerScreen(equalizerHelper: EqualizerHelper) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)
-                .background(colorPalette().background1, RoundedCornerShape(16.dp)),
+                .background(colorPalette().background1, getSurfaceShape()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(

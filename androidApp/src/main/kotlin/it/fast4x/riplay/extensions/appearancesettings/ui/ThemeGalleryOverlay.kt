@@ -38,6 +38,7 @@ import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePreset
 import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.getSurfaceShape
 import it.fast4x.riplay.utils.typography
 
 @Composable
@@ -136,7 +137,7 @@ private fun ThemeGalleryCard(
 ) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(getSurfaceShape())
             .background(
                 if (active) ThemeManagerPalette.accent.copy(alpha = 0.16f)
                 else ThemeManagerPalette.background1

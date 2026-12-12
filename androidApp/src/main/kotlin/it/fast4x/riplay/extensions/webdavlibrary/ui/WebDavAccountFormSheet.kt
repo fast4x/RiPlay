@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getRoundnessShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -114,7 +114,7 @@ fun WebDavAccountFormSheet(
                 leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = getRoundnessShape(),
                 colors = textFieldColors
             )
 
@@ -126,7 +126,7 @@ fun WebDavAccountFormSheet(
                 leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = getRoundnessShape(),
                 colors = textFieldColors
             )
 
@@ -138,7 +138,7 @@ fun WebDavAccountFormSheet(
                 leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = getRoundnessShape(),
                 colors = textFieldColors
             )
 
@@ -162,7 +162,7 @@ fun WebDavAccountFormSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = getRoundnessShape(),
                 colors = textFieldColors
             )
 
@@ -175,13 +175,13 @@ fun WebDavAccountFormSheet(
                 placeholder = { Text(stringResource(R.string.webdav_form_folder_placeholder)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = getRoundnessShape(),
                 colors = textFieldColors
             )
 
             // SWITCH SORGENTE MUSICALE
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = getRoundnessShape(),
                 color = colorPalette().textSecondary.copy(alpha = .2f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -212,7 +212,7 @@ fun WebDavAccountFormSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = getRoundnessShape(),
                     color = colorPalette().textSecondary.copy(alpha = .2f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -263,7 +263,7 @@ fun WebDavAccountFormSheet(
                 enabled = testState !is WebDavLibraryViewModel.TestConnectionState.Testing
                         && testState !is WebDavLibraryViewModel.TestConnectionState.Success,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = getRoundnessShape()
             ) {
                 if (testState is WebDavLibraryViewModel.TestConnectionState.Testing) {
                     CircularProgressIndicator(
@@ -316,7 +316,7 @@ fun WebDavAccountFormSheet(
                 // Abilitato al Salva solo se il test è ok
                 enabled = testState is WebDavLibraryViewModel.TestConnectionState.Success,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = getRoundnessShape()
             ) {
                 Text(stringResource(R.string.webdav_form_save_button), style = typography().s)
             }

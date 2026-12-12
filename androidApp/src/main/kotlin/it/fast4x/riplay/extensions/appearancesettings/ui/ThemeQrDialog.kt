@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -33,6 +32,8 @@ import it.fast4x.riplay.extensions.qrcodeanalyzer.QrCodeExporter
 import it.fast4x.riplay.extensions.qrcodeanalyzer.generateQrCode
 import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.getDialogShape
+import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.launch
 
@@ -61,7 +62,7 @@ fun ThemeQrDialog(
         ) {
             Surface(
                 color = ThemeManagerPalette.background1,
-                shape = RoundedCornerShape(16.dp),
+                shape = getDialogShape(),
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
@@ -91,7 +92,7 @@ fun ThemeQrDialog(
                             modifier = Modifier
                                 .padding(vertical = 16.dp)
                                 .size(280.dp)
-                                .background(Color.White, RoundedCornerShape(8.dp))
+                                .background(Color.White, getRoundnessShape())
                                 .padding(8.dp)
                         )
                     } else {

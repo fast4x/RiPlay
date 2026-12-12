@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -30,6 +29,8 @@ import coil.compose.AsyncImage
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.appearancesettings.models.AppearancePreset
 import it.fast4x.riplay.ui.styling.medium
+import it.fast4x.riplay.utils.getDialogShape
+import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.typography
 
 @Composable
@@ -53,7 +54,7 @@ fun ThemeApplyConfirmDialog(
         ) {
             Surface(
                 color = ThemeManagerPalette.background1,
-                shape = RoundedCornerShape(16.dp),
+                shape = getDialogShape(),
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
@@ -76,7 +77,7 @@ fun ThemeApplyConfirmDialog(
                             modifier = Modifier
                                 .padding(top = 12.dp)
                                 .size(140.dp)
-                                .background(Color.Black, RoundedCornerShape(10.dp))
+                                .background(Color.Black, getRoundnessShape())
                         )
                     } else {
                         Image(
@@ -86,7 +87,7 @@ fun ThemeApplyConfirmDialog(
                             modifier = Modifier
                                 .padding(top = 12.dp)
                                 .size(140.dp)
-                                .background(Color.Black, RoundedCornerShape(10.dp))
+                                .background(Color.Black, getRoundnessShape())
                         )
                     }
 

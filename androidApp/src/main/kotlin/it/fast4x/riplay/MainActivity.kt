@@ -1130,7 +1130,7 @@ class MainActivity : AppCompatActivity() {
                                 applyFontPadding,
                                 fontType
                             ),
-                            thumbnailShape = thumbnailRoundness.shape()
+                            thumbnailRoundness = thumbnailRoundness
                         )
                     )
                 //}
@@ -1216,9 +1216,9 @@ class MainActivity : AppCompatActivity() {
 
             // Imposta tema, colore, font e shape della thumbnail
             LaunchedEffect(Unit, appearanceSettings, appSettings, lightTheme) {
-                // Imposta thumbnail shape
+                // Imposta la scala di forma globale
                 appearance = appearance.copy(
-                    thumbnailShape = appearanceSettings.value.thumbnailRoundness.shape()
+                    thumbnailRoundness = appearanceSettings.value.thumbnailRoundness
                 )
                 // Imposta appearance in base al tema selezionato
                 val colorPaletteName =

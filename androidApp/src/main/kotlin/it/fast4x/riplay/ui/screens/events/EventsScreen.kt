@@ -15,7 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -131,7 +131,7 @@ fun EventsScreen() {
                 containerColor = colorPalette().background1.copy(alpha = 0.5f)
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = getSurfaceShape(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -313,7 +313,7 @@ fun FrequencySelector(
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
+                .clip(getSurfaceShape())
                 .background(color = colorPalette().background0)
                 .clickable { if (isWeekly) onToggle(false) }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -337,7 +337,7 @@ fun FrequencySelector(
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
+                .clip(getSurfaceShape())
                 .background(color = colorPalette().background0)
                 .clickable { if (!isWeekly) onToggle(true) }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -375,7 +375,7 @@ fun EventActionButton(
             containerColor = colorPalette().background0,
             contentColor = colorPalette().text
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = getSurfaceShape(),
         border = BorderStroke(1.dp, colorPalette().textDisabled)
     ) {
         Text(
@@ -399,7 +399,7 @@ fun SecondaryEventActionButton(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = getSurfaceShape(),
         border = BorderStroke(
             1.dp,
             if (enabled) colorPalette().accent else colorPalette().textDisabled
@@ -545,7 +545,7 @@ fun AutoBackupContent(
                 .fillMaxWidth()
                 .clickable { launchFolderPicker(selectedFolderUri) },
             colors = CardDefaults.cardColors(containerColor = colorPalette().background0),
-            shape = RoundedCornerShape(12.dp),
+            shape = getSurfaceShape(),
             border = BorderStroke(
                 1.dp,
                 if (selectedFolderUri.isNotEmpty()) colorPalette().accent else colorPalette().textDisabled.copy(

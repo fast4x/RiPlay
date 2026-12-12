@@ -31,8 +31,15 @@ fun ThumbnailRoundness.surfaceShape(): Shape =
 fun ThumbnailRoundness.dialogShape(): Shape =
     shapeAtRadius(radius + ShapeOffsets.dialog)
 
-fun ThumbnailRoundness.sheetShape(): Shape =
-    shapeAtRadius(radius + ShapeOffsets.sheet)
+fun ThumbnailRoundness.sheetShape(): Shape {
+    val sheetRadius = radius + ShapeOffsets.sheet
+    return if (sheetRadius <= 0.dp) {
+        RectangleShape
+    } else {
+        // Un bottom sheet arrotonda solo gli angoli superiori.
+        RoundedCornerShape(topStart = sheetRadius, topEnd = sheetRadius)
+    }
+}
 
 /**
  * Normalizza un raggio salvato da una versione precedente sui quattro valori
@@ -44,4 +51,11 @@ fun normalizeRadiusDp(saved: Int): Int = when {
     saved <= 4 -> 4
     saved <= 8 -> 8
     else -> 12
+}
+
+fun thumbnailRoundnessFromRadius(saved: Int): ThumbnailRoundness = when (normalizeRadiusDp(saved)) {
+    0 -> ThumbnailRoundness.None
+    4 -> ThumbnailRoundness.Light
+    8 -> ThumbnailRoundness.Medium
+    else -> ThumbnailRoundness.Heavy
 }

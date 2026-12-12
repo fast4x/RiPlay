@@ -71,6 +71,7 @@ import it.fast4x.riplay.ui.screens.playlist.PlaylistScreen
 import it.fast4x.riplay.ui.screens.podcast.PodcastScreen
 import it.fast4x.riplay.ui.screens.search.SearchScreen
 import it.fast4x.riplay.ui.screens.settings.SettingsScreen
+import it.fast4x.riplay.ui.screens.designlab.DesignLabScreen
 import it.fast4x.riplay.ui.screens.statistics.StatisticsScreen
 import it.fast4x.riplay.ui.screens.welcome.WelcomeScreen
 import it.fast4x.riplay.utils.ShowVideoOrSongInfo
@@ -512,6 +513,13 @@ fun AppNavigation(
             SettingsScreen(
                 navController = navController,
                 miniPlayer = { miniPlayer(NavRoutes.settings.name) },
+            )
+        }
+
+        composable(route = NavRoutes.designLab.name) {
+            DesignLabScreen(
+                navController = navController,
+                miniPlayer = { miniPlayer(NavRoutes.designLab.name) },
             )
         }
 

@@ -227,7 +227,8 @@ fun LocalPlaylistSongs(
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
 
     val context = LocalContext.current
-    val (colorPalette, typography, thumbnailShape) = LocalAppearance.current
+    val (colorPalette, typography, appearanceRoundness) = LocalAppearance.current
+    val thumbnailShape = appearanceRoundness.shape()
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalGlobalSheetState.current
     val selectedQueue = LocalSelectedQueue.current

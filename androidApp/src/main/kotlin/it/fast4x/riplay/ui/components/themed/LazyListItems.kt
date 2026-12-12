@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.getRoundnessShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import it.fast4x.riplay.ui.screens.settings.SettingsEntryGroupText
 import it.fast4x.riplay.ui.screens.settings.SettingsGroupSpacer
 
@@ -42,7 +42,7 @@ fun LazyListScope.settingsItem(
         item {
             Column( modifier = Modifier
                 .padding(horizontal = 24.dp, vertical = 12.dp)
-                .background(colorPalette().background1, shape = getRoundnessShape())
+                .background(colorPalette().background1, shape = getSurfaceShape())
                 .fillMaxWidth()
 
             ) {
@@ -117,12 +117,12 @@ fun LazyListScope.settingsGroupCard(
                 .fillMaxWidth()
                 .background(
                     colorPalette().background2,
-                    shape = getRoundnessShape()
+                    shape = getSurfaceShape()
                 )
                 .border(
                     1.dp,
                     colorPalette().text.copy(alpha = 0.07f),
-                    getRoundnessShape()
+                    getSurfaceShape()
                 )
         ) {
             content()
@@ -147,12 +147,12 @@ fun LazyListScope.settingsGroupCardWithTitle(
                     .fillMaxWidth()
                     .background(
                         colorPalette().background2,
-                        shape = getRoundnessShape()
+                        shape = getSurfaceShape()
                     )
                     .border(
                         1.dp,
                         colorPalette().text.copy(alpha = 0.07f),
-                        getRoundnessShape()
+                        getSurfaceShape()
                     )
             ) {
                 content()

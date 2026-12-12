@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getRoundnessShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -182,7 +182,7 @@ fun UpnpCastSelector(
                         textStyle = androidx.compose.ui.text.TextStyle(color = colorPalette.text),
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(getRoundnessShape())
                             .background(colorPalette.background1)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         decorationBox = { innerTextField ->
@@ -200,7 +200,7 @@ fun UpnpCastSelector(
                     Spacer(modifier = Modifier.width(10.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(getRoundnessShape())
                             .background(colorPalette.background1)
                             .clickable {
                                 val host = manualIp.trim().substringBefore(":")
@@ -256,7 +256,7 @@ fun RelayLinkRow(label: String, url: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(getRoundnessShape())
             .clickable { onClick() }
             .padding(horizontal = 4.dp, vertical = 6.dp)
     ) {

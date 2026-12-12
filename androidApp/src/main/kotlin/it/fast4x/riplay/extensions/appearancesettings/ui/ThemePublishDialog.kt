@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,8 @@ import it.fast4x.riplay.extensions.appearancesettings.models.ThemePublishJson
 import it.fast4x.riplay.extensions.appearancesettings.utils.checksum
 import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.getDialogShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import it.fast4x.riplay.utils.typography
 
 private val THEME_ID_REGEX = Regex("^[a-z0-9][a-z0-9._-]{2,63}$")
@@ -112,7 +113,7 @@ fun ThemePublishDialog(
         ) {
             Surface(
                 color = ThemeManagerPalette.background1,
-                shape = RoundedCornerShape(16.dp),
+                shape = getDialogShape(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -132,7 +133,7 @@ fun ThemePublishDialog(
                             .padding(top = 8.dp)
                             .background(
                                 ThemeManagerPalette.background2,
-                                RoundedCornerShape(8.dp)
+                                getSurfaceShape()
                             )
                             .padding(12.dp)
                     ) {

@@ -71,7 +71,7 @@ import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.getRoundnessShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.DelicateCoroutinesApi
 
@@ -309,12 +309,12 @@ fun SettingsCardContainer(
             .fillMaxWidth()
             .background(
                 colorPalette().background2,
-                shape = getRoundnessShape()
+                shape = getSurfaceShape()
             )
             .border(
                 1.dp,
                 colorPalette().text.copy(alpha = 0.07f),
-                getRoundnessShape()
+                getSurfaceShape()
             )
     ) {
         content()
@@ -498,12 +498,12 @@ fun SettingsGroup(
                 .fillMaxWidth()
                 .background(
                     colorPalette().background2,
-                    shape = getRoundnessShape()
+                    shape = getSurfaceShape()
                 )
                 .border(
                     1.dp,
                     colorPalette().text.copy(alpha = 0.07f),
-                    getRoundnessShape()
+                    getSurfaceShape()
                 )
         ) {
             content()

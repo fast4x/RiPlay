@@ -3,7 +3,7 @@ package it.fast4x.riplay.extensions.nextvisualizer.modern
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -68,7 +68,7 @@ fun PlayerVisualizerHero() {
         modifier = Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .clip(RoundedCornerShape(24.dp)),
+            .clip(getSurfaceShape()),
         state = heroState,
         barColor = MaterialTheme.colorScheme.primary,
         peakColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),

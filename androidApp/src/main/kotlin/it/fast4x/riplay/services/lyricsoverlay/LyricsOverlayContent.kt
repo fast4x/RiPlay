@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getRoundnessShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,7 +138,7 @@ fun LyricsOverlayContent(
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(getSurfaceShape())
             .background(OverlayBackgroundColor)
             .overlayDrag()
     ) {
@@ -157,8 +158,8 @@ fun LyricsOverlayContent(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.35f), getRoundnessShape())
+                        .border(1.dp, Color.White.copy(alpha = 0.18f), getRoundnessShape())
                         .padding(horizontal = 6.dp, vertical = 3.dp)
                 ) {
                     OverlayChip(
@@ -456,7 +457,7 @@ private fun OverlayChip(
         fontSize = 10.sp,
         fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(getRoundnessShape())
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 2.dp)
     )

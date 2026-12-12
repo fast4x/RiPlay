@@ -2,7 +2,7 @@ package it.fast4x.riplay.extensions.musicbrainz.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getSurfaceShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -220,7 +220,7 @@ private fun AlbumHeader(
             contentDescription = null,
             modifier = Modifier
                 .size(200.dp)
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(getSurfaceShape()),
             contentScale = ContentScale.Crop
         )
         Spacer(Modifier.height(16.dp))

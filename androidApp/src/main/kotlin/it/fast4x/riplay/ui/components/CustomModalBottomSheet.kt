@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.enums.ColorPaletteMode
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.utils.getSheetShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,7 +36,7 @@ fun CustomModalBottomSheet(
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean? = true,
     sheetGestureEnabled: Boolean = true,
-    shape: Shape = BottomSheetDefaults.ExpandedShape,
+    shape: Shape? = null,
     containerColor: Color = colorPalette().background0,
     contentColor: Color = contentColorFor(containerColor),
     tonalElevation: Dp = BottomSheetDefaults.Elevation,
@@ -60,7 +61,7 @@ fun CustomModalBottomSheet(
             modifier = modifier,
             sheetState = sheetState,
             sheetGesturesEnabled = sheetGestureEnabled,
-            shape = shape,
+            shape = shape ?: getSheetShape(),
             containerColor = containerColor,
             contentColor = contentColor,
             tonalElevation = tonalElevation,

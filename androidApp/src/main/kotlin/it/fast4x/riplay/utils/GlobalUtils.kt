@@ -14,6 +14,9 @@ import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.cast.ritune.models.RiTuneDevice
 import it.fast4x.riplay.cast.upnp.models.UpnpDevice
 import it.fast4x.riplay.ui.styling.LocalAppearance
+import it.fast4x.riplay.ui.styling.dialogShape
+import it.fast4x.riplay.ui.styling.sheetShape
+import it.fast4x.riplay.ui.styling.surfaceShape
 
 @Composable
 fun getAppSettingsForComposable() = LocalAppSettingsManager.current.activeSettings.collectAsStateWithLifecycle().value
@@ -43,6 +46,18 @@ fun getlastFmSessionKey() = getAppSettings().lastFMSessionToken
 @Composable
 @ReadOnlyComposable
 fun getRoundnessShape(): Shape = LocalAppearance.current.thumbnailShape
+
+@Composable
+@ReadOnlyComposable
+fun getSurfaceShape(): Shape = LocalAppearance.current.thumbnailRoundness.surfaceShape()
+
+@Composable
+@ReadOnlyComposable
+fun getDialogShape(): Shape = LocalAppearance.current.thumbnailRoundness.dialogShape()
+
+@Composable
+@ReadOnlyComposable
+fun getSheetShape(): Shape = LocalAppearance.current.thumbnailRoundness.sheetShape()
 
 fun isPersistentQueueEnabled() = getAppSettings().persistentQueue
 fun isPipModeAutoEnabled() = getAppSettings().enablePictureInPictureAuto

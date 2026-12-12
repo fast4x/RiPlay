@@ -1992,4 +1992,19 @@
     <string name="history_summary_title">Your history</string>
     <string name="history_songs_count">%1$s songs</string>
     <string name="history_load_more">Show more</string>
+    <!-- Design Lab -->
+    <string name="design_lab">Design Lab</string>
+    <string name="design_lab_description">Local preview of the shape scale. Changes are not saved until you tap Apply.</string>
+    <string name="design_lab_radius">Corner radius</string>
+    <string name="design_lab_apply">Apply to RiPlay</string>
+    <string name="design_lab_applied">Shape scale already applied</string>
+    <string name="design_lab_active">Active setting: %1$s</string>
+    <string name="design_lab_artwork">Artwork and cards</string>
+    <string name="design_lab_song_row">Song row</string>
+    <string name="design_lab_surface">Panel</string>
+    <string name="design_lab_dialog">Dialog</string>
+    <string name="design_lab_sheet">Bottom sheet</string>
+    <string name="design_lab_typography">Typography</string>
+    <string name="design_lab_spacing">Spacing</string>
+    <string name="design_lab_palette">Palette</string>
 </resources>

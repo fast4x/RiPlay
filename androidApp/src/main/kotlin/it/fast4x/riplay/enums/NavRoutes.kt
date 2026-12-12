@@ -16,6 +16,7 @@ enum class NavRoutes {
     search,
     searchOnlineEntity,
     settings,
+    designLab,
     statistics,
     newAlbums,
     moodsPage,

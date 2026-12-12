@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.utils.getRoundnessShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,7 +24,7 @@ fun TagChip(
         modifier = modifier.then(
             if (onClick != null) Modifier.clickable { onClick() } else Modifier
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = getRoundnessShape(),
         color = MaterialTheme.colorScheme.secondaryContainer
     ) {
         Text(
