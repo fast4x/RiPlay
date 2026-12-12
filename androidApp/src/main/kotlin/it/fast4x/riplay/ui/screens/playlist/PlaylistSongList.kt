@@ -162,6 +162,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import it.fast4x.riplay.enums.ExportType
+import it.fast4x.riplay.extensions.exporter.Exporter
+import java.text.SimpleDateFormat
+import java.util.Date
 
 @ExperimentalSerializationApi
 @ExperimentalTextApi
@@ -301,6 +308,49 @@ fun PlaylistSongList(
     }
 
     val coroutineScope = rememberCoroutineScope()
+
+    // Export CSV della playlist (stesso flusso usato dalle playlist locali)
+    var isExporting by rememberSaveable { mutableStateOf(false) }
+    var plistName by remember { mutableStateOf(playlistPage?.playlist?.title ?: "") }
+
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportType.CSV.mimeExport)) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+
+            coroutineScope.launch(Dispatchers.IO) {
+                Exporter.exportTo(
+                    ExportType.CSV,
+                    context,
+                    uri,
+                    playlistSongs.map { it.asSong },
+                    browseId,
+                    plistName
+                )
+            }
+        }
+
+    if (isExporting) {
+        InputTextDialog(
+            onDismiss = { isExporting = false },
+            title = stringResource(R.string.enter_the_playlist_name),
+            value = playlistPage?.playlist?.title ?: "",
+            placeholder = stringResource(R.string.enter_the_playlist_name),
+            setValue = { text ->
+                plistName = text
+                try {
+                    @SuppressLint("SimpleDateFormat")
+                    val dateFormat = SimpleDateFormat("yyyyMMddHHmmss")
+                    exportLauncher.launch("RMPlaylist_${text.take(20)}_${dateFormat.format(Date())}")
+                } catch (e: ActivityNotFoundException) {
+                    SmartMessage(
+                        context.resources.getString(R.string.info_not_find_app_create_doc),
+                        type = PopupType.Warning,
+                        context = context
+                    )
+                }
+            }
+        )
+    }
 
 
     if (isImportingPlaylist) {
@@ -810,6 +860,21 @@ fun PlaylistSongList(
                                     onLongClick = {
                                         SmartMessage(
                                             context.resources.getString(R.string.share_with_external_app),
+                                            context = context
+                                        )
+                                    }
+                                )
+
+                                HeaderIconButton(
+                                    icon = R.drawable.export,
+                                    enabled = playlistPage?.songs?.isNotEmpty() == true,
+                                    color = colorPalette().text,
+                                    onClick = {
+                                        isExporting = true
+                                    },
+                                    onLongClick = {
+                                        SmartMessage(
+                                            context.resources.getString(R.string.export_playlist),
                                             context = context
                                         )
                                     }

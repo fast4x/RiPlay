@@ -116,6 +116,7 @@ import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.ui.styling.align
 import it.fast4x.riplay.utils.asMediaItem
+import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.ui.styling.center
 import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.utils.applyIf
@@ -171,6 +172,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
 import kotlin.time.Duration.Companion.milliseconds
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import it.fast4x.riplay.enums.ExportType
+import it.fast4x.riplay.extensions.exporter.Exporter
+import java.text.SimpleDateFormat
+import java.util.Date
 
 @ExperimentalSerializationApi
 @OptIn(ExperimentalMaterial3Api::class)
@@ -407,6 +415,49 @@ fun AlbumDetails(
 
     var selectItems by remember {
         mutableStateOf(false)
+    }
+
+    // Export CSV dell'album (stesso flusso usato dalle playlist locali)
+    var isExporting by rememberSaveable { mutableStateOf(false) }
+    var plistName by remember { mutableStateOf(album?.title ?: "") }
+
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportType.CSV.mimeExport)) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+
+            coroutineScope.launch(Dispatchers.IO) {
+                Exporter.exportTo(
+                    ExportType.CSV,
+                    context,
+                    uri,
+                    if (listMediaItems.isEmpty()) songs else listMediaItems.map { it.asSong },
+                    browseId,
+                    plistName
+                )
+            }
+        }
+
+    if (isExporting) {
+        InputTextDialog(
+            onDismiss = { isExporting = false },
+            title = stringResource(R.string.enter_the_playlist_name),
+            value = album?.title ?: albumPage?.album?.title ?: "",
+            placeholder = stringResource(R.string.enter_the_playlist_name),
+            setValue = { text ->
+                plistName = text
+                try {
+                    @SuppressLint("SimpleDateFormat")
+                    val dateFormat = SimpleDateFormat("yyyyMMddHHmmss")
+                    exportLauncher.launch("RMAlbum_${text.take(20)}_${dateFormat.format(Date())}")
+                } catch (e: ActivityNotFoundException) {
+                    SmartMessage(
+                        context.resources.getString(R.string.info_not_find_app_create_doc),
+                        type = PopupType.Warning,
+                        context = context
+                    )
+                }
+            }
+        )
     }
 
     var showSelectDialog by remember {
@@ -1130,6 +1181,9 @@ fun AlbumDetails(
                                                         }
                                                     },
                                                     disableScrollingText = disableScrollingText,
+                                                    onExport = {
+                                                        isExporting = true
+                                                    },
                                                 )
                                             }
                                         }

@@ -81,7 +81,8 @@ fun AlbumsItemGridMenu(
     onGoToPlaylist: ((Long) -> Unit)? = null,
     onAddToFavourites: (() -> Unit)? = null,
     disableScrollingText: Boolean,
-    onBlacklist: (() -> Unit)? = null
+    onBlacklist: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null
 ) {
     val appSettingsManager = LocalAppSettingsManager.current
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
@@ -474,6 +475,19 @@ fun AlbumsItemGridMenu(
                             onClick = {
                                 onDismiss()
                                 onBlacklist()
+                            }
+                        )
+                    }
+
+                    onExport?.let {
+                        GridMenuItem(
+                            icon = R.drawable.export,
+                            title = R.string.export_playlist,
+                            colorIcon = color,
+                            colorText = color,
+                            onClick = {
+                                onDismiss()
+                                onExport()
                             }
                         )
                     }
