@@ -126,6 +126,15 @@
     <string name="when_device_is_connected">When a wired or bluetooth device is connected</string>
     <string name="skip_silence">Skip silence</string>
     <string name="skip_silent_parts_during_playback">Skip silent parts during playback</string>
+    <string name="local_hires_mode_title">Local audio quality</string>
+    <string name="local_hires_mode_description">Hi-Res output for local, Music Vault and WebDAV playback</string>
+    <string name="local_hires_mode_auto">Automatic</string>
+    <string name="local_hires_mode_hires">Hi-Res</string>
+    <string name="local_hires_mode_compatibility">Compatibility</string>
+    <string name="local_hires_mode_auto_description">Hi-Res (float) when playback speed is 1x and skip silence is off, otherwise 16-bit. Speed and skip silence keep working; changing these options needs a player restart to switch mode.</string>
+    <string name="local_hires_mode_hires_description">Float output for Hi-Res files (24/32-bit), full resolution preserved. Playback speed and skip silence are not applied to those tracks.</string>
+    <string name="local_hires_mode_compatibility_description">16-bit output: playback speed and skip silence always work, Hi-Res files are reduced to 16-bit.</string>
+    <string name="local_hires_mode_processing_hint">Hi-Res output is active: playback speed and skip silence are not applied to Hi-Res tracks. Change \"Local audio quality\" or restart the player.</string>
     <string name="loudness_normalization">Loudness normalization</string>
     <string name="autoadjust_the_volume">Adjust the volume to a fixed level</string>
     <string name="interact_with_the_system_equalizer">Interact with the system equalizer</string>
