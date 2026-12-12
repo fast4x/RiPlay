@@ -129,6 +129,7 @@ import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.asVideoMediaItem
 import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
+import it.fast4x.riplay.utils.isBlacklisted
 import it.fast4x.riplay.utils.toMediaItem
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
@@ -186,7 +187,9 @@ fun HomePageLocal(
     var selectedCountryCode by rememberPreference(SELECTED_COUNTRY_CODE.key, Countries.ZZ)
 
     val blacklisted = remember {
-        Database.blacklisted(listOf(BlacklistType.Song.name, BlacklistType.Video.name))
+        // Tutte le tipologie: le sezioni Home contengono brani, album, artisti
+        // e playlist, ognuno con la propria entry di blacklist.
+        Database.blacklisted(BlacklistType.entries.map { it.name })
     }.collectAsState(initial = null, context = Dispatchers.IO)
 
     // Filtro "nascondi contenuti AI" (ZoundHub): attivo solo con catalogo pronto.
@@ -198,12 +201,13 @@ fun HomePageLocal(
     val loadDataMutex = Mutex()
 
     fun Environment.RelatedPage?.copyFiltered(blacklist: List<Blacklist>?): Environment.RelatedPage? {
-        val blacklistedPaths = blacklist?.map { it.path }
+        // Filtro tipo-aware: ogni item viene confrontato con la blacklist del
+        // proprio tipo (brano/video, album, artista, playlist).
         return this?.copy(
-            songs = songs?.filter { blacklistedPaths?.contains(it.key) == false },
-            artists = artists?.filter { blacklistedPaths?.contains(it.key) == false },
-            playlists = playlists?.filter { blacklistedPaths?.contains(it.key) == false },
-            albums = albums?.filter { blacklistedPaths?.contains(it.key) == false }
+            songs = songs?.filterNot { blacklist.isBlacklisted(it) },
+            artists = artists?.filterNot { blacklist.isBlacklisted(it) },
+            playlists = playlists?.filterNot { blacklist.isBlacklisted(it) },
+            albums = albums?.filterNot { blacklist.isBlacklisted(it) }
         )
     }
 
@@ -237,7 +241,8 @@ fun HomePageLocal(
                         PlayEventsType.MostPlayed -> {
                             val songs = Database.trending(3).distinctUntilChanged().first()
                             val song = songs.firstOrNull { item ->
-                                blacklisted.value?.map { it.path }?.contains(item.id) == false
+                                !blacklisted.value.isBlacklisted(BlacklistType.Song, item.id) &&
+                                        !blacklisted.value.isBlacklisted(BlacklistType.Video, item.id)
                             }
                             val songId = if (song?.isLocal == true) song.mediaId else song?.id
 
@@ -245,15 +250,16 @@ fun HomePageLocal(
                                 // Leggo relatedPage dalla cache se disponibile
                                 if (relatedPage == null && HomeDataCache.relatedPage != null
                                     && trending?.id == HomeDataCache.trending?.id) {
-                                    relatedPage = HomeDataCache.relatedPage
+                                    relatedPage = HomeDataCache.relatedPage.copyFiltered(blacklisted.value)
                                     trending = HomeDataCache.trending
                                 } else {
-                                    relatedPage = Environment.relatedPage(
+                                    // In cache salvo la pagina NON filtrata: i filtri
+                                    // (blacklist) vengono riapplicati ad ogni lettura.
+                                    val result = Environment.relatedPage(
                                         NextBody(videoId = (songId ?: "HZnNt9nnEhw"))
-                                    )?.getOrNull().let { result ->
-                                        result?.copyFiltered(blacklisted.value)
-                                    }
-                                    HomeDataCache.relatedPage = relatedPage
+                                    )?.getOrNull()
+                                    HomeDataCache.relatedPage = result
+                                    relatedPage = result?.copyFiltered(blacklisted.value)
                                 }
                             }
                             trending = song
@@ -265,22 +271,24 @@ fun HomePageLocal(
                             val songs = Database.lastPlayed(numSongs).distinctUntilChanged().first()
                             val song = (if (playEventType == PlayEventsType.LastPlayed) songs
                             else songs.shuffled()).firstOrNull { item ->
-                                blacklisted.value?.map { it.path }?.contains(item.id) == false
+                                !blacklisted.value.isBlacklisted(BlacklistType.Song, item.id) &&
+                                        !blacklisted.value.isBlacklisted(BlacklistType.Video, item.id)
                             }
                             val songId = if (song?.isLocal == true) song.mediaId else song?.id
 
                             if (relatedPage == null || trending?.id != song?.id || trending?.mediaId != song?.id) {
                                 if (relatedPage == null && HomeDataCache.relatedPage != null
                                     && trending?.id == HomeDataCache.trending?.id) {
-                                    relatedPage = HomeDataCache.relatedPage
+                                    relatedPage = HomeDataCache.relatedPage.copyFiltered(blacklisted.value)
                                     trending = HomeDataCache.trending
                                 } else {
-                                    relatedPage = Environment.relatedPage(
+                                    // In cache salvo la pagina NON filtrata: i filtri
+                                    // (blacklist) vengono riapplicati ad ogni lettura.
+                                    val result = Environment.relatedPage(
                                         NextBody(videoId = (songId ?: "HZnNt9nnEhw"))
-                                    )?.getOrNull().let { result ->
-                                        result?.copyFiltered(blacklisted.value)
-                                    }
-                                    HomeDataCache.relatedPage = relatedPage
+                                    )?.getOrNull()
+                                    HomeDataCache.relatedPage = result
+                                    relatedPage = result?.copyFiltered(blacklisted.value)
                                 }
                             }
                             trending = song
@@ -341,7 +349,7 @@ fun HomePageLocal(
 
         if (HomeDataCache.homePage != null) homePage = HomeDataCache.homePage
         if (HomeDataCache.discoverPage != null) discoverPage = HomeDataCache.discoverPage
-        if (HomeDataCache.relatedPage != null) relatedPage = HomeDataCache.relatedPage
+        if (HomeDataCache.relatedPage != null) relatedPage = HomeDataCache.relatedPage.copyFiltered(blacklisted.value)
         if (HomeDataCache.trending != null) trending = HomeDataCache.trending
     }
 
@@ -827,7 +835,7 @@ fun HomePageLocal(
 
                         LazyRow(contentPadding = endPaddingValues) {
                             items(sectionItemsAiFiltered.filter { item ->
-                                blacklisted.value?.map { bl -> bl.path }?.contains(item?.key) == false
+                                !blacklisted.value.isBlacklisted(item)
                             }) { item ->
                                 when (item) {
                                     is Environment.SongItem -> {

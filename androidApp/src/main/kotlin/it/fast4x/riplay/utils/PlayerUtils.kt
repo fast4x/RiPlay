@@ -27,6 +27,7 @@ import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Queues
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.enums.DurationInMinutes
+import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.MusicVaultState
 import it.fast4x.riplay.services.playback.PlayerService
@@ -367,16 +368,34 @@ fun Player.excludeMediaItems(mediaItems: List<MediaItem>, context: Context): Lis
         }
 
         // --- Blacklist (DB) ---
+        // Carico le entry una sola volta: il controllo per item è in memoria e
+        // la cartella del brano viene letta dal DB solo se esiste almeno una
+        // entry di tipo Folder (evita 2-3 query per ogni brano della coda).
+        val blacklistEntries = runBlocking(Dispatchers.IO) {
+            runCatching {
+                Database.blacklistedN(
+                    listOf(
+                        BlacklistType.Song.name,
+                        BlacklistType.Video.name,
+                        BlacklistType.Folder.name
+                    )
+                )
+            }.getOrDefault(emptyList())
+        }
+        val hasFolderRules = blacklistEntries.any { it.type == BlacklistType.Folder.name }
+
         filteredMediaItems = filteredMediaItems.filter { item ->
             try {
                 if (item.mediaId.isEmpty()) return@filter true
+                if (blacklistEntries.isBlacklistedSong(item.mediaId)) return@filter false
+                if (!hasFolderRules) return@filter true
 
-                val isBlacklisted = runBlocking(Dispatchers.IO) {
-                    Database.blacklisted(item.mediaId)
-                } != 0L
+                val folder = runBlocking(Dispatchers.IO) {
+                    Database.songDao().getById(item.mediaId)?.folder
+                }
 
                 // Mantieni l'item se NON è blacklistato
-                !isBlacklisted
+                !blacklistEntries.isBlacklistedSong(item.mediaId, folder)
             } catch (e: Exception) {
                 Timber.e(e, "Errore DB blacklist per ${item.mediaId}")
                 true
@@ -433,8 +452,8 @@ fun Player.excludeMediaItem(mediaItem: MediaItem, context: Context): Boolean {
         val listed = try {
             if (mediaItem.mediaId.isNotEmpty()) {
                 runBlocking(Dispatchers.IO) {
-                    Database.blacklisted(mediaItem.mediaId)
-                } != 0L
+                    isSongBlacklisted(mediaItem.mediaId)
+                }
             } else {
                 false
             }

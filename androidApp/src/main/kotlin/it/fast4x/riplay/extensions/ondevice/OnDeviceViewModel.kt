@@ -207,9 +207,14 @@ class OnDeviceViewModel(application: Application) : AndroidViewModel(application
                 else
                     cursor.getString(relativePathIdx)?.substringBeforeLast("/") ?: ""
 
+                // Id del brano nel DB (es. "LOCAL_123"): necessario per applicare
+                // anche le blacklist per singolo brano oltre a quelle per cartella.
+                val songId = "$LOCAL_KEY_PREFIX$id"
+
                 val exclude = blacklist.checkIf(relativePath)
                         || blacklist.checkIf("/$relativePath")
                         || blacklist.checkIf(mediaId ?: "")
+                        || blacklist.checkIf(songId)
                         || relativePath.contains("WhatsApp")
 
                 if (exclude) continue
@@ -222,7 +227,6 @@ class OnDeviceViewModel(application: Application) : AndroidViewModel(application
                 val bitrate      = if (isAtLeastAndroid11) cursor.getInt(bitrateIdx) else 0
                 val fileSize     = cursor.getInt(fileSizeIdx)
                 val dateModified = cursor.getLong(dateModifiedIdx)
-                val songId       = "$LOCAL_KEY_PREFIX$id"
                 val albumUri     = ContentUris.withAppendedId(albumUriBase, albumId)
                 val durationText = duration.milliseconds.toComponents { minutes, seconds, _ ->
                     "$minutes:${seconds.toString().padStart(2, '0')}"

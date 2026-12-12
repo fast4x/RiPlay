@@ -96,6 +96,7 @@ import androidx.compose.ui.draw.alpha
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.components.themed.OfflineBanner
 import it.fast4x.riplay.utils.HomeDataCache
+import it.fast4x.riplay.utils.isBlacklisted
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.asVideoMediaItem
@@ -158,7 +159,9 @@ fun HomePageOnline(
     val refreshScope = rememberCoroutineScope()
 
     val blacklisted = remember {
-        Database.blacklisted(listOf(BlacklistType.Song.name, BlacklistType.Video.name))
+        // Tutte le tipologie: le sezioni Home contengono brani, album, artisti
+        // e playlist, ognuno con la propria entry di blacklist.
+        Database.blacklisted(BlacklistType.entries.map { it.name })
     }.collectAsState(initial = null, context = Dispatchers.IO)
 
     val loadDataMutex = Mutex()
@@ -529,7 +532,7 @@ fun HomePageOnline(
                         } else {
                             LazyRow(contentPadding = endPaddingValues) {
                                 items(section.items.filter { item ->
-                                    blacklisted.value?.map { it.path }?.contains(item?.key) == false
+                                    !blacklisted.value.isBlacklisted(item)
                                         && item?.zoundHubArtistNames()?.let { zoundHubAiHidden(it) } != true
                                 }) { item ->
                                     when (item) {

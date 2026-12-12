@@ -117,6 +117,8 @@ import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
 import it.fast4x.riplay.ui.components.themed.LayoutWithAdaptiveThumbnail
+import it.fast4x.riplay.ui.components.themed.Menu
+import it.fast4x.riplay.ui.components.themed.MenuEntry
 import it.fast4x.riplay.extensions.smoothloader.Loader
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
 import it.fast4x.riplay.ui.components.themed.NonQueuedMediaItemMenu
@@ -154,6 +156,7 @@ import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.utils.languageDestination
 import it.fast4x.riplay.utils.mediaItemSetLiked
 import it.fast4x.riplay.utils.YouTubeSyncQueue
+import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -875,6 +878,40 @@ fun PlaylistSongList(
                                     onLongClick = {
                                         SmartMessage(
                                             context.resources.getString(R.string.export_playlist),
+                                            context = context
+                                        )
+                                    }
+                                )
+
+                                // Aggiunge alla blacklist la playlist online corrente.
+                                // Il browseId normalizzato è lo stesso identificatore
+                                // usato dai filtri di Home e sezioni online.
+                                HeaderIconButton(
+                                    icon = R.drawable.ellipsis_horizontal,
+                                    color = colorPalette().text,
+                                    onClick = {
+                                        menuState.display {
+                                            Menu {
+                                                MenuEntry(
+                                                    icon = R.drawable.alert_circle,
+                                                    text = stringResource(R.string.add_to_blacklist),
+                                                    onClick = {
+                                                        menuState.hide()
+                                                        val onlinePlaylist = playlistPage?.playlist
+                                                        if (onlinePlaylist != null)
+                                                            insertOrUpdateBlacklist(onlinePlaylist)
+                                                        else
+                                                            localPlaylist?.let {
+                                                                insertOrUpdateBlacklist(it)
+                                                            }
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onLongClick = {
+                                        SmartMessage(
+                                            context.resources.getString(R.string.add_to_blacklist),
                                             context = context
                                         )
                                     }

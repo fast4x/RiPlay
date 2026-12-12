@@ -108,6 +108,8 @@ import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
 import it.fast4x.riplay.ui.components.themed.AutoResizeText
+import it.fast4x.riplay.ui.components.themed.Menu
+import it.fast4x.riplay.ui.components.themed.MenuEntry
 import it.fast4x.riplay.ui.components.themed.FontSizeRange
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.MultiFloatingActionsContainer
@@ -148,6 +150,7 @@ import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.isPrimaryAction
 import it.fast4x.riplay.utils.YouTubeSyncQueue
+import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -734,6 +737,48 @@ fun ArtistOverview(
                                     )
                                 },
 
+                            )
+                        }
+
+                        // Menu dell'artista: da qui si può aggiungere l'artista
+                        // online alla blacklist (l'entità è già persistita sopra).
+                        artist?.let { currentArtist ->
+                            HeaderIconButton(
+                                icon = R.drawable.ellipsis_horizontal,
+                                color = colorPalette().text,
+                                onClick = {
+                                    menuState.display {
+                                        val artistThumbnailSizeDp = Dimensions.thumbnails.song + 20.dp
+                                        Menu {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(end = 12.dp)
+                                            ) {
+                                                ArtistItem(
+                                                    artist = currentArtist,
+                                                    thumbnailSizePx = artistThumbnailSizeDp.px,
+                                                    thumbnailSizeDp = artistThumbnailSizeDp,
+                                                    disableScrollingText = disableScrollingText,
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            MenuEntry(
+                                                icon = R.drawable.alert_circle,
+                                                text = stringResource(R.string.add_to_blacklist),
+                                                onClick = {
+                                                    menuState.hide()
+                                                    insertOrUpdateBlacklist(currentArtist)
+                                                }
+                                            )
+                                        }
+                                    }
+                                },
+                                onLongClick = {
+                                    SmartMessage(
+                                        context.resources.getString(R.string.add_to_blacklist),
+                                        context = context
+                                    )
+                                }
                             )
                         }
 

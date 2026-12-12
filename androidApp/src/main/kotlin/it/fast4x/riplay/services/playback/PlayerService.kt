@@ -115,6 +115,7 @@ import it.fast4x.riplay.extensions.alarm.EXTRA_ALARM_ID
 import it.fast4x.riplay.extensions.alarm.loadAlarmOptions
 import it.fast4x.riplay.extensions.alarm.loadAlarms
 import it.fast4x.riplay.utils.intent
+import it.fast4x.riplay.utils.isSongBlacklisted
 import it.fast4x.riplay.utils.isAtLeastAndroid10
 import it.fast4x.riplay.utils.isAtLeastAndroid12
 import it.fast4x.riplay.utils.isAtLeastAndroid13
@@ -3912,7 +3913,8 @@ class PlayerService : MediaLibraryService(),
 
         var blacklisted = false
         runBlocking(Dispatchers.IO) {
-            blacklisted = Database.blacklisted(mediaItem.mediaId) > 0
+            // Match diretto sull'id + eventuale blacklist della cartella del brano.
+            blacklisted = mediaItem.mediaId.isNotEmpty() && isSongBlacklisted(mediaItem.mediaId)
         }
         if (blacklisted) {
             handlePlayNext("onMediaItemTransition blacklisted")

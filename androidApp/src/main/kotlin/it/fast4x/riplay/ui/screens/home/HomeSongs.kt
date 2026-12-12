@@ -184,6 +184,7 @@ import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiHiddenPredicate
 import it.fast4x.riplay.ui.components.themed.zoundHubArtistNames
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
+import it.fast4x.riplay.utils.isBlacklistedSong
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.sequences.filter
 
@@ -423,17 +424,21 @@ fun HomeSongs(
         sortOrder,
         showHiddenSongs,
         showOnDevicePlaylist,
-        zoundHubAiHidden
+        zoundHubAiHidden,
+        blacklisted.value
     ) {
-        val blacklistPaths = blacklisted.value?.map { it.path } ?: emptyList()
+        val blacklistEntries = blacklisted.value.orEmpty()
 
         combine(
             Database.songs(sortBy, sortOrder, showHiddenSongs),
             Database.songsEntityOnDevice()
         ) { db, onDevice -> db to onDevice }
             .map { (db, onDevice) ->
+                // Song/Video: match esatto sull'id; Folder: match sulla cartella
+                // del brano (in precedenza le entry Folder venivano confrontate
+                // per uguaglianza con l'id e non nascondevano mai nulla).
                 fun isVisible(e: SongEntity): Boolean =
-                    blacklistPaths.none { it == e.song.id } &&
+                    !blacklistEntries.isBlacklistedSong(e.song.id, e.song.folder) &&
                             !zoundHubAiHidden(e.song.zoundHubArtistNames())
 
                 val dbFiltered = db.filter(::isVisible)

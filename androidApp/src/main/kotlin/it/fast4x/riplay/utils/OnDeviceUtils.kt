@@ -6,13 +6,12 @@ import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.enums.OnDeviceFolderSortBy
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.extensions.ondevice.Folder
-import it.fast4x.riplay.data.models.OnDeviceBlacklistPath
+import it.fast4x.riplay.data.models.Blacklist
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongEntity
 import it.fast4x.riplay.enums.BlacklistType
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 
 class OnDeviceOrganize {
@@ -151,32 +150,33 @@ class OnDeviceOrganize {
 }
 
 class OnDeviceBlacklist() {
-    var paths: List<OnDeviceBlacklistPath> = emptyList()
-
-    init {
-
-            CoroutineScope(Dispatchers.IO).launch {
-                paths = try {
-                    Database.blacklistedN(
-                        listOf(
-                            BlacklistType.Song.name,
-                            BlacklistType.Video.name,
-                            BlacklistType.Folder.name
-                        )
-                    )
-                        .map { OnDeviceBlacklistPath(path = it.path) }
-                } catch (e: Exception) {
-                    Timber.e("OnDeviceBlacklist error ${e.stackTraceToString()}")
-                    emptyList()
-                }
-            }
-
-
+    /**
+     * Entry abilitate (Song/Video/Folder) caricate in modo SINCRONO.
+     *
+     * Prima il caricamento avveniva in una coroutine lanciata da `init`: la
+     * scansione di MediaStore chiamava subito `checkIf()` con la lista ancora
+     * vuota, quindi la blacklist non veniva mai applicata ai brani on-device.
+     * Il costruttore è usato solo dentro `loadAudioFilesInternal()` (IO thread).
+     */
+    val entries: List<Blacklist> = try {
+        runBlocking(Dispatchers.IO) {
+            Database.blacklistedN(
+                listOf(
+                    BlacklistType.Song.name,
+                    BlacklistType.Video.name,
+                    BlacklistType.Folder.name
+                )
+            )
+        }
+    } catch (e: Exception) {
+        Timber.e("OnDeviceBlacklist error ${e.stackTraceToString()}")
+        emptyList()
     }
 
-    fun checkIf(path: String): Boolean {
-        if (paths.isEmpty()) return false
-        //Timber.d("OnDeviceBlacklist paths ${paths.map { it.path }} contains path $path")
-        return paths.any { path.startsWith(it.path) }
-    }
+    /** Path abilitati (mantenuto per compatibilità con i controlli esistenti). */
+    val paths: List<String>
+        get() = entries.map { it.path }
+
+    fun checkIf(path: String): Boolean =
+        entries.any { isBlacklistedPath(it.type, it.path, path) }
 }

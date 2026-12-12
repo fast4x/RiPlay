@@ -85,6 +85,7 @@ import androidx.compose.ui.draw.alpha
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.components.themed.OfflineBanner
 import it.fast4x.riplay.utils.HomeDataCache
+import it.fast4x.riplay.utils.isBlacklisted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -157,7 +158,9 @@ fun HomePageMixed(
     val parentalControlEnabled = appSettings.parentalControlEnabled
 
     val blacklisted = remember {
-        Database.blacklisted(listOf(BlacklistType.Song.name, BlacklistType.Video.name))
+        // Tutte le tipologie: le sezioni Home contengono brani, album, artisti
+        // e playlist, ognuno con la propria entry di blacklist.
+        Database.blacklisted(BlacklistType.entries.map { it.name })
     }.collectAsState(initial = null, context = Dispatchers.IO)
 
     val loadDataMutex = Mutex()
@@ -202,7 +205,8 @@ fun HomePageMixed(
                         PlayEventsType.MostPlayed -> {
                             val songs = Database.trending(3).distinctUntilChanged().first()
                             val song = songs.firstOrNull { item ->
-                                blacklisted.value?.map { it.path }?.contains(item.id) == false
+                                !blacklisted.value.isBlacklisted(BlacklistType.Song, item.id) &&
+                                        !blacklisted.value.isBlacklisted(BlacklistType.Video, item.id)
                             }
                             val songId = if (song?.isLocal == true) song.mediaId else song?.id
 
@@ -230,7 +234,8 @@ fun HomePageMixed(
                             val songs = Database.lastPlayed(numSongs).distinctUntilChanged().first()
                             val song = (if (playEventType == PlayEventsType.LastPlayed) songs
                             else songs.shuffled()).firstOrNull { item ->
-                                blacklisted.value?.map { it.path }?.contains(item.id) == false
+                                !blacklisted.value.isBlacklisted(BlacklistType.Song, item.id) &&
+                                        !blacklisted.value.isBlacklisted(BlacklistType.Video, item.id)
                             }
                             val songId = if (song?.isLocal == true) song.mediaId else song?.id
 

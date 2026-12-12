@@ -166,6 +166,7 @@ import it.fast4x.riplay.utils.globalContext
 import it.fast4x.riplay.utils.mediaItemSetLiked
 import it.fast4x.riplay.utils.isPrimaryAction
 import it.fast4x.riplay.utils.YouTubeSyncQueue
+import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -1050,6 +1051,9 @@ fun AlbumDetails(
                                                         showDialogChangeAlbumCover = true
                                                     },
                                                     album = it,
+                                                    onBlacklist = {
+                                                        insertOrUpdateBlacklist(it)
+                                                    },
                                                     onPlayNext = {
                                                         if (listMediaItems.isEmpty()) {
                                                             binder?.hybridPlayer?.addNext(

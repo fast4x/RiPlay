@@ -30,6 +30,7 @@ import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.enums.NavigationBarPosition
+import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.themed.FloatingActionsContainerWithScrollToTop
@@ -44,6 +45,7 @@ import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
+import it.fast4x.riplay.utils.isBlacklistedSong
 import kotlinx.serialization.ExperimentalSerializationApi
 
 @ExperimentalTextApi
@@ -78,10 +80,23 @@ fun LocalSongSearch(
     val lazyListState = rememberLazyListState()
     val disableScrollingText = appearanceSettings.disableScrollingText
 
+    // Blacklist: i brani blacklistati (o appartenenti a cartelle blacklistate)
+    // non devono comparire nei risultati di ricerca locale.
+    val blacklist by remember {
+        Database.blacklisted(
+            listOf(
+                BlacklistType.Song.name,
+                BlacklistType.Video.name,
+                BlacklistType.Folder.name
+            )
+        )
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+
     // Filtro "nascondi contenuti AI" (ZoundHub): attivo solo con catalogo pronto.
     // FIX FREEZE v1.3: filtraggio su Dispatchers.Default (produceState), la UI
     // non si blocca mai alla prima attivazione con cache fredda.
     val visibleSongs = rememberZoundHubAiFiltered(items) { it.artistsText }
+        .filter { !blacklist.isBlacklistedSong(it.id, it.folder) }
 
     val focusRequester = remember {
         FocusRequester()

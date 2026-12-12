@@ -140,6 +140,7 @@ import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.cleanOnDeviceName
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
+import it.fast4x.riplay.utils.isBlacklisted
 import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.viewTypeToolbutton
 import it.fast4x.riplay.utils.YouTubeSyncQueue
@@ -279,10 +280,11 @@ fun HomePlaylists(
         }
     }
 
-    val blacklistIds by remember {
-        Database.blacklisted(listOf(BlacklistType.Playlist.name))
-            .map { list -> list.mapTo(hashSetOf()) { it.path } }
-    }.collectAsStateWithLifecycle(initialValue = emptySet())
+    // La blacklist delle playlist locali usa il tipo Playlist; le "playlist"
+    // on-device sono cartelle e vengono salvate con tipo Folder.
+    val blacklistEntries by remember {
+        Database.blacklisted(listOf(BlacklistType.Playlist.name, BlacklistType.Folder.name))
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     fun PlaylistPreview.matchesType(type: PlaylistType): Boolean  {
         val listPrefix = when (playlistType) {
@@ -300,11 +302,21 @@ fun HomePlaylists(
         }
     }
 
-    val itemsOnDisplay = remember(items, search.input, blacklistIds, playlistType) {
+    val itemsOnDisplay = remember(items, search.input, blacklistEntries, playlistType) {
         val q = search.input
         items.asSequence()
             .filter { q.isBlank() || it.playlist.name.contains(q, true) }
-            .filter { it.playlist.id.toString() !in blacklistIds }
+            .filter { preview ->
+                when {
+                    // Playlist on-device: la blacklist salva il path della cartella
+                    // (type Folder), non l'id (indice instabile) della playlist.
+                    preview.isOnDevice || preview.folder != null ->
+                        !blacklistEntries.isBlacklisted(BlacklistType.Folder, preview.folder)
+                    else ->
+                        !blacklistEntries.isBlacklisted(BlacklistType.Playlist, preview.playlist.id.toString()) &&
+                                !blacklistEntries.isBlacklisted(BlacklistType.Playlist, preview.playlist.browseId)
+                }
+            }
             .filter { it.matchesType(playlistType) }
             .toList()
     }
@@ -724,10 +736,6 @@ fun HomePlaylists(
         } else
             Database.playlistPreviews(sortBy, sortOrder).collect { items = it }
     }
-
-    val blacklisted = remember {
-        Database.blacklisted(listOf(BlacklistType.Playlist.name))
-    }.collectAsState(initial = null, context = Dispatchers.IO)
 
     val showPinnedPlaylists = appSettings.showPinnedPlaylists
     val showMonthlyPlaylists = appSettings.showMonthlyPlaylists
