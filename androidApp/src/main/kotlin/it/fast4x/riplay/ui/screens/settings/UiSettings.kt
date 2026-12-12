@@ -375,7 +375,7 @@ fun UiSettings(
                 }
                 }
 
-                if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors, R.string.settings_group_themes, R.string.settings_themes_manager, R.string.settings_themes_manager_title_swithes_between_themes, R.string.design_lab, R.string.design_lab_description)) {
+                if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors, R.string.settings_group_themes, R.string.settings_themes_manager, R.string.settings_themes_manager_title_swithes_between_themes)) {
                 settingsGroupHeader(context.resources.getString(R.string.settings_group_themes))
                 settingsGroupCard {
 
@@ -388,18 +388,6 @@ fun UiSettings(
                     )
                     if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors))
                         SettingsGroupDivider()
-                }
-
-                if (search.matchesAny(R.string.design_lab, R.string.design_lab_description)) {
-                    SettingsEntry(
-                        title = stringResource(R.string.design_lab),
-                        titleSecondary = stringResource(R.string.design_lab_description),
-                        text = "",
-                        onClick = { navController.navigate(NavRoutes.designLab.name) },
-                        icon = R.drawable.shapes,
-                        showChevron = true,
-                    )
-                    SettingsGroupDivider()
                 }
 
                 if (search.matchesAny(R.string.theme))

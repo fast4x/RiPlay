@@ -1980,19 +1980,4 @@
     <string name="history_summary_title">La tua cronologia</string>
     <string name="history_songs_count">%1$s brani</string>
     <string name="history_load_more">Mostra altri</string>
-    <!-- Design Lab -->
-    <string name="design_lab">Design Lab</string>
-    <string name="design_lab_description">Anteprima locale della scala di forme. Le modifiche non vengono salvate finché non premi Applica.</string>
-    <string name="design_lab_radius">Raggio degli angoli</string>
-    <string name="design_lab_apply">Applica a RiPlay</string>
-    <string name="design_lab_applied">Scala di forma già attiva</string>
-    <string name="design_lab_active">Impostazione attiva: %1$s</string>
-    <string name="design_lab_artwork">Artwork e card</string>
-    <string name="design_lab_song_row">Riga brano</string>
-    <string name="design_lab_surface">Pannello</string>
-    <string name="design_lab_dialog">Dialogo</string>
-    <string name="design_lab_sheet">Bottom sheet</string>
-    <string name="design_lab_typography">Tipografia</string>
-    <string name="design_lab_spacing">Spaziatura</string>
-    <string name="design_lab_palette">Palette</string>
 </resources>
