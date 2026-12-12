@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.riplay.Dependencies
 import it.fast4x.riplay.LocalAppSettingsManager
-import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.cast.ritune.models.RiTuneDevice
@@ -42,11 +41,8 @@ fun globalContext(): Context = Dependencies.application
 fun getlastFmSessionKey() = getAppSettings().lastFMSessionToken
 
 @Composable
-fun getRoundnessShape(): Shape {
-    val appearanceSettingsManager = LocalAppearanceSettingsManager.current
-    val appearanceSettings = appearanceSettingsManager.activeSettings.collectAsStateWithLifecycle().value
-    return appearanceSettings.thumbnailRoundness.shape()
-}
+@ReadOnlyComposable
+fun getRoundnessShape(): Shape = LocalAppearance.current.thumbnailShape
 
 fun isPersistentQueueEnabled() = getAppSettings().persistentQueue
 fun isPipModeAutoEnabled() = getAppSettings().enablePictureInPictureAuto
