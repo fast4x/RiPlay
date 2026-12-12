@@ -126,6 +126,15 @@
     <string name="when_device_is_connected">Quando è collegato un dispositivo cablato o bluetooth</string>
     <string name="skip_silence">Salta il silenzio</string>
     <string name="skip_silent_parts_during_playback">Salta le parti silenziose durante la riproduzione</string>
+    <string name="local_hires_mode_title">Local audio quality</string>
+    <string name="local_hires_mode_description">Hi-Res output for local, Music Vault and WebDAV playback</string>
+    <string name="local_hires_mode_auto">Automatic</string>
+    <string name="local_hires_mode_hires">Hi-Res</string>
+    <string name="local_hires_mode_compatibility">Compatibility</string>
+    <string name="local_hires_mode_auto_description">Hi-Res (float) when playback speed is 1x and skip silence is off, otherwise 16-bit. Speed and skip silence keep working; changing these options needs a player restart to switch mode.</string>
+    <string name="local_hires_mode_hires_description">Float output for Hi-Res files (24/32-bit), full resolution preserved. Playback speed and skip silence are not applied to those tracks.</string>
+    <string name="local_hires_mode_compatibility_description">16-bit output: playback speed and skip silence always work, Hi-Res files are reduced to 16-bit.</string>
+    <string name="local_hires_mode_processing_hint">Hi-Res output is active: playback speed and skip silence are not applied to Hi-Res tracks. Change \"Local audio quality\" or restart the player.</string>
     <string name="loudness_normalization">Normalizzazione del volume</string>
     <string name="autoadjust_the_volume">Regola il volume a un livello fisso</string>
     <string name="interact_with_the_system_equalizer">Interagisci con l\'equalizzatore di sistema</string>
@@ -1395,7 +1404,7 @@
     <string name="there_are_no_new_releases_for_your_favorite_artists">Non ci sono nuove uscite dei tuoi artisti preferiti.</string>
     <string name="event_enable_automatic_update_check">Abilita il controllo degli aggiornamento automatico</string>
     <string name="event_show_notification_to_prompt_app_update_when_new_version_is_available.">Mostra notifica per richiedere l\'aggiornamento dell\'app quando è disponibile una nuova versione.</string>
-    <string name="online_history">Cronologia online</string>
+    <string name="online_history">Online history</string>
     <string name="loading_please_wait">Loading, please wait...</string>
     <string name="equalizer_equalizer">Equalizer</string>
     <string name="equalizer_flat">Flat</string>
