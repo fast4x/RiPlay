@@ -81,7 +81,7 @@
     <string name="request_a_feature_or_suggest_an_idea">Запросить функцию или предложить идею</string>
     <string name="theme">Тема</string>
     <string name="theme_mode">Режим темы</string>
-    <string name="thumbnail_roundness">Скругление</string>
+    <string name="thumbnail_roundness">Скругление углов</string>
     <string name="use_system_font">Использовать системный шрифт</string>
     <string name="use_font_by_the_system">Использовать шрифт, используемый системой</string>
     <string name="apply_font_padding">Расстояние между текстами</string>
