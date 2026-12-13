@@ -160,6 +160,16 @@ fun UiSettings(
     var appearanceChooser by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+    // Le opzioni del gruppo Visibility sono valide solo con UI ViMusic:
+    // se l'utente passa a un'altra UI il floating icon va disattivato.
+    LaunchedEffect(uiType) {
+        if (uiType != UiType.ViMusic && appSettings.showFloatingIcon) {
+            appSettingsManager.updateSettings(
+                appSettingsManager.activeSettings.value.copy(showFloatingIcon = false)
+            )
+        }
+    }
+
     Column(
         modifier = Modifier
             .background(colorPalette().background0)
@@ -281,6 +291,7 @@ fun UiSettings(
                     )
 
                 val uiType = appSettings.uiType
+
                 if (search.matchesAny(R.string.interface_in_use))
                     SettingsGroupDivider()
 
@@ -392,8 +403,6 @@ fun UiSettings(
                         icon = R.drawable.color_palette,
                         onClick = { appearanceChooser = true },
                     )
-                    if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors))
-                        SettingsGroupDivider()
                 }
 
                 if (search.matchesAny(R.string.theme))
@@ -721,6 +730,7 @@ fun UiSettings(
                     }
                 }
 
+
                 if (search.matchesAny(R.string.theme_mode))
                     SettingsGroupDivider()
 
@@ -745,6 +755,7 @@ fun UiSettings(
                         valueText = { it.displayName },
                         icon = R.drawable.moon
                     )
+
 
                 if (search.matchesAny(R.string.thumbnail_roundness))
                     SettingsGroupDivider()
@@ -782,6 +793,60 @@ fun UiSettings(
                 }
                 }
 
+                if (search.matchesAny(R.string.settings_use_font_type, R.string.use_system_font, R.string.apply_font_padding)) {
+                settingsGroupHeader(context.resources.getString(R.string.settings_group_font))
+                settingsGroupCard {
+
+                if (search.matchesAny(R.string.settings_use_font_type))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.settings_use_font_type),
+                        selectedValue = fontType,
+                        onValueSelected = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(fontType = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        valueText = { it.displayName }, icon = R.drawable.text,
+                    )
+
+
+                if (search.matchesAny(R.string.use_system_font))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.use_system_font))
+                    SwitchSettingEntry(
+                        title = stringResource(R.string.use_system_font),
+                        text = stringResource(R.string.use_font_by_the_system),
+                        isChecked = useSystemFont,
+                        onCheckedChange = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(useSystemFont = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        }, icon = R.drawable.text,
+                    )
+
+
+                if (search.matchesAny(R.string.apply_font_padding))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.apply_font_padding))
+                    SwitchSettingEntry(
+                        title = stringResource(R.string.apply_font_padding),
+                        text = stringResource(R.string.add_spacing_around_texts),
+                        isChecked = applyFontPadding,
+                        onCheckedChange = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(applyFontPadding = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        icon = R.drawable.text
+                    )
+                }
+                }
+
                 if (search.matchesAny(R.string.navigation_bar_position, R.string.navigation_bar_type, R.string.player_position, R.string.swipe_to_next_with_miniplayer_title, R.string.show_upnext_in_miniplayer, R.string.show_miniplayer_in_settings)) {
                 settingsGroupHeader(context.resources.getString(R.string.settings_group_navigation))
                 settingsGroupCard {
@@ -802,6 +867,7 @@ fun UiSettings(
                         valueText = { it.displayName }, icon = R.drawable.position,
                     )
 
+
                 if (search.matchesAny(R.string.navigation_bar_type))
                     SettingsGroupDivider()
 
@@ -819,8 +885,6 @@ fun UiSettings(
                     )
 
                 if (UiType.RiPlay.isCurrent()) {
-                    if (search.matchesAny(R.string.player_position))
-                        SettingsGroupDivider()
 
                     if (search.matchesAny(R.string.player_position))
                         EnumValueSelectorSettingsEntry(
@@ -836,6 +900,7 @@ fun UiSettings(
                             valueText = { it.displayName }, icon = R.drawable.arrow_up,
                         )
                 }
+
 
                 if (search.matchesAny(R.string.swipe_to_next_with_miniplayer_title))
                     SettingsGroupDivider()
@@ -853,6 +918,7 @@ fun UiSettings(
                         valueText = { it.displayName }, icon = R.drawable.left_and_right_arrows,
                     )
 
+
                 if (search.matchesAny(R.string.show_upnext_in_miniplayer))
                     SettingsGroupDivider()
 
@@ -868,6 +934,7 @@ fun UiSettings(
                             }
                         }, icon = R.drawable.addqueue,
                     )
+
 
                 if (search.matchesAny(R.string.show_miniplayer_in_settings))
                     SettingsGroupDivider()
@@ -888,110 +955,11 @@ fun UiSettings(
                 }
                 }
 
-                if (search.matchesAny(R.string.loader_style, R.string.menu_style, R.string.message_type, R.string.transition_effect, R.string.snow_effect)) {
-                settingsGroupHeader(context.resources.getString(R.string.settings_group_effects))
+                if (uiType == UiType.ViMusic &&
+                    search.matchesAny(R.string.vimusic_show_search_button_in_navigation_bar, R.string.show_statistics_in_navigation_bar, R.string.show_floating_icon)) {
+                    settingsGroupHeader(context.resources.getString(R.string.settings_group_visibility))
                 settingsGroupCard {
 
-                if (search.matchesAny(R.string.loader_style))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.loader_style),
-                        selectedValue = loaderStyle,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(loaderStyle = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = { it.displayName }, icon = R.drawable.refresh,
-                    )
-
-                if (search.matchesAny(R.string.menu_style))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.menu_style))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.menu_style),
-                        selectedValue = menuStyle,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(menuStyle = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = { it.displayName }, icon = R.drawable.burger,
-                    )
-
-                if (search.matchesAny(R.string.message_type))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.message_type))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.message_type),
-                        selectedValue = messageType,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(messageType = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = { it.displayName }, icon = R.drawable.information_circle,
-                    )
-
-                if (search.matchesAny(R.string.transition_effect))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.transition_effect))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.transition_effect),
-                        selectedValue = transitionEffect,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(transitionEffect = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = { it.displayName }, icon = R.drawable.slow_motion,
-                    )
-
-                if (search.matchesAny(R.string.snow_effect))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.snow_effect))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.snow_effect),
-                        text = "",
-                        isChecked = isSnowEffectEnabled,
-                        onCheckedChange = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(isSnowEffectEnabled = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        icon = R.drawable.droplet
-                    )
-
-                if (search.matchesAny(R.string.use_placeholder_in_imageloader))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.use_placeholder_in_imageloader),
-                        text = stringResource(R.string.use_placeholder_in_imageloader_info),
-                        isChecked = usePlaceholderInImageLoader,
-                        onCheckedChange = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(usePlaceholderInImageLoader = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        icon = R.drawable.picture
-                    )
-                }
-                }
-
-                if (search.matchesAny(R.string.vimusic_show_search_button_in_navigation_bar, R.string.show_statistics_in_navigation_bar, R.string.show_floating_icon)) {
-                    if (uiType == UiType.ViMusic)
-                        settingsGroupHeader(context.resources.getString(R.string.settings_group_visibility))
-                settingsGroupCard {
-
-                    if (UiType.ViMusic.isCurrent()) {
                         if (search.matchesAny(R.string.vimusic_show_search_button_in_navigation_bar))
                             SwitchSettingEntry(
                                 title = stringResource(R.string.vimusic_show_search_button_in_navigation_bar),
@@ -1004,6 +972,7 @@ fun UiSettings(
                                     }
                                 }, icon = R.drawable.search,
                             )
+
 
 
 
@@ -1023,8 +992,9 @@ fun UiSettings(
                                 }, icon = R.drawable.query_stats,
                             )
 
+
                         if (search.matchesAny(R.string.show_floating_icon))
-                        SettingsGroupDivider()
+                            SettingsGroupDivider()
 
                         if (search.matchesAny(R.string.show_floating_icon))
                                 SwitchSettingEntry(
@@ -1038,65 +1008,110 @@ fun UiSettings(
                                         }
                                     }, icon = R.drawable.sparkles,
                                 )
-                        } else {
-                            LaunchedEffect(Unit) {
-                                val new = appSettingsManager.activeSettings.value.copy(
-                                    showFloatingIcon = false
-                                )
-                                appSettingsManager.updateSettings(new)
-                            }
-                        }
                     }
                 }
 
-                if (search.matchesAny(R.string.settings_use_font_type, R.string.use_system_font, R.string.apply_font_padding)) {
-                settingsGroupHeader(context.resources.getString(R.string.settings_group_font))
+                if (search.matchesAny(R.string.loader_style, R.string.menu_style, R.string.message_type, R.string.transition_effect, R.string.snow_effect)) {
+                settingsGroupHeader(context.resources.getString(R.string.settings_group_effects))
                 settingsGroupCard {
 
-                if (search.matchesAny(R.string.settings_use_font_type))
+                if (search.matchesAny(R.string.loader_style))
                     EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.settings_use_font_type),
-                        selectedValue = fontType,
+                        title = stringResource(R.string.loader_style),
+                        selectedValue = loaderStyle,
                         onValueSelected = {
                             coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(fontType = it)
+                                val new = appSettingsManager.activeSettings.value.copy(loaderStyle = it)
                                 appSettingsManager.updateSettings(new)
                             }
                         },
-                        valueText = { it.displayName }, icon = R.drawable.text,
+                        valueText = { it.displayName }, icon = R.drawable.refresh,
                     )
 
-                if (search.matchesAny(R.string.use_system_font))
+
+                if (search.matchesAny(R.string.menu_style))
                     SettingsGroupDivider()
 
-                if (search.matchesAny(R.string.use_system_font))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.use_system_font),
-                        text = stringResource(R.string.use_font_by_the_system),
-                        isChecked = useSystemFont,
-                        onCheckedChange = {
+                if (search.matchesAny(R.string.menu_style))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.menu_style),
+                        selectedValue = menuStyle,
+                        onValueSelected = {
                             coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(useSystemFont = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        }, icon = R.drawable.text,
-                    )
-
-                if (search.matchesAny(R.string.apply_font_padding))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.apply_font_padding))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.apply_font_padding),
-                        text = stringResource(R.string.add_spacing_around_texts),
-                        isChecked = applyFontPadding,
-                        onCheckedChange = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(applyFontPadding = it)
+                                val new = appSettingsManager.activeSettings.value.copy(menuStyle = it)
                                 appSettingsManager.updateSettings(new)
                             }
                         },
-                        icon = R.drawable.text
+                        valueText = { it.displayName }, icon = R.drawable.burger,
+                    )
+
+
+                if (search.matchesAny(R.string.message_type))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.message_type))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.message_type),
+                        selectedValue = messageType,
+                        onValueSelected = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(messageType = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        valueText = { it.displayName }, icon = R.drawable.information_circle,
+                    )
+
+
+                if (search.matchesAny(R.string.transition_effect))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.transition_effect))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.transition_effect),
+                        selectedValue = transitionEffect,
+                        onValueSelected = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(transitionEffect = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        valueText = { it.displayName }, icon = R.drawable.slow_motion,
+                    )
+
+
+                if (search.matchesAny(R.string.snow_effect))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.snow_effect))
+                    SwitchSettingEntry(
+                        title = stringResource(R.string.snow_effect),
+                        text = "",
+                        isChecked = isSnowEffectEnabled,
+                        onCheckedChange = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(isSnowEffectEnabled = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        icon = R.drawable.droplet
+                    )
+
+                if (search.matchesAny(R.string.use_placeholder_in_imageloader))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.use_placeholder_in_imageloader))
+                    SwitchSettingEntry(
+                        title = stringResource(R.string.use_placeholder_in_imageloader),
+                        text = stringResource(R.string.use_placeholder_in_imageloader_info),
+                        isChecked = usePlaceholderInImageLoader,
+                        onCheckedChange = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(usePlaceholderInImageLoader = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        icon = R.drawable.picture
                     )
                 }
                 }
@@ -1225,8 +1240,7 @@ fun UiSettings(
                 }
                 }
 
-
-            if (search.matchesAny(R.string.show, R.string.favorites, R.string.my_playlist_top, R.string.on_device, R.string.disliked)) {
+            if (search.matchesAny(R.string.show, R.string.songs, R.string.favorites, R.string.my_playlist_top, R.string.on_device, R.string.disliked)) {
             settingsGroupHeader(title = context.resources.getString(R.string.songs).uppercase())
 
 
@@ -1244,6 +1258,9 @@ fun UiSettings(
                             }
                         }, icon = R.drawable.heart,
                     )
+
+                if (search.matches("${stringResource(R.string.show)} ${stringResource(R.string.my_playlist_top)}"))
+                    SettingsGroupDivider()
 
                 if (search.matches("${stringResource(R.string.show)} ${stringResource(R.string.my_playlist_top)}"))
                     SwitchSettingEntry(
@@ -1287,12 +1304,11 @@ fun UiSettings(
                         }, icon = R.drawable.heart_dislike,
                     )
 
-            
+
             }
             }
 
-
-            if (search.matchesAny(R.string.show, R.string.pinned_playlists, R.string.monthly_playlists)) {
+            if (search.matchesAny(R.string.show, R.string.playlists, R.string.pinned_playlists, R.string.monthly_playlists)) {
             settingsGroupHeader(title = context.resources.getString(R.string.playlists).uppercase())
 
 
@@ -1313,6 +1329,9 @@ fun UiSettings(
                     )
 
                 if (search.matches("${stringResource(R.string.show)} ${stringResource(R.string.monthly_playlists)}"))
+                    SettingsGroupDivider()
+
+                if (search.matches("${stringResource(R.string.show)} ${stringResource(R.string.monthly_playlists)}"))
                     SwitchSettingEntry(
                         title = "${stringResource(R.string.show)} ${stringResource(R.string.monthly_playlists)}",
                         text = "",
@@ -1324,10 +1343,9 @@ fun UiSettings(
                             }
                         }, icon = R.drawable.calendar,
                     )
-            
-            }
-            }
 
+            }
+            }
 
             if (search.matchesAny(R.string.monthly_playlists, R.string.enable_monthly_playlists_creation)) {
             settingsGroupHeader(context.resources.getString(R.string.monthly_playlists).uppercase())
@@ -1347,77 +1365,11 @@ fun UiSettings(
                             }
                         }, icon = R.drawable.calendar,
                     )
-            
+
             }
             }
 
-
-            if (search.matchesAny(R.string.statistics_max_number_of_items)) {
-            settingsGroupHeader(context.resources.getString(R.string.smart_recommendations))
-
-
-            settingsGroupCard {
-
-                if (search.matchesAny(R.string.statistics_max_number_of_items))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.statistics_max_number_of_items),
-                        selectedValue = recommendationsNumber,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(recommendationsNumber = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = {
-                            it.number.toString()
-                        }, icon = R.drawable.query_stats,
-                    )
-            
-            }
-            }
-
-
-            if (search.matchesAny(R.string.statistics_max_number_of_items, R.string.listening_time, R.string.shows_the_number_of_songs_heard_and_their_listening_time)) {
-            settingsGroupHeader(context.resources.getString(R.string.statistics))
-
-
-            settingsGroupCard {
-
-                if (search.matchesAny(R.string.statistics_max_number_of_items))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.statistics_max_number_of_items),
-                        selectedValue = maxStatisticsItems,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(maxStatisticsItems = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = {
-                            it.number.toString()
-                        }, icon = R.drawable.query_stats,
-                    )
-
-                if (search.matchesAny(R.string.listening_time))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.listening_time),
-                        text = stringResource(R.string.shows_the_number_of_songs_heard_and_their_listening_time),
-                        isChecked = showStatsListeningTime,
-                        onCheckedChange = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(
-                                    showStatsListeningTime = it
-                                )
-                                appSettingsManager.updateSettings(new)
-                            }
-                        }, icon = R.drawable.time,
-                    )
-            
-            }
-            }
-
-
-            if (search.matchesAny(R.string.statistics_max_number_of_items)) {
+            if (search.matchesAny(R.string.playlist_top, R.string.statistics_max_number_of_items)) {
             settingsGroupHeader(context.resources.getString(R.string.playlist_top))
 
 
@@ -1439,10 +1391,76 @@ fun UiSettings(
                     )
 
 
-            
+
             }
             }
 
+            if (search.matchesAny(R.string.smart_recommendations, R.string.smart_recommendations_number, R.string.smart_recommendations_number_info)) {
+            settingsGroupHeader(context.resources.getString(R.string.smart_recommendations))
+
+
+            settingsGroupCard {
+
+                if (search.matchesAny(R.string.smart_recommendations, R.string.smart_recommendations_number, R.string.smart_recommendations_number_info))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.smart_recommendations_number),
+                        text = stringResource(R.string.smart_recommendations_number_info),
+                        selectedValue = recommendationsNumber,
+                        onValueSelected = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(recommendationsNumber = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        valueText = {
+                            it.number.toString()
+                        }, icon = R.drawable.query_stats,
+                    )
+
+            }
+            }
+
+            if (search.matchesAny(R.string.statistics, R.string.statistics_max_number_of_items, R.string.listening_time, R.string.shows_the_number_of_songs_heard_and_their_listening_time)) {
+            settingsGroupHeader(context.resources.getString(R.string.statistics))
+
+
+            settingsGroupCard {
+
+                if (search.matchesAny(R.string.statistics_max_number_of_items))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.statistics_max_number_of_items),
+                        selectedValue = maxStatisticsItems,
+                        onValueSelected = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(maxStatisticsItems = it)
+                                appSettingsManager.updateSettings(new)
+                            }
+                        },
+                        valueText = {
+                            it.number.toString()
+                        }, icon = R.drawable.query_stats,
+                    )
+
+                if (search.matchesAny(R.string.listening_time))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.listening_time))
+                    SwitchSettingEntry(
+                        title = stringResource(R.string.listening_time),
+                        text = stringResource(R.string.shows_the_number_of_songs_heard_and_their_listening_time),
+                        isChecked = showStatsListeningTime,
+                        onCheckedChange = {
+                            coroutineScope.launch {
+                                val new = appSettingsManager.activeSettings.value.copy(
+                                    showStatsListeningTime = it
+                                )
+                                appSettingsManager.updateSettings(new)
+                            }
+                        }, icon = R.drawable.time,
+                    )
+
+            }
+            }
 
             if (search.matchesAny(R.string.show, R.string.listener_levels, R.string.disable_if_you_do_not_want_to_see)) {
             settingsGroupHeader(context.resources.getString(R.string.listener_levels))
@@ -1465,10 +1483,9 @@ fun UiSettings(
                         }
                     }, icon = R.drawable.soundwave,
                 )
-            
-            }
-            }
 
+            }
+            }
 
             if (search.matchesAny(R.string.settings_reset, R.string.settings_restore_default_settings, R.string.done)) {
             settingsGroupHeader(context.resources.getString(R.string.settings_reset))
@@ -1496,7 +1513,7 @@ fun UiSettings(
                     }
                 }
 
-            
+
 
         }
             }

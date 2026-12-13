@@ -267,7 +267,6 @@ fun GeneralSettings(
 
     val internalEqualizer = LocalPlayerServiceBinder.current?.equalizer
 
-    val enabledQrCodeActions = appSettings.qrCodeToActions
 
     LaunchedEffect(Unit) {
         AudioDRCHelper.init(context)
@@ -385,7 +384,6 @@ fun GeneralSettings(
 
                 }
 
-
                 if (search.matchesAny(R.string.system_language, R.string.app_language)) {
                     settingsGroupHeader(title = context.resources.getString(R.string.languages))
 
@@ -430,200 +428,6 @@ fun GeneralSettings(
 
                     }
                 }
-
-
-                // ── MusicBrainz (https://musicbrainz.org): pipeline di arricchimento ──
-                // Flag globale per le chiamate di rete (metadati artisti/album,
-                // relazioni, nuove uscite, biografie Wikipedia) e per i worker
-                // periodici. Si trova subito prima del gruppo ZoundHub perche'
-                // la pipeline MB alimenta anche il ponte ZoundHub (Spotify ID).
-                if (search.matchesAny(
-                        R.string.title_musicbrainz,
-                        R.string.enable_musicbrainz,
-                        R.string.enable_musicbrainz_info
-                    )
-                ) {
-                    settingsGroupHeader(title = context.resources.getString(R.string.title_musicbrainz))
-
-                    settingsGroupCard {
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.enable_musicbrainz),
-                            text = "",
-                            isChecked = appSettings.isEnabledMusicBrainz,
-                            onCheckedChange = { enabled ->
-                                coroutineScope.launch {
-                                    appSettingsManager.updateSettings { current ->
-                                        current.copy(isEnabledMusicBrainz = enabled)
-                                    }
-                                }
-                            }
-                        )
-                        SettingsDescription(text = stringResource(R.string.enable_musicbrainz_info))
-                    }
-                }
-
-
-                // ── ZoundHub (https://zoundhub.com): badge AI + catalogo locale ──
-                // Catalogo scaricato SOLO a richiesta (pulsante dedicato): ~3 MB,
-                // Dopo il primo refresh il riconoscimento funziona
-                // al 100% offline (match per nome normalizzato + Jaro-Winkler).
-                if (search.matchesAny(
-                        R.string.title_zoundhub,
-                        R.string.enable_zoundhub,
-                        R.string.zoundhub_update_now,
-                        R.string.zoundhub_artists_in_cache,
-                        R.string.zoundhub_last_update,
-                        R.string.zoundhub_last_update_never,
-                        R.string.zoundhub_hide_ai
-                    )
-                ) {
-                    settingsGroupHeader(title = context.resources.getString(R.string.title_zoundhub))
-
-                    settingsGroupCard {
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.enable_zoundhub),
-                            text = "",
-                            isChecked = appSettings.isEnabledZoundHub,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    val new =
-                                        appSettingsManager.activeSettings.value.copy(
-                                            isEnabledZoundHub = it
-                                        )
-                                    appSettingsManager.updateSettings(new)
-                                }
-                            }
-                        )
-
-
-                        // Nasconde da home/ricerca i contenuti di artisti segnalati come AI.
-                        AnimatedVisibility(visible = appSettings.isEnabledZoundHub) {
-                            Column(modifier = Modifier.padding(start = 12.dp)) {
-                                SwitchSettingEntry(
-                                    title = stringResource(R.string.zoundhub_hide_ai),
-                                    text = "",
-                                    isChecked = appSettings.isHiddenZoundHubAi,
-                                    onCheckedChange = {
-                                        coroutineScope.launch {
-                                            val new =
-                                                appSettingsManager.activeSettings.value.copy(
-                                                    isHiddenZoundHubAi = it
-                                                )
-                                            appSettingsManager.updateSettings(new)
-                                        }
-                                    }
-                                )
-
-                                val zoundHubState by ZoundHubClient.store.state.collectAsState()
-
-                                SettingsEntry(
-                                    isEnabled = zoundHubState.status != ZoundHubCatalogState.Status.Loading,
-                                    title = if (zoundHubState.status == ZoundHubCatalogState.Status.Loading)
-                                        stringResource(R.string.zoundhub_updating)
-                                    else
-                                        stringResource(R.string.zoundhub_update_now),
-                                    titleSecondary = when {
-                                        zoundHubState.status == ZoundHubCatalogState.Status.Failed ->
-                                            stringResource(R.string.zoundhub_update_failed) +
-                                                    (zoundHubState.error?.let { " ($it)" } ?: "")
-
-                                        zoundHubState.fetchedAt != null ->
-                                            stringResource(
-                                                R.string.zoundhub_last_update,
-                                                formatZoundHubDate(zoundHubState.fetchedAt)
-                                            )
-
-                                        else ->
-                                            stringResource(R.string.zoundhub_last_update_never)
-                                    },
-                                    text = "",
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            ZoundHubClient.store.refresh().fold(
-                                                onSuccess = {
-                                                    SmartMessage(
-                                                        context.resources.getString(R.string.zoundhub_update_success),
-                                                        type = PopupType.Success,
-                                                        context = context
-                                                    )
-                                                },
-                                                onFailure = {
-                                                    SmartMessage(
-                                                        context.resources.getString(R.string.zoundhub_update_failed),
-                                                        type = PopupType.Error,
-                                                        context = context
-                                                    )
-                                                }
-                                            )
-                                        }
-                                    },
-                                    icon = R.drawable.sync,
-                                )
-
-                                if (zoundHubState.status == ZoundHubCatalogState.Status.Ready) {
-                                    SettingsDescription(
-                                        text = stringResource(
-                                            R.string.zoundhub_artists_in_cache,
-                                            zoundHubState.artistCount.toString()
-                                        )
-                                    )
-
-                                    // Ponte MusicBrainz (Fase 2): artisti della libreria già
-                                    // marcati AI_GENERATED dal backfill ZoundHub (via Spotify ID
-                                    // dagli url-rels MB, o match di nome esatto).
-                                    var aiInLibrary by remember { mutableStateOf<Int?>(null) }
-                                    LaunchedEffect(zoundHubState.status, zoundHubState.fetchedAt) {
-                                        aiInLibrary = try {
-                                            Database.artistDao()
-                                                .getArtistsByNature(ArtistNature.AI_GENERATED)
-                                                .size
-                                        } catch (_: Exception) {
-                                            null
-                                        }
-                                    }
-                                    aiInLibrary?.let {
-                                        SettingsDescription(
-                                            text = stringResource(
-                                                R.string.zoundhub_ai_artists_in_library,
-                                                it.toString()
-                                            )
-                                        )
-                                    }
-                                }
-
-                                SettingsDescription(text = stringResource(R.string.enable_zoundhub_info))
-
-                                SettingsDescription(text = stringResource(R.string.zoundhub_hide_ai_info))
-
-
-                            }
-                        }
-                    }
-                }
-
-
-                if (search.matchesAny(R.string.title_qrcode_to_actions, R.string.enable_create_and_read_qrcode, R.string.info_create_and_read_qr_code_for_artist_album_playlist_song)) {
-                settingsGroupHeader(title = context.resources.getString(R.string.title_qrcode_to_actions))
-
-                settingsGroupCard {
-
-                    if (search.matchesAny(R.string.title_qrcode_to_actions)) {
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.enable_create_and_read_qrcode),
-                            text = stringResource(R.string.info_create_and_read_qr_code_for_artist_album_playlist_song),
-                            isChecked = enabledQrCodeActions,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    val new = appSettingsManager.activeSettings.value.copy(qrCodeToActions = it)
-                                    appSettingsManager.updateSettings(new)
-                                }
-                            }, icon = R.drawable.qr_code_reader,
-                        )
-                    }
-                
-                }
-                }
-
 
                 if (search.matchesAny(R.string.use_alternative_dns, R.string.use_dns_over_https_title, R.string.custom_dns_over_https_server, R.string.info_aternative_dns_server, R.string.enable_proxy, R.string.restarting_riplay_is_required, R.string.proxy_mode, R.string.proxy_host, R.string.proxy_port)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.title_network))
@@ -745,10 +549,9 @@ fun GeneralSettings(
                         }
                     }
 
-                
-                }
-                }
 
+                }
+                }
 
                 if (search.matchesAny(R.string.keep_screen_on, R.string.prevents_screen_timeout, R.string.ignore_battery_optimizations, R.string.battery_optimizations_applied, R.string.is_android12, R.string.not_find_battery_optimization_settings, R.string.already_unrestricted, R.string.disable_background_restrictions, R.string.enable_voice_input, R.string.require_mic_permission)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.service_lifetime))
@@ -860,7 +663,6 @@ fun GeneralSettings(
                 }
                 }
 
-
                 if (search.matchesAny(R.string.close_background_player, R.string.when_app_swipe_out_from_task_manager)) {
                 settingsGroupHeader(context.resources.getString(R.string.self_closing))
 
@@ -885,10 +687,9 @@ fun GeneralSettings(
 
 
                     }
-                
-                }
-                }
 
+                }
+                }
 
                 if (search.matchesAny(R.string.video_content_mode_title, R.string.video_content_mode_description, R.string.jump_previous_title, R.string.jump_previous_description, R.string.min_listening_time, R.string.is_min_list_time_for_tips_or_quick_pics, R.string.exclude_songs_with_duration_limit, R.string.exclude_songs_with_duration_limit_description, R.string.pause_between_songs, R.string.player_pause_on_volume_zero, R.string.info_pauses_player_when_volume_zero, R.string.player_auto_load_songs_in_queue, R.string.player_auto_load_songs_in_queue_description, R.string.max_songs_in_queue, R.string.filter_content_type, R.string.persistent_queue, R.string.save_and_restore_playing_songs, R.string.resume_playback_on_start, R.string.resume_automatically_when_app_opens, R.string.close_app_with_back_button, R.string.when_you_use_the_back_button_from_the_home_page, R.string.skip_media_on_error, R.string.skip_media_on_error_description, R.string.skip_silence, R.string.skip_silent_parts_during_playback, R.string.local_hires_mode_title, R.string.local_hires_mode_description, R.string.local_hires_mode_auto, R.string.local_hires_mode_hires, R.string.local_hires_mode_compatibility, R.string.local_hires_mode_auto_description, R.string.local_hires_mode_hires_description, R.string.local_hires_mode_compatibility_description, R.string.minimum_silence_length, R.string.minimum_silence_length_description, R.string.format_ms, R.string.parental_control, R.string.info_prevent_play_songs_with_age_limitation, R.string.event_shake, R.string.shake_to_change_song)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_playback))
@@ -943,7 +744,7 @@ fun GeneralSettings(
                         )
                         SettingsDescription(text = stringResource(R.string.is_min_list_time_for_tips_or_quick_pics))
                     }
-                    if (search.matchesAny(R.string.min_listening_time)) {
+                    if (search.matchesAny(R.string.exclude_songs_with_duration_limit)) {
                         EnumValueSelectorSettingsEntry(
                             title = stringResource(R.string.exclude_songs_with_duration_limit),
                             selectedValue = excludeSongWithDurationLimit,
@@ -971,6 +772,9 @@ fun GeneralSettings(
                             },
                             valueText = { it.displayName }, icon = R.drawable.pause,
                         )
+
+                    if (search.matchesAny(R.string.player_pause_on_volume_zero))
+                        SettingsGroupDivider()
 
                     if (search.matchesAny(R.string.player_pause_on_volume_zero))
                         SwitchSettingEntry(
@@ -1001,6 +805,9 @@ fun GeneralSettings(
                         RestartPlayerService(restartService, onRestart = { restartService = false })
                     }
                     if (search.matchesAny(R.string.max_songs_in_queue))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.max_songs_in_queue))
                         EnumValueSelectorSettingsEntry(
                             title = stringResource(R.string.max_songs_in_queue),
                             selectedValue = maxSongsInQueue,
@@ -1012,6 +819,9 @@ fun GeneralSettings(
                             },
                             valueText = { it.displayName }, icon = R.drawable.list,
                         )
+                    if (search.matchesAny(R.string.filter_content_type))
+                        SettingsGroupDivider()
+
                     if (search.matchesAny(R.string.filter_content_type))
                         EnumValueSelectorSettingsEntry(
                             title = stringResource(R.string.filter_content_type),
@@ -1198,6 +1008,9 @@ fun GeneralSettings(
 
                     }
                     if (search.matchesAny(R.string.parental_control))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.parental_control))
                         SwitchSettingEntry(
                             title = stringResource(R.string.parental_control),
                             text = stringResource(R.string.info_prevent_play_songs_with_age_limitation),
@@ -1234,272 +1047,50 @@ fun GeneralSettings(
                 }
                 }
 
-
-                if (search.matchesAny(
-                        R.string.youtube_video_quality,
-                        R.string.youtube_video_quality_description,
-                        R.string.youtube_data_saving,
-                        R.string.youtube_data_saving_description,
-                        R.string.youtube_data_saving_on_mobile,
-                        R.string.youtube_data_saving_on_mobile_description,
-                        R.string.youtube_native_user_agent,
-                        R.string.youtube_native_user_agent_description,
-                    )
-                ) {
-                    settingsGroupHeader(title = context.resources.getString(R.string.settings_group_youtube))
-
-                    settingsGroupCard {
-                        if (search.matchesAny(R.string.youtube_video_quality)) {
-                            EnumValueSelectorSettingsEntry(
-                                title = stringResource(R.string.youtube_video_quality),
-                                text = stringResource(R.string.youtube_video_quality_description),
-                                selectedValue = youtubeVideoQuality,
-                                onValueSelected = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                youtubeVideoQuality = it
-                                            )
-                                        )
-                                    }
-                                },
-                                valueText = { it.displayName }, icon = R.drawable.play,
-                            )
-                            // Nessun riavvio manuale: il PlayerService osserva i setting e ricrea la
-                            // WebView mantenendo brano e posizione (vedi refreshYouTubeQualityPolicy).
-                        }
-                        if (search.matchesAny(R.string.youtube_data_saving)) {
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.youtube_data_saving),
-                                text = stringResource(R.string.youtube_data_saving_description),
-                                isChecked = youtubeDataSaving,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                youtubeDataSaving = it
-                                            )
-                                        )
-                                    }
-                                }, icon = R.drawable.datamobile,
-                            )
-                        }
-                        if (!youtubeDataSaving &&
-                            search.matchesAny(R.string.youtube_data_saving_on_mobile)
-                        ) {
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.youtube_data_saving_on_mobile),
-                                text = stringResource(R.string.youtube_data_saving_on_mobile_description),
-                                isChecked = youtubeDataSavingOnMobile,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                youtubeDataSavingOnMobile = it
-                                            )
-                                        )
-                                    }
-                                }, icon = R.drawable.datamobile,
-                            )
-                        }
-                        if (search.matchesAny(R.string.youtube_native_user_agent)) {
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.youtube_native_user_agent),
-                                text = stringResource(R.string.youtube_native_user_agent_description),
-                                isChecked = youtubeNativeUserAgent,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                youtubeNativeUserAgent = it
-                                            )
-                                        )
-                                    }
-                                }, icon = R.drawable.globe,
-                            )
-                            // Nessun riavvio manuale: il PlayerService osserva il setting e ricrea la
-                            // WebView con il nuovo UA mantenendo brano e posizione.
-                        }
-                    }
-                }
-
-
-
-                if (search.matchesAny(R.string.player_keep_minimized, R.string.when_click_on_a_song_player_start_minimized, R.string.player_collapsed_disable_swiping_down, R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down, R.string.discover, R.string.discoverinfo, R.string.playlistindicator, R.string.playlistindicatorinfo, R.string.now_playing_indicator)) {
-                settingsGroupHeader(title = context.resources.getString(R.string.settings_group_player_interface))
+                if (search.matchesAny(R.string.settings_automatic_playback, R.string.settings_bt_title_bluetooth_audio_devices, R.string.settings_bt_info_resume_playback_when_connected_pause_when_disconnected, R.string.settings_wired_title_wired_audio_devices, R.string.settings_wired_info_resume_playback_when_plugged_pause_when_unplugged)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.settings_automatic_playback))
 
 
                 settingsGroupCard {
-                    if (search.matchesAny(R.string.player_keep_minimized))
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.player_keep_minimized),
-                            text = stringResource(R.string.when_click_on_a_song_player_start_minimized),
-                            isChecked = keepPlayerMinimized,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    val new = appSettingsManager.activeSettings.value.copy(keepPlayerMinimized = it)
-                                    appSettingsManager.updateSettings(new)
-                                }
-                            }, icon = R.drawable.minmax,
-                        )
 
-                    if (search.matchesAny(R.string.player_collapsed_disable_swiping_down))
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.player_collapsed_disable_swiping_down),
-                            text = stringResource(R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down),
-                            isChecked = disableClosingPlayerSwipingDown,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    val new = appSettingsManager.activeSettings.value.copy(disableClosingPlayerSwipingDown = it)
-                                    appSettingsManager.updateSettings(new)
-                                }
-                            }, icon = R.drawable.arrow_down,
-                        )
-                    if (search.matchesAny(R.string.discover))
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.discover),
-                            text = stringResource(R.string.discoverinfo),
-                            isChecked = discoverIsEnabled,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    val new = appSettingsManager.activeSettings.value.copy(discoverIsEnabled = it)
-                                    appSettingsManager.updateSettings(new)
-                                }
-                            }, icon = R.drawable.trending,
-                        )
-                    if (search.matchesAny(R.string.playlistindicator))
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.playlistindicator),
-                            text = stringResource(R.string.playlistindicatorinfo),
-                            isChecked = playlistindicator,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    val new = appearanceSettingsManager.activeSettings.value.copy(playlistIndicator = it)
-                                    appearanceSettingsManager.updatePreset(new)
-                                }
-                            }, icon = R.drawable.playlist,
-                        )
-                    if (search.matchesAny(R.string.now_playing_indicator))
-                        EnumValueSelectorSettingsEntry(
-                            title = stringResource(R.string.now_playing_indicator),
-                            selectedValue = nowPlayingIndicator,
-                            onValueSelected = {
-                                coroutineScope.launch {
-                                    val new = appSettingsManager.activeSettings.value.copy(nowPlayingIndicator = it)
-                                    appSettingsManager.updateSettings(new)
-                                }
-                            },
-                            valueText = {
-                                it.textName
-                            }, icon = R.drawable.musical_note,
-                        )
+                    if (search.matchesAny(R.string.settings_automatic_playback)) {
+                        if (isAtLeastAndroid6) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.settings_bt_title_bluetooth_audio_devices),
+                                text = stringResource(R.string.settings_bt_info_resume_playback_when_connected_pause_when_disconnected),
+                                isChecked = resumeOrPausePlaybackWhenDeviceBt,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        val new =
+                                            appSettingsManager.activeSettings.value.copy(resumeOrPausePlaybackWhenDeviceBt = it)
+                                        appSettingsManager.updateSettings(new)
+                                    }
 
-                }
-                }
+                                    restartService = true
+                                }, icon = R.drawable.bluetooth,
+                            )
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.settings_wired_title_wired_audio_devices),
+                                text = stringResource(R.string.settings_wired_info_resume_playback_when_plugged_pause_when_unplugged),
+                                isChecked = resumeOrPausePlaybackWhenDeviceWired,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        val new =
+                                            appSettingsManager.activeSettings.value.copy(resumeOrPausePlaybackWhenDeviceWired = it)
+                                        appSettingsManager.updateSettings(new)
+                                    }
 
-
-                if (search.matchesAny(R.string.settings_enable_pip, R.string.settings_pip_module, R.string.settings_enable_pip_auto, R.string.pip_info_from_android_12_pip_can_be_automatically_enabled, R.string.settings_floating_lyrics, R.string.settings_floating_lyrics_info, R.string.floating_lyrics_permission_missing)) {
-                settingsGroupHeader(title = context.resources.getString(R.string.settings_group_screen_windows))
-
-
-                settingsGroupCard {
-                    if (search.matchesAny(R.string.settings_enable_pip)) {
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.settings_enable_pip),
-                            text = "",
-                            isChecked = enablePictureInPicture,
-                            onCheckedChange = {
-                                coroutineScope.launch {
-                                    appSettingsManager.updateSettings(
-                                        appSettingsManager.activeSettings.value.copy(
-                                            enablePictureInPicture = it
-                                        )
-                                    )
-                                }
-                                restartActivity = true
-                            }, icon = R.drawable.picture,
-                        )
-                        RestartActivity(restartActivity, onRestart = { restartActivity = false })
-                        AnimatedVisibility(visible = enablePictureInPicture) {
-                            Column(
-                                modifier = Modifier.padding(start = 12.dp)
-                            ) {
-
-                                EnumValueSelectorSettingsEntry(
-                                    title = stringResource(R.string.settings_pip_module),
-                                    selectedValue = pipModule,
-                                    onValueSelected = {
-                                        coroutineScope.launch {
-                                            appSettingsManager.updateSettings(
-                                                appSettingsManager.activeSettings.value.copy(
-                                                    pipModule = it
-                                                )
-                                            )
-                                        }
-                                        restartActivity = true
-                                    },
-                                    valueText = { it.displayName }, icon = R.drawable.film,
-                                )
-
-                                SwitchSettingEntry(
-                                    isEnabled = isAtLeastAndroid12,
-                                    title = stringResource(R.string.settings_enable_pip_auto),
-                                    text = stringResource(R.string.pip_info_from_android_12_pip_can_be_automatically_enabled),
-                                    isChecked = enablePictureInPictureAuto,
-                                    onCheckedChange = {
-                                        coroutineScope.launch {
-                                            appSettingsManager.updateSettings(
-                                                appSettingsManager.activeSettings.value.copy(
-                                                    enablePictureInPictureAuto = it
-                                                )
-                                            )
-                                        }
-                                        restartActivity = true
-                                    }, icon = R.drawable.picture,
-                                )
-                                RestartActivity(
-                                    restartActivity,
-                                    onRestart = { restartActivity = false })
-                            }
-
+                                    restartService = true
+                                }, icon = R.drawable.headset,
+                            )
+                            RestartPlayerService(
+                                restartService,
+                                onRestart = { restartService = false })
                         }
                     }
-                    if (search.matchesAny(R.string.settings_floating_lyrics)) {
-                        SwitchSettingEntry(
-                            title = stringResource(R.string.settings_floating_lyrics),
-                            text = stringResource(R.string.settings_floating_lyrics_info),
-                            isChecked = enableFloatingLyrics,
-                            onCheckedChange = { checked ->
-                                if (checked && !Settings.canDrawOverlays(context)) {
-                                    SmartMessage(
-                                    context.resources.getString(R.string.floating_lyrics_permission_missing),
-                                        type = PopupType.Warning,
-                                        context = context
-                                    )
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(
-                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                                "package:${context.packageName}".toUri()
-                                            )
-                                        )
-                                    }
-                                } else {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                enableFloatingLyricsOverlay = checked
-                                            )
-                                        )
-                                    }
-                                }
-                            }, icon = R.drawable.musical_notes,
-                        )
-                    }
 
                 }
                 }
-
 
                 if (search.matchesAny(R.string.effect_title_crossfade, R.string.effect_subtitle_crossfade_fade_between_tracks_in_queue, R.string.loudness_normalization, R.string.autoadjust_the_volume, R.string.settings_loudness_base_gain, R.string.settings_target_gain_loudness_info, R.string.loudness_boost_level, R.string.loudness_boost_level_info, R.string.settings_audio_bass_boost, R.string.settings_bass_boost_level, R.string.settings_audio_reverb, R.string.settings_audio_reverb_info_apply_a_depth_effect_to_the_audio, R.string.settings_audio_focus, R.string.settings_audio_focus_info, R.string.settings_disable_audio_drc, R.string.equalizer)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.audio))
@@ -1706,7 +1297,7 @@ fun GeneralSettings(
                         )
                     }
 
-                
+
 
                     if (search.matchesAny(R.string.equalizer)) {
                         EnumValueSelectorSettingsEntry(
@@ -1731,6 +1322,279 @@ fun GeneralSettings(
                 }
                 }
 
+                if (search.matchesAny(
+                        R.string.youtube_video_quality,
+                        R.string.youtube_video_quality_description,
+                        R.string.youtube_data_saving,
+                        R.string.youtube_data_saving_description,
+                        R.string.youtube_data_saving_on_mobile,
+                        R.string.youtube_data_saving_on_mobile_description,
+                        R.string.youtube_native_user_agent,
+                        R.string.youtube_native_user_agent_description,
+                    )
+                ) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.settings_group_youtube))
+
+                    settingsGroupCard {
+                        if (search.matchesAny(R.string.youtube_video_quality)) {
+                            EnumValueSelectorSettingsEntry(
+                                title = stringResource(R.string.youtube_video_quality),
+                                text = stringResource(R.string.youtube_video_quality_description),
+                                selectedValue = youtubeVideoQuality,
+                                onValueSelected = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeVideoQuality = it
+                                            )
+                                        )
+                                    }
+                                },
+                                valueText = { it.displayName }, icon = R.drawable.play,
+                            )
+                            // Nessun riavvio manuale: il PlayerService osserva i setting e ricrea la
+                            // WebView mantenendo brano e posizione (vedi refreshYouTubeQualityPolicy).
+                        }
+                        if (search.matchesAny(R.string.youtube_data_saving)) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.youtube_data_saving),
+                                text = stringResource(R.string.youtube_data_saving_description),
+                                isChecked = youtubeDataSaving,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeDataSaving = it
+                                            )
+                                        )
+                                    }
+                                }, icon = R.drawable.datamobile,
+                            )
+                        }
+                        if (!youtubeDataSaving &&
+                            search.matchesAny(R.string.youtube_data_saving_on_mobile)
+                        ) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.youtube_data_saving_on_mobile),
+                                text = stringResource(R.string.youtube_data_saving_on_mobile_description),
+                                isChecked = youtubeDataSavingOnMobile,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeDataSavingOnMobile = it
+                                            )
+                                        )
+                                    }
+                                }, icon = R.drawable.datamobile,
+                            )
+                        }
+                        if (search.matchesAny(R.string.youtube_native_user_agent)) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.youtube_native_user_agent),
+                                text = stringResource(R.string.youtube_native_user_agent_description),
+                                isChecked = youtubeNativeUserAgent,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                youtubeNativeUserAgent = it
+                                            )
+                                        )
+                                    }
+                                }, icon = R.drawable.globe,
+                            )
+                            // Nessun riavvio manuale: il PlayerService osserva il setting e ricrea la
+                            // WebView con il nuovo UA mantenendo brano e posizione.
+                        }
+                    }
+                }
+
+                if (search.matchesAny(R.string.player_keep_minimized, R.string.when_click_on_a_song_player_start_minimized, R.string.player_collapsed_disable_swiping_down, R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down, R.string.discover, R.string.discoverinfo, R.string.playlistindicator, R.string.playlistindicatorinfo, R.string.now_playing_indicator)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.settings_group_player_interface))
+
+
+                settingsGroupCard {
+                    if (search.matchesAny(R.string.player_keep_minimized))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.player_keep_minimized),
+                            text = stringResource(R.string.when_click_on_a_song_player_start_minimized),
+                            isChecked = keepPlayerMinimized,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(keepPlayerMinimized = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.minmax,
+                        )
+
+                    if (search.matchesAny(R.string.player_collapsed_disable_swiping_down))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.player_collapsed_disable_swiping_down))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.player_collapsed_disable_swiping_down),
+                            text = stringResource(R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down),
+                            isChecked = disableClosingPlayerSwipingDown,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(disableClosingPlayerSwipingDown = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.arrow_down,
+                        )
+                    if (search.matchesAny(R.string.discover))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.discover))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.discover),
+                            text = stringResource(R.string.discoverinfo),
+                            isChecked = discoverIsEnabled,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(discoverIsEnabled = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.trending,
+                        )
+                    if (search.matchesAny(R.string.playlistindicator))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.playlistindicator))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.playlistindicator),
+                            text = stringResource(R.string.playlistindicatorinfo),
+                            isChecked = playlistindicator,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appearanceSettingsManager.activeSettings.value.copy(playlistIndicator = it)
+                                    appearanceSettingsManager.updatePreset(new)
+                                }
+                            }, icon = R.drawable.playlist,
+                        )
+                    if (search.matchesAny(R.string.now_playing_indicator))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.now_playing_indicator))
+                        EnumValueSelectorSettingsEntry(
+                            title = stringResource(R.string.now_playing_indicator),
+                            selectedValue = nowPlayingIndicator,
+                            onValueSelected = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(nowPlayingIndicator = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            },
+                            valueText = {
+                                it.textName
+                            }, icon = R.drawable.musical_note,
+                        )
+
+                }
+                }
+
+                if (search.matchesAny(R.string.settings_enable_pip, R.string.settings_pip_module, R.string.settings_enable_pip_auto, R.string.pip_info_from_android_12_pip_can_be_automatically_enabled, R.string.settings_floating_lyrics, R.string.settings_floating_lyrics_info, R.string.floating_lyrics_permission_missing)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.settings_group_screen_windows))
+
+
+                settingsGroupCard {
+                    if (search.matchesAny(R.string.settings_enable_pip)) {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.settings_enable_pip),
+                            text = "",
+                            isChecked = enablePictureInPicture,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings(
+                                        appSettingsManager.activeSettings.value.copy(
+                                            enablePictureInPicture = it
+                                        )
+                                    )
+                                }
+                                restartActivity = true
+                            }, icon = R.drawable.picture,
+                        )
+                        RestartActivity(restartActivity, onRestart = { restartActivity = false })
+                        AnimatedVisibility(visible = enablePictureInPicture) {
+                            Column(
+                                modifier = Modifier.padding(start = 12.dp)
+                            ) {
+
+                                EnumValueSelectorSettingsEntry(
+                                    title = stringResource(R.string.settings_pip_module),
+                                    selectedValue = pipModule,
+                                    onValueSelected = {
+                                        coroutineScope.launch {
+                                            appSettingsManager.updateSettings(
+                                                appSettingsManager.activeSettings.value.copy(
+                                                    pipModule = it
+                                                )
+                                            )
+                                        }
+                                        restartActivity = true
+                                    },
+                                    valueText = { it.displayName }, icon = R.drawable.film,
+                                )
+
+                                SwitchSettingEntry(
+                                    isEnabled = isAtLeastAndroid12,
+                                    title = stringResource(R.string.settings_enable_pip_auto),
+                                    text = stringResource(R.string.pip_info_from_android_12_pip_can_be_automatically_enabled),
+                                    isChecked = enablePictureInPictureAuto,
+                                    onCheckedChange = {
+                                        coroutineScope.launch {
+                                            appSettingsManager.updateSettings(
+                                                appSettingsManager.activeSettings.value.copy(
+                                                    enablePictureInPictureAuto = it
+                                                )
+                                            )
+                                        }
+                                        restartActivity = true
+                                    }, icon = R.drawable.picture,
+                                )
+                                RestartActivity(
+                                    restartActivity,
+                                    onRestart = { restartActivity = false })
+                            }
+
+                        }
+                    }
+                    if (search.matchesAny(R.string.settings_floating_lyrics)) {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.settings_floating_lyrics),
+                            text = stringResource(R.string.settings_floating_lyrics_info),
+                            isChecked = enableFloatingLyrics,
+                            onCheckedChange = { checked ->
+                                if (checked && !Settings.canDrawOverlays(context)) {
+                                    SmartMessage(
+                                    context.resources.getString(R.string.floating_lyrics_permission_missing),
+                                        type = PopupType.Warning,
+                                        context = context
+                                    )
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                "package:${context.packageName}".toUri()
+                                            )
+                                        )
+                                    }
+                                } else {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                enableFloatingLyricsOverlay = checked
+                                            )
+                                        )
+                                    }
+                                }
+                            }, icon = R.drawable.musical_notes,
+                        )
+                    }
+
+                }
+                }
 
                  // cast to complete in the future
                 if (search.matchesAny(R.string.cast, R.string.enable_ritune_cast, R.string.ritune_cast_info, R.string.cast_type)) {
@@ -1902,53 +1766,173 @@ fun GeneralSettings(
                         }
                     }
 
+                // ── MusicBrainz (https://musicbrainz.org): pipeline di arricchimento ──
+                // Flag globale per le chiamate di rete (metadati artisti/album,
+                // relazioni, nuove uscite, biografie Wikipedia) e per i worker
+                // periodici. Si trova subito prima del gruppo ZoundHub perche'
+                // la pipeline MB alimenta anche il ponte ZoundHub (Spotify ID).
+                if (search.matchesAny(
+                        R.string.title_musicbrainz,
+                        R.string.enable_musicbrainz,
+                        R.string.enable_musicbrainz_info
+                    )
+                ) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.title_musicbrainz))
 
-
-                if (search.matchesAny(R.string.settings_automatic_playback, R.string.settings_bt_title_bluetooth_audio_devices, R.string.settings_bt_info_resume_playback_when_connected_pause_when_disconnected, R.string.settings_wired_title_wired_audio_devices, R.string.settings_wired_info_resume_playback_when_plugged_pause_when_unplugged)) {
-                settingsGroupHeader(title = context.resources.getString(R.string.settings_automatic_playback))
-
-
-                settingsGroupCard {
-
-                    if (search.matchesAny(R.string.settings_automatic_playback)) {
-                        if (isAtLeastAndroid6) {
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.settings_bt_title_bluetooth_audio_devices),
-                                text = stringResource(R.string.settings_bt_info_resume_playback_when_connected_pause_when_disconnected),
-                                isChecked = resumeOrPausePlaybackWhenDeviceBt,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        val new =
-                                            appSettingsManager.activeSettings.value.copy(resumeOrPausePlaybackWhenDeviceBt = it)
-                                        appSettingsManager.updateSettings(new)
+                    settingsGroupCard {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.enable_musicbrainz),
+                            text = "",
+                            isChecked = appSettings.isEnabledMusicBrainz,
+                            onCheckedChange = { enabled ->
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings { current ->
+                                        current.copy(isEnabledMusicBrainz = enabled)
                                     }
+                                }
+                            }
+                        )
+                        SettingsDescription(text = stringResource(R.string.enable_musicbrainz_info))
+                    }
+                }
 
-                                    restartService = true
-                                }, icon = R.drawable.bluetooth,
-                            )
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.settings_wired_title_wired_audio_devices),
-                                text = stringResource(R.string.settings_wired_info_resume_playback_when_plugged_pause_when_unplugged),
-                                isChecked = resumeOrPausePlaybackWhenDeviceWired,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        val new =
-                                            appSettingsManager.activeSettings.value.copy(resumeOrPausePlaybackWhenDeviceWired = it)
-                                        appSettingsManager.updateSettings(new)
+                // ── ZoundHub (https://zoundhub.com): badge AI + catalogo locale ──
+                // Catalogo scaricato SOLO a richiesta (pulsante dedicato): ~3 MB,
+                // Dopo il primo refresh il riconoscimento funziona
+                // al 100% offline (match per nome normalizzato + Jaro-Winkler).
+                if (search.matchesAny(
+                        R.string.title_zoundhub,
+                        R.string.enable_zoundhub,
+                        R.string.zoundhub_update_now,
+                        R.string.zoundhub_artists_in_cache,
+                        R.string.zoundhub_last_update,
+                        R.string.zoundhub_last_update_never,
+                        R.string.zoundhub_hide_ai
+                    )
+                ) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.title_zoundhub))
+
+                    settingsGroupCard {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.enable_zoundhub),
+                            text = "",
+                            isChecked = appSettings.isEnabledZoundHub,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new =
+                                        appSettingsManager.activeSettings.value.copy(
+                                            isEnabledZoundHub = it
+                                        )
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }
+                        )
+
+
+                        // Nasconde da home/ricerca i contenuti di artisti segnalati come AI.
+                        AnimatedVisibility(visible = appSettings.isEnabledZoundHub) {
+                            Column(modifier = Modifier.padding(start = 12.dp)) {
+                                SwitchSettingEntry(
+                                    title = stringResource(R.string.zoundhub_hide_ai),
+                                    text = "",
+                                    isChecked = appSettings.isHiddenZoundHubAi,
+                                    onCheckedChange = {
+                                        coroutineScope.launch {
+                                            val new =
+                                                appSettingsManager.activeSettings.value.copy(
+                                                    isHiddenZoundHubAi = it
+                                                )
+                                            appSettingsManager.updateSettings(new)
+                                        }
                                     }
+                                )
 
-                                    restartService = true
-                                }, icon = R.drawable.headset,
-                            )
-                            RestartPlayerService(
-                                restartService,
-                                onRestart = { restartService = false })
+                                val zoundHubState by ZoundHubClient.store.state.collectAsState()
+
+                                SettingsEntry(
+                                    isEnabled = zoundHubState.status != ZoundHubCatalogState.Status.Loading,
+                                    title = if (zoundHubState.status == ZoundHubCatalogState.Status.Loading)
+                                        stringResource(R.string.zoundhub_updating)
+                                    else
+                                        stringResource(R.string.zoundhub_update_now),
+                                    titleSecondary = when {
+                                        zoundHubState.status == ZoundHubCatalogState.Status.Failed ->
+                                            stringResource(R.string.zoundhub_update_failed) +
+                                                    (zoundHubState.error?.let { " ($it)" } ?: "")
+
+                                        zoundHubState.fetchedAt != null ->
+                                            stringResource(
+                                                R.string.zoundhub_last_update,
+                                                formatZoundHubDate(zoundHubState.fetchedAt)
+                                            )
+
+                                        else ->
+                                            stringResource(R.string.zoundhub_last_update_never)
+                                    },
+                                    text = "",
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            ZoundHubClient.store.refresh().fold(
+                                                onSuccess = {
+                                                    SmartMessage(
+                                                        context.resources.getString(R.string.zoundhub_update_success),
+                                                        type = PopupType.Success,
+                                                        context = context
+                                                    )
+                                                },
+                                                onFailure = {
+                                                    SmartMessage(
+                                                        context.resources.getString(R.string.zoundhub_update_failed),
+                                                        type = PopupType.Error,
+                                                        context = context
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    },
+                                    icon = R.drawable.sync,
+                                )
+
+                                if (zoundHubState.status == ZoundHubCatalogState.Status.Ready) {
+                                    SettingsDescription(
+                                        text = stringResource(
+                                            R.string.zoundhub_artists_in_cache,
+                                            zoundHubState.artistCount.toString()
+                                        )
+                                    )
+
+                                    // Ponte MusicBrainz (Fase 2): artisti della libreria già
+                                    // marcati AI_GENERATED dal backfill ZoundHub (via Spotify ID
+                                    // dagli url-rels MB, o match di nome esatto).
+                                    var aiInLibrary by remember { mutableStateOf<Int?>(null) }
+                                    LaunchedEffect(zoundHubState.status, zoundHubState.fetchedAt) {
+                                        aiInLibrary = try {
+                                            Database.artistDao()
+                                                .getArtistsByNature(ArtistNature.AI_GENERATED)
+                                                .size
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                    }
+                                    aiInLibrary?.let {
+                                        SettingsDescription(
+                                            text = stringResource(
+                                                R.string.zoundhub_ai_artists_in_library,
+                                                it.toString()
+                                            )
+                                        )
+                                    }
+                                }
+
+                                SettingsDescription(text = stringResource(R.string.enable_zoundhub_info))
+
+                                SettingsDescription(text = stringResource(R.string.zoundhub_hide_ai_info))
+
+
+                            }
                         }
                     }
-                
                 }
-                }
-
 
                 if (search.matchesAny(R.string.player_pause_listen_history, R.string.player_pause_listen_history_info, R.string.reset_unplayable_tracks, R.string.clear_unplayable_tracks_summary, R.string.clear_unplayable_tracks, R.string.no_unplayable_tracks)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.playback_events))
@@ -1986,10 +1970,9 @@ fun GeneralSettings(
                             onClick = { clearUnplayableTracks = true }, icon = R.drawable.alert_circle,
                         )
                     }
-                
-                }
-                }
 
+                }
+                }
 
                 if (search.matchesAny(R.string.pause_search_history, R.string.neither_save_new_searched_query, R.string.clear_search_history, R.string.delete, R.string.search_queries, R.string.history_is_empty)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.search_history))
@@ -2013,6 +1996,8 @@ fun GeneralSettings(
                     )
                     RestartPlayerService(restartService, onRestart = { restartService = false } )
 
+                    SettingsGroupDivider()
+
                     SettingsEntry(
                         title = stringResource(R.string.clear_search_history),
                         text = if (queriesCount > 0) {
@@ -2023,10 +2008,9 @@ fun GeneralSettings(
                         isEnabled = queriesCount > 0,
                         onClick = { Database.asyncTransaction( Database::clearQueries ) }, icon = R.drawable.trash,
                     )
-                
-                }
-                }
 
+                }
+                }
 
                 if (search.matchesAny(R.string.android_auto_1, R.string.enable_android_auto_support, R.string.aa_show_list_as_grid, R.string.aa_playlist_song_limit, R.string.aa_show_monthly_playlists, R.string.aa_info_show_monthly_playlists_in_playlists_screen, R.string.aa_show_podcast_playlists, R.string.aa_show_pinned_playlists, R.string.aa_show_in_library, R.string.aa_info_show_in_library_in_artists_and_albums_screen, R.string.aa_show_on_device, R.string.aa_info_show_on_device_in_artists_and_albums_screen, R.string.aa_show_top_songs, R.string.aa_info_show_top_playlist_in_playlists_screen, R.string.aa_show_all_songs, R.string.aa_info_show_favorites_playlists_in_playlists_screen, R.string.aa_show_shuffle_in_songs)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.android_auto))
@@ -2266,7 +2250,7 @@ fun GeneralSettings(
                         }
                     }
 
-                
+
 
 
 //            SettingsGroupSpacer(

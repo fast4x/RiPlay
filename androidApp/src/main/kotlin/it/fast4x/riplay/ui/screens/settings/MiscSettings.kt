@@ -51,7 +51,6 @@ import it.fast4x.riplay.ui.components.themed.settingsSearchBarItem
 import it.fast4x.riplay.ui.components.themed.settingsHeaderItem
 import it.fast4x.riplay.ui.components.themed.settingsGroupHeader
 import it.fast4x.riplay.ui.components.themed.settingsGroupCard
-import it.fast4x.riplay.ui.components.themed.settingsGroupCardWithTitle
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,7 +125,7 @@ fun MiscSettings(
                         Date()
                     )}")
                 } catch (e: ActivityNotFoundException) {
-                    SmartMessage("Couldn't find an application to create documents",
+                    SmartMessage(context.resources.getString(R.string.info_not_find_app_create_doc),
                         type = PopupType.Warning, context = context)
                 }
             }
@@ -218,6 +217,28 @@ fun MiscSettings(
                 }
             }
 
+            if (search.matchesAny(R.string.title_qrcode_to_actions, R.string.enable_create_and_read_qrcode, R.string.info_create_and_read_qr_code_for_artist_album_playlist_song)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.title_qrcode_to_actions))
+
+                settingsGroupCard {
+
+                    if (search.matchesAny(R.string.title_qrcode_to_actions)) {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.enable_create_and_read_qrcode),
+                            text = stringResource(R.string.info_create_and_read_qr_code_for_artist_album_playlist_song),
+                            isChecked = appSettings.qrCodeToActions,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(qrCodeToActions = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.qr_code_reader,
+                        )
+                    }
+
+                }
+            }
+
             if (search.matchesAny(R.string.debug, R.string.enable_log_debug, R.string.if_enabled_create_a_log_file_to_highlight_errors, R.string.done, R.string.restart_is_not_required, R.string.export_log, R.string.export_crash_log, R.string.is_always_enabled)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.debug))
 
@@ -256,6 +277,8 @@ fun MiscSettings(
                         }, icon = R.drawable.text,
                     )
                     ImportantSettingsDescription(text = stringResource(R.string.restart_is_not_required))
+                    SettingsGroupDivider()
+
                     ButtonBarSettingEntry(
                         isEnabled = logDebugEnabled,
                         title = stringResource(R.string.export_log),
@@ -266,6 +289,8 @@ fun MiscSettings(
                             isExporting = true
                         }
                     )
+                    SettingsGroupDivider()
+
                     ButtonBarSettingEntry(
                         title = stringResource(R.string.export_crash_log),
                         text = stringResource(R.string.is_always_enabled),

@@ -152,6 +152,7 @@ fun PluginsSettings(navController: NavController) {
     val installedTitle = stringResource(R.string.settings_plugins_installed)
     val availableTitle = stringResource(R.string.settings_plugins_available)
     val availableEmptyTitle = stringResource(R.string.settings_plugins_available_empty)
+    val noResultsText = stringResource(R.string.no_results_found)
     val loadingText = stringResource(R.string.settings_plugins_loading)
     val docsHint = stringResource(R.string.settings_plugins_click_to_visit_the_github_plugins_page)
     val catalogTitle = stringResource(R.string.settings_plugins_catalog)
@@ -239,7 +240,7 @@ fun PluginsSettings(navController: NavController) {
                 settingsGroupCard {
                     if (available.isEmpty()) {
                         SettingsEntry(
-                            title = availableEmptyTitle,
+                            title = if (search.input.isBlank()) availableEmptyTitle else noResultsText,
                             text = "",
                             onClick = {}
                         )
@@ -263,6 +264,7 @@ fun PluginsSettings(navController: NavController) {
                 }
             }
 
+            if (search.matchesAny(R.string.settings_plugins_catalog, R.string.settings_plugins_docs, R.string.settings_plugins_click_to_visit_the_github_plugins_page, R.string.settings_plugins_refresh)) {
             settingsGroupHeader(title = catalogTitle)
             settingsGroupCard {
                 SettingsEntry(
@@ -279,6 +281,7 @@ fun PluginsSettings(navController: NavController) {
                     icon = R.drawable.refresh,
                     onClick = { viewModel.load(enabledIds, force = true) }
                 )
+            }
             }
 
             if (hiddenText != null) {

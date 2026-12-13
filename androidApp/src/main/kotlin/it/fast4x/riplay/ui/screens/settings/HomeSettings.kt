@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -97,15 +96,13 @@ fun  HomeSettings(
 
 
 
-                if (search.matchesAny(R.string.home, R.string.homepage_type, R.string.show, R.string.listener_levels, R.string.disable_if_you_do_not_want_to_see, R.string.homepage_local_hint, R.string.quick_picks, R.string.tips, R.string.new_albums_of_your_artists, R.string.new_albums, R.string.moods_and_genres, R.string.charts, R.string.related_albums, R.string.similar_artists, R.string.playlists_you_might_like, R.string.monthly_playlists)) {
+                if (search.matchesAny(R.string.home, R.string.homepage_type, R.string.show, R.string.disable_if_you_do_not_want_to_see, R.string.quick_picks, R.string.tips, R.string.new_albums_of_your_artists, R.string.new_albums, R.string.moods_and_genres, R.string.charts, R.string.related_albums, R.string.similar_artists, R.string.playlists_you_might_like, R.string.monthly_playlists)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.home))
 
 
                     settingsGroupCard {
 
-                        Column(
-                            modifier = Modifier.padding(start = 12.dp)
-                        ) {
+                        Column {
 
                             EnumValueSelectorSettingsEntry(
                                 title = stringResource(R.string.homepage_type),
@@ -122,6 +119,8 @@ fun  HomeSettings(
                             )
 
                             /*
+                            SettingsGroupDivider()
+
                             SwitchSettingEntry(
                                 title = "${stringResource(R.string.show)} ${stringResource(R.string.listener_levels)}",
                                 text = stringResource(R.string.disable_if_you_do_not_want_to_see) + " " + stringResource(
@@ -150,6 +149,8 @@ fun  HomeSettings(
                             ) {
                                 Column {
 
+                                    SettingsGroupDivider()
+
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.quick_picks)}",
                                         text = stringResource(R.string.disable_if_you_do_not_want_to_see) + " " + stringResource(
@@ -166,6 +167,8 @@ fun  HomeSettings(
 
 
 
+                                    SettingsGroupDivider()
+
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.new_albums_of_your_artists)}",
                                         text = stringResource(R.string.disable_if_you_do_not_want_to_see) + " " + stringResource(
@@ -179,6 +182,8 @@ fun  HomeSettings(
                                             }
                                         }
                                     )
+
+                                    SettingsGroupDivider()
 
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.new_albums)}",
@@ -194,6 +199,8 @@ fun  HomeSettings(
                                         }
                                     )
 
+
+                                    SettingsGroupDivider()
 
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.moods_and_genres)}",
@@ -212,6 +219,8 @@ fun  HomeSettings(
 
 
 
+                                    SettingsGroupDivider()
+
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.charts)}",
                                         text = stringResource(R.string.disable_if_you_do_not_want_to_see) + " " + stringResource(
@@ -225,6 +234,8 @@ fun  HomeSettings(
                                             }
                                         }
                                     )
+
+                                    SettingsGroupDivider()
 
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.related_albums)}",
@@ -240,6 +251,8 @@ fun  HomeSettings(
                                         }
                                     )
 
+                                    SettingsGroupDivider()
+
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.similar_artists)}",
                                         text = stringResource(R.string.disable_if_you_do_not_want_to_see) + " " + stringResource(
@@ -254,6 +267,8 @@ fun  HomeSettings(
                                         }
                                     )
 
+                                    SettingsGroupDivider()
+
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.playlists_you_might_like)}",
                                         text = stringResource(R.string.disable_if_you_do_not_want_to_see) + " " + stringResource(
@@ -267,6 +282,8 @@ fun  HomeSettings(
                                             }
                                         }
                                     )
+
+                                    SettingsGroupDivider()
 
                                     SwitchSettingEntry(
                                         title = "${stringResource(R.string.show)} ${stringResource(R.string.monthly_playlists)}",

@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.enums.ArtistNature
 import androidx.compose.runtime.collectAsState
@@ -258,8 +257,6 @@ fun DataSettings(
         search.SearchBar(this)
 
 
-        SettingsDescription(text = stringResource(R.string.cache_cleared))
-
         if (search.matchesAny(R.string.cache, R.string.image_cache_max_size, R.string.used, R.string.song_cache_max_size, R.string.set_cache_location, R.string.info_private_cache_location_can_t_cleaned)) {
             SettingsGroupSpacer()
             SettingsEntryGroupText(title = stringResource(R.string.cache))
@@ -439,12 +436,14 @@ fun DataSettings(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = if (backupUiState is BackupUiState.BackingUp) "Backup in progress..." else "Restore in progress...",
+                            text = if (backupUiState is BackupUiState.BackingUp) stringResource(R.string.backup_in_progress) else stringResource(R.string.restore_in_progress),
                             style = typography().m,
                             color = colorPalette().text
                         )
                     }
                 }
+
+                SettingsGroupDivider()
 
                 SettingsEntry(
                     isEnabled = backupUiState is BackupUiState.Idle,

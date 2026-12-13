@@ -134,6 +134,8 @@ fun WidgetsSettings(
 
 
 
+                    SettingsGroupDivider()
+
                     EnumValueSelectorSettingsEntry(
                         title = stringResource(R.string.settings_widgets_accent),
                         text = stringResource(R.string.settings_widgets_accent_desc),
@@ -160,6 +162,8 @@ fun WidgetsSettings(
 
 
 
+                    SettingsGroupDivider()
+
                     EnumValueSelectorSettingsEntry(
                         title = stringResource(R.string.settings_widgets_background),
                         text = stringResource(R.string.settings_widgets_background_desc),
@@ -180,6 +184,8 @@ fun WidgetsSettings(
             
 
 
+
+                    SettingsGroupDivider()
 
                     EnumValueSelectorSettingsEntry(
                         title = stringResource(R.string.settings_widgets_badge),
@@ -203,6 +209,8 @@ fun WidgetsSettings(
 
 
 
+                    SettingsGroupDivider()
+
                     SwitchSettingEntry(
                         title = stringResource(R.string.settings_widgets_show_artwork),
                         text = stringResource(R.string.settings_widgets_show_artwork_desc),
@@ -214,6 +222,8 @@ fun WidgetsSettings(
             
 
 
+
+                    SettingsGroupDivider()
 
                     SwitchSettingEntry(
                         title = stringResource(R.string.settings_widgets_show_like),
@@ -227,6 +237,8 @@ fun WidgetsSettings(
 
 
 
+                    SettingsGroupDivider()
+
                     SwitchSettingEntry(
                         title = stringResource(R.string.settings_widgets_show_shuffle),
                         text = stringResource(R.string.settings_widgets_show_shuffle_desc),
@@ -238,6 +250,8 @@ fun WidgetsSettings(
             
 
 
+
+                    SettingsGroupDivider()
 
                     SwitchSettingEntry(
                         title = stringResource(R.string.settings_widgets_show_progress),

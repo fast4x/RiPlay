@@ -96,32 +96,6 @@ fun About(
 
         }
 
-        if (search.matchesAny(R.string.social, R.string.social_telegram, R.string.social_telegram_info, R.string.social_reddit, R.string.social_reddit_info)) {
-            SettingsGroupSpacer()
-
-            SettingsEntryGroupText(title = stringResource(R.string.social))
-
-            SettingsCardContainer {
-            SettingsEntry(
-                title = stringResource(R.string.social_telegram),
-                titleSecondary = stringResource(R.string.social_telegram_info),
-                text = "",
-                onClick = {
-                    uriHandler.openUri("https://t.me/riplay_app")
-                }, icon = R.drawable.share_social,
-            )
-
-            SettingsEntry(
-                title = stringResource(R.string.social_reddit),
-                titleSecondary = stringResource(R.string.social_reddit_info),
-                text = "",
-                onClick = {
-                    uriHandler.openUri("https://www.reddit.com/r/RiMusicApp/")
-                }, icon = R.drawable.share_social,
-            )
-            }
-        }
-
         if (search.matchesAny(R.string.title_official_project_page, R.string.social_github, R.string.view_the_source_code, R.string.download_latest_version_from_github_you_will_find_the_file_in_the_notification_area_and_you_can_install_by_clicking_on_it)) {
             SettingsGroupSpacer()
 
@@ -138,6 +112,9 @@ fun About(
             )
 
             if (BuildConfig.FLAVOR == "full")
+                SettingsGroupDivider()
+
+            if (BuildConfig.FLAVOR == "full")
                 SettingsEntry(
                     title = stringResource(R.string.social_github),
                     titleSecondary = stringResource(R.string.download_latest_version_from_github_you_will_find_the_file_in_the_notification_area_and_you_can_install_by_clicking_on_it),
@@ -146,6 +123,34 @@ fun About(
                         uriHandler.openUri("https://github.com/fast4x/RiPlay/releases/latest")
                     }, icon = R.drawable.download,
                 )
+            }
+        }
+
+        if (search.matchesAny(R.string.social, R.string.social_telegram, R.string.social_telegram_info, R.string.social_reddit, R.string.social_reddit_info)) {
+            SettingsGroupSpacer()
+
+            SettingsEntryGroupText(title = stringResource(R.string.social))
+
+            SettingsCardContainer {
+            SettingsEntry(
+                title = stringResource(R.string.social_telegram),
+                titleSecondary = stringResource(R.string.social_telegram_info),
+                text = "",
+                onClick = {
+                    uriHandler.openUri("https://t.me/riplay_app")
+                }, icon = R.drawable.share_social,
+            )
+
+            SettingsGroupDivider()
+
+            SettingsEntry(
+                title = stringResource(R.string.social_reddit),
+                titleSecondary = stringResource(R.string.social_reddit_info),
+                text = "",
+                onClick = {
+                    uriHandler.openUri("https://www.reddit.com/r/RiMusicApp/")
+                }, icon = R.drawable.share_social,
+            )
             }
         }
 
@@ -164,6 +169,8 @@ fun About(
                 }, icon = R.drawable.alert_circle,
             )
 
+
+            SettingsGroupDivider()
 
             SettingsEntry(
                 title = stringResource(R.string.request_a_feature_or_suggest_an_idea),
