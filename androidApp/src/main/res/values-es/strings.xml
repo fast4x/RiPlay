@@ -1571,6 +1571,8 @@
     <string name="title_keywords">Palabras clave</string>
     <string name="title_external_links">Enlaces externos</string>
     <string name="title_bio">Bio</string>
+    <string name="read_more">Read more</string>
+    <string name="read_less">Read less</string>
     <string name="login_select_account">Seleccionar cuenta</string>
     <string name="title_qrcode_to_actions">Código QR para acciones</string>
     <string name="enable_create_and_read_qrcode">Activar creación y lectura de códigos QR</string>
