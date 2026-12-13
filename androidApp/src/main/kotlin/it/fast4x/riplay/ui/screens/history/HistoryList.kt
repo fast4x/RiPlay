@@ -67,10 +67,12 @@ import it.fast4x.riplay.ui.components.SummaryMetric
 import it.fast4x.riplay.ui.components.SummaryMetricsCard
 import it.fast4x.riplay.ui.components.listeningDurationLabel
 import it.fast4x.riplay.ui.components.themed.BoldSectionTitle
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.components.themed.NonQueuedMediaItemMenuLibrary
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
 import it.fast4x.riplay.ui.components.themed.Search
+import it.fast4x.riplay.ui.components.tab.toolbar.asHeaderAction
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.ui.styling.Dimensions
@@ -260,7 +262,10 @@ fun HistoryList(
 
                 item(key = "search") {
                     Column {
-                        search.ToolBarButton()
+                        HeaderActionsBar(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            secondary = listOf(search.asHeaderAction())
+                        )
                         search.SearchBar(this)
                     }
                 }

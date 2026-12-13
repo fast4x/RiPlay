@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,8 +39,11 @@ fun HeaderIconButton(
     indication: Indication? = null,
     iconSize: Dp? = 22.dp
 ) {
+    // Dentro HeaderActionsBar uniforma la dimensione toccabile delle azioni
+    // (anche legacy come "⋯", ricerca): fuori dalla barra resta invariato.
+    val actionSize = LocalHeaderActionsActionSize.current
     ActionPillButton(
-        modifier = modifier, //.padding(end = 5.dp),
+        modifier = modifier.then(actionSize?.let { Modifier.size(it) } ?: Modifier),
         icon = icon,
         //iconSize = iconSize,
         enabled = enabled,

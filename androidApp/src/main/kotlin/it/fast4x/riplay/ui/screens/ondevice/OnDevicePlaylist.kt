@@ -138,7 +138,8 @@ import it.fast4x.riplay.ui.components.PullToRefreshBox
 import it.fast4x.riplay.utils.addToYtPlaylist
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.mediaItemToggleLike
-import it.fast4x.riplay.ui.components.themed.FastPlayActionsBar
+import it.fast4x.riplay.ui.components.themed.HeaderAction
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.utils.LazyListContainer
 import kotlinx.coroutines.delay
 import it.fast4x.riplay.extensions.persist.persistList
@@ -563,58 +564,54 @@ fun OnDevicePlaylist(
                                 )
                                 Spacer(modifier = Modifier.height(30.dp))
 
-                                FastPlayActionsBar(
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
-                                    onPlayNowClick = {
-                                            playlistSongs.filter { it.song.thumbnailUrl != "" }
-                                                .let { songs ->
-                                                    if (songs.isNotEmpty()) {
-                                                        val itemsLimited =
-                                                            if (songs.size > maxSongsInQueue.number) songs
-                                                                .take(maxSongsInQueue.number.toInt()) else songs
-                                                        binder?.stopRadio()
-                                                        binder?.hybridPlayer?.forcePlayFromBeginning(
-                                                            itemsLimited
-                                                                .map(SongEntity::asMediaItem)
-                                                        )
-
-                                                    }
-                                                }
-
-                                        //fastPlay(binder = binder, mediaItems = playlistSongs.map(SongEntity::asMediaItem))
-                                    },
-                                    onShufflePlayClick = {
-                                            playlistSongs.filter { it.song.thumbnailUrl != "" }
-                                                .let { songs ->
-                                                    if (songs.isNotEmpty()) {
-                                                        val itemsLimited =
-                                                            if (songs.size > maxSongsInQueue.number) songs.shuffled()
-                                                                .take(maxSongsInQueue.number.toInt()) else songs
-                                                        binder?.stopRadio()
-                                                        binder?.hybridPlayer?.forcePlayFromBeginning(
-                                                            itemsLimited.shuffled()
-                                                                .map(SongEntity::asMediaItem)
-                                                        )
-                                                        //fastPlay(binder = binder, mediaItems = itemsLimited.map(SongEntity::asMediaItem), withShuffle = true)
-                                                    }
-                                                }
-
-                                    },
-                                )
-
                             }
 
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(horizontal = 10.dp)
-                                .fillMaxWidth()
+                        HeaderActionsBar(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            primary = HeaderAction(
+                                icon = R.drawable.play_now,
+                                label = stringResource(R.string.play_now),
+                                enabled = playlistSongs.isNotEmpty(),
+                                onClick = {
+                                    playlistSongs.filter { it.song.thumbnailUrl != "" }
+                                        .let { songs ->
+                                            if (songs.isNotEmpty()) {
+                                                val itemsLimited =
+                                                    if (songs.size > maxSongsInQueue.number) songs
+                                                        .take(maxSongsInQueue.number.toInt()) else songs
+                                                binder?.stopRadio()
+                                                binder?.hybridPlayer?.forcePlayFromBeginning(
+                                                    itemsLimited.map(SongEntity::asMediaItem)
+                                                )
+                                            }
+                                        }
+                                }
+                            ),
+                            secondary = listOf(
+                                HeaderAction(
+                                    icon = R.drawable.shuffle,
+                                    label = stringResource(R.string.shuffle),
+                                    enabled = playlistSongs.isNotEmpty(),
+                                    onClick = {
+                                        playlistSongs.filter { it.song.thumbnailUrl != "" }
+                                            .let { songs ->
+                                                if (songs.isNotEmpty()) {
+                                                    val itemsLimited =
+                                                        if (songs.size > maxSongsInQueue.number) songs.shuffled()
+                                                            .take(maxSongsInQueue.number.toInt()) else songs
+                                                    binder?.stopRadio()
+                                                    binder?.hybridPlayer?.forcePlayFromBeginning(
+                                                        itemsLimited.shuffled().map(SongEntity::asMediaItem)
+                                                    )
+                                                }
+                                            }
+                                    }
+                                )
+                            )
                         ) {
                             HeaderIconButton(
                                 icon = R.drawable.search,

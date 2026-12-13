@@ -42,7 +42,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.ui.components.tab.toolbar.Button
 import it.fast4x.riplay.ui.components.tab.toolbar.Descriptive
 import it.fast4x.riplay.ui.components.tab.toolbar.Menu
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
@@ -178,7 +177,7 @@ class PlaylistsMenu private constructor(
                     !it.playlist.name.startsWith(MONTHLY_PREFIX, 0, true)
         }
 
-        val newPlaylistButton = object : IDialog, Button {
+        val newPlaylistButton = object : IDialog {
 
             override val dialogTitle: String
                 @Composable
@@ -203,15 +202,6 @@ class PlaylistsMenu private constructor(
                     }
                 )
             }
-
-            @Composable
-            override fun ToolBarButton() {
-                SecondaryTextButton(
-                    text = stringResource( R.string.new_playlist ),
-                    onClick = ::onShortClick,
-                    alternative = true
-                )
-            }
         }
         newPlaylistButton.Render()
 
@@ -232,7 +222,11 @@ class PlaylistsMenu private constructor(
                         .size(20.dp)
                 )
 
-                newPlaylistButton.ToolBarButton()
+                SecondaryTextButton(
+                    text = stringResource( R.string.new_playlist ),
+                    onClick = newPlaylistButton::onShortClick,
+                    alternative = true
+                )
             }
             if (pinnedPlaylists.isNotEmpty()) {
                 BasicText(

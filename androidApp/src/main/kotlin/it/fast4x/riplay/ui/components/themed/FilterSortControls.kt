@@ -14,6 +14,7 @@ import it.fast4x.riplay.utils.drawCircle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -41,10 +42,35 @@ import it.fast4x.riplay.utils.typography
 data class ChoiceOption<T>(val value: T, val label: String, val iconId: Int)
 
 /**
+ * Superficie della control bar (filtro + ordinamento), identica alla variante
+ * docked di `HeaderActionsBar`: stesso sfondo, bordo e arrotondamento, così le
+ * due barre di ogni Home risultano visivamente coerenti.
+ */
+@Composable
+fun ControlBar(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(getRoundnessShape())
+            .background(colorPalette().background1.copy(alpha = 0.5f))
+            .border(0.5.dp, colorPalette().textDisabled.copy(alpha = 0.5f), getRoundnessShape())
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        content = content
+    )
+}
+
+/**
  * Chip compatto e uniforme (altezza fissa 36dp) usato nelle control bar di
  * HomeSongs / HomeArtists / HomeAlbums / HomePlaylists sia per il filtro che
  * per l'ordinamento. Tap sull'intero chip = [onClick]; [trailing] opzionale
  * (es. freccia asc/desc) gestisce un proprio click senza attivare [onClick].
+ *
+ * Lo sfondo è lasciato trasparente: il contenitore è [ControlBar].
  */
 @Composable
 fun ControlChip(
@@ -59,7 +85,6 @@ fun ControlChip(
         modifier = modifier
             .height(36.dp)
             .clip(getRoundnessShape())
-            .background(colorPalette().background1.copy(alpha = 0.8f))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp)
     ) {

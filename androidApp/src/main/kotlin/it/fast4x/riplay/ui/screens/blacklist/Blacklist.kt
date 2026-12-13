@@ -41,8 +41,10 @@ import it.fast4x.riplay.ui.components.SummaryMetric
 import it.fast4x.riplay.ui.components.SummaryMetricsCard
 import it.fast4x.riplay.ui.components.themed.BoldSectionTitle
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.components.themed.Search
+import it.fast4x.riplay.ui.components.tab.toolbar.asHeaderAction
 import it.fast4x.riplay.ui.items.BlacklistItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.LazyListContainer
@@ -193,7 +195,10 @@ fun Blacklist(
 
                 item(key = "search") {
                     Column {
-                        search.ToolBarButton()
+                        HeaderActionsBar(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            secondary = listOf(search.asHeaderAction())
+                        )
                         search.SearchBar(this)
                     }
                 }

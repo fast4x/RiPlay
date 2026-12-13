@@ -181,7 +181,8 @@ import it.fast4x.riplay.utils.matchSong
 import it.fast4x.riplay.utils.isExplicit
 import it.fast4x.riplay.utils.mediaItemToggleLike
 import it.fast4x.riplay.utils.move
-import it.fast4x.riplay.ui.components.themed.FastPlayActionsBar
+import it.fast4x.riplay.ui.components.themed.HeaderAction
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.removeYTSongFromPlaylist
@@ -1129,43 +1130,56 @@ fun LocalPlaylistSongs(
                                 }
                                 Spacer(modifier = Modifier.height(30.dp))
 
-                                FastPlayActionsBar(
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
-                                    onPlayNowClick = {
-                                            playlistSongs
-                                                .let { songs ->
-                                                    if (songs.isNotEmpty()) {
-                                                        val itemsLimited =
-                                                            if (songs.size > maxSongsInQueue.number) songs
-                                                                .take(maxSongsInQueue.number.toInt()) else songs
-                                                        binder?.stopRadio()
-                                                        binder?.hybridPlayer?.forcePlayFromBeginning(
-                                                            itemsLimited
-                                                                .map(SongEntity::asMediaItem)
-                                                        )
+                            }
 
-                                                    }
-                                                }
+                        }
 
-                                    },
-                                    onShufflePlayClick = {
-                                            playlistSongs
-                                                .let { songs ->
-                                                    if (songs.isNotEmpty()) {
-                                                        val itemsLimited =
-                                                            if (songs.size > maxSongsInQueue.number) songs.shuffled()
-                                                                .take(maxSongsInQueue.number.toInt()) else songs
-                                                        binder?.stopRadio()
-                                                        binder?.hybridPlayer?.forcePlayFromBeginning(
-                                                            itemsLimited.shuffled()
-                                                                .map(SongEntity::asMediaItem)
-                                                        )
-                                                    }
-                                                }
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                                    },
-                                    onSmartRecommendationClick = {
+                        HeaderActionsBar(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            primary = HeaderAction(
+                                icon = R.drawable.play_now,
+                                label = stringResource(R.string.play_now),
+                                enabled = playlistSongs.isNotEmpty(),
+                                onClick = {
+                                    playlistSongs.let { songs ->
+                                        if (songs.isNotEmpty()) {
+                                            val itemsLimited =
+                                                if (songs.size > maxSongsInQueue.number) songs
+                                                    .take(maxSongsInQueue.number.toInt()) else songs
+                                            binder?.stopRadio()
+                                            binder?.hybridPlayer?.forcePlayFromBeginning(
+                                                itemsLimited.map(SongEntity::asMediaItem)
+                                            )
+                                        }
+                                    }
+                                }
+                            ),
+                            secondary = listOf(
+                                HeaderAction(
+                                    icon = R.drawable.shuffle,
+                                    label = stringResource(R.string.shuffle),
+                                    enabled = playlistSongs.isNotEmpty(),
+                                    onClick = {
+                                        playlistSongs.let { songs ->
+                                            if (songs.isNotEmpty()) {
+                                                val itemsLimited =
+                                                    if (songs.size > maxSongsInQueue.number) songs.shuffled()
+                                                        .take(maxSongsInQueue.number.toInt()) else songs
+                                                binder?.stopRadio()
+                                                binder?.hybridPlayer?.forcePlayFromBeginning(
+                                                    itemsLimited.shuffled().map(SongEntity::asMediaItem)
+                                                )
+                                            }
+                                        }
+                                    }
+                                ),
+                                HeaderAction(
+                                    icon = R.drawable.smart_shuffle,
+                                    label = context.resources.getString(R.string.info_smart_recommendation),
+                                    active = isRecommendationEnabled,
+                                    onClick = {
                                         coroutineScope.launch {
                                             appSettingsManager.updateSettings(
                                                 appSettingsManager.activeSettings.value.copy(
@@ -1173,22 +1187,9 @@ fun LocalPlaylistSongs(
                                                 )
                                             )
                                         }
-                                    },
-                                    isRecommendationEnabled = isRecommendationEnabled
+                                    }
                                 )
-
-                            }
-
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(horizontal = 10.dp)
-                                .fillMaxWidth()
+                            )
                         ) {
                             HeaderIconButton(
                                 icon = R.drawable.search_circle,
@@ -1199,68 +1200,6 @@ fun LocalPlaylistSongs(
                                 onLongClick = {
                                     SmartMessage(
                                         context.resources.getString(R.string.search),
-                                        context = context
-                                    )
-                                }
-                            )
-
-                            HeaderIconButton(
-                                icon = R.drawable.pin,
-                                enabled = playlistSongs.isNotEmpty(),
-                                color = if (playlistPreview?.playlist?.name?.startsWith(
-                                        PINNED_PREFIX,
-                                        0,
-                                        true
-                                    ) == true
-                                )
-                                    colorPalette.text else colorPalette.textDisabled,
-                                onClick = {
-                                    Database.asyncTransaction {
-                                        if (playlistPreview?.playlist?.name?.startsWith(
-                                                PINNED_PREFIX,
-                                                0,
-                                                true
-                                            ) == true
-                                        )
-                                            Database.unPinPlaylist(playlistId) else
-                                            Database.pinPlaylist(playlistId)
-                                    }
-                                },
-                                onLongClick = {
-                                    SmartMessage(
-                                        context.resources.getString(R.string.info_pin_unpin_playlist),
-                                        context = context
-                                    )
-                                }
-                            )
-
-                            //if (sortBy == PlaylistSongSortBy.Position && sortOrder == SortOrder.Ascending)
-                            HeaderIconButton(
-                                icon = if (isReorderDisabled) R.drawable.locked else R.drawable.unlocked,
-                                enabled = playlistSongs.isNotEmpty(),
-                                color = if (playlistSongs.isNotEmpty() && isReorderDisabled) colorPalette.text else colorPalette.accent,
-                                onClick = {
-                                    //if (sortBy == PlaylistSongSortBy.Position && sortOrder == SortOrder.Ascending) {
-                                    coroutineScope.launch {
-                                        appSettingsManager.updateSettings(
-                                            appSettingsManager.activeSettings.value.copy(
-                                                isReorderDisabled = !isReorderDisabled,
-                                            )
-                                        )
-                                        if (!isReorderDisabled) {
-                                            appSettingsManager.updateSettings(
-                                                appSettingsManager.activeSettings.value.copy(
-                                                    playlistSongsSortBy = PlaylistSongSortBy.Position,
-                                                    playlistSortOrder = SortOrder.Ascending
-                                                )
-                                            )
-
-                                        }
-                                    }
-                                },
-                                onLongClick = {
-                                    SmartMessage(
-                                        context.resources.getString(R.string.info_lock_unlock_reorder_songs),
                                         context = context
                                     )
                                 }
@@ -1322,31 +1261,10 @@ fun LocalPlaylistSongs(
 
 
 
-                            HeaderIconButton(
-                                icon = R.drawable.update,
-                                color = colorPalette.text,
-                                onClick = { playlistUpdateDialog = true },
-                                onLongClick = {
-                                    SmartMessage(
-                                        context.resources.getString(R.string.updating_playlist_message),
-                                        context = context
-                                    )
-                                }
-                            )
-
                             GenerateQrButton(
                                 Modifier,
                                 QrType.localPlaylist, playlistId.toString()
                             )
-
-                            if (playlistPreview?.playlist?.browseId != null)
-                                HeaderIconButton(
-                                    icon = R.drawable.share_social,
-                                    color = colorPalette().text,
-                                    onClick = {
-                                        showFastShare = true
-                                    }
-                                )
 
                             HeaderIconButton(
                                 icon = R.drawable.ellipsis_horizontal,
@@ -1611,6 +1529,33 @@ fun LocalPlaylistSongs(
                                                 onExport = {
                                                     isExporting = true
                                                 },
+                                                onPin = {
+                                                    Database.asyncTransaction {
+                                                        if (playlistPreview?.playlist?.name?.startsWith(PINNED_PREFIX, 0, true) == true)
+                                                            Database.unPinPlaylist(playlistId) else
+                                                            Database.pinPlaylist(playlistId)
+                                                    }
+                                                },
+                                                onLockReorder = {
+                                                    coroutineScope.launch {
+                                                        appSettingsManager.updateSettings(
+                                                            appSettingsManager.activeSettings.value.copy(
+                                                                isReorderDisabled = !isReorderDisabled,
+                                                            )
+                                                        )
+                                                        if (!isReorderDisabled) {
+                                                            appSettingsManager.updateSettings(
+                                                                appSettingsManager.activeSettings.value.copy(
+                                                                    playlistSongsSortBy = PlaylistSongSortBy.Position,
+                                                                    playlistSortOrder = SortOrder.Ascending
+                                                                )
+                                                            )
+                                                        }
+                                                    }
+                                                },
+                                                onUpdate = { playlistUpdateDialog = true },
+                                                onShare = if (playlistPreview?.playlist?.browseId != null)
+                                                    ({ showFastShare = true }) else null,
                                                 onEditThumbnail = {
                                                     openEditThumbnailPicker()
                                                 },

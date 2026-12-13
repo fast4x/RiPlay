@@ -27,7 +27,6 @@ import it.fast4x.riplay.ui.components.themed.MenuEntry
 import it.fast4x.riplay.extensions.preferences.PreferenceKey.MENU_STYLE
 import it.fast4x.riplay.extensions.preferences.rememberPreference
 import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.ui.components.navigation.header.TabToolBar
 import it.fast4x.riplay.ui.components.tab.toolbar.Clickable
 import it.fast4x.riplay.ui.components.tab.toolbar.Menu
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
@@ -156,19 +155,4 @@ open class Sort<T: Enum<T>> protected constructor(
     override fun onShortClick() { sortOrder = !sortOrder }
 
     override fun onLongClick() = globalSheetState.display { MenuComponent() }
-
-    @Composable
-    override fun ToolBarButton() {
-        val animatedArrow by arrowDirection
-
-        TabToolBar.Icon(
-            icon = icon,
-            tint = color,
-            size = sizeDp,
-            enabled = isEnabled,
-            modifier = this.modifier.graphicsLayer { rotationZ = animatedArrow },
-            onClick = this::onShortClick,
-            onLongClick = this::onLongClick
-        )
-    }
 }

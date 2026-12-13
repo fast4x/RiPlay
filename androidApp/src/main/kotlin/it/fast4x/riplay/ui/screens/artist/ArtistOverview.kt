@@ -136,7 +136,8 @@ import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.ui.components.themed.ExternalLinksSection
-import it.fast4x.riplay.ui.components.themed.FastPlayActionsBar
+import it.fast4x.riplay.ui.components.themed.HeaderAction
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.InfoBar
 import it.fast4x.riplay.ui.components.themed.KeywordChips
 import it.fast4x.riplay.ui.components.themed.LayoutWithAdaptiveThumbnail
@@ -529,13 +530,34 @@ fun ArtistOverview(
                             }
                         )
 
-                        FastPlayActionsBar(
-                            playButtonFocusRequester = playActionsFocusRequester,
+
+                    }
+
+                    artistPage?.subscribers?.let {
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .fillMaxWidth(.5f)
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 50.dp),
-                            onPlayNowClick = {
+                                .fillMaxWidth()
+                        ) {
+                            BasicText(
+                                text = String.format(
+                                    stringResource(R.string.artist_subscribers),
+                                    it
+                                ),
+                                style = typography().xs.semiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    HeaderActionsBar(
+                        modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+                        primaryFocusRequester = playActionsFocusRequester,
+                        primary = HeaderAction(
+                            icon = R.drawable.play_now,
+                            label = stringResource(R.string.play_now),
+                            onClick = {
                                 CoroutineScope(Dispatchers.IO).launch {
                                     artistPage?.sections?.firstOrNull { sec -> sec.items.firstOrNull() is Environment.SongItem }
                                         .let {
@@ -559,60 +581,8 @@ fun ArtistOverview(
                                                     }
                                             }
                                 }
-                            },
-                            onShufflePlayClick = {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    artistPage?.sections?.firstOrNull { sec -> sec.items.firstOrNull() is Environment.SongItem }
-                                        .let {
-                                            songsBrowseId = it?.moreEndpoint?.browseId.toString()
-                                            songsParams = it?.moreEndpoint?.params.toString()
-                                        }
-                                    if (songsBrowseId.isNotEmpty())
-                                        EnvironmentExt.getArtistItemsPage(
-                                            BrowseEndpoint(
-                                                browseId = songsBrowseId,
-                                                params = songsParams
-                                            )
-                                        ).completed().getOrNull()
-                                            ?.items
-                                            ?.map { it as Environment.SongItem }
-                                            ?.map { it.asMediaItem }
-                                            .let {
-                                                if (it != null)
-                                                    withContext(Dispatchers.Main) {
-                                                        binder?.hybridPlayer?.forcePlayFromBeginning(it.shuffled())
-                                                    }
-                                            }
-                                }
                             }
                         )
-
-                    }
-
-                    artistPage?.subscribers?.let {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                        ) {
-                            BasicText(
-                                text = String.format(
-                                    stringResource(R.string.artist_subscribers),
-                                    it
-                                ),
-                                style = typography().xs.semiBold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(top = 10.dp, bottom = 8.dp)
-                            .fillMaxWidth()
                     ) {
                         SecondaryTextButton(
                             text = if (artist?.bookmarkedAt == null) stringResource(R.string.follow) else stringResource(
@@ -721,25 +691,6 @@ fun ArtistOverview(
                             )
                         }
 
-                        artistPage?.radioEndpoint?.let { endpoint ->
-                            HeaderIconButton(
-                                icon = R.drawable.radio,
-                                enabled = true,
-                                color = colorPalette().text,
-                                onClick = {
-                                    binder?.stopRadio()
-                                    binder?.playRadio(endpoint)
-                                },
-                                onLongClick = {
-                                    SmartMessage(
-                                        context.resources.getString(R.string.info_start_radio),
-                                        context = context
-                                    )
-                                },
-
-                            )
-                        }
-
                         // Menu dell'artista: da qui si può aggiungere l'artista
                         // online alla blacklist (l'entità è già persistita sopra).
                         artist?.let { currentArtist ->
@@ -762,6 +713,17 @@ fun ArtistOverview(
                                                 )
                                             }
                                             Spacer(modifier = Modifier.height(8.dp))
+                                            artistPage?.radioEndpoint?.let { endpoint ->
+                                                MenuEntry(
+                                                    icon = R.drawable.radio,
+                                                    text = stringResource(R.string.radio),
+                                                    onClick = {
+                                                        menuState.hide()
+                                                        binder?.stopRadio()
+                                                        binder?.playRadio(endpoint)
+                                                    }
+                                                )
+                                            }
                                             MenuEntry(
                                                 icon = R.drawable.alert_circle,
                                                 text = stringResource(R.string.add_to_blacklist),

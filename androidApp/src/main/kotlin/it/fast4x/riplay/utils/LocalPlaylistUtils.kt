@@ -174,19 +174,6 @@ class PlaylistSongsSort private constructor(
         }
     }
 
-    @Composable
-    override fun ToolBarButton() {
-        super.ToolBarButton()
-
-        BasicText(
-            text = sortTitle( this.sortBy ),
-            style = typography().xs.semiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable { super.onLongClick() }
-        )
-    }
-
     override fun onLongClick() { /* Does nothing */ }
 }
 

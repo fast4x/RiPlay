@@ -83,6 +83,8 @@ fun AlbumsItemMenu(
     disableScrollingText: Boolean,
     onBlacklist: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onLocate: (() -> Unit)? = null,
 ) {
     val appSettingsManager = LocalAppSettingsManager.current
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
@@ -115,7 +117,9 @@ fun AlbumsItemMenu(
             onAddToFavourites = onAddToFavourites,
             disableScrollingText = disableScrollingText,
             onBlacklist = onBlacklist,
-            onExport = onExport
+            onExport = onExport,
+            onRadio = onRadio,
+            onLocate = onLocate
         )
     } else {
         AnimatedContent(
@@ -556,6 +560,28 @@ fun AlbumsItemMenu(
                             onClick = {
                                 onDismiss()
                                 onExport()
+                            }
+                        )
+                    }
+
+                    onRadio?.let { onRadio ->
+                        MenuEntry(
+                            icon = R.drawable.radio,
+                            text = stringResource(R.string.radio),
+                            onClick = {
+                                onDismiss()
+                                onRadio()
+                            }
+                        )
+                    }
+
+                    onLocate?.let { onLocate ->
+                        MenuEntry(
+                            icon = R.drawable.locate,
+                            text = stringResource(R.string.locate_song),
+                            onClick = {
+                                onDismiss()
+                                onLocate()
                             }
                         )
                     }

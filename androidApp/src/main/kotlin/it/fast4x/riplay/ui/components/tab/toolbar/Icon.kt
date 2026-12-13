@@ -6,19 +6,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.Dp
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.ui.components.navigation.header.TabToolBar
 
-interface Icon: Button {
+interface Icon {
 
     @get:DrawableRes
     val iconId: Int
     val color: Color
         @Composable
         get() = colorPalette().text
-    val sizeDp: Dp
-        get() = TabToolBar.TOOLBAR_ICON_SIZE
     val icon: Painter
         @Composable
         get() = painterResource( this.iconId )
@@ -28,27 +24,4 @@ interface Icon: Button {
         get() = true
 
     fun onShortClick()
-
-    @Composable
-    override fun ToolBarButton() {
-        if( this is Clickable)
-            TabToolBar.Icon(
-                icon = icon,
-                tint = color,
-                size = sizeDp,
-                enabled = isEnabled,
-                modifier = modifier,
-                onClick = this::onShortClick,
-                onLongClick = this::onLongClick
-            )
-        else
-            TabToolBar.Icon(
-                icon = icon,
-                tint = color,
-                size = sizeDp,
-                enabled = isEnabled,
-                modifier = modifier,
-                onClick = this::onShortClick
-            )
-    }
 }

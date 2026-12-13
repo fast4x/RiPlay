@@ -128,6 +128,8 @@ import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import it.fast4x.riplay.ui.components.themed.HeaderAction
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.HeaderInfo
 import it.fast4x.riplay.ui.components.themed.IconButton
@@ -180,6 +182,7 @@ import it.fast4x.riplay.ui.components.tab.TabHeader
 import it.fast4x.riplay.ui.components.themed.EnumsMenu
 import it.fast4x.riplay.ui.components.themed.ChoiceMenu
 import it.fast4x.riplay.ui.components.themed.ChoiceOption
+import it.fast4x.riplay.ui.components.themed.ControlBar
 import it.fast4x.riplay.ui.components.themed.ControlChip
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiHiddenPredicate
 import it.fast4x.riplay.ui.components.themed.zoundHubArtistNames
@@ -632,15 +635,9 @@ fun HomeSongs(
                     }
 
                     // 2. Control Bar (Sort)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
+                    ControlBar(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Spacer(modifier = Modifier.weight(1f))
-
                         // Filtra (origine + Preferiti/Non mi piace/Top)
                         ControlChip(
                             iconId = originFilter.iconRes,
@@ -650,8 +647,6 @@ fun HomeSongs(
                             },
                             onClick = { menuState.display { originMenu() } }
                         )
-
-                        Spacer(modifier = Modifier.width(8.dp))
 
                         // Ordinamento
                         ControlChip(
@@ -676,35 +671,128 @@ fun HomeSongs(
                         )
                     }
 
-                    // 3. Action Toolbar
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(vertical = 4.dp)
-                            .fillMaxWidth()
-                    ) {
-                        HeaderIconButton(
-                            onClick = { searching = !searching },
-                            icon = R.drawable.search_circle,
-                            color = colorPalette().text,
-                        )
+    // Menu di overflow della Action Toolbar (ex pulsante "⋯"):
+    // riusa PlaylistsItemMenu per selezione, coda, preferiti, playlist, export.
+    val songsOverflowMenu: @Composable () -> Unit = {
+        PlaylistsItemMenu(
+            navController = navController, modifier = Modifier.fillMaxHeight(0.4f),
+            onDismiss = menuState::hide,
+            onSelectUnselect = {
+                selectItems = !selectItems; if (!selectItems) listMediaItems.clear()
+            },
+            onPlayNext = {
+                if (listMediaItems.isEmpty()) {
+                    binder?.hybridPlayer?.addNext(items.map(SongEntity::asMediaItem), context, selectedQueue ?: defaultQueue())
+                } else {
+                    binder?.hybridPlayer?.addNext(listMediaItems, context, selectedQueue ?: defaultQueue())
+                    listMediaItems.clear(); selectItems = false
+                }
+            },
+            onEnqueue = {
+                if (listMediaItems.isEmpty()) {
+                    binder?.hybridPlayer?.enqueue(items.map(SongEntity::asMediaItem), context)
+                } else {
+                    binder?.hybridPlayer?.enqueue(listMediaItems, context)
+                    listMediaItems.clear(); selectItems = false
+                }
+            },
+            onAddToPreferites = {
+                if (!isYtSyncEnabled()) {
+                    if (listMediaItems.isNotEmpty()) {
+                        Database.asyncTransaction {
+                            listMediaItems.filter { getLikedAt(it.mediaId) in listOf(-1L, null) }.map { Database.like(it.mediaId, System.currentTimeMillis()) }
+                        }
+                    } else {
+                        Database.asyncTransaction {
+                            items.filter { getLikedAt(it.asMediaItem.mediaId) in listOf(-1L, null) }.map { Database.like(it.asMediaItem.mediaId, System.currentTimeMillis()) }
+                        }
+                    }
+                } else {
+                    showYoutubeLikeConfirmDialog = true
+                }
+            },
+            showonAddToPreferitesYoutube = isYtSyncEnabled(),
+            onAddToPreferitesYoutube = {
+                if (!isNetworkConnected) { SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error) }
+                else { showRiPlayLikeYoutubeLikeConfirmDialog = true }
+            },
+            onAddToPlaylist = { playlistPreview ->
+                position = playlistPreview.songCount.minus(1) ?: 0
+                if (position > 0) position++ else position = 0
+                val filteredItems = items.filterNot { it.asMediaItem.mediaId.startsWith(LOCAL_KEY_PREFIX) || it.song.thumbnailUrl == "" }
+                if ((filteredItems.size + playlistPreview.songCount) > 5000 && playlistPreview.playlist.isYoutubePlaylist && isYtSyncEnabled()) {
+                    SmartMessage(context.resources.getString(R.string.yt_playlist_limited), context = context, type = PopupType.Error)
+                } else if (!isYtSyncEnabled() || !playlistPreview.playlist.isYoutubePlaylist) {
+                    items.forEachIndexed { index, song ->
+                        runCatching {
+                            CoroutineScope(Dispatchers.IO).launch {
+                                Database.insertMediaItem(song.song.asMediaItem)
+                                Database.insert(SongPlaylistMap(songId = song.song.asMediaItem.mediaId, playlistId = playlistPreview.playlist.id, position = position + index).default())
+                            }
+                        }.onFailure { Timber.e("Failed addToPlaylist in HomeSongsModern ${it.stackTraceToString()}") }
+                    }
+                    CoroutineScope(Dispatchers.Main).launch { SmartMessage(context.resources.getString(R.string.done), type = PopupType.Success, context = context) }
+                } else {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        addToYtPlaylist(playlistPreview.playlist.id, position, playlistPreview.playlist.browseId ?: "", filteredItems.map { it.asMediaItem })
+                    }
+                }
+            },
+            onShufflePlay = {
+                val itemsLimited = if (visibleItems.size > maxSongsInQueue.number) visibleItems.shuffled().take(maxSongsInQueue.number.toInt()) else visibleItems
+                binder?.stopRadio()
+                binder?.hybridPlayer?.forcePlayFromBeginning(itemsLimited.shuffled().map(SongEntity::asMediaItem))
+            },
+            onLocate = {
+                nowPlayingItem = -1; scrollToNowPlaying = false
+                items.forEachIndexed { index, song ->
+                    if (song.song.asMediaItem.mediaId == binder?.hybridPlayer?.currentMediaItem?.mediaId) nowPlayingItem = index
+                }
+                if (nowPlayingItem > -1) scrollToNowPlaying = true
+            },
+            onExport = { isExporting = true },
+            onImportFavorites = {
+                try { importLauncher.launch(arrayOf("text/*")) }
+                catch (e: ActivityNotFoundException) { SmartMessage(context.resources.getString(R.string.info_not_find_app_open_doc), type = PopupType.Warning, context = context) }
+            },
+            onToggleHiddenSongs = {
+                showHiddenSongs = if (showHiddenSongs == 0) -1 else 0
+            },
+            hiddenSongsVisible = showHiddenSongs != 0,
+            disableScrollingText = disableScrollingText,
+        )
+    }
 
-                        HeaderIconButton(
+                    // 3. Action Toolbar
+                    HeaderActionsBar(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        primary = HeaderAction(
+                            icon = R.drawable.play_now,
+                            label = stringResource(R.string.play_now),
+                            enabled = visibleItems.isNotEmpty(),
                             onClick = {
-                                nowPlayingItem = -1; scrollToNowPlaying = false
-                                items.forEachIndexed { index, song ->
-                                    if (song.song.asMediaItem.mediaId == binder?.hybridPlayer?.currentMediaItem?.mediaId) nowPlayingItem = index
-                                }
-                                if (nowPlayingItem > -1) scrollToNowPlaying = true
-                            },
-                            onLongClick = { SmartMessage(context.resources.getString(R.string.info_find_the_song_that_is_playing), context = context) },
-                            icon = R.drawable.locate,
-                            //enabled = items.isNotEmpty(),
-                            color = colorPalette().text
-                        )
-                        LaunchedEffect(scrollToNowPlaying) { if (scrollToNowPlaying) lazyListState.scrollToItem(nowPlayingItem, 1); scrollToNowPlaying = false }
+                                val itemsLimited =
+                                    if (visibleItems.size > maxSongsInQueue.number)
+                                        visibleItems.take(maxSongsInQueue.number.toInt())
+                                    else visibleItems
+                                binder?.stopRadio()
+                                binder?.hybridPlayer?.forcePlayFromBeginning(
+                                    itemsLimited.map(SongEntity::asMediaItem)
+                                )
+                            }
+                        ),
+                        secondary = listOf(
+                            HeaderAction(
+                                icon = R.drawable.search_circle,
+                                label = stringResource(R.string.search),
+                                active = searching,
+                                onClick = { searching = !searching }
+                            )
+                        ),
+                        overflowContent = songsOverflowMenu
+                    )
+
+                    LaunchedEffect(scrollToNowPlaying) { if (scrollToNowPlaying) lazyListState.scrollToItem(nowPlayingItem, 1); scrollToNowPlaying = false }
 
                         // Confirmations for Likes
                         if (showRiPlayLikeYoutubeLikeConfirmDialog) {
@@ -746,110 +834,7 @@ fun HomeSongs(
                             )
                         }
 
-                        HeaderIconButton(
-                            onClick = { showHiddenSongs = if (showHiddenSongs == 0) -1 else 0 },
-                            onLongClick = { SmartMessage(context.resources.getString(R.string.info_show_hide_hidden_songs), context = context) },
-                            icon = if (showHiddenSongs == 0) R.drawable.eye_off else R.drawable.eye,
-                            color = colorPalette().text
-                        )
 
-                        HeaderIconButton(
-                            icon = R.drawable.shuffle,
-                            enabled = visibleItems.isNotEmpty(),
-                            color = if (visibleItems.isNotEmpty()) colorPalette().text else colorPalette().textDisabled,
-                            onClick = {
-                                val itemsLimited = if (visibleItems.size > maxSongsInQueue.number) visibleItems.shuffled().take(maxSongsInQueue.number.toInt()) else visibleItems
-                                binder?.stopRadio()
-                                binder?.hybridPlayer?.forcePlayFromBeginning(itemsLimited.shuffled().map(SongEntity::asMediaItem))
-                            },
-                            onLongClick = { SmartMessage(context.resources.getString(R.string.info_shuffle), context = context) },
-                        )
-
-                        HeaderIconButton(
-                            icon = R.drawable.resource_import, color = colorPalette().text,
-                            onClick = {
-                                try { importLauncher.launch(arrayOf("text/*")) }
-                                catch (e: ActivityNotFoundException) { SmartMessage(context.resources.getString(R.string.info_not_find_app_open_doc), type = PopupType.Warning, context = context) }
-                            },
-                            onLongClick = { SmartMessage(context.resources.getString(R.string.import_favorites), context = context) },
-                        )
-
-                        HeaderIconButton(
-                            icon = R.drawable.ellipsis_horizontal, color = colorPalette().text,
-                            onClick = {
-                                menuState.display {
-                                    PlaylistsItemMenu(
-                                        navController = navController, modifier = Modifier.fillMaxHeight(0.4f),
-                                        onDismiss = menuState::hide,
-                                        onSelectUnselect = {
-                                            selectItems = !selectItems; if (!selectItems) listMediaItems.clear()
-                                        },
-                                        onPlayNext = {
-                                            if (listMediaItems.isEmpty()) {
-                                                    binder?.hybridPlayer?.addNext(items.map(SongEntity::asMediaItem), context, selectedQueue ?: defaultQueue())
-
-                                            } else {
-                                                binder?.hybridPlayer?.addNext(listMediaItems, context, selectedQueue ?: defaultQueue())
-                                                listMediaItems.clear(); selectItems = false
-                                            }
-                                        },
-                                        onEnqueue = {
-                                            if (listMediaItems.isEmpty()) {
-                                                    binder?.hybridPlayer?.enqueue(items.map(SongEntity::asMediaItem), context)
-                                            } else {
-                                                binder?.hybridPlayer?.enqueue(listMediaItems, context)
-                                                listMediaItems.clear(); selectItems = false
-                                            }
-                                        },
-                                        onAddToPreferites = {
-                                            if (!isYtSyncEnabled()) {
-                                                if (listMediaItems.isNotEmpty()) {
-                                                    Database.asyncTransaction {
-                                                        listMediaItems.filter { getLikedAt(it.mediaId) in listOf(-1L, null) }.map { Database.like(it.mediaId, System.currentTimeMillis()) }
-                                                    }
-                                                } else {
-                                                    Database.asyncTransaction {
-                                                        items.filter { getLikedAt(it.asMediaItem.mediaId) in listOf(-1L, null) }.map { Database.like(it.asMediaItem.mediaId, System.currentTimeMillis()) }
-                                                    }
-                                                }
-                                            } else {
-                                                showYoutubeLikeConfirmDialog = true
-                                            }
-                                        },
-                                        showonAddToPreferitesYoutube = isYtSyncEnabled(),
-                                        onAddToPreferitesYoutube = {
-                                            if (!isNetworkConnected) { SmartMessage(appContext().resources.getString(R.string.no_connection), context = appContext(), type = PopupType.Error) }
-                                            else { showRiPlayLikeYoutubeLikeConfirmDialog = true }
-                                        },
-                                        onAddToPlaylist = { playlistPreview ->
-                                            position = playlistPreview.songCount.minus(1) ?: 0
-                                            if (position > 0) position++ else position = 0
-                                            val filteredItems = items.filterNot { it.asMediaItem.mediaId.startsWith(LOCAL_KEY_PREFIX) || it.song.thumbnailUrl == "" }
-                                            if ((filteredItems.size + playlistPreview.songCount) > 5000 && playlistPreview.playlist.isYoutubePlaylist && isYtSyncEnabled()) {
-                                                SmartMessage(context.resources.getString(R.string.yt_playlist_limited), context = context, type = PopupType.Error)
-                                            } else if (!isYtSyncEnabled() || !playlistPreview.playlist.isYoutubePlaylist) {
-                                                items.forEachIndexed { index, song ->
-                                                    runCatching {
-                                                        CoroutineScope(Dispatchers.IO).launch {
-                                                            Database.insertMediaItem(song.song.asMediaItem)
-                                                            Database.insert(SongPlaylistMap(songId = song.song.asMediaItem.mediaId, playlistId = playlistPreview.playlist.id, position = position + index).default())
-                                                        }
-                                                    }.onFailure { Timber.e("Failed addToPlaylist in HomeSongsModern ${it.stackTraceToString()}") }
-                                                }
-                                                CoroutineScope(Dispatchers.Main).launch { SmartMessage(context.resources.getString(R.string.done), type = PopupType.Success, context = context) }
-                                            } else {
-                                                CoroutineScope(Dispatchers.IO).launch {
-                                                    addToYtPlaylist(playlistPreview.playlist.id, position, playlistPreview.playlist.browseId ?: "", filteredItems.map { it.asMediaItem })
-                                                }
-                                            }
-                                        },
-                                        onExport = { isExporting = true },
-                                        disableScrollingText = disableScrollingText,
-                                    )
-                                }
-                            },
-                        )
-                    }
 
                     // 4. Search Bar
                     AnimatedVisibility(visible = searching) {

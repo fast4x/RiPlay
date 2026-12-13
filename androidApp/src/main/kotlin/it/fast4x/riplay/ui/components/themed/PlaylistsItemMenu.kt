@@ -90,6 +90,8 @@ fun PlaylistsItemMenu(
     onExport: (() -> Unit)? = null,
     onImport: (() -> Unit)? = null,
     onImportFavorites: (() -> Unit)? = null,
+    onToggleHiddenSongs: (() -> Unit)? = null,
+    hiddenSongsVisible: Boolean = false,
     onEditThumbnail: (() -> Unit)? = null,
     onResetThumbnail: (() -> Unit)? = null,
     onGoToPlaylist: ((Long) -> Unit)? = null,
@@ -97,6 +99,11 @@ fun PlaylistsItemMenu(
     onRelink: (() -> Unit)? = null,
     onBlacklist: (() -> Unit)? = null,
     disableScrollingText: Boolean,
+    onPin: (() -> Unit)? = null,
+    onLockReorder: (() -> Unit)? = null,
+    onUpdate: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+    onLocate: (() -> Unit)? = null,
 ) {
     var isViewingPlaylists by remember {
         mutableStateOf(false)
@@ -129,6 +136,11 @@ fun PlaylistsItemMenu(
             onUnlink = onUnlink,
             onRelink = onRelink,
             onBlacklist = onBlacklist,
+            onPin = onPin,
+            onLockReorder = onLockReorder,
+            onUpdate = onUpdate,
+            onShare = onShare,
+            onLocate = onLocate,
             onRenumberPositions = onRenumberPositions,
             onDelete = onDelete,
             onRename = onRename,
@@ -137,6 +149,8 @@ fun PlaylistsItemMenu(
             onExport = onExport,
             onImport = onImport,
             onImportFavorites = onImportFavorites,
+            onToggleHiddenSongs = onToggleHiddenSongs,
+            hiddenSongsVisible = hiddenSongsVisible,
             onEditThumbnail = onEditThumbnail,
             onResetThumbnail = onResetThumbnail,
             onGoToPlaylist = onGoToPlaylist,
@@ -701,6 +715,20 @@ fun PlaylistsItemMenu(
                         )
                     }
 
+                    onToggleHiddenSongs?.let { onToggleHiddenSongs ->
+                        MenuEntry(
+                            icon = if (hiddenSongsVisible) R.drawable.eye else R.drawable.eye_off,
+                            text = stringResource(
+                                if (hiddenSongsVisible) R.string.hide_hidden_songs
+                                else R.string.show_hidden_songs
+                            ),
+                            onClick = {
+                                onDismiss()
+                                onToggleHiddenSongs()
+                            }
+                        )
+                    }
+
                     onEditThumbnail?.let {
                         MenuEntry(
                             icon = R.drawable.image,
@@ -719,6 +747,61 @@ fun PlaylistsItemMenu(
                             onClick = {
                                 onDismiss()
                                 onResetThumbnail()
+                            }
+                        )
+                    }
+
+                    onPin?.let { onPin ->
+                        MenuEntry(
+                            icon = R.drawable.pin,
+                            text = stringResource(R.string.pin_unpin_playlist),
+                            onClick = {
+                                onDismiss()
+                                onPin()
+                            }
+                        )
+                    }
+
+                    onLockReorder?.let { onLockReorder ->
+                        MenuEntry(
+                            icon = R.drawable.locked,
+                            text = stringResource(R.string.lock_unlock_reorder_songs),
+                            onClick = {
+                                onDismiss()
+                                onLockReorder()
+                            }
+                        )
+                    }
+
+                    onUpdate?.let { onUpdate ->
+                        MenuEntry(
+                            icon = R.drawable.update,
+                            text = stringResource(R.string.update_playlist),
+                            onClick = {
+                                onDismiss()
+                                onUpdate()
+                            }
+                        )
+                    }
+
+                    onShare?.let { onShare ->
+                        MenuEntry(
+                            icon = R.drawable.share_social,
+                            text = stringResource(R.string.share_with_external_app),
+                            onClick = {
+                                onDismiss()
+                                onShare()
+                            }
+                        )
+                    }
+
+                    onLocate?.let { onLocate ->
+                        MenuEntry(
+                            icon = R.drawable.locate,
+                            text = stringResource(R.string.locate_song),
+                            onClick = {
+                                onDismiss()
+                                onLocate()
                             }
                         )
                     }

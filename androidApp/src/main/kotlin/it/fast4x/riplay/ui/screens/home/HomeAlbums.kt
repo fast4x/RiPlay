@@ -100,7 +100,6 @@ import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.components.themed.Search
-import it.fast4x.riplay.ui.components.navigation.header.TabToolBar
 import it.fast4x.riplay.ui.components.tab.ItemSize
 import it.fast4x.riplay.ui.components.tab.TabHeader
 import it.fast4x.riplay.ui.components.tab.toolbar.Randomizer
@@ -114,7 +113,10 @@ import it.fast4x.riplay.ui.components.themed.EnumsMenu
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.ChoiceMenu
 import it.fast4x.riplay.ui.components.themed.ChoiceOption
+import it.fast4x.riplay.ui.components.themed.ControlBar
 import it.fast4x.riplay.ui.components.themed.ControlChip
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
+import it.fast4x.riplay.ui.components.tab.toolbar.asHeaderAction
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiFiltered
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.importYTMLikedAlbums
@@ -297,15 +299,9 @@ fun HomeAlbums(
                 }
 
                 // 2. Control Bar Unificata
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                ControlBar(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
-                    Spacer(modifier = Modifier.weight(1f))
-
                     // Filtra per (tipo)
                     ControlChip(
                         iconId = R.drawable.music_album,
@@ -328,8 +324,6 @@ fun HomeAlbums(
                             }
                         }
                     )
-
-                    Spacer(modifier = Modifier.width(8.dp))
 
                     // Ordinamento
                     ControlChip(
@@ -354,8 +348,17 @@ fun HomeAlbums(
                     )
                 }
 
-                // 3. Toolbar
-                TabToolBar.Buttons(search, randomizer, shuffle, itemSize, viewType)
+                // 3. Action Toolbar
+                HeaderActionsBar(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    primary = shuffle.asHeaderAction(),
+                    secondary = listOf(search.asHeaderAction()),
+                    overflow = listOf(
+                        randomizer.asHeaderAction(stringResource(R.string.random)),
+                        itemSize.asHeaderAction(),
+                        viewType.asHeaderAction()
+                    )
+                )
 
                 // 4. Search Bar
                 search.SearchBar(this)

@@ -88,6 +88,8 @@ import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
 import it.fast4x.riplay.ui.components.themed.AlbumsItemMenu
 import it.fast4x.riplay.ui.components.themed.AutoResizeText
 import it.fast4x.riplay.ui.components.themed.FontSizeRange
+import it.fast4x.riplay.ui.components.themed.HeaderAction
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
 import it.fast4x.riplay.ui.components.themed.NewPlaylistDialog
@@ -458,12 +460,19 @@ fun OnDeviceAlbumDetails(
                             key = "actions",
                             contentType = 0
                         ) {
-                            Row(
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .padding(top = 10.dp)
-                                    .fillMaxWidth()
+                            HeaderActionsBar(
+                                modifier = Modifier.padding(top = 10.dp),
+                                primary = HeaderAction(
+                                    icon = R.drawable.play_now,
+                                    label = stringResource(R.string.play_now),
+                                    enabled = songs.isNotEmpty(),
+                                    onClick = {
+                                        binder?.stopRadio()
+                                        binder?.hybridPlayer?.forcePlayFromBeginning(
+                                            songs.map(Song::asMediaItem)
+                                        )
+                                    }
+                                )
                             ) {
 
                                 HeaderIconButton(
@@ -485,55 +494,6 @@ fun OnDeviceAlbumDetails(
                                             context = context
                                         )
                                     }
-                                )
-
-                                HeaderIconButton(
-                                    icon = R.drawable.radio,
-                                    enabled = true,
-                                    color = colorPalette().text,
-                                    onClick = {
-                                        binder?.stopRadio()
-                                        binder?.hybridPlayer?.forcePlayFromBeginning(songs
-                                            .map(Song::asMediaItem))
-                                        binder?.setupRadio(
-                                            NavigationEndpoint.Endpoint.Watch(
-                                                videoId = songs.firstOrNull()?.id
-                                            )
-                                        )
-
-                                    },
-                                    onLongClick = {
-                                        SmartMessage(
-                                            context.resources.getString(R.string.info_start_radio),
-                                            context = context
-                                        )
-                                    }
-                                )
-
-                                HeaderIconButton(
-                                    icon = R.drawable.locate,
-                                    enabled = songs.isNotEmpty(),
-                                    color = if (songs.isNotEmpty()) colorPalette().text else colorPalette().textDisabled,
-                                    onClick = {
-                                        nowPlayingItem = -1
-                                        scrollToNowPlaying = false
-                                        songs
-                                            .forEachIndexed { index, song ->
-                                                if (song.asMediaItem.mediaId == binder?.hybridPlayer?.currentMediaItem?.mediaId)
-                                                    nowPlayingItem = index
-                                            }
-
-                                        if (nowPlayingItem > -1)
-                                            scrollToNowPlaying = true
-                                    },
-                                    onLongClick = {
-                                        SmartMessage(
-                                            context.resources.getString(R.string.info_find_the_song_that_is_playing),
-                                            context = context
-                                        )
-                                    }
-
-
                                 )
 
 
@@ -662,6 +622,27 @@ fun OnDeviceAlbumDetails(
                                                                 addToYtLikedSongs(songs.map { it.asMediaItem })
                                                             }
                                                         }
+                                                    },
+                                                    onRadio = {
+                                                        binder?.stopRadio()
+                                                        binder?.hybridPlayer?.forcePlayFromBeginning(songs
+                                                            .map(Song::asMediaItem))
+                                                        binder?.setupRadio(
+                                                            NavigationEndpoint.Endpoint.Watch(
+                                                                videoId = songs.firstOrNull()?.id
+                                                            )
+                                                        )
+                                                    },
+                                                    onLocate = {
+                                                        nowPlayingItem = -1
+                                                        scrollToNowPlaying = false
+                                                        songs
+                                                            .forEachIndexed { index, song ->
+                                                                if (song.asMediaItem.mediaId == binder?.hybridPlayer?.currentMediaItem?.mediaId)
+                                                                    nowPlayingItem = index
+                                                            }
+                                                        if (nowPlayingItem > -1)
+                                                            scrollToNowPlaying = true
                                                     },
                                                     disableScrollingText = disableScrollingText,
                                                 )
