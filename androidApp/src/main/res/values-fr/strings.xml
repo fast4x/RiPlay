@@ -80,7 +80,7 @@
     <string name="request_a_feature_or_suggest_an_idea">Demander une fonctionnalité ou proposer une idée</string>
     <string name="theme">Thème</string>
     <string name="theme_mode">Thème Système</string>
-    <string name="thumbnail_roundness">Arrondi des vignettes</string>
+    <string name="thumbnail_roundness">Arrondi des angles</string>
     <string name="use_system_font">Utiliser la police système</string>
     <string name="use_font_by_the_system">Utiliser la police définie par le système</string>
     <string name="apply_font_padding">Appliquer un espacement entre les caractères</string>
@@ -1572,8 +1572,8 @@ Volume BAS : titre précédent</string>
     <string name="title_keywords">Mots-clés</string>
     <string name="title_external_links">Liens externes</string>
     <string name="title_bio">Biographie</string>
-    <string name="read_more">Read more</string>
-    <string name="read_less">Read less</string>
+    <string name="read_more">Afficher plus</string>
+    <string name="read_less">Afficher moins</string>
     <string name="login_select_account">Sélectionner un compte</string>
     <string name="title_qrcode_to_actions">QR code pour les actions</string>
     <string name="enable_create_and_read_qrcode">Activer la création et la lecture de QR codes</string>
