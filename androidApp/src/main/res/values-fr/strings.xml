@@ -72,6 +72,11 @@
     <string name="error">Une erreur est survenue.</string>
     <string name="online">En ligne</string>
     <string name="no_results_found">Aucun résultat trouvé. Veuillez essayer une autre requête ou une autre catégorie.</string>
+    <string name="backup_in_progress">Sauvegarde en cours…</string>
+    <string name="restore_in_progress">Restauration en cours…</string>
+    <string name="webdav_success_message">Connexion WebDAV établie : %1$d titres</string>
+    <string name="webdav_error_message">Erreur WebDAV : %1$s</string>
+    <string name="enter_settings_export_name">Saisissez le nom de l\'exportation des paramètres</string>
     <string name="videos">Vidéos</string>
     <string name="featured">En Vedette</string>
     <string name="view_the_source_code">Afficher le code source</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">Glissez pour passer à l\'action</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Pour afficher le menu d\'actions, faites glisser le titre vers la gauche ou vers la droite</string>
     <string name="smart_recommendations">RECOMMANDATIONS INTELLIGENTES</string>
+    <string name="smart_recommendations_number">Nombre de recommandations personnalisées</string>
+    <string name="smart_recommendations_number_info">Nombre maximal d\'éléments renvoyés par les sections de recommandations intelligentes.</string>
     <string name="player_collapsed_disable_swiping_down">Désactiver le glissement vers le bas</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">Éviter de fermer le lecteur et de nettoyer la file en glissant vers le bas pendant qu\'il est minimisé</string>
     <string name="sort_date_liked">Date de mise en favoris</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">Album</string>
     <string name="use_gradient_background">Utiliser le dégradé d\'arrière-plan</string>
     <string name="show_total_time_of_queue">Afficher la durée totale de la file d\'attente</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Afficher la durée de la file d\'attente dans les paroles en plein écran</string>
     <string name="lang_telugu">Télougou (తెలుగు)</string>
     <string name="media_permission_required_please_grant">Autorisation du média requise, veuillez l\'accorder.</string>
     <string name="open_permission_settings">Ouvrir les paramètres d\'autorisation</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">Afficher la miniature pour les paroles</string>
     <string name="large">Large</string>
     <string name="miniplayertype">Type de mini-lecteur</string>
+    <string name="mini_player">Mini-lecteur</string>
     <string name="expanded">Étendu</string>
     <string name="lyricscolor">Couleur des paroles</string>
     <string name="accent">Couleur d\'accentuation</string>
@@ -1904,6 +1913,9 @@ Volume BAS : titre précédent</string>
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Activer les boutons permettant d\'avancer ou de reculer dans la lecture</string>
     <string name="seek_time">Rechercher du temps</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Rechercher dans le temps vers l\'avant et vers l\'arrière</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Activer l\'enrichissement MusicBrainz</string>
+    <string name="enable_musicbrainz_info">Récupère les métadonnées relatives aux artistes et aux albums, les relations et les nouvelles sorties depuis MusicBrainz (ainsi que les biographies de Wikipédia). Désactivez cette option pour interrompre tous les appels réseau vers MusicBrainz et annuler ses tâches en arrière-plan.</string>
     <string name="title_zoundhub">Badge ZoundHub IA</string>
     <string name="enable_zoundhub">Activer la détection par IA de ZoundHub</string>
     <string name="enable_zoundhub_info">Affiche un badge « IA » à côté des artistes, albums et titres signalés par ZoundHub (zoundhub.com), un répertoire gratuit et open source répertoriant les signaux d\'IA dans la musique. Le signal s\'applique au niveau de l\'artiste et est répercuté sur ses sorties.</string>

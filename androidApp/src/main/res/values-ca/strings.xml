@@ -72,6 +72,11 @@
     <string name="error">S\'ha produït un error.</string>
     <string name="online">En línia</string>
     <string name="no_results_found">Sense resultats. Si us plau, proveu amb una consulta o categoria diferent</string>
+    <string name="backup_in_progress">Backup in progress…</string>
+    <string name="restore_in_progress">Restore in progress…</string>
+    <string name="webdav_success_message">WebDAV connected: %1$d songs</string>
+    <string name="webdav_error_message">WebDAV error: %1$s</string>
+    <string name="enter_settings_export_name">Enter the name of settings export</string>
     <string name="videos">Vídeos</string>
     <string name="featured">Destacat</string>
     <string name="view_the_source_code">Veure el codi font</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">Acció en lliscar</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Activa el menú d\'acció fent lliscar la cançó cap a l\'esquerra o cap a la dreta</string>
     <string name="smart_recommendations">RECOMANACIONS INTEL·LIGENTS</string>
+    <string name="smart_recommendations_number">Number of smart recommendations</string>
+    <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">Desactiva el lliscament cap avall</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">Eviteu tancar el reproductor i netejar la cua fent lliscar cap avall mentre estigui minimitzat</string>
     <string name="sort_date_liked">Data de quan et va agradar</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">Àlbum</string>
     <string name="use_gradient_background">Utilitza el fons degradat</string>
     <string name="show_total_time_of_queue">Mostra el temps total de la cua</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Show queue duration in full screen lyrics</string>
     <string name="lang_telugu">Télugu</string>
     <string name="media_permission_required_please_grant">Cal permís de mitjans, si us plau, concediu-lo.</string>
     <string name="open_permission_settings">Obriu la configuració de permisos</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">Mostra la miniatura de la lletra</string>
     <string name="large">Gran</string>
     <string name="miniplayertype">Tipus de mini reproductor</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">Ampliat</string>
     <string name="lyricscolor">Color de la lletra</string>
     <string name="accent">Èmfasi</string>
@@ -1903,6 +1912,9 @@
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Enable buttons to seek forward or backward</string>
     <string name="seek_time">Seek time</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Seek forward and backward time</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Enable MusicBrainz enrichment</string>
+    <string name="enable_musicbrainz_info">Fetches artist and album metadata, relations and new releases from MusicBrainz (and Wikipedia biographies). Disable it to stop all MusicBrainz network calls and cancel its background jobs.</string>
     <string name="title_zoundhub">ZoundHub AI badge</string>
     <string name="enable_zoundhub">Enable ZoundHub AI detection</string>
     <string name="enable_zoundhub_info">Shows an AI badge next to artists, albums and songs flagged by ZoundHub (zoundhub.com), a free and open source directory of AI signals in music. The signal is at artist level and is propagated to their releases.</string>

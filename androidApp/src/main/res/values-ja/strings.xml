@@ -72,6 +72,11 @@
     <string name="error">エラーが発生しました。</string>
     <string name="online">オンライン</string>
     <string name="no_results_found">検索結果なし。検索語句や分類か変えてみてください</string>
+    <string name="backup_in_progress">Backup in progress…</string>
+    <string name="restore_in_progress">Restore in progress…</string>
+    <string name="webdav_success_message">WebDAV connected: %1$d songs</string>
+    <string name="webdav_error_message">WebDAV error: %1$s</string>
+    <string name="enter_settings_export_name">Enter the name of settings export</string>
     <string name="videos">動画</string>
     <string name="featured">注目</string>
     <string name="view_the_source_code">ソースコードを見る</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">スワイプ動作</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">曲を左右にスワイプしてアクションメニューを有効にする</string>
     <string name="smart_recommendations">スマートなおすすめ</string>
+    <string name="smart_recommendations_number">Number of smart recommendations</string>
+    <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">下スワイプを無効化</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">最小化されている間、下スワイプでプレイヤーを閉じること、キューの除去をしない</string>
     <string name="sort_date_liked">いいねした日付</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">アルバム</string>
     <string name="use_gradient_background">グラデーション背景を使用</string>
     <string name="show_total_time_of_queue">キューの合計時間を表示</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Show queue duration in full screen lyrics</string>
     <string name="lang_telugu">テルグ語</string>
     <string name="media_permission_required_please_grant">メディアへのアクセス権限が必要です。許可してください。</string>
     <string name="open_permission_settings">権限の設定を開く</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">歌詞のサムネイルを表示</string>
     <string name="large">大</string>
     <string name="miniplayertype">ミニプレーヤーの種類</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">展開済み</string>
     <string name="lyricscolor">歌詞の色</string>
     <string name="accent">差し色</string>
@@ -1903,6 +1912,9 @@
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Enable buttons to seek forward or backward</string>
     <string name="seek_time">Seek time</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Seek forward and backward time</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Enable MusicBrainz enrichment</string>
+    <string name="enable_musicbrainz_info">Fetches artist and album metadata, relations and new releases from MusicBrainz (and Wikipedia biographies). Disable it to stop all MusicBrainz network calls and cancel its background jobs.</string>
     <string name="title_zoundhub">ZoundHub AI badge</string>
     <string name="enable_zoundhub">Enable ZoundHub AI detection</string>
     <string name="enable_zoundhub_info">Shows an AI badge next to artists, albums and songs flagged by ZoundHub (zoundhub.com), a free and open source directory of AI signals in music. The signal is at artist level and is propagated to their releases.</string>
