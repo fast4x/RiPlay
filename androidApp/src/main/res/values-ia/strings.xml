@@ -465,6 +465,13 @@
     <string name="sorry_tips_are_not_available">Nos regretta, le suggestiones non es disponibile ora.</string>
     <string name="library_collections">Collections</string>
     <string name="info_show_hide_hidden_songs">Monstrar/celar le cantos celate</string>
+    <string name="show_hidden_songs">Show hidden songs</string>
+    <string name="hide_hidden_songs">Hide hidden songs</string>
+    <string name="radio">Radio</string>
+    <string name="locate_song">Find current song</string>
+    <string name="pin_unpin_playlist">Pin/unpin playlist</string>
+    <string name="lock_unlock_reorder_songs">Lock/unlock reordering</string>
+    <string name="update_playlist">Update playlist</string>
     <string name="info_shuffle">Reproduction aleatori</string>
     <string name="info_includes_excludes_songs_on_the_device">Includes/Excludes songs on the device</string>
     <string name="info_enqueue_songs">Mitter cantos al cauda</string>

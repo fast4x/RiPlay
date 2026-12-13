@@ -465,6 +465,13 @@
     <string name="sorry_tips_are_not_available">抱歉，小祕訣現在無法使用。</string>
     <string name="library_collections">收藏</string>
     <string name="info_show_hide_hidden_songs">顯示或繼續隱藏被隱藏的歌曲</string>
+    <string name="show_hidden_songs">Show hidden songs</string>
+    <string name="hide_hidden_songs">Hide hidden songs</string>
+    <string name="radio">Radio</string>
+    <string name="locate_song">Find current song</string>
+    <string name="pin_unpin_playlist">Pin/unpin playlist</string>
+    <string name="lock_unlock_reorder_songs">Lock/unlock reordering</string>
+    <string name="update_playlist">Update playlist</string>
     <string name="info_shuffle">隨機播放</string>
     <string name="info_includes_excludes_songs_on_the_device">加入/排除 裝置上歌曲</string>
     <string name="info_enqueue_songs">待播歌曲</string>
