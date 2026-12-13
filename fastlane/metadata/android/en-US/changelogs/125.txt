@@ -1,4 +1,47 @@
-* Refactor and redesign Listener Level UI
-* Refactor Statistics and History screens with detailed analytics and windowing
-* Add local Hi-Res PCM float audio output mode support
-* Uodated translations
+### UI, Themes and Design
+- Always show Info and Community section with 5-line clamped expandable bio
+- Move thumbnail roundness setting to UI settings under Themes & Appearance group with the name Corner roundness
+- Refactor and redesign Listener Level UI
+- Refactor Statistics and History screens with detailed analytics and windowing
+- Unify action bars across home and detail screens
+- Unify HomeSongs list and modernize filter/sort controls across Home screens
+- Unify shape scale and preserve user roundness across save/restore
+- Use real device screenshots as built-in theme previews and fix old legacy theme migration
+
+### Settings and Configuration
+- Add quality setting for streaming
+- Add toggle setting for MusicBrainz metadata enrichment, now can be disabled
+- Add YouTube data saving mode and metered network monitoring
+- Improve settings order in settings pages
+- reorganize settings pages and remove global reset
+
+### Playback, Audio and Offline
+- Add local Hi-Res PCM float audio output mode support
+- Fix album and artist bookmark handling
+- Improve offline playback handling and add song origin filters
+- Improve offline support and caching for home screen
+- Improve offline support in Home screens
+- Refactor Medley mode playback duration handling
+
+### Sync, YouTube, Imports and Playlists
+- Add account ownership support to YouTube sync queue. Every queue operation have an account specific link, so can't overwrite other account
+- Add CSV export for albums and playlists
+- Add persistent YouTube Music sync queue and background worker
+- Local playlists + YouTube Music unlink/relink, more robust sync
+- Refactor all playlist imports (RiPlay, SpotifyCsv, DeezerCsv)
+- Show total play duration in playlist #556
+
+### Network, Proxy and Casting
+- Add proxy support for WebViews
+- Enable cleartext traffic and enforce local network policy for UPnP casting
+
+### Community, Plugins, Blacklist and Notifications
+- Add complete community theme manager with catalog, QR sharing and publishing
+- Add repo plugin manager
+- Enforce blacklist everywhere and modernize Blacklist screen
+- Refactor notification for new album releases from artists and autobackup feature
+
+### Rewind and Fixes
+- Fix crash on Android < 13
+- Fix Rewind load
+- Optimize Rewind year loading and improve AGSL shader safety

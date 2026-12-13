@@ -1,1 +1,1 @@
-git tag -d v0.8.10-rc.5
+git tag -d v0.8.10-rc.6

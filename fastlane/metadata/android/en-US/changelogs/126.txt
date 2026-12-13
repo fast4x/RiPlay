@@ -1,0 +1,11 @@
+* Unify shape scale and preserve user roundness across save/restore
+* Use real device screenshots as built-in theme previews and fix old legacy theme migration
+* Add CSV export for albums and playlists
+* Enforce blacklist everywhere and modernize Blacklist screen
+* Unify action bars across home and detail screens
+* Always show Info and Community section with 5-line clamped expandable bio
+* Move thumbnail roundness setting to UI settings under Themes & Appearance group with the name Corner roundness
+* Add toggle setting for MusicBrainz metadata enrichment, now can be disabled
+* Improve settings order in settings pages
+* Reorganize settings pages and remove global reset
+* Uodated translations
