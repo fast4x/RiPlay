@@ -53,7 +53,7 @@
     <string name="settings.miniplayer.title">Минимальный режим (картинка в картинке)</string>
     <string name="settings.miniplayer.desc">При включении при сворачивании главного окна появляется небольшой поверх-оконный плеер с обложкой трека, воспроизведением/паузой, переключением треков и шкалой перемотки. Нажатие на обложку возвращает главное окно.</string>
     <string name="settings.closetotray.title">Значок в трее при закрытии</string>
-    <string name="settings.closetotray.desc">При включении закрытие окна кнопкой «X» (или Alt+F4) не завершает работу RiPlay: приложение остаётся в области уведомлений и продолжает играть; двойной клик по значку снова открывает окно, а для полного выхода используйте «Выйти из RiPlay» в его меню. При отключении (по умолчанию) «X» закрывает приложение.</string>
+    <string name="settings.closetotray.desc">При включении закрытие окна кнопкой \"X\" (или Alt+F4) не завершает работу RiPlay: приложение остаётся в области уведомлений и продолжает играть; двойной клик по значку снова открывает окно, а для полного выхода используйте \"Выйти из RiPlay\" в его меню. При отключении (по умолчанию) \"X\" закрывает приложение.</string>
     <string name="settings.karaoke.title">Караоке-оверлей</string>
     <string name="settings.karaoke.desc">При включении небольшое окно поверх всех окон показывает текущую строку текста песни (и следующую) синхронно с воспроизведением. Перетащите его куда угодно, позиция сохраняется; требуются синхронизированные тексты (LRCLIB/KuGou), иначе отображаются название трека и исполнитель.</string>
     <string name="settings.cefcache.title">Лимит кэша браузера</string>
@@ -168,7 +168,7 @@
     <string name="local.imported_from">Импортировано файлов: {n} из \"{value}\"</string>
     <string name="local.delete">Удалить песню</string>
     <string name="local.delete_title">Удалить локальную песню</string>
-    <string name="local.delete_text">«{title}» будет удалена из библиотеки RiPlay. Вы также можете удалить аудиофайл с компьютера.</string>
+    <string name="local.delete_text">\"{title}\" будет удалена из библиотеки RiPlay. Вы также можете удалить аудиофайл с компьютера.</string>
     <string name="local.delete_keep_library">Удалить из библиотеки</string>
     <string name="local.delete_also_file">Также удалить файл</string>
     <string name="local.delete_cancel">Отмена</string>
@@ -240,8 +240,7 @@
     <string name="lyrics.title">Текст песен</string>
     <string name="lyrics.idle">Открыть для поиска текста этой песни</string>
     <string name="lyrics.loading">Поиск текста...</string>
-    <string name="lyrics.not_found">Текст для этой песни не найден.
-Нажмите кнопку обновления: поиск выполняется по названию и исполнителю.</string>
+    <string name="lyrics.not_found">Текст для этой песни не найден. \nНажмите кнопку обновления: поиск выполняется по названию и исполнителю.</string>
     <string name="lyrics.reload">Обновить текст</string>
     <string name="lyrics.close_panel">Закрыть панель текста песен</string>
     <string name="visualizer.spectrum">Спектр</string>
@@ -324,7 +323,7 @@
     <string name="settings.lastfm.disconnect">Отключить</string>
     <string name="settings.lastfm.connected">Аккаунт Last.fm подключён.</string>
     <string name="settings.lastfm.generating_token">Создание токена авторизации...</string>
-    <string name="settings.lastfm.auth_instructions">Подтвердите доступ в окне ниже, после чего подключение завершится автоматически. Если этого не произойдёт, нажмите «Проверить сейчас».</string>
+    <string name="settings.lastfm.auth_instructions">Подтвердите доступ в окне ниже, после чего подключение завершится автоматически. Если этого не произойдёт, нажмите \"Проверить сейчас\".</string>
     <string name="settings.lastfm.verify_now">Я подтвердил доступ: проверить сейчас</string>
     <string name="settings.lastfm.fetching_session">Получение ключа сеанса...</string>
     <string name="settings.lastfm.authenticated_as">Выполнен вход как {user}</string>
@@ -365,7 +364,7 @@
     <string name="zoundhub.dialog.debut">Год дебюта</string>
     <string name="zoundhub.dialog.followers">Подписчики</string>
     <string name="zoundhub.dialog.listeners">Слушатели</string>
-    <string name="zoundhub.dialog.fuzzy">Возможное совпадение (сходство {pct}%) с исполнителем ZoundHub «{name}»: проверьте на странице ZoundHub.</string>
+    <string name="zoundhub.dialog.fuzzy">Возможное совпадение (сходство {pct}%) с исполнителем ZoundHub \"{name}\": проверьте на странице ZoundHub.</string>
     <string name="zoundhub.dialog.propagated">Исполнитель отмечен ZoundHub как созданный с помощью ИИ: значки альбомов и песен берутся из сигнала исполнителя, а не по отдельным трекам.</string>
     <string name="zoundhub.dialog.source">Источник данных: zoundhub.com — каталог сообщества, может содержать ошибки или меняться со временем.</string>
     <string name="zoundhub.open.page">Открыть страницу ZoundHub</string>
@@ -382,9 +381,9 @@
     <string name="zoundhub.resolver.confirm">Подтвердить и открыть предложение</string>
     <string name="zoundhub.resolver.confirm_paste">Использовать эту ссылку</string>
     <string name="settings.zoundhub.title">Значок ИИ от ZoundHub</string>
-    <string name="settings.zoundhub.desc">Показывает значок ИИ рядом с исполнителями, альбомами и песнями, отмеченными ZoundHub (zoundhub.com) — бесплатным каталогом с открытым исходным кодом о признаках ИИ в музыке. Сигнал задаётся на уровне исполнителя и распространяется на его релизы.</string>
+    <string name="settings.zoundhub.desc">Показывает значок ИИ рядом с исполнителями, альбомами и песнями, отмеченными ZoundHub (zoundhub.com) - бесплатным каталогом с открытым исходным кодом о признаках ИИ в музыке. Сигнал задаётся на уровне исполнителя и распространяется на его релизы.</string>
     <string name="settings.zoundhub.hide_ai">Скрывать контент, созданный ИИ</string>
-    <string name="settings.zoundhub.hide_ai.desc">Удаляет из раздела «Главная» и списков песни, альбомы и исполнителей, создатель которых отмечен ZoundHub как созданный ИИ. Фильтр начинает работать после загрузки каталога и обновляется мгновенно при переключении.</string>
+    <string name="settings.zoundhub.hide_ai.desc">Удаляет из раздела \"Главная\" и списков песни, альбомы и исполнителей, создатель которых отмечен ZoundHub как созданный ИИ. Фильтр начинает работать после загрузки каталога и обновляется мгновенно при переключении.</string>
     <string name="settings.zoundhub.status">Последнее обновление каталога: {date} — исполнителей с ИИ в локальном каталоге: {count}</string>
     <string name="settings.zoundhub.never">Каталог ещё не загружен (~3 МБ, ≈ 9 700 исполнителей с ИИ)</string>
     <string name="settings.zoundhub.updating">Обновление каталога…</string>
