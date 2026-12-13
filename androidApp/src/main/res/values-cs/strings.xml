@@ -72,6 +72,11 @@
     <string name="error">Došlo k chybě.</string>
     <string name="online">Online</string>
     <string name="no_results_found">Nebyly nalezeny žádné výsledky. Zkuste prosím jiný dotaz nebo kategorii</string>
+    <string name="backup_in_progress">Backup in progress…</string>
+    <string name="restore_in_progress">Restore in progress…</string>
+    <string name="webdav_success_message">WebDAV connected: %1$d songs</string>
+    <string name="webdav_error_message">WebDAV error: %1$s</string>
+    <string name="enter_settings_export_name">Enter the name of settings export</string>
     <string name="videos">Videa</string>
     <string name="featured">Doporučené</string>
     <string name="view_the_source_code">Zobrazit zdrojový kód</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">Akce přejetím</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Přejetím prstem po skladbě doleva nebo doprava aktivujete nabídku akcí</string>
     <string name="smart_recommendations">CHYTRÁ DOPORUČENÍ</string>
+    <string name="smart_recommendations_number">Number of smart recommendations</string>
+    <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">Zakázat přejetí dolů</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">Vyhněte se zavírání přehrávače a vyčištění fronty přejetím prstem dolů, když je minimalizovaný</string>
     <string name="sort_date_liked">Datum oblíbení</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">Album</string>
     <string name="use_gradient_background">Použít gradientní pozadí</string>
     <string name="show_total_time_of_queue">Zobrazit celkový čas fronty</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Show queue duration in full screen lyrics</string>
     <string name="lang_telugu">Telugština (తెలుగు)</string>
     <string name="media_permission_required_please_grant">Je vyžadováno oprávnění k médiím, prosím udělte je.</string>
     <string name="open_permission_settings">Otevřít nastavení oprávnění</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">Zobrazit miniaturu pro písňový text</string>
     <string name="large">Velké</string>
     <string name="miniplayertype">Typ mini přehrávače</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">Rozšířený</string>
     <string name="lyricscolor">Barva písňového textu</string>
     <string name="accent">Akcent</string>
@@ -1903,6 +1912,9 @@
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Enable buttons to seek forward or backward</string>
     <string name="seek_time">Seek time</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Seek forward and backward time</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Enable MusicBrainz enrichment</string>
+    <string name="enable_musicbrainz_info">Fetches artist and album metadata, relations and new releases from MusicBrainz (and Wikipedia biographies). Disable it to stop all MusicBrainz network calls and cancel its background jobs.</string>
     <string name="title_zoundhub">ZoundHub AI badge</string>
     <string name="enable_zoundhub">Enable ZoundHub AI detection</string>
     <string name="enable_zoundhub_info">Shows an AI badge next to artists, albums and songs flagged by ZoundHub (zoundhub.com), a free and open source directory of AI signals in music. The signal is at artist level and is propagated to their releases.</string>

@@ -72,6 +72,11 @@
     <string name="error">একটা ভুল হয়েছে.</string>
     <string name="online">অনলাইন</string>
     <string name="no_results_found">কোনো ফল খুঁজে পাওয়া যায় নি। নতুন কুয়েরি কিংবা ক্যাটাগরি দেখুন।</string>
+    <string name="backup_in_progress">Backup in progress…</string>
+    <string name="restore_in_progress">Restore in progress…</string>
+    <string name="webdav_success_message">WebDAV connected: %1$d songs</string>
+    <string name="webdav_error_message">WebDAV error: %1$s</string>
+    <string name="enter_settings_export_name">Enter the name of settings export</string>
     <string name="videos">ভিডিও গুলো</string>
     <string name="featured">ফিচারড</string>
     <string name="view_the_source_code">সোর্সকোড দেখুন</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">সোয়াইপ অ্যাকশন</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">গানের ডান বামে সোয়াইপ করে একশন মেনু চালু করুন</string>
     <string name="smart_recommendations">স্মার্ট রেকমেন্ডেশন</string>
+    <string name="smart_recommendations_number">Number of smart recommendations</string>
+    <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">নিচে সোয়াইপ করা বাতিল করুন</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">প্লেয়ার মিনিমাইজড থাকা অবস্থায় নিচে সোয়াইপ করে প্লেয়ার ক্লোজ করা ও কিউ মোছা থেকে বিরত থাকুন</string>
     <string name="sort_date_liked">লাইক করার ডেট</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">এলবাম</string>
     <string name="use_gradient_background">গ্রাডিয়েন্ট ব্যাকগ্রাউন্ড ব্যাবহার করুন</string>
     <string name="show_total_time_of_queue">কিউ এর টোটাল টাইম শো করুন</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Show queue duration in full screen lyrics</string>
     <string name="lang_telugu">তেলেগু</string>
     <string name="media_permission_required_please_grant">মিডিয়া পারমিশন দরকার, পারমিশন দিন।</string>
     <string name="open_permission_settings">পারমিশন সেটিংস ওপেন করুন</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">Show Thumbnail for Lyrics</string>
     <string name="large">বড়</string>
     <string name="miniplayertype">মিনি প্লেয়ারের ধরন</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">প্রসারিত</string>
     <string name="lyricscolor">লিরিক কালার</string>
     <string name="accent">এক্সেন্ট</string>
@@ -1903,6 +1912,9 @@
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Enable buttons to seek forward or backward</string>
     <string name="seek_time">Seek time</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Seek forward and backward time</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Enable MusicBrainz enrichment</string>
+    <string name="enable_musicbrainz_info">Fetches artist and album metadata, relations and new releases from MusicBrainz (and Wikipedia biographies). Disable it to stop all MusicBrainz network calls and cancel its background jobs.</string>
     <string name="title_zoundhub">ZoundHub AI badge</string>
     <string name="enable_zoundhub">Enable ZoundHub AI detection</string>
     <string name="enable_zoundhub_info">Shows an AI badge next to artists, albums and songs flagged by ZoundHub (zoundhub.com), a free and open source directory of AI signals in music. The signal is at artist level and is propagated to their releases.</string>

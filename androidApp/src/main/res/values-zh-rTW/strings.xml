@@ -72,6 +72,11 @@
     <string name="error">發生了一個錯誤.</string>
     <string name="online">在線</string>
     <string name="no_results_found">找不到结果, 請嘗試不同的關鍵詞或類別.</string>
+    <string name="backup_in_progress">Backup in progress…</string>
+    <string name="restore_in_progress">Restore in progress…</string>
+    <string name="webdav_success_message">WebDAV connected: %1$d songs</string>
+    <string name="webdav_error_message">WebDAV error: %1$s</string>
+    <string name="enter_settings_export_name">Enter the name of settings export</string>
     <string name="videos">影片</string>
     <string name="featured">精選歌曲</string>
     <string name="view_the_source_code">檢視原始程式</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">滑動操作</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">透過左､右滑切換歌曲</string>
     <string name="smart_recommendations">智慧推薦</string>
+    <string name="smart_recommendations_number">Number of smart recommendations</string>
+    <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">關閉下滑操作</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">避免在最小化時下滑關閉播放器或清除佇列</string>
     <string name="sort_date_liked">按讚日期</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">專輯</string>
     <string name="use_gradient_background">使用漸層背景</string>
     <string name="show_total_time_of_queue">顯示佇列的總時間長度</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Show queue duration in full screen lyrics</string>
     <string name="lang_telugu">泰盧固語 (తెలుగు)</string>
     <string name="media_permission_required_please_grant">需要音樂和音訊權限, 請授予.</string>
     <string name="open_permission_settings">開啟權限設定</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">在歌詞中顯示縮圖</string>
     <string name="large">大</string>
     <string name="miniplayertype">縮小播放器類型</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">已展開</string>
     <string name="lyricscolor">歌詞顏色</string>
     <string name="accent">Accent</string>
@@ -1903,6 +1912,9 @@
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Enable buttons to seek forward or backward</string>
     <string name="seek_time">Seek time</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Seek forward and backward time</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Enable MusicBrainz enrichment</string>
+    <string name="enable_musicbrainz_info">Fetches artist and album metadata, relations and new releases from MusicBrainz (and Wikipedia biographies). Disable it to stop all MusicBrainz network calls and cancel its background jobs.</string>
     <string name="title_zoundhub">ZoundHub AI badge</string>
     <string name="enable_zoundhub">Enable ZoundHub AI detection</string>
     <string name="enable_zoundhub_info">Shows an AI badge next to artists, albums and songs flagged by ZoundHub (zoundhub.com), a free and open source directory of AI signals in music. The signal is at artist level and is propagated to their releases.</string>
