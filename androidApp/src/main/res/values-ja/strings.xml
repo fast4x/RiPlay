@@ -465,6 +465,13 @@
     <string name="sorry_tips_are_not_available">すみません、現在ヒントは利用できません。</string>
     <string name="library_collections">コレクション</string>
     <string name="info_show_hide_hidden_songs">非表示の曲の表示/非表示</string>
+    <string name="show_hidden_songs">Show hidden songs</string>
+    <string name="hide_hidden_songs">Hide hidden songs</string>
+    <string name="radio">Radio</string>
+    <string name="locate_song">Find current song</string>
+    <string name="pin_unpin_playlist">Pin/unpin playlist</string>
+    <string name="lock_unlock_reorder_songs">Lock/unlock reordering</string>
+    <string name="update_playlist">Update playlist</string>
     <string name="info_shuffle">シャッフル</string>
     <string name="info_includes_excludes_songs_on_the_device">端末内の曲を含める/除外する</string>
     <string name="info_enqueue_songs">曲をキューに挿入</string>
