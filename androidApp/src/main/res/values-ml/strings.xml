@@ -465,6 +465,13 @@
     <string name="sorry_tips_are_not_available">ക്ഷമിക്കുക, ഇപ്പോള്‍ സൂചനകൾ ലഭ്യമല്ല.</string>
     <string name="library_collections">ശേഖരണങ്ങൾ</string>
     <string name="info_show_hide_hidden_songs">ലക്ഷ്യമുള്ള ഗാനങ്ങൾ കാണിക്കുക/മറയ്ക്കുക</string>
+    <string name="show_hidden_songs">Show hidden songs</string>
+    <string name="hide_hidden_songs">Hide hidden songs</string>
+    <string name="radio">Radio</string>
+    <string name="locate_song">Find current song</string>
+    <string name="pin_unpin_playlist">Pin/unpin playlist</string>
+    <string name="lock_unlock_reorder_songs">Lock/unlock reordering</string>
+    <string name="update_playlist">Update playlist</string>
     <string name="info_shuffle">ഷഫിൾ</string>
     <string name="info_includes_excludes_songs_on_the_device">ഡിവൈസിലെ ഗീതങ്ങൾ ഉൾപ്പെടുത്തുകയും ഒഴിവാക്കുകയും ചെയ്യുന്നു</string>
     <string name="info_enqueue_songs">ഗീതങ്ങൾ ക്യൂവിൽ ചേർക്കുക</string>
