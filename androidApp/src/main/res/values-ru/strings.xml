@@ -5,7 +5,7 @@
     <string name="hidesong">Вы действительно хотите скрыть эту песню? История воспроизведения и кэш будут удалены.
 Это действие необратимо.</string>
     <string name="new_playlist">Новый плейлист</string>
-    <string name="playlist_creation_mode_ask">Всегда спрашивать</string>
+    <string name="playlist_creation_mode_ask">Спрашивать каждый раз</string>
     <string name="playlist_creation_mode_local">Локальный плейлист</string>
     <string name="playlist_creation_mode_synced">Синхронизируемый плейлист</string>
     <string name="playlist_creation_mode_ask_title">Локальный или синхронизируемый плейлист?</string>
@@ -135,7 +135,7 @@
     <string name="local_hires_mode_auto_description">Hi-Res (float) при скорости воспроизведения 1x и выключенном пропуске тишины, иначе - 16-бит. Скорость и пропуск тишины продолжают работать; для переключения режима при изменении этих параметров нужен перезапуск плеера.</string>
     <string name="local_hires_mode_hires_description">Вывод Float для файлов Hi-Res (24/32-бит) с сохранением полного разрешения. Скорость воспроизведения и пропуск тишины к таким трекам не применяются.</string>
     <string name="local_hires_mode_compatibility_description">Вывод 16-бит: скорость воспроизведения и пропуск тишины работают всегда, файлы Hi-Res приводятся к 16-бит.</string>
-    <string name="local_hires_mode_processing_hint">Активен вывод Hi-Res: скорость воспроизведения и пропуск тишины не применяются к трекам Hi-Res. Измените \"Качество локального аудио\" или перезапустите плеер.</string>
+    <string name="local_hires_mode_processing_hint">Активен вывод Hi-Res: скорость воспроизведения и пропуск тишины не применяются к трекам Hi-Res. Измените «Качество локального аудио» или перезапустите плеер.</string>
     <string name="loudness_normalization">Нормализация громкости</string>
     <string name="autoadjust_the_volume">Установить фиксированный уровень громкости</string>
     <string name="interact_with_the_system_equalizer">Работа с системным эквалайзером</string>
@@ -772,8 +772,8 @@
     <string name="settings_widgets_theme_dark">Тёмная</string>
     <string name="settings_widgets_show_artwork">Показывать обложку</string>
     <string name="settings_widgets_show_artwork_desc">Если отключено, вместо обложки альбома виджеты показывают значок приложения</string>
-    <string name="settings_widgets_show_like">Показывать кнопку \"Нравится\"</string>
-    <string name="settings_widgets_show_like_desc">Добавляет кнопку для оценки \"нравится\" или \"не нравится\" текущей песне</string>
+    <string name="settings_widgets_show_like">Показывать кнопку «Нравится»</string>
+    <string name="settings_widgets_show_like_desc">Добавляет кнопку для оценки «нравится» или «не нравится» текущей песне</string>
     <string name="settings_widgets_show_shuffle">Показывать кнопку перемешивания</string>
     <string name="settings_widgets_show_shuffle_desc">Добавляет кнопку для переключения режима перемешивания</string>
     <string name="settings_widgets_show_progress">Показывать прогресс воспроизведения</string>
@@ -785,7 +785,7 @@
     <string name="mini_widget">Мини-виджет</string>
     <string name="settings_widgets_theme_black">Абсолютно чёрный (OLED)</string>
     <string name="settings_widgets_accent">Цвет акцента</string>
-    <string name="settings_widgets_accent_desc">Цвет шкалы прогресса и заполненного сердечка \"Нравится\"</string>
+    <string name="settings_widgets_accent_desc">Цвет шкалы прогресса и заполненного сердечка «Нравится»</string>
     <string name="settings_widgets_accent_default">По умолчанию (оранжевый)</string>
     <string name="settings_widgets_accent_orange">Оранжевый</string>
     <string name="settings_widgets_accent_red">Красный</string>
@@ -795,18 +795,18 @@
     <string name="settings_widgets_accent_teal">Бирюзовый</string>
     <string name="settings_widgets_accent_green">Зелёный</string>
     <string name="settings_widgets_background">Фон</string>
-    <string name="settings_widgets_background_desc">Непрозрачность фона виджета; при выборе \"Прозрачный\" остаются видны обои</string>
+    <string name="settings_widgets_background_desc">Непрозрачность фона виджета; при выборе «Прозрачный» остаются видны обои</string>
     <string name="settings_widgets_background_solid">Сплошной</string>
     <string name="settings_widgets_background_semi">Полупрозрачный</string>
     <string name="settings_widgets_background_transparent">Прозрачный</string>
-    <string name="settings_widgets_info_transparent">При прозрачном фоне выберите тему (Светлая или Тёмная), которая обеспечивает наилучшую читаемость поверх ваших обоев.</string>
+    <string name="settings_widgets_info_transparent">При прозрачном фоне выберите тему («Светлая» или «Тёмная»), которая обеспечивает наилучшую читаемость поверх ваших обоев.</string>
     <string name="settings_widgets_badge">Положение значка очереди</string>
     <string name="settings_widgets_badge_desc">Угол виджета, в котором появляется значок очереди; логотип перемещается в противоположный угол</string>
     <string name="settings_widgets_badge_top_start">Вверху слева</string>
     <string name="settings_widgets_badge_top_end">Вверху справа</string>
     <string name="settings_widgets_badge_bottom_start">Внизу слева</string>
     <string name="settings_widgets_badge_bottom_end">Внизу справа</string>
-    <string name="settings_widgets_badge_note">Значок очереди появляется, когда в очереди больше одного трека. В мини-виджете 2x2 он остаётся в верхнем ряду между кнопками перемешивания и \"Нравится\".</string>
+    <string name="settings_widgets_badge_note">Значок очереди появляется, когда в очереди больше одного трека. В мини-виджете 2x2 он остаётся в верхнем ряду между кнопками перемешивания и «Нравится».</string>
     <string name="social_reddit">Reddit</string>
     <string name="social_reddit_info">Присоединиться к сообществу на Reddit</string>
     <string name="sleep_timer_ended">Таймер сна завершен</string>
@@ -873,8 +873,8 @@
     <string name="pip_action_next">Далее</string>
     <string name="settings_pip_module"> Модуль Pip</string>
     <string name="settings_floating_lyrics">Плавающий текст песен</string>
-    <string name="settings_floating_lyrics_info">Показывает небольшое перетаскиваемое окно поверх других приложений с текущей строкой текста (и следующей) в такт воспроизведению. Требует разрешения \"Отображение поверх других окон\" и синхронизированного текста</string>
-    <string name="floating_lyrics_permission_missing">Предоставьте разрешение \"Отображение поверх других окон\", чтобы включить плавающий текст песен</string>
+    <string name="settings_floating_lyrics_info">Показывает небольшое перетаскиваемое окно поверх других приложений с текущей строкой текста (и следующей) в такт воспроизведению. Требует разрешения «Отображение поверх других окон» и синхронизированного текста</string>
+    <string name="floating_lyrics_permission_missing">Предоставьте разрешение «Отображение поверх других окон», чтобы включить плавающий текст песен</string>
     <string name="floating_lyrics_mode_line">Строка</string>
     <string name="floating_lyrics_mode_word">Слово</string>
     <string name="menu_go_to_picture_in_picture">Картинка в картинке</string>
@@ -1124,7 +1124,7 @@
     <string name="ll_max_level_reached">Достигнут максимальный уровень</string>
     <string name="ll_level_path">Путь уровней</string>
     <string name="ll_level_legend">Уровни и пороги</string>
-    <string name="ll_levels_intro">Учитывается каждая минута прослушивания. Годовой уровень суммирует минуты за год, а месячный - только минуты за текущий месяц.</string>
+    <string name="ll_levels_intro">Учитывается каждая минута прослушивания. Годовой уровень суммирует минуты за год, а месячный — только минуты за текущий месяц.</string>
     <string name="ll_annual_levels">Годовые уровни</string>
     <string name="ll_monthly_levels">Месячные уровни</string>
     <string name="ll_unlocked">Открыто</string>
@@ -1173,7 +1173,8 @@
     <string name="rw_of_music">музыки</string>
     <string name="rw_minutes_per_day">%1$d минут в день</string>
     <string name="rw_on_average">в среднем</string>
-    <string name="rw_no_rewinds_yet">Итогов пока нет.\nПослушайте музыку и возвращайтесь!</string>
+    <string name="rw_no_rewinds_yet">Итогов пока нет.
+Послушайте музыку и возвращайтесь!</string>
     <string name="snow_effect">Snow effect</string>
     <string name="at_tap_to_identify_a_song">Tap to identify a song</string>
     <string name="at_start_listening">Start Listening</string>
@@ -1348,7 +1349,7 @@
     <string name="listenbrainz_server_url">Сервер ListenBrainz</string>
     <string name="listenbrainz_server_url_official">Официальный сервер (api.listenbrainz.org)</string>
     <string name="listenbrainz_custom_server_hint">Свой URL сервера (необязательно)</string>
-    <string name="listenbrainz_custom_server_instructions">Оставьте пустым, чтобы использовать официальный сервер ListenBrainz. Поскольку ListenBrainz - проект с открытым исходным кодом, вы можете развернуть его самостоятельно и указать адрес сервера здесь, например http://192.168.1.10</string>
+    <string name="listenbrainz_custom_server_instructions">Оставьте пустым, чтобы использовать официальный сервер ListenBrainz. Поскольку ListenBrainz — проект с открытым исходным кодом, вы можете развернуть его самостоятельно и указать адрес сервера здесь, например http://192.168.1.10</string>
     <string name="toggle_ondevice_folder_name_instead_full_path">Toggle folder name instead full path</string>
     <string name="music_paused_headphones_disconnected">Music Paused (Headphones disconnected)</string>
     <string name="music_resumed_headphones_connected">Music resumed (headphones connected)</string>
@@ -1423,7 +1424,7 @@
     <string name="event_backup_failed_no_folder">Ошибка резервного копирования: не выбрана папка для резервных копий.</string>
     <string name="event_backup_completed">Резервное копирование завершено</string>
     <string name="event_backup_failed">Ошибка резервного копирования: проверьте выбранную папку</string>
-    <string name="event_select_a_folder_to_enable_backup_now">Выберите папку, чтобы включить \"Создать резервное копию сейчас\".</string>
+    <string name="event_select_a_folder_to_enable_backup_now">Выберите папку, чтобы включить «Создать резервное копию сейчас».</string>
     <string name="there_are_no_new_releases_for_your_favorite_artists">Новых релизов от ваших любимых исполнителей нет.</string>
     <string name="event_enable_automatic_update_check">Enable automatic update check</string>
     <string name="event_show_notification_to_prompt_app_update_when_new_version_is_available.">Show notification to prompt app update when new version is available.</string>
@@ -1501,7 +1502,7 @@
     <string name="upnp_device_unreachable">Устройство UPnP недоступно: проверьте адрес и сеть.</string>
     <string name="upnp_cast_unsupported_content">У этого трека нет прямой ссылки на поток: трансляция на устройства UPnP станет доступна с выходом потокового сервера RiPlay (скоро).</string>
     <string name="upnp_relay_server">Потоковый сервер RiPlay</string>
-    <string name="upnp_relay_server_info">Локальный потоковый сервер: позволяет устройствам UPnP/DLNA воспроизводить локальные файлы (Music Vault, библиотека устройства), а внешним приложениям (VLC, браузер, другие копии RiPlay) - воспроизводить очередь RiPlay. Защищён токеном доступа и доступен только в вашей сети Wi-Fi.</string>
+    <string name="upnp_relay_server_info">Локальный потоковый сервер: позволяет устройствам UPnP/DLNA воспроизводить локальные файлы (Music Vault, библиотека устройства), а внешним приложениям (VLC, браузер, другие копии RiPlay) — воспроизводить очередь RiPlay. Защищён токеном доступа и доступен только в вашей сети Wi-Fi.</string>
     <string name="ma_bridge_server">Мост библиотеки Music Assistant</string>
     <string name="ma_bridge_server_info">Открывает доступ к библиотеке RiPlay (исполнители, альбомы, треки, плейлисты) для сервера Music Assistant через REST API /api/v1 на базе того же потокового сервера (тот же порт и токен доступа, без лишних портов). Требуется включённый потоковый сервер. Подключите внешний провайдер \'riplay\' в Music Assistant.</string>
     <string name="upnp_relay_server_active">Потоковый сервер активен</string>
@@ -1626,7 +1627,7 @@
     <string name="settings_themes_invalid_link">Неверный или неподдерживаемый файл либо ссылка темы</string>
     <string name="settings_themes_save_as_new">Сохранить как новую тему</string>
     <string name="settings_themes_save_changes">Сохранить изменения</string>
-    <string name="settings_themes_save_changes_named">Сохранить изменения в \"%1$s\"</string>
+    <string name="settings_themes_save_changes_named">Сохранить изменения в «%1$s»</string>
     <string name="settings_themes_save_changes_hint">Обновляется только активная тема</string>
     <string name="settings_themes_save_changes_copy_hint">Создаёт копию темы только для чтения</string>
     <string name="settings_themes_save_as_new_hint">Создаёт копию активной темы</string>
@@ -1641,7 +1642,11 @@
     <string name="settings_themes_publish_hint">Отправить в каталог сообщества</string>
     <string name="settings_themes_publish_title">Опубликовать тему</string>
     <string name="settings_themes_publish_steps_title">Как опубликовать</string>
-    <string name="settings_themes_publish_steps">1. Заполните поля ниже.\n2. Скопируйте манифест.\n3. Откройте issue на GitHub.\n4. Вставьте манифест и прикрепите изображение для предпросмотра.\n5. Отправьте issue: рабочий процесс проверит тему и откроет pull request.</string>
+    <string name="settings_themes_publish_steps">1. Заполните поля ниже.
+2. Скопируйте манифест.
+3. Откройте issue на GitHub.
+4. Вставьте манифест и прикрепите изображение для предпросмотра.
+5. Отправьте issue: рабочий процесс проверит тему и откроет pull request.</string>
     <string name="settings_themes_publish_id">ID темы</string>
     <string name="settings_themes_publish_name">Название</string>
     <string name="settings_themes_publish_author">Автор</string>
@@ -1660,15 +1665,15 @@
     <string name="settings_themes_search">Поиск тем</string>
     <string name="settings_themes_no_results">Темы не найдены</string>
     <string name="settings_themes_apply_confirm_title">Применить тему?</string>
-    <string name="settings_themes_apply_confirm_message">Применить \"%1$s\" на %2$s? Несохранённые изменения внешнего вида будут заменены.</string>
+    <string name="settings_themes_apply_confirm_message">Применить «%1$s» (автор: %2$s)? Несохранённые изменения внешнего вида будут заменены.</string>
     <string name="settings_themes_apply_confirm_action">Применить</string>
     <string name="settings_themes_active_badge">Активная</string>
     <string name="settings_themes_tab_installed">Установленные</string>
     <string name="settings_themes_tab_community">Сообщество</string>
     <string name="settings_themes_save_name_placeholder">Введите название темы</string>
     <string name="settings_themes_saved">Тема сохранена</string>
-    <string name="settings_themes_saved_named">Сохранено в \"%1$s\"</string>
-    <string name="settings_themes_saved_as">Сохранено как \"%1$s\"</string>
+    <string name="settings_themes_saved_named">Сохранено в «%1$s»</string>
+    <string name="settings_themes_saved_as">Сохранено как «%1$s»</string>
     <string name="notify_title_auto_close_timer_finished">Auto-close timer finished</string>
     <string name="notify_message_the_app_has_been_closed_automatically">The app has been closed automatically.</string>
     <string name="settings_webdav_title">Personal Cloud (WebDAV)</string>
@@ -1856,7 +1861,7 @@
     <string name="alarm_auto_stop_desc">Автоматически останавливает воспроизведение через выбранное время</string>
     <string name="alarm_auto_stop_value">Через %1$d мин</string>
     <string name="alarm_auto_stop_off">Выкл.</string>
-    <string name="alarm_exact_permission_hint">Для точного срабатывания разрешите \"Будильники &amp; напоминания\" для RiPlay в системных настройках</string>
+    <string name="alarm_exact_permission_hint">Для точного срабатывания разрешите «Будильники и напоминания» для RiPlay в системных настройках</string>
     <string name="alarm_exact_permission_open_settings">Разрешить</string>
     <string name="alarm_notification_channel_id">Будильник RiPlay</string>
     <string name="alarm_notification_title">Будильник</string>
@@ -1866,7 +1871,7 @@
     <string name="alarm_notification_starting">Запуск будильника…</string>
     <string name="voice_hands_free">Голосовое управление без рук</string>
     <string name="voice_hands_free_description">Keep listening for playback commands while the player is open</string>
-    <string name="voice_hands_free_wake_word_hint">Песня продолжает играть, пока вы не заговорите. Начните с \"Привет\" или \"RiPlay\", например \"Привет, следующая песня\". Если слово активации обрезалось, чёткая команда всё равно сработает.</string>
+    <string name="voice_hands_free_wake_word_hint">Песня продолжает играть, пока вы не заговорите. Начните с «Привет» или «RiPlay», например «Привет, следующая песня». Если слово активации обрезалось, чёткая команда всё равно сработает.</string>
     <string name="voice_command_mic">Голосовые команды</string>
     <string name="voice_command_title">Голосовое управление</string>
     <string name="voice_command_help_intro">Произнесите команду, например:</string>
@@ -1893,9 +1898,9 @@
     <string name="voice_shuffle_on">Перемешивание включено</string>
     <string name="voice_now_playing_song">Включаю %1$s</string>
     <string name="voice_now_playing_playlist">Включаю плейлист %1$s</string>
-    <string name="voice_song_not_found">Не удалось найти \"%1$s\"</string>
-    <string name="voice_playlist_not_found">Не удалось найти плейлист с названием \"%1$s\"</string>
-    <string name="voice_playlist_empty">Плейлист \"%1$s\" пуст</string>
+    <string name="voice_song_not_found">Не удалось найти «%1$s»</string>
+    <string name="voice_playlist_not_found">Не удалось найти плейлист с названием «%1$s»</string>
+    <string name="voice_playlist_empty">Плейлист «%1$s» пуст</string>
     <string name="voice_hands_free_stopped">Голосовое управление остановлено. Проверьте микрофон и повторите попытку</string>
     <string name="voice_unavailable">Распознавание речи недоступно на этом устройстве</string>
     <string name="app_language_system_country">Системная страна</string>
@@ -1905,9 +1910,9 @@
     <string name="seek_time_info_seek_forward_and_backward_time">Время перемотки вперёд и назад</string>
     <string name="title_zoundhub">Значок ИИ от ZoundHub</string>
     <string name="enable_zoundhub">Включить определение ИИ от ZoundHub</string>
-    <string name="enable_zoundhub_info">Показывает значок ИИ рядом с исполнителями, альбомами и песнями, отмеченными ZoundHub (zoundhub.com) - бесплатным каталогом с открытым исходным кодом о признаках ИИ в музыке. Сигнал задаётся на уровне исполнителя и распространяется на его релизы.</string>
+    <string name="enable_zoundhub_info">Показывает значок ИИ рядом с исполнителями, альбомами и песнями, отмеченными ZoundHub (zoundhub.com) — бесплатным каталогом с открытым исходным кодом о признаках ИИ в музыке. Сигнал задаётся на уровне исполнителя и распространяется на его релизы.</string>
     <string name="zoundhub_hide_ai">Скрывать контент, созданный ИИ</string>
-    <string name="zoundhub_hide_ai_info">Удаляет из разделов \"Главная\" и \"Поиск\" песни, альбомы и исполнителей, создатель которых отмечен ZoundHub как созданный ИИ. Фильтр начинает работать после загрузки каталога и обновляется мгновенно при переключении.</string>
+    <string name="zoundhub_hide_ai_info">Удаляет из разделов «Главная» и «Поиск» песни, альбомы и исполнителей, создатель которых отмечен ZoundHub как созданный ИИ. Фильтр начинает работать после загрузки каталога и обновляется мгновенно при переключении.</string>
     <string name="zoundhub_update_now">Обновить каталог сейчас</string>
     <string name="zoundhub_updating">Обновление каталога…</string>
     <string name="zoundhub_update_success">Каталог ZoundHub обновлён</string>
@@ -1928,7 +1933,7 @@
     <string name="zoundhub_dialog_debut">Год дебюта</string>
     <string name="zoundhub_dialog_followers">Подписчики</string>
     <string name="zoundhub_dialog_listeners">Слушатели</string>
-    <string name="zoundhub_dialog_fuzzy">Возможное совпадение (сходство %s%%) с исполнителем ZoundHub \"%s\": проверьте на странице ZoundHub.</string>
+    <string name="zoundhub_dialog_fuzzy">Возможное совпадение (сходство %s%%) с исполнителем ZoundHub «%s»: проверьте на странице ZoundHub.</string>
     <string name="zoundhub_dialog_propagated">Исполнитель отмечен ZoundHub как созданный с помощью ИИ: значки альбомов и песен берутся из сигнала исполнителя, а не по отдельным трекам.</string>
     <string name="zoundhub_dialog_source">Источник данных: zoundhub.com — каталог сообщества, может содержать ошибки или меняться со временем.</string>
     <string name="zoundhub_open_page">Открыть страницу ZoundHub</string>
