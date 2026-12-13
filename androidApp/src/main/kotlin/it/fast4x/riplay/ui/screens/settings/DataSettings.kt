@@ -8,13 +8,14 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import it.fast4x.riplay.data.Database
@@ -55,7 +56,12 @@ import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.Search
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.components.themed.InputNumericDialog
+import it.fast4x.riplay.ui.components.themed.settingsGroupCard
+import it.fast4x.riplay.ui.components.themed.settingsGroupHeader
+import it.fast4x.riplay.ui.components.themed.settingsHeaderItem
+import it.fast4x.riplay.ui.components.themed.settingsSearchBarItem
 import it.fast4x.riplay.ui.styling.Dimensions
+import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.RestartPlayerService
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.PopupType
@@ -67,6 +73,7 @@ import it.fast4x.zoundhub.ZoundHubCatalogState
 import it.fast4x.riplay.extensions.zoundhub.ZoundHubClient
 import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -92,6 +99,24 @@ fun DataSettings(
 
     val coroutineScope = rememberCoroutineScope()
     var restartService by rememberSaveable { mutableStateOf(false) }
+
+    val pauseSearchHistory = appSettings.pauseSearchHistory
+    val queriesCount by remember {
+        Database.queriesCount().distinctUntilChanged()
+    }.collectAsState(initial = 0)
+
+    val pauseListenHistory = appSettings.isPauseListenHistoryEnabled
+    val unplayableTracksCount by remember {
+        Database.unplayableTracksDao().countAll().distinctUntilChanged()
+    }.collectAsState(initial = 0)
+    var clearUnplayableTracks by remember { mutableStateOf(false) }
+    if (clearUnplayableTracks) {
+        ConfirmationDialog(
+            text = stringResource(R.string.do_you_really_want_to_clear_all_unplayable_tracks),
+            onDismiss = { clearUnplayableTracks = false },
+            onConfirm = { coroutineScope.launch { Database.unplayableTracksDao().clearAll() } }
+        )
+    }
 
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -241,27 +266,37 @@ fun DataSettings(
                 else
                     1f
             )
-            .verticalScroll(rememberScrollState())
 
     ) {
-        HeaderWithIcon(
-            title = stringResource(R.string.tab_data),
-            iconId = R.drawable.server,
-            enabled = false,
-            showIcon = true,
-            modifier = Modifier,
-            onClick = {},
-            navController = navController
-        )
+        val state = rememberLazyListState()
+        LazyListContainer(
+            state = state
+        ) {
+            LazyColumn(
+                state = state,
+                contentPadding = PaddingValues(bottom = Dimensions.bottomSpacer)
+            ) {
+                settingsHeaderItem {
+                    HeaderWithIcon(
+                        title = stringResource(R.string.tab_data),
+                        iconId = R.drawable.server,
+                        enabled = false,
+                        showIcon = true,
+                        modifier = Modifier,
+                        onClick = {},
+                        navController = navController
+                    )
+                }
 
-        search.SearchBar(this)
+                settingsSearchBarItem {
+                    search.SearchBar(this)
+                }
 
 
         if (search.matchesAny(R.string.cache, R.string.image_cache_max_size, R.string.used, R.string.song_cache_max_size, R.string.set_cache_location, R.string.info_private_cache_location_can_t_cleaned)) {
-            SettingsGroupSpacer()
-            SettingsEntryGroupText(title = stringResource(R.string.cache))
+            settingsGroupHeader(title = context.resources.getString(R.string.cache))
 
-            SettingsCardContainer {
+            settingsGroupCard {
                 Coil.imageLoader(context).diskCache?.let { diskCache ->
                     var diskCacheSize by remember { mutableLongStateOf(0L) }
                     LaunchedEffect(key1 = diskCache, key2 = cleanCacheImages, coilDiskCacheMaxSize) {
@@ -409,11 +444,9 @@ fun DataSettings(
         }
 
         if (search.matchesAny(R.string.title_backup_and_restore, R.string.save_to_backup, R.string.export_the_database, R.string.personal_preference, R.string.restore_from_backup, R.string.import_the_database, R.string.restore_from_other_backup, R.string.import_the_database_be_carefull, R.string.existing_data_will_be_overwritten, R.string.riplay_app_name)) {
-            SettingsGroupSpacer()
+            settingsGroupHeader(title = context.resources.getString(R.string.title_backup_and_restore))
 
-            SettingsEntryGroupText(title = stringResource(R.string.title_backup_and_restore))
-
-            SettingsCardContainer {
+            settingsGroupCard {
                 SettingsEntry(
                     isEnabled = backupUiState is BackupUiState.Idle,
                     title = stringResource(R.string.save_to_backup),
@@ -470,8 +503,86 @@ fun DataSettings(
             }
         }
 
-        SettingsGroupSpacer(
-            modifier = Modifier.height(Dimensions.bottomSpacer)
-        )
+                if (search.matchesAny(R.string.player_pause_listen_history, R.string.player_pause_listen_history_info, R.string.reset_unplayable_tracks, R.string.clear_unplayable_tracks_summary, R.string.clear_unplayable_tracks, R.string.no_unplayable_tracks)) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.playback_events))
+
+                    settingsGroupCard {
+
+                        if (search.matchesAny(R.string.player_pause_listen_history)) {
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.player_pause_listen_history),
+                                text = stringResource(R.string.player_pause_listen_history_info),
+                                isChecked = pauseListenHistory,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                isPauseListenHistoryEnabled = it
+                                            )
+                                        )
+                                    }
+                                    restartService = true
+                                }, icon = R.drawable.history,
+                            )
+                            RestartPlayerService(restartService, onRestart = { restartService = false })
+
+                            SettingsGroupDivider()
+
+                            SettingsEntry(
+                                title = stringResource(R.string.reset_unplayable_tracks),
+                                titleSecondary = stringResource(R.string.clear_unplayable_tracks_summary),
+                                text = if (unplayableTracksCount > 0) {
+                                    stringResource(R.string.clear_unplayable_tracks, unplayableTracksCount)
+                                } else {
+                                    stringResource(R.string.no_unplayable_tracks)
+                                },
+                                isEnabled = unplayableTracksCount > 0,
+                                onClick = { clearUnplayableTracks = true }, icon = R.drawable.alert_circle,
+                            )
+                        }
+
+                    }
+                }
+
+                if (search.matchesAny(R.string.pause_search_history, R.string.neither_save_new_searched_query, R.string.clear_search_history, R.string.delete, R.string.search_queries, R.string.history_is_empty)) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.search_history))
+
+                    settingsGroupCard {
+
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.pause_search_history),
+                            text = stringResource(R.string.neither_save_new_searched_query),
+                            isChecked = pauseSearchHistory,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings(
+                                        appSettingsManager.activeSettings.value.copy(
+                                            pauseSearchHistory = it
+                                        )
+                                    )
+                                }
+                                restartService = true
+                            }, icon = R.drawable.pause,
+                        )
+                        RestartPlayerService(restartService, onRestart = { restartService = false })
+
+                        SettingsGroupDivider()
+
+                        SettingsEntry(
+                            title = stringResource(R.string.clear_search_history),
+                            text = if (queriesCount > 0) {
+                                "${stringResource(R.string.delete)} " + queriesCount + stringResource(R.string.search_queries)
+                            } else {
+                                stringResource(R.string.history_is_empty)
+                            },
+                            isEnabled = queriesCount > 0,
+                            onClick = { Database.asyncTransaction(Database::clearQueries) }, icon = R.drawable.trash,
+                        )
+
+                    }
+                }
+
+            }
+        }
     }
 }

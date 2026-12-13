@@ -3,6 +3,8 @@ package it.fast4x.riplay.ui.screens.settings
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import androidx.core.net.toUri
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -46,6 +49,7 @@ import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.RestartPlayerService
 import it.fast4x.riplay.utils.isAtLeastAndroid7
+import it.fast4x.riplay.utils.isAtLeastAndroid12
 import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.AudioVisualizerStyle
@@ -174,6 +178,17 @@ fun PlayerSettings(
     val carousel = appearanceSettings.carousel
     val carouselSize = appearanceSettings.carouselSize
     val keepPlayerMinimized = appearanceSettings.keepPlayerMinimized
+    val playlistIndicator = appearanceSettings.playlistIndicator
+    val disableClosingPlayerSwipingDown = appSettings.disableClosingPlayerSwipingDown
+    val discoverIsEnabled = appSettings.discoverIsEnabled
+    val nowPlayingIndicator = appSettings.nowPlayingIndicator
+    val enablePictureInPicture = appSettings.enablePictureInPicture
+    val enablePictureInPictureAuto = appSettings.enablePictureInPictureAuto
+    val enableFloatingLyrics = appSettings.enableFloatingLyricsOverlay
+    val pipModule = appSettings.pipModule
+    val swipeToNext = appSettings.swipeToNext
+    val showUpNextSongInMiniPlayer = appSettings.showUpNextSongInMiniPlayer
+    val showMiniPlayerInSettings = appSettings.showMiniPlayerInSettings
     val playerInfoShowIcons = appearanceSettings.playerInfoShowIcons
     val queueDurationExpanded = appearanceSettings.queueDurationExpanded
     val titleExpanded = appearanceSettings.titleExpanded
@@ -452,7 +467,7 @@ fun PlayerSettings(
                     search.SearchBar(this)
                 }
 
-                if (search.matchesAny(R.string.player_transitions_enabled, R.string.player_transitions_enabled_description, R.string.player_transition_animation, R.string.player_transition_animation_description, R.string.show_player_top_actions_bar, R.string.blankspace, R.string.playertype, R.string.queuetype, R.string.miniplayertype, R.string.player_swap_controls_with_timeline, R.string.pcontrols_type, R.string.disable_scrolling_text, R.string.scrolling_text_is_used_for_long_texts, R.string.disable_horizontal_swipe, R.string.disable_vertical_swipe, R.string.disable_vertical_swipe_secondary, R.string.disable_song_switching_via_swipe)) {
+                if (search.matchesAny(R.string.player_transitions_enabled, R.string.player_transitions_enabled_description, R.string.player_transition_animation, R.string.player_transition_animation_description, R.string.show_player_top_actions_bar, R.string.blankspace, R.string.playertype, R.string.queuetype, R.string.player_swap_controls_with_timeline, R.string.pcontrols_type, R.string.disable_scrolling_text, R.string.scrolling_text_is_used_for_long_texts, R.string.disable_horizontal_swipe, R.string.disable_vertical_swipe, R.string.disable_vertical_swipe_secondary, R.string.disable_song_switching_via_swipe)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_player_layout))
 
 
@@ -557,23 +572,6 @@ fun PlayerSettings(
                             },
                             valueText = { it.displayName }, icon = R.drawable.list,
                         )
-                    if (search.matchesAny(R.string.miniplayertype))
-                        SettingsGroupDivider()
-
-                    if (search.matchesAny(R.string.miniplayertype))
-                        EnumValueSelectorSettingsEntry(
-                            title = stringResource(R.string.miniplayertype),
-                            selectedValue = miniPlayerType,
-                            onValueSelected = {
-                                coroutineScope.launch {
-                                    val new = appearanceSettingsManager.activeSettings.value.copy(
-                                        miniPlayerType = it
-                                    )
-                                    appearanceSettingsManager.updatePreset(new)
-                                }
-                            },
-                            valueText = { it.displayName }, icon = R.drawable.player_mini_widget,
-                        )
                     if (search.matchesAny(R.string.player_swap_controls_with_timeline))
                         SettingsGroupDivider()
 
@@ -645,6 +643,162 @@ fun PlayerSettings(
                             },
                             icon = R.drawable.arrow_up
                         )
+                }
+                }
+
+                if (search.matchesAny(R.string.miniplayertype, R.string.swipe_to_next_with_miniplayer_title, R.string.show_upnext_in_miniplayer, R.string.show_miniplayer_in_settings)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.mini_player))
+
+
+                settingsGroupCard {
+                    if (search.matchesAny(R.string.miniplayertype))
+                        EnumValueSelectorSettingsEntry(
+                            title = stringResource(R.string.miniplayertype),
+                            selectedValue = miniPlayerType,
+                            onValueSelected = {
+                                coroutineScope.launch {
+                                    val new = appearanceSettingsManager.activeSettings.value.copy(
+                                        miniPlayerType = it
+                                    )
+                                    appearanceSettingsManager.updatePreset(new)
+                                }
+                            },
+                            valueText = { it.displayName }, icon = R.drawable.player_mini_widget,
+                        )
+
+                    if (search.matchesAny(R.string.swipe_to_next_with_miniplayer_title))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.swipe_to_next_with_miniplayer_title))
+                        EnumValueSelectorSettingsEntry(
+                            title = stringResource(R.string.swipe_to_next_with_miniplayer_title),
+                            selectedValue = swipeToNext,
+                            onValueSelected = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(swipeToNext = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            },
+                            valueText = { it.displayName }, icon = R.drawable.left_and_right_arrows,
+                        )
+
+                    if (search.matchesAny(R.string.show_upnext_in_miniplayer))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.show_upnext_in_miniplayer))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.show_upnext_in_miniplayer),
+                            text = "",
+                            isChecked = showUpNextSongInMiniPlayer,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(showUpNextSongInMiniPlayer = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.addqueue,
+                        )
+
+                    if (search.matchesAny(R.string.show_miniplayer_in_settings))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.show_miniplayer_in_settings))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.show_miniplayer_in_settings),
+                            text = "",
+                            isChecked = showMiniPlayerInSettings,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(showMiniPlayerInSettings = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            },
+                            icon = R.drawable.player_mini_widget
+                        )
+
+                }
+                }
+
+                if (search.matchesAny(R.string.player_keep_minimized, R.string.when_click_on_a_song_player_start_minimized, R.string.player_collapsed_disable_swiping_down, R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down, R.string.discover, R.string.discoverinfo, R.string.playlistindicator, R.string.playlistindicatorinfo, R.string.now_playing_indicator)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.settings_group_player_interface))
+
+
+                settingsGroupCard {
+                    if (search.matchesAny(R.string.player_keep_minimized))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.player_keep_minimized),
+                            text = stringResource(R.string.when_click_on_a_song_player_start_minimized),
+                            isChecked = appSettings.keepPlayerMinimized,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(keepPlayerMinimized = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.minmax,
+                        )
+
+                    if (search.matchesAny(R.string.player_collapsed_disable_swiping_down))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.player_collapsed_disable_swiping_down))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.player_collapsed_disable_swiping_down),
+                            text = stringResource(R.string.avoid_closing_the_player_cleaning_queue_by_swiping_down),
+                            isChecked = disableClosingPlayerSwipingDown,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(disableClosingPlayerSwipingDown = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.arrow_down,
+                        )
+                    if (search.matchesAny(R.string.discover))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.discover))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.discover),
+                            text = stringResource(R.string.discoverinfo),
+                            isChecked = discoverIsEnabled,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(discoverIsEnabled = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            }, icon = R.drawable.trending,
+                        )
+                    if (search.matchesAny(R.string.playlistindicator))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.playlistindicator))
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.playlistindicator),
+                            text = stringResource(R.string.playlistindicatorinfo),
+                            isChecked = playlistIndicator,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    val new = appearanceSettingsManager.activeSettings.value.copy(playlistIndicator = it)
+                                    appearanceSettingsManager.updatePreset(new)
+                                }
+                            }, icon = R.drawable.playlist,
+                        )
+                    if (search.matchesAny(R.string.now_playing_indicator))
+                        SettingsGroupDivider()
+
+                    if (search.matchesAny(R.string.now_playing_indicator))
+                        EnumValueSelectorSettingsEntry(
+                            title = stringResource(R.string.now_playing_indicator),
+                            selectedValue = nowPlayingIndicator,
+                            onValueSelected = {
+                                coroutineScope.launch {
+                                    val new = appSettingsManager.activeSettings.value.copy(nowPlayingIndicator = it)
+                                    appSettingsManager.updateSettings(new)
+                                }
+                            },
+                            valueText = {
+                                it.textName
+                            }, icon = R.drawable.musical_note,
+                        )
+
                 }
                 }
 
@@ -2006,74 +2160,105 @@ if (search.matchesAny(R.string.toggle_lyrics, R.string.by_tapping_on_the_thumbna
 
                 }
 
-                if (search.matchesAny(R.string.settings_reset, R.string.settings_restore_default_settings, R.string.done, R.string.export_appearance_settings, R.string.info_backup_or_share_appearance_settings, R.string.import_appearance_settings, R.string.info_restore_backup_or_shared_appearance_settings, R.string.info_not_find_app_open_doc)) {
-                settingsGroupHeader(context.resources.getString(R.string.settings_reset))
+                if (search.matchesAny(R.string.settings_enable_pip, R.string.settings_pip_module, R.string.settings_enable_pip_auto, R.string.pip_info_from_android_12_pip_can_be_automatically_enabled, R.string.settings_floating_lyrics, R.string.settings_floating_lyrics_info, R.string.floating_lyrics_permission_missing)) {
+                settingsGroupHeader(title = context.resources.getString(R.string.settings_group_screen_windows))
 
 
                 settingsGroupCard {
+                    if (search.matchesAny(R.string.settings_enable_pip)) {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.settings_enable_pip),
+                            text = "",
+                            isChecked = enablePictureInPicture,
+                            onCheckedChange = {
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings(
+                                        appSettingsManager.activeSettings.value.copy(
+                                            enablePictureInPicture = it
+                                        )
+                                    )
+                                }
+                                restartActivity = true
+                            }, icon = R.drawable.picture,
+                        )
+                        RestartActivity(restartActivity, onRestart = { restartActivity = false })
+                        AnimatedVisibility(visible = enablePictureInPicture) {
+                            Column(
+                                modifier = Modifier.padding(start = 12.dp)
+                            ) {
 
-                    SettingsGroupSpacer()
-                    var resetToDefault by remember { mutableStateOf(false) }
+                                EnumValueSelectorSettingsEntry(
+                                    title = stringResource(R.string.settings_pip_module),
+                                    selectedValue = pipModule,
+                                    onValueSelected = {
+                                        coroutineScope.launch {
+                                            appSettingsManager.updateSettings(
+                                                appSettingsManager.activeSettings.value.copy(
+                                                    pipModule = it
+                                                )
+                                            )
+                                        }
+                                        restartActivity = true
+                                    },
+                                    valueText = { it.displayName }, icon = R.drawable.film,
+                                )
+                                SwitchSettingEntry(
+                                    isEnabled = isAtLeastAndroid12,
+                                    title = stringResource(R.string.settings_enable_pip_auto),
+                                    text = stringResource(R.string.pip_info_from_android_12_pip_can_be_automatically_enabled),
+                                    isChecked = enablePictureInPictureAuto,
+                                    onCheckedChange = {
+                                        coroutineScope.launch {
+                                            appSettingsManager.updateSettings(
+                                                appSettingsManager.activeSettings.value.copy(
+                                                    enablePictureInPictureAuto = it
+                                                )
+                                            )
+                                        }
+                                        restartActivity = true
+                                    }, icon = R.drawable.picture,
+                                )
+                                RestartActivity(
+                                    restartActivity,
+                                    onRestart = { restartActivity = false })
+                            }
 
-                    ButtonBarSettingEntry(
-                        title = stringResource(R.string.settings_reset),
-                        text = stringResource(R.string.settings_restore_default_settings),
-                        icon = R.drawable.refresh,
-                        iconColor = colorPalette().text,
-                        onClick = { resetToDefault = true },
-                    )
-
-                    LaunchedEffect(resetToDefault) {
-                        if (!resetToDefault) return@LaunchedEffect
-
-                        val new = AppearanceSettings()
-                        appearanceSettingsManager.updatePreset(new)
-
-                        resetToDefault = false
-                        navController.popBackStack()
-                        SmartMessage(context.resources.getString(R.string.done), context = context)
+                        }
+                    }
+                    if (search.matchesAny(R.string.settings_floating_lyrics)) {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.settings_floating_lyrics),
+                            text = stringResource(R.string.settings_floating_lyrics_info),
+                            isChecked = enableFloatingLyrics,
+                            onCheckedChange = { checked ->
+                                if (checked && !Settings.canDrawOverlays(context)) {
+                                    SmartMessage(
+                                    context.resources.getString(R.string.floating_lyrics_permission_missing),
+                                        type = PopupType.Warning,
+                                        context = context
+                                    )
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                "package:${context.packageName}".toUri()
+                                            )
+                                        )
+                                    }
+                                } else {
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings(
+                                            appSettingsManager.activeSettings.value.copy(
+                                                enableFloatingLyricsOverlay = checked
+                                            )
+                                        )
+                                    }
+                                }
+                            }, icon = R.drawable.musical_notes,
+                        )
                     }
 
-
-                    SettingsGroupSpacer()
-
-//                    ButtonBarSettingEntry(
-//                        title = stringResource(R.string.export_appearance_settings),
-//                        text = stringResource(R.string.info_backup_or_share_appearance_settings),
-//                        icon = R.drawable.export,
-//                        iconColor = colorPalette().text,
-//                        onClick = { isExporting = true },
-//                    )
-//
-//                    ButtonBarSettingEntry(
-//                        title = stringResource(R.string.import_appearance_settings),
-//                        text = stringResource(R.string.info_restore_backup_or_shared_appearance_settings),
-//                        icon = R.drawable.resource_import,
-//                        iconColor = colorPalette().text,
-//                        onClick = {
-//                            try {
-//                                importLauncher.launch(
-//                                    arrayOf(
-//                                        "text/*"
-//                                    )
-//                                )
-//                            } catch (e: ActivityNotFoundException) {
-//                                SmartMessage(
-//                                    context.resources.getString(R.string.info_not_find_app_open_doc),
-//                                    type = PopupType.Warning, context = context
-//                                )
-//                            }
-//                        },
-//                    )
-
-
-
-
-
-//            SettingsGroupSpacer(
-//                modifier = Modifier.height(Dimensions.bottomSpacer)
-//            )
-            }
+                }
                 }
         }
     }

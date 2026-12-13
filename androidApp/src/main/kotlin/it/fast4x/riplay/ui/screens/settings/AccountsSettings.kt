@@ -380,6 +380,209 @@ fun AccountsSettings(
 
     /****** YOUTUBE LOGIN ******/
 
+        /****** WEBDAV ******/
+        var webDavSync by remember { mutableStateOf(false) }
+        var showWebDavAccount by remember { mutableStateOf(false) }
+        var webDavAccountEditing by remember { mutableStateOf(false) }
+        val isWebDavEnabled = appSettings.isWebDavEnabled
+        val webdavViewModel = LocalWebDavLibrary.current
+        val webdavUiState by webdavViewModel.uiState.collectAsStateWithLifecycle()
+        val webdavAccounts = webdavViewModel.accounts.collectAsStateWithLifecycle()
+        val webdavAsMusicSource = webdavAccounts.value.any { it.isMusicSource }
+        val webdavAsBackup = webdavAccounts.value.any { !it.isMusicSource }
+        val testConnectionState by webdavViewModel.testConnectionState.collectAsStateWithLifecycle()
+        var accountSelected by remember { mutableStateOf(webdavAccounts.value.firstOrNull() ?: webDavAccountEmpty() )}
+        var isFetchingRestore by remember { mutableStateOf(false) }
+        var backupInfo by remember { mutableStateOf<WebDavBackupInfo?>(null) }
+        var isRestoring by remember { mutableStateOf(false) }
+
+        key(webDavAccountEditing) {
+            WebDavAccountFormSheet(
+                showSheet = showWebDavAccount,
+                isEditing = webDavAccountEditing,
+                account = if (webDavAccountEditing) accountSelected else webDavAccountEmpty(),
+                testState = testConnectionState,
+                onTestConnection = { account ->
+                    webdavViewModel.testConnection(account)
+                },
+                onSave = { account ->
+                    webdavViewModel.saveAccount(account)
+                    showWebDavAccount = false
+                    webDavAccountEditing = false
+                },
+            ) {
+                showWebDavAccount = false
+                webdavViewModel.resetTestState()
+            }
+        }
+
+
+        if (searchWebdavVisible) {
+            SettingsGroupSpacer()
+            SettingsEntryGroupText(title = stringResource(R.string.settings_webdav_title))
+        }
+
+        LaunchedEffect(webDavSync) {
+            if (webDavSync) {
+                webdavViewModel.loadAllMusicFolders()
+                webDavSync = false
+            }
+        }
+
+        if (searchWebdavVisible) {
+            when (val state = webdavUiState) {
+                is WebDavBrowserState.Idle -> {
+                    Timber.d("AccountsSettings WebDAV: Idle")
+                }
+                is WebDavBrowserState.Loading -> {
+                    Timber.d("AccountsSettings WebDAV: Loading...")
+                    Loader()
+                }
+
+                is WebDavBrowserState.Success -> {
+                    Timber.d("AccountsSettings WebDAV: Success folders = ${state.folders.size} songs count = ${state.songs.size} songs urls = ${state.songs.map { it.id }}")
+                    SmartMessage(context.resources.getString(R.string.webdav_success_message, state.songs.size), context = context)
+                }
+
+                is WebDavBrowserState.Error -> {
+                    Timber.e("AccountsSettings WebDAV: Error message = ${state.message}")
+                    SmartMessage(context.resources.getString(R.string.webdav_error_message, state.message), context = context)
+                }
+            }
+        }
+
+        if (searchWebdavVisible) {
+    SettingsCardContainer {
+                SwitchSettingEntry(
+                    title = stringResource(R.string.settings_webdav_link_cloud_and_music_title),
+                    text = stringResource(R.string.settings_webdav_link_cloud_and_music_subtitle),
+                    isChecked = isWebDavEnabled,
+                    onCheckedChange = {
+                        coroutineScope.launch {
+                            val new = appSettingsManager.activeSettings.value.copy(isWebDavEnabled = it)
+                            appSettingsManager.updateSettings(new)
+                        }
+                    }, icon = R.drawable.link,
+                )
+
+                AnimatedVisibility(visible = isWebDavEnabled) {
+                    Column {
+
+                        key(webdavAccounts.value) {
+                            ValueWebDavAccountSelectorSettingsEntry(
+                                title = stringResource(R.string.settings_webdav_cloud_accounts),
+                                titleSecondary = "",
+                                values = webdavAccounts.value,
+                                onValueSelected = { account ->
+                                    accountSelected = account
+                                    webDavAccountEditing = true
+                                    showWebDavAccount = true
+                                },
+                                onNewAccount = {
+                                    webDavAccountEditing = false
+                                    showWebDavAccount = true
+                                },
+                                onDismiss = { webdavViewModel.refreshAccounts() }, icon = R.drawable.cloud,
+                            )
+                        }
+
+
+                        AnimatedVisibility(visible = webdavAccounts.value.isNotEmpty()) {
+                            Column {
+                                if (webdavAsMusicSource)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        ButtonBarSettingEntry(
+                                            isEnabled = true,
+                                            title = stringResource(R.string.settings_webdav_link_music_title),
+                                            text = stringResource(R.string.settings_webdav_link_music_subtitle),
+                                            icon = Icons.Rounded.CloudSync,
+                                            iconColor = colorPalette().text,
+                                            onClick = {
+                                                webDavSync = true
+                                            },
+                                        )
+                                    }
+
+                                if (webdavAsBackup) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        ButtonBarSettingEntry(
+                                            isEnabled = true,
+                                            title = stringResource(R.string.settings_webdav_backup_title),
+                                            text = stringResource(R.string.settings_webdav_backup_subtitle),
+                                            icon = Icons.Rounded.CloudUpload,
+                                            iconColor = colorPalette().text,
+                                            onClick = {
+                                                webdavViewModel.syncDatabaseToWebDav(Dependencies.application)
+                                            }
+                                        )
+                                    }
+
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        ButtonBarSettingEntry(
+                                            isEnabled = true,
+                                            title = stringResource(R.string.settings_webdav_restore_title),
+                                            text = stringResource(R.string.settings_webdav_restore_subtitle),
+                                            icon = Icons.Rounded.CloudDownload,
+                                            iconColor = colorPalette().text,
+                                            onClick = {
+                                                val appScope = Dependencies.application.appScopeIO
+                                                isFetchingRestore = true
+                                                webdavAccounts.value.fastFilter { !it.isMusicSource }
+                                                    .firstOrNull()?.let { webDavAccount ->
+
+                                                        // Lancia la coroutine nel ViewModel per scaricare il riplay_meta.json
+                                                        appScope.launch {
+                                                            backupInfo = webdavViewModel.fetchBackupInfo(
+                                                                webDavAccount
+                                                            )
+                                                            isFetchingRestore = false
+                                                        }
+                                                    }
+                                            },
+                                        )
+                                        // Mostra un loader se stai scaricando le info
+                                        if (isFetchingRestore) {
+                                            CircularProgressIndicator()
+                                        }
+                                        // Mostra il Dialog del restore se le info sono pronte
+                                        backupInfo?.let { info ->
+                                            WebDavDatabaseRestoreConfirmDialog(
+                                                backupInfo = info,
+                                                onConfirm = {
+                                                    backupInfo = null // Chiude il dialog
+                                                    isRestoring = true
+                                                    // Lancia il restore vero e proprio
+                                                    val appScope = Dependencies.application.appScopeIO
+                                                    appScope.launch {
+                                                        webdavAccounts.value.fastFilter { !it.isMusicSource }
+                                                            .firstOrNull()?.let { webDavAccount ->
+                                                                webdavViewModel.syncDatabaseFromWebDav(
+                                                                    Dependencies.application,
+                                                                    webDavAccount
+                                                                )
+                                                            }
+                                                    }
+                                                },
+                                                onDismiss = {
+                                                    backupInfo = null // Chiude il dialog senza fare nulla
+                                                }
+                                            )
+                                        }
+
+                                    }
+                                }
+                            }
+
+
+                        }
+                    }
+                }
+            }
+        }
+
+        /****** WEBDAV ******/
+
         /****** LASTFM ******/
         val isEnabledLastfm = appSettings.isEnabledLastFM
         val lastFmSessionToken = appSettings.lastFMSessionToken
@@ -715,209 +918,6 @@ fun AccountsSettings(
 
 
         /****** DISCORD ******/
-
-        /****** WEBDAV ******/
-        var webDavSync by remember { mutableStateOf(false) }
-        var showWebDavAccount by remember { mutableStateOf(false) }
-        var webDavAccountEditing by remember { mutableStateOf(false) }
-        val isWebDavEnabled = appSettings.isWebDavEnabled
-        val webdavViewModel = LocalWebDavLibrary.current
-        val webdavUiState by webdavViewModel.uiState.collectAsStateWithLifecycle()
-        val webdavAccounts = webdavViewModel.accounts.collectAsStateWithLifecycle()
-        val webdavAsMusicSource = webdavAccounts.value.any { it.isMusicSource }
-        val webdavAsBackup = webdavAccounts.value.any { !it.isMusicSource }
-        val testConnectionState by webdavViewModel.testConnectionState.collectAsStateWithLifecycle()
-        var accountSelected by remember { mutableStateOf(webdavAccounts.value.firstOrNull() ?: webDavAccountEmpty() )}
-        var isFetchingRestore by remember { mutableStateOf(false) }
-        var backupInfo by remember { mutableStateOf<WebDavBackupInfo?>(null) }
-        var isRestoring by remember { mutableStateOf(false) }
-
-        key(webDavAccountEditing) {
-            WebDavAccountFormSheet(
-                showSheet = showWebDavAccount,
-                isEditing = webDavAccountEditing,
-                account = if (webDavAccountEditing) accountSelected else webDavAccountEmpty(),
-                testState = testConnectionState,
-                onTestConnection = { account ->
-                    webdavViewModel.testConnection(account)
-                },
-                onSave = { account ->
-                    webdavViewModel.saveAccount(account)
-                    showWebDavAccount = false
-                    webDavAccountEditing = false
-                },
-            ) {
-                showWebDavAccount = false
-                webdavViewModel.resetTestState()
-            }
-        }
-
-
-        if (searchWebdavVisible) {
-            SettingsGroupSpacer()
-            SettingsEntryGroupText(title = stringResource(R.string.settings_webdav_title))
-        }
-
-        LaunchedEffect(webDavSync) {
-            if (webDavSync) {
-                webdavViewModel.loadAllMusicFolders()
-                webDavSync = false
-            }
-        }
-
-        if (searchWebdavVisible) {
-            when (val state = webdavUiState) {
-                is WebDavBrowserState.Idle -> {
-                    Timber.d("AccountsSettings WebDAV: Idle")
-                }
-                is WebDavBrowserState.Loading -> {
-                    Timber.d("AccountsSettings WebDAV: Loading...")
-                    Loader()
-                }
-
-                is WebDavBrowserState.Success -> {
-                    Timber.d("AccountsSettings WebDAV: Success folders = ${state.folders.size} songs count = ${state.songs.size} songs urls = ${state.songs.map { it.id }}")
-                    SmartMessage(context.resources.getString(R.string.webdav_success_message, state.songs.size), context = context)
-                }
-
-                is WebDavBrowserState.Error -> {
-                    Timber.e("AccountsSettings WebDAV: Error message = ${state.message}")
-                    SmartMessage(context.resources.getString(R.string.webdav_error_message, state.message), context = context)
-                }
-            }
-        }
-
-        if (searchWebdavVisible) {
-    SettingsCardContainer {
-                SwitchSettingEntry(
-                    title = stringResource(R.string.settings_webdav_link_cloud_and_music_title),
-                    text = stringResource(R.string.settings_webdav_link_cloud_and_music_subtitle),
-                    isChecked = isWebDavEnabled,
-                    onCheckedChange = {
-                        coroutineScope.launch {
-                            val new = appSettingsManager.activeSettings.value.copy(isWebDavEnabled = it)
-                            appSettingsManager.updateSettings(new)
-                        }
-                    }, icon = R.drawable.link,
-                )
-
-                AnimatedVisibility(visible = isWebDavEnabled) {
-                    Column {
-
-                        key(webdavAccounts.value) {
-                            ValueWebDavAccountSelectorSettingsEntry(
-                                title = stringResource(R.string.settings_webdav_cloud_accounts),
-                                titleSecondary = "",
-                                values = webdavAccounts.value,
-                                onValueSelected = { account ->
-                                    accountSelected = account
-                                    webDavAccountEditing = true
-                                    showWebDavAccount = true
-                                },
-                                onNewAccount = {
-                                    webDavAccountEditing = false
-                                    showWebDavAccount = true
-                                },
-                                onDismiss = { webdavViewModel.refreshAccounts() }, icon = R.drawable.cloud,
-                            )
-                        }
-
-
-                        AnimatedVisibility(visible = webdavAccounts.value.isNotEmpty()) {
-                            Column {
-                                if (webdavAsMusicSource)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        ButtonBarSettingEntry(
-                                            isEnabled = true,
-                                            title = stringResource(R.string.settings_webdav_link_music_title),
-                                            text = stringResource(R.string.settings_webdav_link_music_subtitle),
-                                            icon = Icons.Rounded.CloudSync,
-                                            iconColor = colorPalette().text,
-                                            onClick = {
-                                                webDavSync = true
-                                            },
-                                        )
-                                    }
-
-                                if (webdavAsBackup) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        ButtonBarSettingEntry(
-                                            isEnabled = true,
-                                            title = stringResource(R.string.settings_webdav_backup_title),
-                                            text = stringResource(R.string.settings_webdav_backup_subtitle),
-                                            icon = Icons.Rounded.CloudUpload,
-                                            iconColor = colorPalette().text,
-                                            onClick = {
-                                                webdavViewModel.syncDatabaseToWebDav(Dependencies.application)
-                                            }
-                                        )
-                                    }
-
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        ButtonBarSettingEntry(
-                                            isEnabled = true,
-                                            title = stringResource(R.string.settings_webdav_restore_title),
-                                            text = stringResource(R.string.settings_webdav_restore_subtitle),
-                                            icon = Icons.Rounded.CloudDownload,
-                                            iconColor = colorPalette().text,
-                                            onClick = {
-                                                val appScope = Dependencies.application.appScopeIO
-                                                isFetchingRestore = true
-                                                webdavAccounts.value.fastFilter { !it.isMusicSource }
-                                                    .firstOrNull()?.let { webDavAccount ->
-
-                                                        // Lancia la coroutine nel ViewModel per scaricare il riplay_meta.json
-                                                        appScope.launch {
-                                                            backupInfo = webdavViewModel.fetchBackupInfo(
-                                                                webDavAccount
-                                                            )
-                                                            isFetchingRestore = false
-                                                        }
-                                                    }
-                                            },
-                                        )
-                                        // Mostra un loader se stai scaricando le info
-                                        if (isFetchingRestore) {
-                                            CircularProgressIndicator()
-                                        }
-                                        // Mostra il Dialog del restore se le info sono pronte
-                                        backupInfo?.let { info ->
-                                            WebDavDatabaseRestoreConfirmDialog(
-                                                backupInfo = info,
-                                                onConfirm = {
-                                                    backupInfo = null // Chiude il dialog
-                                                    isRestoring = true
-                                                    // Lancia il restore vero e proprio
-                                                    val appScope = Dependencies.application.appScopeIO
-                                                    appScope.launch {
-                                                        webdavAccounts.value.fastFilter { !it.isMusicSource }
-                                                            .firstOrNull()?.let { webDavAccount ->
-                                                                webdavViewModel.syncDatabaseFromWebDav(
-                                                                    Dependencies.application,
-                                                                    webDavAccount
-                                                                )
-                                                            }
-                                                    }
-                                                },
-                                                onDismiss = {
-                                                    backupInfo = null // Chiude il dialog senza fare nulla
-                                                }
-                                            )
-                                        }
-
-                                    }
-                                }
-                            }
-
-
-                        }
-                    }
-                }
-            }
-        }
-
-        /****** WEBDAV ******/
 
         /**** MUSIC IDENTIFIER ******/
         if (search.matchesAny(R.string.title_music_identifier, R.string.enable_music_identifier, R.string.music_identifier_provider, R.string.api_key, R.string.if_empty_system_api_key_will_be_used, R.string.api_expiration, R.string.api_queries_count, R.string.music_identifier_free_identification_seconds_remaining)) {

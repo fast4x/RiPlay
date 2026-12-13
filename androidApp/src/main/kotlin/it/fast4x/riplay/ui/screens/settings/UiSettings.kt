@@ -54,19 +54,16 @@ import it.fast4x.riplay.enums.QueueSwipeAction
 import it.fast4x.riplay.enums.QueueType
 import it.fast4x.riplay.enums.ThumbnailType
 import it.fast4x.riplay.enums.UiType
-import it.fast4x.riplay.extensions.appsettings.models.AppSettings
 import it.fast4x.riplay.extensions.appearancesettings.ui.AppearancePresetDialogHost
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
-import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.DefaultDarkColorPalette
 import it.fast4x.riplay.ui.styling.DefaultLightColorPalette
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.ui.components.themed.Search
 import it.fast4x.riplay.utils.LazyListContainer
-import it.fast4x.riplay.utils.restartApp
 import kotlinx.coroutines.launch
 import it.fast4x.riplay.ui.components.themed.settingsHeaderItem
 import it.fast4x.riplay.ui.components.themed.settingsGroupHeader
@@ -152,10 +149,7 @@ fun UiSettings(
     val isEnabledFullscreen = appSettings.isEnabledFullScreen
     val isSnowEffectEnabled = appSettings.isSnowEffectEnabled
     val showListenerLevels = appSettings.showListenerLevels
-    val showMiniPlayerInSettings = appSettings.showMiniPlayerInSettings
-    val showUpNextSongInMiniPlayer = appSettings.showUpNextSongInMiniPlayer
     val loaderStyle = appSettings.loaderStyle
-    val swipeToNext = appSettings.swipeToNext
     val uiType = appSettings.uiType
     var appearanceChooser by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -847,7 +841,7 @@ fun UiSettings(
                 }
                 }
 
-                if (search.matchesAny(R.string.navigation_bar_position, R.string.navigation_bar_type, R.string.player_position, R.string.swipe_to_next_with_miniplayer_title, R.string.show_upnext_in_miniplayer, R.string.show_miniplayer_in_settings)) {
+                if (search.matchesAny(R.string.navigation_bar_position, R.string.navigation_bar_type, R.string.player_position)) {
                 settingsGroupHeader(context.resources.getString(R.string.settings_group_navigation))
                 settingsGroupCard {
 
@@ -902,56 +896,6 @@ fun UiSettings(
                 }
 
 
-                if (search.matchesAny(R.string.swipe_to_next_with_miniplayer_title))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.swipe_to_next_with_miniplayer_title))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.swipe_to_next_with_miniplayer_title),
-                        selectedValue = swipeToNext,
-                        onValueSelected = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(swipeToNext = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        valueText = { it.displayName }, icon = R.drawable.left_and_right_arrows,
-                    )
-
-
-                if (search.matchesAny(R.string.show_upnext_in_miniplayer))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.show_upnext_in_miniplayer))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.show_upnext_in_miniplayer),
-                        text = "",
-                        isChecked = showUpNextSongInMiniPlayer,
-                        onCheckedChange = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(showUpNextSongInMiniPlayer = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        }, icon = R.drawable.addqueue,
-                    )
-
-
-                if (search.matchesAny(R.string.show_miniplayer_in_settings))
-                    SettingsGroupDivider()
-
-                if (search.matchesAny(R.string.show_miniplayer_in_settings))
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.show_miniplayer_in_settings),
-                        text = "",
-                        isChecked = showMiniPlayerInSettings,
-                        onCheckedChange = {
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(showMiniPlayerInSettings = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-                        },
-                        icon = R.drawable.player_mini_widget
-                    )
                 }
                 }
 
@@ -1487,36 +1431,6 @@ fun UiSettings(
             }
             }
 
-            if (search.matchesAny(R.string.settings_reset, R.string.settings_restore_default_settings, R.string.done)) {
-            settingsGroupHeader(context.resources.getString(R.string.settings_reset))
-
-
-            settingsGroupCard {
-
-                var resetToDefault by remember { mutableStateOf(false) }
-                val context = LocalContext.current
-                ButtonBarSettingEntry(
-                    title = stringResource(R.string.settings_reset),
-                    text = stringResource(R.string.settings_restore_default_settings),
-                    icon = R.drawable.refresh,
-                    iconColor = colorPalette().text,
-                    onClick = { resetToDefault = true },
-                )
-                LaunchedEffect(resetToDefault) {
-                    if (resetToDefault) {
-                        appSettingsManager.updateSettings(AppSettings())
-
-                        resetToDefault = false
-                        //navController.popBackStack()
-                        restartApp(context)
-                        SmartMessage(context.resources.getString(R.string.done), context = context)
-                    }
-                }
-
-
-
-        }
-            }
     }
         }
 }

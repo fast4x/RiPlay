@@ -630,6 +630,7 @@
     <string name="show_lyrics_thumbnail">Show thumbnail for lyrics</string>
     <string name="large">Large</string>
     <string name="miniplayertype">Mini Player Type</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">Expanded</string>
     <string name="lyricscolor">Lyrics Color</string>
     <string name="accent">Accent</string>
