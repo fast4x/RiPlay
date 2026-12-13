@@ -1,7 +1,6 @@
 package it.fast4x.riplay.ui.screens.userchannel
 
 import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -128,6 +127,7 @@ import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.ui.components.themed.ExternalLinksSection
+import it.fast4x.riplay.ui.components.themed.ExpandableQuotedText
 import it.fast4x.riplay.ui.components.themed.HeaderAction
 import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.InfoBar
@@ -212,8 +212,6 @@ fun UserChannelOverview(
     val hapticFeedback = LocalHapticFeedback.current
     val parentalControlEnabled = appSettings.parentalControlEnabled
     val menuState = LocalGlobalSheetState.current
-
-    var readMore by remember { mutableStateOf(false) }
 
     var showFastShare by remember { mutableStateOf(false) }
 
@@ -641,12 +639,11 @@ fun UserChannelOverview(
                         modifier = Modifier
                             .background(colorPalette().background1.copy(alpha = 0.7f))
                     ) {
+                        // Sezione sempre visibile (niente più collapse): il titolo
+                        // fa da header come "Songs"/"Library". La bio è clampata
+                        // con "Leggi tutto" interno (ExpandableQuotedText).
                         Title(
                             title = stringResource(R.string.title_info_and_community),
-                            icon = if (readMore) R.drawable.chevron_up else R.drawable.chevron_down,
-                            onClick = {
-                                readMore = !readMore
-                            },
                         )
                         Column(
                             modifier = Modifier
@@ -658,9 +655,6 @@ fun UserChannelOverview(
                                 modifier = Modifier
                                     .padding(bottom = 8.dp)
                                     .fillMaxWidth()
-                                    .clickable {
-                                        readMore = !readMore
-                                    }
                             ) {
                                 RatingBar(artist?.rating, 0)
                                 if (artist?.rating != null)
@@ -670,7 +664,7 @@ fun UserChannelOverview(
                                     InfoBar(artist?.beginYear.toString(), artist?.countryCode)
                             }
 
-                            AnimatedVisibility(readMore && artist?.keywords?.isNotEmpty() == true) {
+                            if (artist?.keywords?.isNotEmpty() == true) {
                                 artist?.keywords?.let { keywords ->
                                     Column(
                                         modifier = Modifier
@@ -687,7 +681,7 @@ fun UserChannelOverview(
                                 }
                             }
 
-                            AnimatedVisibility(readMore && artist?.links?.isNotEmpty() == true) {
+                            if (artist?.links?.isNotEmpty() == true) {
                                 Column(
                                     modifier = Modifier
                                         .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -702,7 +696,7 @@ fun UserChannelOverview(
                             }
 
                             val artistBio = (artist?.wikipediaBio ?: artistPage?.description)?.cleanWikipediaText()
-                            AnimatedVisibility(readMore && artistBio?.isNotEmpty() == true) {
+                            if (!artistBio.isNullOrEmpty()) {
                                 Column(
                                     modifier = Modifier
                                         .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -712,37 +706,10 @@ fun UserChannelOverview(
                                         color = colorPalette().text,
                                         style = typography().xs.semiBold,
                                     )
-                                    artistBio?.let { description ->
-                                        Row(
-                                            modifier = Modifier
-                                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                                        ) {
-
-                                            BasicText(
-                                                text = "“",
-                                                style = typography().xxs.semiBold,
-                                                modifier = Modifier
-                                                    .offset(y = (-8).dp)
-                                                    .align(Alignment.Top)
-                                            )
-
-                                            BasicText(
-                                                text = description,
-                                                style = typography().xxs.secondary.align(TextAlign.Justify),
-                                                modifier = Modifier
-                                                    .padding(horizontal = 8.dp)
-                                                    .weight(1f)
-                                            )
-                                            BasicText(
-                                                text = "„",
-                                                style = typography().xxs.semiBold,
-                                                modifier = Modifier
-                                                    .offset(y = 4.dp)
-                                                    .align(Alignment.Bottom)
-                                            )
-
-                                        }
-                                    }
+                                    ExpandableQuotedText(
+                                        text = artistBio,
+                                        style = typography().xxs.secondary.align(TextAlign.Justify),
+                                    )
                                 }
                             }
                         }

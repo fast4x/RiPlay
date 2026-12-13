@@ -6,7 +6,6 @@ import androidx.compose.ui.focus.FocusRequester
 import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -149,6 +148,7 @@ import it.fast4x.riplay.services.playback.MediaLibraryServiceCallback
 import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.PullToRefreshBox
 import it.fast4x.riplay.ui.components.themed.ExternalLinksSection
+import it.fast4x.riplay.ui.components.themed.ExpandableQuotedText
 import it.fast4x.riplay.ui.components.themed.HeaderAction
 import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.InfoBar
@@ -584,8 +584,6 @@ fun AlbumDetails(
             lazyListState.scrollToItem(nowPlayingItem, 1)
         scrollToNowPlaying = false
     }
-
-    var readMore by remember { mutableStateOf(false) }
 
     var showFastShare by remember { mutableStateOf(false) }
     var showDirectFastShare by remember { mutableStateOf(false) }
@@ -1140,12 +1138,11 @@ fun AlbumDetails(
                                 modifier = Modifier
                                     .background(colorPalette().background1.copy(alpha = 0.7f))
                             ) {
+                                // Sezione sempre visibile (niente più collapse): il titolo
+                                // fa da header. La descrizione è clampata con
+                                // "Leggi tutto" interno (ExpandableQuotedText).
                                 Title(
                                     title = stringResource(R.string.title_info_and_community),
-                                    icon = if (readMore) R.drawable.chevron_up else R.drawable.chevron_down,
-                                    onClick = {
-                                        readMore = !readMore
-                                    },
                                 )
                                 Column(
                                     modifier = Modifier
@@ -1157,10 +1154,6 @@ fun AlbumDetails(
                                         modifier = Modifier
                                             .padding(bottom = 8.dp)
                                             .fillMaxWidth()
-                                            .tvFocusRing(focusedScale = 1f)
-                                            .clickable {
-                                                readMore = !readMore
-                                            }
                                     ) {
                                         RatingBar(album?.rating, 0)
                                         if (album?.rating != null)
@@ -1169,7 +1162,7 @@ fun AlbumDetails(
                                         InfoBar(album?.year, null)
                                     }
 
-                                    AnimatedVisibility(readMore && album?.keywords?.isNotEmpty() == true) {
+                                    if (album?.keywords?.isNotEmpty() == true) {
                                         album?.keywords?.let { keywords ->
                                             Column(
                                                 modifier = Modifier
@@ -1186,7 +1179,7 @@ fun AlbumDetails(
                                         }
                                     }
 
-                                    AnimatedVisibility(readMore && album?.links?.isNotEmpty() == true) {
+                                    if (album?.links?.isNotEmpty() == true) {
                                         Column(
                                             modifier = Modifier
                                                 .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -1201,7 +1194,7 @@ fun AlbumDetails(
                                     }
 
                                     val albumInfo = (album?.wikipediaInfo ?: albumPage?.description)?.cleanWikipediaText()
-                                    AnimatedVisibility(readMore && albumInfo?.isNotEmpty() == true) {
+                                    if (!albumInfo.isNullOrEmpty()) {
                                         Column(
                                             modifier = Modifier
                                                 .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -1211,37 +1204,10 @@ fun AlbumDetails(
                                                 color = colorPalette().text,
                                                 style = typography().xs.semiBold,
                                             )
-                                            albumInfo?.let { description ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                                                ) {
-
-                                                    BasicText(
-                                                        text = "“",
-                                                        style = typography().xxs.semiBold,
-                                                        modifier = Modifier
-                                                            .offset(y = (-8).dp)
-                                                            .align(Alignment.Top)
-                                                    )
-
-                                                    BasicText(
-                                                        text = description,
-                                                        style = typography().xxs.secondary.align(TextAlign.Justify),
-                                                        modifier = Modifier
-                                                            .padding(horizontal = 8.dp)
-                                                            .weight(1f)
-                                                    )
-                                                    BasicText(
-                                                        text = "„",
-                                                        style = typography().xxs.semiBold,
-                                                        modifier = Modifier
-                                                            .offset(y = 4.dp)
-                                                            .align(Alignment.Bottom)
-                                                    )
-
-                                                }
-                                            }
+                                            ExpandableQuotedText(
+                                                text = albumInfo,
+                                                style = typography().xxs.secondary.align(TextAlign.Justify),
+                                            )
                                         }
                                     }
                                 }
