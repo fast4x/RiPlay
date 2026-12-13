@@ -32,6 +32,8 @@ class MBMetadataHelper(
      * con getOrFetchArtistGenres, che rileggeva il DB prima della scrittura).
      */
     suspend fun onArtistViewed(artistId: String) = withContext(Dispatchers.IO) {
+        // Flag globale: nessuna chiamata di rete se MusicBrainz e' disattivato.
+        if (!MusicBrainzGate.isEnabled()) return@withContext
         val artist = Database.artist(artistId).firstOrNull() ?: return@withContext
 
         // Se è null, non abbiamo ancora cercato. Se è emptyList, abbiamo già cercato ma non c'erano.
@@ -105,6 +107,8 @@ class MBMetadataHelper(
      * (prima andava perso: gli album restavano "senza match" per sempre).
      */
     suspend fun onAlbumViewed(albumId: String) = withContext(Dispatchers.IO) {
+        // Flag globale: nessuna chiamata di rete se MusicBrainz e' disattivato.
+        if (!MusicBrainzGate.isEnabled()) return@withContext
         val album = Database.album(albumId).firstOrNull() ?: return@withContext
         if ((album.genres != null && album.albumType != null && album.originalYear != null
                     && album.links != null && album.wikipediaInfo != null && album.tags != null
@@ -167,6 +171,8 @@ class MBMetadataHelper(
      * Chiamato quando l'utente ascolta una canzone
      */
     suspend fun onSongPlayed(songId: String) = withContext(Dispatchers.IO) {
+        // Flag globale: nessuna chiamata di rete se MusicBrainz e' disattivato.
+        if (!MusicBrainzGate.isEnabled()) return@withContext
         Timber.d("MBMetadataHelper onSongPlayed $songId")
         val song = Database.song(songId).firstOrNull() ?: return@withContext
         if (song.genres != null || song.artistsText == null) return@withContext

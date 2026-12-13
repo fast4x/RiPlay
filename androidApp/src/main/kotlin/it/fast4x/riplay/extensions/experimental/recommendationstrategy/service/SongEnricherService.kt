@@ -6,6 +6,7 @@ import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongArtistCrossRef
 import it.fast4x.riplay.extensions.musicbrainz.MusicBrainz
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import it.fast4x.riplay.extensions.musicbrainz.repository.AlbumRepository
 import it.fast4x.riplay.extensions.musicbrainz.repository.ArtistRepository
 import kotlinx.coroutines.CoroutineName
@@ -39,6 +40,8 @@ class SongEnricherService() {
      * Verifica il livello di ricchezza e avvia enrich se necessario.
      */
     fun onSongPlayed(songId: String) {
+        // Flag globale: con MusicBrainz disattivato non si avvia alcun enrich.
+        if (!MusicBrainzGate.isEnabled()) return
         scope.launch {
             val song = songDao.getById(songId) ?: return@launch
 

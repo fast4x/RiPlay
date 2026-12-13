@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.MBAlbum
 import it.fast4x.riplay.extensions.experimental.recommendationstrategy.classifiers.AlbumClassifier
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import it.fast4x.riplay.extensions.musicbrainz.fetchers.NewReleasesFetcher
 import it.fast4x.riplay.extensions.musicbrainz.models.MBReleaseGroupDetailResponse
 import kotlinx.coroutines.delay
@@ -21,6 +22,10 @@ class NewReleasesFetcherWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
+        if (!MusicBrainzGate.isEnabled()) {
+            Timber.tag("NewReleasesWorker").i("MusicBrainz disattivato: nuove uscite saltate")
+            return Result.success()
+        }
         if (!WorkerDependencies.isInitialized) return Result.retry()
 
         return try {

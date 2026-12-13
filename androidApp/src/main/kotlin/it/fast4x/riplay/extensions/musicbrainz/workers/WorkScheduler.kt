@@ -129,17 +129,17 @@ object WorkScheduler {
     }
 
     /**
-     * Modalità TV: la pipeline MusicBrainz/profilo resta disattivata.
+     * Annulla tutti i job periodici della pipeline MusicBrainz/profilo.
      * WorkManager PERSISTE i job nel proprio database (sopravvivono a
-     * riavvii e aggiornamenti dell'app), quindi qui si annullano
-     * esplicitamente i job eventualmente schedulati in passato.
-     * Chiamato da MainApplication.onCreate al posto di scheduleAll.
+     * riavvii e aggiornamenti dell'app), quindi quando la pipeline va
+     * spenta (modalità TV oppure impostazione MusicBrainz disattivata)
+     * i job vanno annullati esplicitamente.
      */
-    fun cancelAllForTv(context: Context) {
+    fun cancelAll(context: Context, reason: String = "pipeline disattivata") {
         val workManager = try {
             WorkManager.getInstance(context)
         } catch (e: Exception) {
-            Timber.e("WorkScheduler.cancelAllForTv: WorkManager non disponibile: $e")
+            Timber.e("WorkScheduler.cancelAll($reason): WorkManager non disponibile: $e")
             return
         }
         listOf(
@@ -153,12 +153,18 @@ object WorkScheduler {
         ).forEach { name ->
             try {
                 workManager.cancelUniqueWork(name)
-                Timber.i("WorkScheduler: job '$name' annullato (modalità TV)")
+                Timber.i("WorkScheduler: job '$name' annullato ($reason)")
             } catch (e: Exception) {
-                Timber.e("WorkScheduler: annullamento '$name' fallito: $e")
+                Timber.e("WorkScheduler: annullamento '$name' fallito ($reason): $e")
             }
         }
     }
+
+    /**
+     * Modalità TV: la pipeline MusicBrainz/profilo resta disattivata.
+     * Chiamato da MainApplication.onCreate al posto di scheduleAll.
+     */
+    fun cancelAllForTv(context: Context) = cancelAll(context, reason = "modalità TV")
 
     private fun calculateDelayUntilMorning(): Long {
         val now = Calendar.getInstance()

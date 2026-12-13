@@ -140,6 +140,12 @@ data class AppSettings(
     val enableYtLogin: Boolean = false,
     val enableYtSync: Boolean = true,
     val isEnabledLastFM: Boolean = false,
+    // MusicBrainz (https://musicbrainz.org): pipeline di arricchimento
+    // (metadati artisti/album, relazioni, nuove uscite, raccomandazioni).
+    // Flag globale: quando OFF nessuna chiamata di rete verso MusicBrainz /
+    // Wikipedia e i worker periodici della pipeline vengono annullati.
+    // Default true per mantenere il comportamento storico.
+    val isEnabledMusicBrainz: Boolean = true,
     // ZoundHub (https://zoundhub.com): directory open source di segnali AI.
     // Abilita il badge AI su artisti/album/brani (segnale a livello ARTISTA
     // propagato alle release) e il catalogo locale con aggiornamento manuale

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import it.fast4x.riplay.extensions.musicbrainz.fillers.NatureBackfiller
 import it.fast4x.riplay.extensions.musicbrainz.fillers.SongArtistBackfiller
 import timber.log.Timber
@@ -15,6 +16,10 @@ class SongArtistBackfillWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
+        if (!MusicBrainzGate.isEnabled()) {
+            Timber.tag("SongArtistBackfillWorke").i("MusicBrainz disattivato: backfill saltato")
+            return Result.success()
+        }
         if (!WorkerDependencies.isInitialized) return Result.retry()
 
         return try {

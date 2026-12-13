@@ -10,6 +10,7 @@ import it.fast4x.riplay.extensions.experimental.recommendationstrategy.Recommend
 import it.fast4x.riplay.extensions.experimental.recommendationstrategy.models.ScoredRecommendation
 import it.fast4x.riplay.extensions.experimental.recommendationstrategy.models.UserProfile
 import it.fast4x.riplay.extensions.musicbrainz.MusicBrainz
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import it.fast4x.riplay.extensions.musicbrainz.repository.ArtistRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,6 +37,10 @@ class MBGraphWalkStrategy() : RecommendationStrategy {
         limit: Int,
         excludedIds: Set<String>
     ): List<ScoredRecommendation> = withContext(Dispatchers.IO) {
+
+        // Flag globale: con MusicBrainz disattivato la strategia non effettua
+        // fetch on-demand né altre chiamate di rete.
+        if (!MusicBrainzGate.isEnabled()) return@withContext emptyList()
 
         if (profile.topArtists.isEmpty()) return@withContext emptyList()
 

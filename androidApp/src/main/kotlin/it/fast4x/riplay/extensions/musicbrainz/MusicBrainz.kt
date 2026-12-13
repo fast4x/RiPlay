@@ -54,6 +54,9 @@ class MusicBrainz {
     }
 
     private suspend fun <T> makeRateLimitedRequest(block: suspend () -> T): T {
+        // Flag globale: se MusicBrainz e' disattivato non si attende il rate
+        // limiter e non si esegue alcuna richiesta.
+        MusicBrainzGate.requireEnabled()
         rateLimiter.withLock {
             delay(1050) // 1 secondo + margine
             return block()
@@ -91,6 +94,9 @@ class MusicBrainz {
             }
 
             defaultRequest {
+                // Ultimo cancello prima della rete: copre TUTTI i metodi del
+                // client, inclusi quelli che non passano da makeRateLimitedRequest.
+                MusicBrainzGate.requireEnabled()
                 url(baseUrl)
             }
         }
@@ -190,6 +196,7 @@ class MusicBrainz {
         }
     }
     suspend fun searchArtistByName(name: String): List<MBArtist> {
+        MusicBrainzGate.requireEnabled()
         val encoded = URLEncoder.encode(name, "UTF-8")
         val response = client.get("$baseUrl/artist/?query=artist:\"$encoded\"&limit=5&fmt=json") {
             header("User-Agent", userAgent)
@@ -199,6 +206,7 @@ class MusicBrainz {
     }
 
     suspend fun fetchArtistDetail(mbId: String): MBArtistDetailResponse {
+        MusicBrainzGate.requireEnabled()
         val response = client.get("$baseUrl/artist/$mbId?inc=genres+tags+ratings+url-rels&fmt=json") {
             header("User-Agent", userAgent)
         }
@@ -387,6 +395,7 @@ class MusicBrainz {
         tag: String,
         limit: Int = 50
     ): List<MBReleaseGroupSearchResult> {
+        MusicBrainzGate.requireEnabled()
         val encodedTag = URLEncoder.encode(tag, "UTF-8")
         val response = client.get("$baseUrl/release-group/?query=tag:\"$encodedTag\"&limit=$limit&fmt=json") {
             header("User-Agent", userAgent)
@@ -404,6 +413,7 @@ class MusicBrainz {
         genre: String,
         limit: Int = 50
     ): List<MBReleaseGroupSearchResult> {
+        MusicBrainzGate.requireEnabled()
         val encodedGenre = URLEncoder.encode(genre, "UTF-8")
         // Usa genre: invece di tag: — più curato
         val response = client.get(
@@ -420,12 +430,14 @@ class MusicBrainz {
      * Usa la tua funzione esistente se già fa questo.
      */
     suspend fun getReleaseGroupDetailWithArtist(mbid: String): MBReleaseGroupDetailResponse {
+        MusicBrainzGate.requireEnabled()
         return client.get("$baseUrl/release-group/$mbid?inc=genres+tags+ratings+url-rels+artist-credits&fmt=json") {
             header("User-Agent", userAgent)
         }.body()
     }
 
     suspend fun fetchArtistRelations(artistMbId: String): List<MBArtistRelationEntry> {
+        MusicBrainzGate.requireEnabled()
         val response = client.get("$baseUrl/artist/$artistMbId?inc=artist-rels&fmt=json") {
             header("User-Agent", userAgent)
         }
@@ -443,6 +455,7 @@ class MusicBrainz {
         artist: String,
         limit: Int = 10
     ): List<MBReleaseGroupSearchResult> {
+        MusicBrainzGate.requireEnabled()
         val encodedTitle = URLEncoder.encode(title, "UTF-8")
         val encodedArtist = URLEncoder.encode(artist, "UTF-8")
 
@@ -468,6 +481,7 @@ class MusicBrainz {
         title: String,
         limit: Int = 10
     ): List<MBReleaseGroupSearchResult> {
+        MusicBrainzGate.requireEnabled()
         val encodedTitle = URLEncoder.encode(title, "UTF-8")
         val query = "releasegroup:\"$encodedTitle\""
         val encodedQuery = URLEncoder.encode(query, "UTF-8")
@@ -489,6 +503,7 @@ class MusicBrainz {
         sinceDate: String,  // formato "YYYY-MM-DD"
         limit: Int = 100
     ): List<MBReleaseGroupSearchResult> {
+        MusicBrainzGate.requireEnabled()
         val query = "date:[$sinceDate TO *] AND primarytype:Album"
         val encodedQuery = URLEncoder.encode(query, "UTF-8")
 
@@ -507,6 +522,7 @@ class MusicBrainz {
         artistMbId: String,
         limit: Int = 20
     ): List<MBReleaseGroupSearchResult> {
+        MusicBrainzGate.requireEnabled()
         val query = "arid:$artistMbId AND primarytype:Album"
         val encodedQuery = URLEncoder.encode(query, "UTF-8")
 

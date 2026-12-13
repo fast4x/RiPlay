@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import it.fast4x.riplay.extensions.experimental.recommendationstrategy.utils.RecommendationConstants
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import timber.log.Timber
 
 // Ricalcola profilo utente (giornaliero)
@@ -14,6 +15,10 @@ class ProfileRebuildWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
+        if (!MusicBrainzGate.isEnabled()) {
+            Timber.tag("ProfileRebuildWorker").i("MusicBrainz disattivato: rebuild profilo saltato")
+            return Result.success()
+        }
         if (!WorkerDependencies.isInitialized) return Result.retry()
 
         return try {

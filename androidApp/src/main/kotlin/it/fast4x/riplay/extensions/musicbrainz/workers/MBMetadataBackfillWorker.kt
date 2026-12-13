@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.extensions.musicbrainz.MBMetadataHelper
 import it.fast4x.riplay.extensions.musicbrainz.MusicBrainz
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -17,6 +18,10 @@ class MBMetadataBackfillWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        if (!MusicBrainzGate.isEnabled()) {
+            Timber.tag("MBBackfill").i("MusicBrainz disattivato: backfill metadati saltato")
+            return@withContext Result.success()
+        }
         val songsToEnrich = Database.getTopSongsWithoutGenres(limit = 100)
         var enriched = 0
 

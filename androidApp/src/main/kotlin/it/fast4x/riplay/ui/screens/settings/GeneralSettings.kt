@@ -432,6 +432,37 @@ fun GeneralSettings(
                 }
 
 
+                // ── MusicBrainz (https://musicbrainz.org): pipeline di arricchimento ──
+                // Flag globale per le chiamate di rete (metadati artisti/album,
+                // relazioni, nuove uscite, biografie Wikipedia) e per i worker
+                // periodici. Si trova subito prima del gruppo ZoundHub perche'
+                // la pipeline MB alimenta anche il ponte ZoundHub (Spotify ID).
+                if (search.matchesAny(
+                        R.string.title_musicbrainz,
+                        R.string.enable_musicbrainz,
+                        R.string.enable_musicbrainz_info
+                    )
+                ) {
+                    settingsGroupHeader(title = context.resources.getString(R.string.title_musicbrainz))
+
+                    settingsGroupCard {
+                        SwitchSettingEntry(
+                            title = stringResource(R.string.enable_musicbrainz),
+                            text = "",
+                            isChecked = appSettings.isEnabledMusicBrainz,
+                            onCheckedChange = { enabled ->
+                                coroutineScope.launch {
+                                    appSettingsManager.updateSettings { current ->
+                                        current.copy(isEnabledMusicBrainz = enabled)
+                                    }
+                                }
+                            }
+                        )
+                        SettingsDescription(text = stringResource(R.string.enable_musicbrainz_info))
+                    }
+                }
+
+
                 // ── ZoundHub (https://zoundhub.com): badge AI + catalogo locale ──
                 // Catalogo scaricato SOLO a richiesta (pulsante dedicato): ~3 MB,
                 // Dopo il primo refresh il riconoscimento funziona

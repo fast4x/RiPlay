@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import it.fast4x.riplay.extensions.experimental.recommendationstrategy.utils.RecommendationConstants
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import it.fast4x.riplay.extensions.musicbrainz.fetchers.ArtistRelationFetcher
 import it.fast4x.riplay.extensions.musicbrainz.fillers.AlbumMbIdBackfiller
 import it.fast4x.riplay.extensions.musicbrainz.fillers.ArtistMbIdBackfiller
@@ -18,6 +19,10 @@ class InitialSetupWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
+        if (!MusicBrainzGate.isEnabled()) {
+            Timber.tag("InitialSetupWorker").i("MusicBrainz disattivato: setup iniziale saltato")
+            return Result.success()
+        }
         if (!WorkerDependencies.isInitialized) return Result.retry()
 
         return try {

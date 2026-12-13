@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import it.fast4x.riplay.data.Database
+import it.fast4x.riplay.extensions.musicbrainz.MusicBrainzGate
 import it.fast4x.riplay.extensions.musicbrainz.fetchers.MBAlbumsByGenreFetcher
 import it.fast4x.riplay.extensions.musicbrainz.fillers.NatureBackfiller
 import timber.log.Timber
@@ -20,6 +21,10 @@ class MBAlbumsFetcherWorker(
     }
 
     override suspend fun doWork(): Result {
+        if (!MusicBrainzGate.isEnabled()) {
+            Timber.tag("MBAlbumsFetcherWorker").i("MusicBrainz disattivato: fetch album saltato")
+            return Result.success()
+        }
         if (!WorkerDependencies.isInitialized) return Result.retry()
 
         return try {

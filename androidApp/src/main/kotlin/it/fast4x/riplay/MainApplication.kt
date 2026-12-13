@@ -62,6 +62,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
@@ -299,18 +302,55 @@ class MainApplication : Application(), ImageLoaderFactory {
         // Su TV non si schedula nulla e si annullano i job eventualmente
         // persistiti da versioni precedenti (WorkManager li conserva
         // anche tra riavvii e aggiornamenti dell'app).
+        // Stesso comportamento quando l'utente disattiva MusicBrainz
+        // dall'impostazione in GeneralSettings: nessuna chiamata di rete
+        // né lavoro periodico della pipeline.
+        val musicBrainzEnabled = initialSettings.isEnabledMusicBrainz
         if (isTvDevice) {
             try {
                 WorkScheduler.cancelAllForTv(this)
             } catch (e: Exception) {
                 Timber.e("MainApplication WorkScheduler.cancelAllForTv error...")
             }
-        } else {
+        } else if (musicBrainzEnabled) {
             try {
                 WorkScheduler.scheduleAll(this)
             } catch (e: Exception) {
                 Timber.e("MainApplication WorkScheduler.scheduleAll error...")
             }
+        } else {
+            Timber.i("MainApplication: MusicBrainz disattivato — pipeline/worker non schedulati")
+            try {
+                WorkScheduler.cancelAll(this, reason = "MusicBrainz disattivato")
+            } catch (e: Exception) {
+                Timber.e("MainApplication WorkScheduler.cancelAll error...")
+            }
+        }
+
+        // Reagisce ai cambi dell'impostazione senza riavvio: quando si
+        // abilita MusicBrainz si rischedula la pipeline, quando si disabilita
+        // si annullano i job persistenti. `drop(1)` salta il valore iniziale
+        // già gestito sopra; su TV la pipeline resta sempre spenta.
+        appScopeMain.launch {
+            appSettingsManager.activeSettings
+                .map { it.isEnabledMusicBrainz }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { enabled ->
+                    if (isTvDevice) return@collect
+                    try {
+                        if (enabled) {
+                            WorkScheduler.scheduleAll(this@MainApplication)
+                        } else {
+                            WorkScheduler.cancelAll(
+                                this@MainApplication,
+                                reason = "MusicBrainz disattivato"
+                            )
+                        }
+                    } catch (e: Exception) {
+                        Timber.e(e, "MainApplication: aggiornamento worker MusicBrainz fallito")
+                    }
+                }
         }
 
         // Avvia caricamento profilo + refresh UI
