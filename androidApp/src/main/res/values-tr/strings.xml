@@ -1571,6 +1571,8 @@
     <string name="title_keywords">Anahtar kelimeler</string>
     <string name="title_external_links">Dış bağlantılar</string>
     <string name="title_bio">Hakkında</string>
+    <string name="read_more">Read more</string>
+    <string name="read_less">Read less</string>
     <string name="login_select_account">Hesap seçin</string>
     <string name="title_qrcode_to_actions">Eylemler için QR kodu</string>
     <string name="enable_create_and_read_qrcode">QR kodu oluşturma ve okuma özelliğini etkinleştir</string>
