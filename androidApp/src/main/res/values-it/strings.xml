@@ -72,6 +72,11 @@
     <string name="error">C\'è stato un errore.</string>
     <string name="online">Online</string>
     <string name="no_results_found">Nessun risultato. Cambia la chiave di ricerca o la categoria</string>
+    <string name="backup_in_progress">Backup in progress…</string>
+    <string name="restore_in_progress">Restore in progress…</string>
+    <string name="webdav_success_message">WebDAV connected: %1$d songs</string>
+    <string name="webdav_error_message">WebDAV error: %1$s</string>
+    <string name="enter_settings_export_name">Enter the name of settings export</string>
     <string name="videos">Video</string>
     <string name="featured">In primo piano</string>
     <string name="view_the_source_code">Visualizza il codice sorgente</string>
@@ -399,6 +404,8 @@
     <string name="swipe_to_action">Scorri per visualizzare le azioni</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Attiva il menù delle azioni scorrendo la canzone verso destra o sinistra</string>
     <string name="smart_recommendations">CONSIGLIO BRANI INTELLIGENTE</string>
+    <string name="smart_recommendations_number">Number of smart recommendations</string>
+    <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">Disattiva scorrimento verso il basso</string>
     <string name="avoid_closing_the_player_cleaning_queue_by_swiping_down">Impedisci lo scorrimento verso il basso quando il player è minimizzato per chiudere il player e svuotare la coda</string>
     <string name="sort_date_liked">Data Mi Piace</string>
@@ -425,6 +432,7 @@
     <string name="sort_album">Album</string>
     <string name="use_gradient_background">Usa sfondo sfumato</string>
     <string name="show_total_time_of_queue">Mostra il tempo totale della coda</string>
+    <string name="show_queue_duration_in_full_screen_lyrics">Show queue duration in full screen lyrics</string>
     <string name="lang_telugu">Telugu</string>
     <string name="media_permission_required_please_grant">Autorizzazione per i media richiesta, concedila.</string>
     <string name="open_permission_settings">Apri le impostazioni dei permessi</string>
@@ -621,6 +629,7 @@
     <string name="show_lyrics_thumbnail">Mostra miniatura per le lyrics</string>
     <string name="large">Largo</string>
     <string name="miniplayertype">Stile Mini Player</string>
+    <string name="mini_player">Mini-player</string>
     <string name="expanded">Espanso</string>
     <string name="lyricscolor">Colore lyrics</string>
     <string name="accent">Secondario</string>
@@ -1903,6 +1912,9 @@
     <string name="seek_to_tap_info_enable_buttons_to_seek_forward_or_backward">Attiva i pulsanti per avanzare o tornare indietro</string>
     <string name="seek_time">Tempo di avanzamento</string>
     <string name="seek_time_info_seek_forward_and_backward_time">Durata del salto avanti e indietro</string>
+    <string name="title_musicbrainz">MusicBrainz</string>
+    <string name="enable_musicbrainz">Enable MusicBrainz enrichment</string>
+    <string name="enable_musicbrainz_info">Fetches artist and album metadata, relations and new releases from MusicBrainz (and Wikipedia biographies). Disable it to stop all MusicBrainz network calls and cancel its background jobs.</string>
     <string name="title_zoundhub">Badge AI ZoundHub</string>
     <string name="enable_zoundhub">Abilita rilevamento AI ZoundHub</string>
     <string name="enable_zoundhub_info">Mostra un badge AI accanto ad artisti, album e brani segnalati da ZoundHub (zoundhub.com), directory gratuita e open source dei segnali AI nella musica. Il segnale è a livello di artista e viene propagato alle sue release.</string>
