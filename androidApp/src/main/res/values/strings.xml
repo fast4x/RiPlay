@@ -80,7 +80,7 @@
     <string name="request_a_feature_or_suggest_an_idea">Request a feature or suggest an idea</string>
     <string name="theme">Theme</string>
     <string name="theme_mode">Theme mode</string>
-    <string name="thumbnail_roundness">Thumbnail roundness</string>
+    <string name="thumbnail_roundness">Corner roundness</string>
     <string name="use_system_font">Use system font</string>
     <string name="use_font_by_the_system">Use the font applied by the system</string>
     <string name="apply_font_padding">Apply font padding</string>

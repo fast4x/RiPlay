@@ -80,7 +80,7 @@
     <string name="request_a_feature_or_suggest_an_idea">Richiedi una funzionalità o suggerisci un\'idea</string>
     <string name="theme">Tema</string>
     <string name="theme_mode">Modalità tema</string>
-    <string name="thumbnail_roundness">Angoli arrotondati</string>
+    <string name="thumbnail_roundness">Arrotondamento angoli</string>
     <string name="use_system_font">Usa font di sistema</string>
     <string name="use_font_by_the_system">Usa font applicato dal sistema</string>
     <string name="apply_font_padding">Applicare riempimento del carattere</string>

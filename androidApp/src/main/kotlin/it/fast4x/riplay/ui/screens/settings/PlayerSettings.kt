@@ -8,14 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -631,7 +628,7 @@ fun PlayerSettings(
                 }
 
 
-if (search.matchesAny(R.string.show_thumbnail, R.string.swipe_Animation_No_Thumbnail, R.string.fadingedge, R.string.carousel, R.string.carouselsize, R.string.thumbnailpause, R.string.show_lyrics_thumbnail, R.string.showvisthumbnail, R.string.show_cover_thumbnail_animation, R.string.cover_thumbnail_animation_type, R.string.player_thumbnail_size, R.string.thumbnailtype, R.string.thumbnail_roundness, R.string.noblur, R.string.albumCoverRotation)) {
+if (search.matchesAny(R.string.show_thumbnail, R.string.swipe_Animation_No_Thumbnail, R.string.fadingedge, R.string.carousel, R.string.carouselsize, R.string.thumbnailpause, R.string.show_lyrics_thumbnail, R.string.showvisthumbnail, R.string.show_cover_thumbnail_animation, R.string.cover_thumbnail_animation_type, R.string.player_thumbnail_size, R.string.thumbnailtype, R.string.noblur, R.string.albumCoverRotation)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_thumbnail))
 
 
@@ -876,37 +873,6 @@ if (search.matchesAny(R.string.show_thumbnail, R.string.swipe_Animation_No_Thumb
                                     modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 12.dp else 0.dp), icon = R.drawable.picture,
                                 )
 
-                            if (search.matchesAny(R.string.thumbnail_roundness))
-                                EnumValueSelectorSettingsEntry(
-                                    title = stringResource(R.string.thumbnail_roundness),
-                                    selectedValue = thumbnailRoundness,
-                                    onValueSelected = {
-                                        coroutineScope.launch {
-                                            val new =
-                                                appearanceSettingsManager.activeSettings.value.copy(
-                                                    thumbnailRoundness = it
-                                                )
-                                            appearanceSettingsManager.updatePreset(new)
-                                        }
-                                    },
-                                    trailingContent = {
-                                        Spacer(
-                                            modifier = Modifier
-                                                .border(
-                                                    width = 1.dp,
-                                                    color = colorPalette().accent,
-                                                    shape = thumbnailRoundness.shape()
-                                                )
-                                                .background(
-                                                    color = colorPalette().background1,
-                                                    shape = thumbnailRoundness.shape()
-                                                )
-                                                .size(36.dp)
-                                        )
-                                    },
-                                    valueText = { it.displayName },
-                                    modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 12.dp else 0.dp), icon = R.drawable.shapes,
-                                )
                         }
                     }
                     if (!showthumbnail) {

@@ -3,11 +3,14 @@ package it.fast4x.riplay.ui.screens.settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -91,6 +94,7 @@ fun UiSettings(
     val lastPlayerPlayButtonType = appearanceSettings.lastPlayerPlayButtonType
     val colorPaletteName = appearanceSettings.colorPaletteName
     val colorPaletteMode = appearanceSettings.colorPaletteMode
+    val thumbnailRoundness = appearanceSettings.thumbnailRoundness
     val fontType = appSettings.fontType
     val useSystemFont = appSettings.useSystemFont
     val applyFontPadding = appSettings.applyFontPadding
@@ -377,7 +381,7 @@ fun UiSettings(
                 }
                 }
 
-                if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors, R.string.settings_group_themes, R.string.settings_themes_manager, R.string.settings_themes_manager_title_swithes_between_themes)) {
+                if (search.matchesAny(R.string.theme, R.string.customcolor, R.string.theme_mode, R.string.thumbnail_roundness, R.string.title_customized_light_theme_colors, R.string.title_customized_dark_theme_colors, R.string.settings_group_themes, R.string.settings_themes_manager, R.string.settings_themes_manager_title_swithes_between_themes)) {
                 settingsGroupHeader(context.resources.getString(R.string.settings_group_themes))
                 settingsGroupCard {
 
@@ -740,6 +744,40 @@ fun UiSettings(
                         },
                         valueText = { it.displayName },
                         icon = R.drawable.moon
+                    )
+
+                if (search.matchesAny(R.string.thumbnail_roundness))
+                    SettingsGroupDivider()
+
+                if (search.matchesAny(R.string.thumbnail_roundness))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.thumbnail_roundness),
+                        selectedValue = thumbnailRoundness,
+                        onValueSelected = {
+                            coroutineScope.launch {
+                                val new = appearanceSettingsManager.activeSettings.value.copy(
+                                    thumbnailRoundness = it
+                                )
+                                appearanceSettingsManager.updatePreset(new)
+                            }
+                        },
+                        trailingContent = {
+                            Spacer(
+                                modifier = Modifier
+                                    .border(
+                                        width = 1.dp,
+                                        color = colorPalette().accent,
+                                        shape = thumbnailRoundness.shape()
+                                    )
+                                    .background(
+                                        color = colorPalette().background1,
+                                        shape = thumbnailRoundness.shape()
+                                    )
+                                    .size(36.dp)
+                            )
+                        },
+                        valueText = { it.displayName },
+                        icon = R.drawable.shapes
                     )
                 }
                 }
