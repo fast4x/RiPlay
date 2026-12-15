@@ -9,8 +9,8 @@
   "protocolVersion": 1,
   "package": "com.musicvault.app",
   "minAndroidSdk": 24,
-  "version": "0.0.3",
-  "versionCode": 3,
+  "version": "0.0.4",
+  "versionCode": 4,
   "repo_url": "https://github.com/fast4x/MusicVault",
   "apk": {
     "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault.apk",
