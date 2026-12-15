@@ -802,7 +802,7 @@ fun PlayerSettings(
                 }
                 }
 
-                if (search.matchesAny(R.string.show_thumbnail, R.string.swipe_Animation_No_Thumbnail, R.string.fadingedge, R.string.carousel, R.string.carouselsize, R.string.thumbnailpause, R.string.show_lyrics_thumbnail, R.string.showvisthumbnail, R.string.show_cover_thumbnail_animation, R.string.cover_thumbnail_animation_type, R.string.player_thumbnail_size, R.string.thumbnailtype, R.string.noblur, R.string.albumCoverRotation)) {
+                if (search.matchesAny(R.string.show_thumbnail, R.string.swipe_Animation_No_Thumbnail, R.string.fadingedge, R.string.carousel, R.string.carouselsize, R.string.thumbnailpause, R.string.show_lyrics_thumbnail, R.string.showvisthumbnail, R.string.show_cover_thumbnail_animation, R.string.cover_thumbnail_animation_type, R.string.player_thumbnail_size, R.string.thumbnailtype, R.string.noblur)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_thumbnail))
 
 
@@ -1068,28 +1068,10 @@ fun PlayerSettings(
 
 
                     }
-                    if ((playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) && (playerType == PlayerType.Modern))
-                        if (search.matchesAny(R.string.albumCoverRotation))
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.albumCoverRotation),
-                                text = "",
-                                isChecked = albumCoverRotation,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        val new =
-                                            appearanceSettingsManager.activeSettings.value.copy(
-                                                albumCoverRotation = it
-                                            )
-                                        appearanceSettingsManager.updatePreset(new)
-                                    }
-                                },
-                                modifier = Modifier
-                                    .padding(start = 12.dp), icon = R.drawable.cd,
-                            )
                 }
                 }
 
-if (search.matchesAny(R.string.background_colors, R.string.gradienttype, R.string.blackgradient, R.string.bottomgradient)) {
+if (search.matchesAny(R.string.background_colors, R.string.gradienttype, R.string.blackgradient, R.string.bottomgradient, R.string.albumCoverRotation)) {
                 settingsGroupHeader(title = context.resources.getString(R.string.settings_group_background))
 
 
@@ -1164,6 +1146,28 @@ if (search.matchesAny(R.string.background_colors, R.string.gradienttype, R.strin
                                     }
                                 }, icon = R.drawable.color_palette,
                             )
+                    if ((playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) && (playerType == PlayerType.Modern)) {
+                        if (search.matchesAny(R.string.albumCoverRotation))
+                            SettingsGroupDivider()
+
+                        if (search.matchesAny(R.string.albumCoverRotation))
+                            SwitchSettingEntry(
+                                title = stringResource(R.string.albumCoverRotation),
+                                text = "",
+                                isChecked = albumCoverRotation,
+                                onCheckedChange = {
+                                    coroutineScope.launch {
+                                        val new =
+                                            appearanceSettingsManager.activeSettings.value.copy(
+                                                albumCoverRotation = it
+                                            )
+                                        appearanceSettingsManager.updatePreset(new)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .padding(start = 12.dp), icon = R.drawable.cd,
+                            )
+                    }
                 }
                 }
 

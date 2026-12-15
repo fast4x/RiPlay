@@ -2333,34 +2333,6 @@ fun UnifiedPlayer(
                 ) {
 
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = containerModifier
-                            .padding(top = if (playerType == PlayerType.Essential) 40.dp else 20.dp)
-                            .padding(top = if (extraspace) 10.dp else 0.dp)
-                            .fillMaxSize()
-                            .drawBehind {
-                                if (backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.Player) {
-                                    drawRect(
-                                        color = color.favoritesOverlay,
-                                        topLeft = Offset.Zero,
-                                        size = Size(
-                                            width = positionAndDurationState.value.first.toFloat() /
-                                                    positionAndDurationState.value.second.absoluteValue * size.width,
-                                            height = size.maxDimension
-                                        )
-                                    )
-                                }
-                            }
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .fillMaxHeight(.7f)
-                                .fillMaxWidth(.4f)
-                                .animateContentSize()
-                        ) {
-
                             if ((playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor && playerType == PlayerType.Modern && (!showthumbnail || albumCoverRotation)) || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) {
                                 val fling = PagerDefaults.flingBehavior(
                                     state = pagerStateFS,
@@ -2385,6 +2357,7 @@ fun UnifiedPlayer(
                                     snapPosition = SnapPosition.Center,
                                     userScrollEnabled = !((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail)),
                                     modifier = Modifier
+                                        .fillMaxSize()
                                 ) { index ->
                                     if (!(index < (binder.hybridPlayer.mediaItemCount ?: 0) && index >= 0)) return@HorizontalPager
 
@@ -2446,17 +2419,18 @@ fun UnifiedPlayer(
                                     AsyncImage(
                                         model = request,
                                         contentDescription = "",
-                                        contentScale = if ((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail)) ContentScale.Fit else ContentScale.Crop,
+                                        contentScale = if ((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail || albumCoverRotation)) ContentScale.Fit else ContentScale.Crop,
                                         modifier = Modifier
+                                            .fillMaxSize()
                                             .zIndex(if (index == pagerStateFS.currentPage) 1f else 0.9f)
                                             .applyIfWhenComposable(albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) {
                                                 graphicsLayer {
                                                     scaleX =
-                                                        if (isShowingLyrics || showthumbnail) (screenWidth / screenHeight) + 0.5f else 1f
+                                                        if (isShowingLyrics || showthumbnail || albumCoverRotation) (screenWidth / screenHeight) + 0.5f else 1f
                                                     scaleY =
-                                                        if (isShowingLyrics || showthumbnail) (screenWidth / screenHeight) + 0.5f else 1f
+                                                        if (isShowingLyrics || showthumbnail || albumCoverRotation) (screenWidth / screenHeight) + 0.5f else 1f
                                                     rotationZ =
-                                                        if ((index == pagerStateFS.settledPage) && (isShowingLyrics || showthumbnail)) rotation.value else 0f
+                                                        if ((index == pagerStateFS.settledPage) && (isShowingLyrics || showthumbnail || albumCoverRotation)) rotation.value else 0f
                                                 }
                                             }
                                             .combinedClickable(
@@ -2483,7 +2457,7 @@ fun UnifiedPlayer(
 
                                 Column(
                                     modifier = Modifier
-                                        //.matchParentSize()
+                                        .matchParentSize()
                                         .background(
                                             Brush.verticalGradient(
                                                 0.0f to Color.Transparent,
@@ -2501,6 +2475,34 @@ fun UnifiedPlayer(
                                         )
                                 ) {}
                             }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = containerModifier
+                            .padding(top = if (playerType == PlayerType.Essential) 40.dp else 20.dp)
+                            .padding(top = if (extraspace) 10.dp else 0.dp)
+                            .fillMaxSize()
+                            .drawBehind {
+                                if (backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.Player) {
+                                    drawRect(
+                                        color = color.favoritesOverlay,
+                                        topLeft = Offset.Zero,
+                                        size = Size(
+                                            width = positionAndDurationState.value.first.toFloat() /
+                                                    positionAndDurationState.value.second.absoluteValue * size.width,
+                                            height = size.maxDimension
+                                        )
+                                    )
+                                }
+                            }
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxHeight(.7f)
+                                .fillMaxWidth(.4f)
+                                .animateContentSize()
+                        ) {
+
 
 
                             if (isShowingVisualizer && !showvisthumbnail && playerType == PlayerType.Essential) {
@@ -3242,7 +3244,7 @@ fun UnifiedPlayer(
 
                         Box(
                             modifier = Modifier
-                                .applyIfWhenComposable((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail)) {
+                                .applyIfWhenComposable((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail || albumCoverRotation)) {
                                     zIndex(if (index == pagerStateFS.currentPage) 1f else 0.9f)
                                 }
                                 .applyIfWhenComposable(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS) {
@@ -3279,17 +3281,17 @@ fun UnifiedPlayer(
                             AsyncImage(
                                 model = request,
                                 contentDescription = "",
-                                contentScale = if ((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail)) ContentScale.Fit else ContentScale.Crop,
+                                contentScale = if ((albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) && (isShowingLyrics || showthumbnail || albumCoverRotation)) ContentScale.Fit else ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .applyIfWhenComposable(albumCoverRotation || (animatedGradient == AnimatedGradient.Random && tempGradient == gradients[14])) {
                                         graphicsLayer {
                                             scaleX =
-                                                if (isShowingLyrics || showthumbnail) (screenHeight / screenWidth) + 0.5f else 1f
+                                                if (isShowingLyrics || showthumbnail || albumCoverRotation) (screenHeight / screenWidth) + 0.5f else 1f
                                             scaleY =
-                                                if (isShowingLyrics || showthumbnail) (screenHeight / screenWidth) + 0.5f else 1f
+                                                if (isShowingLyrics || showthumbnail || albumCoverRotation) (screenHeight / screenWidth) + 0.5f else 1f
                                             rotationZ =
-                                                if ((index == pagerStateFS.settledPage) && (isShowingLyrics || showthumbnail)) rotation.value else 0f
+                                                if ((index == pagerStateFS.settledPage) && (isShowingLyrics || showthumbnail || albumCoverRotation)) rotation.value else 0f
                                         }
                                     }
                                     .applyIfWhenComposable(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Fade && !showthumbnail) {
