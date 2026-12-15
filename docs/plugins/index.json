@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T10:28:49Z",
+  "generatedAt": "2026-12-15T10:39:56Z",
   "plugins": [
     {
       "schemaVersion": 1,
@@ -13,8 +13,8 @@
       "protocolVersion": 1,
       "package": "com.musicvault.app",
       "minAndroidSdk": 24,
-      "version": "0.0.3",
-      "versionCode": 3,
+      "version": "0.0.4",
+      "versionCode": 4,
       "repo_url": "https://github.com/fast4x/MusicVault",
       "apk": {
         "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault.apk",
