@@ -10,6 +10,9 @@ import it.fast4x.riplay.commonutils.mediaSessionArtworkUrl
 import it.fast4x.riplay.utils.BitmapLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -80,8 +83,12 @@ class HybridPlayer (
     private val mainHandler = Handler(Looper.getMainLooper())
     var youtubePlayWhenReady = false
 
-    var activeEngine: ActiveEngine = ActiveEngine.EXOPLAYER
-        private set
+    private val _activeEngine = MutableStateFlow(ActiveEngine.EXOPLAYER)
+    val activeEngineFlow: StateFlow<ActiveEngine> = _activeEngine.asStateFlow()
+
+    var activeEngine: ActiveEngine
+        get() = _activeEngine.value
+        private set(value) { _activeEngine.value = value }
 
     private val hybridListeners = mutableListOf<Player.Listener>()
     private var artworkSource: String? = null

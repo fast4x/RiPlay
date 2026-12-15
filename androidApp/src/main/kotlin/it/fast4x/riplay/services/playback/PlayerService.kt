@@ -272,6 +272,7 @@ import it.fast4x.riplay.extensions.webdavlibrary.DynamicWebDavAuthInterceptor
 import it.fast4x.riplay.services.playback.common.PlaybackContext
 import it.fast4x.riplay.services.playback.common.PlaybackState
 import it.fast4x.riplay.services.playback.common.PlayerState
+import it.fast4x.riplay.services.playback.common.SourceAudioFormatInfo
 import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.utils.BitmapLoader
 import it.fast4x.riplay.utils.CustomHttpClient
@@ -409,6 +410,13 @@ class PlayerService : MediaLibraryService(),
 
     private val _internalBufferedFraction = MutableStateFlow(0f)
     val internalYoutubeBufferedFraction: StateFlow<Float> = _internalBufferedFraction
+
+    private val _youtubePlaybackQuality =
+        MutableStateFlow(PlayerConstants.PlaybackQuality.UNKNOWN)
+    val youtubePlaybackQuality: StateFlow<PlayerConstants.PlaybackQuality> = _youtubePlaybackQuality
+
+    private val _exoSourceAudioFormat = MutableStateFlow<SourceAudioFormatInfo?>(null)
+    val exoSourceAudioFormat: StateFlow<SourceAudioFormatInfo?> = _exoSourceAudioFormat
 
     var _currentSecond = MutableStateFlow(0f)
     var youtubeCurrentSecond: StateFlow<Float> = _currentSecond
@@ -2739,6 +2747,7 @@ class PlayerService : MediaLibraryService(),
                 playbackQuality: PlayerConstants.PlaybackQuality
             ) {
                 super.onPlaybackQualityChange(youTubePlayer, playbackQuality)
+                _youtubePlaybackQuality.value = playbackQuality
                 Timber.i("AYP-QUALITY playerService quality=$playbackQuality song=${currentSong.value?.id}")
             }
 
@@ -3953,6 +3962,9 @@ class PlayerService : MediaLibraryService(),
         mediaItem.let {
             onlineNearEndTicks = 0
             preloadNextTrackJob?.cancel()
+            // Nuova traccia: azzera i dati di sorgente specifici del brano precedente
+            _youtubePlaybackQuality.value = PlayerConstants.PlaybackQuality.UNKNOWN
+            _exoSourceAudioFormat.value = null
             val isCompletingOverlapCrossfade = (!it.isLocal && it.mediaId == activeCrossfadeTargetMediaId)
             activeCrossfadeTargetMediaId = null
             val wasPreloadedOnStandby = (!it.isLocal && (it.mediaId == lastPreloadedYtMediaId || isCompletingOverlapCrossfade))
@@ -5550,6 +5562,13 @@ class PlayerService : MediaLibraryService(),
             decoderReuseEvaluation: DecoderReuseEvaluation?
         ) {
             val hiRes = Util.isEncodingHighResolutionPcm(format.pcmEncoding)
+            _exoSourceAudioFormat.value = SourceAudioFormatInfo(
+                mimeType = format.sampleMimeType,
+                bitrate = format.bitrate.takeIf { it > 0 },
+                sampleRate = format.sampleRate.takeIf { it > 0 },
+                channelCount = format.channelCount.takeIf { it > 0 },
+                isHiRes = hiRes
+            )
             Timber.d(
                 "PlayerService HiRes source format: hiResSource=$hiRes " +
                     "mime=${format.sampleMimeType} " +
@@ -6219,6 +6238,12 @@ class PlayerService : MediaLibraryService(),
 
         val youtubePlayerBufferedFraction: StateFlow<Float>
             get() = this@PlayerService.internalYoutubeBufferedFraction
+
+        val youtubePlaybackQuality: StateFlow<PlayerConstants.PlaybackQuality>
+            get() = this@PlayerService.youtubePlaybackQuality
+
+        val exoSourceAudioFormat: StateFlow<SourceAudioFormatInfo?>
+            get() = this@PlayerService.exoSourceAudioFormat
 
         val youtubePlayerCurrentDuration: StateFlow<Float>
             get() = this@PlayerService.youtubeCurrentDuration

@@ -146,18 +146,34 @@
 
   var qualityProbedVideoId = null;
 
+  function reportCurrentPlaybackQuality() {
+    if (!player || typeof player.getPlaybackQuality !== 'function') return;
+    var quality = null;
+    try { quality = player.getPlaybackQuality(); } catch (e) {}
+    if (!quality) return;
+    try {
+      if (YouTubePlayerBridge && typeof YouTubePlayerBridge.sendPlaybackQualityChange === 'function') {
+        YouTubePlayerBridge.sendPlaybackQualityChange(String(quality));
+      }
+    } catch (e) {}
+  }
+
   function scheduleQualityProbes() {
     var vid = null;
     try { vid = player.getVideoData().video_id; } catch (e) {}
     if (vid && qualityProbedVideoId === vid) return;
     qualityProbedVideoId = vid;
 
-    [3000, 8000, 15000].forEach(function (ms) {
+    [800, 3000, 8000, 15000].forEach(function (ms) {
       setTimeout(function () {
+        var currentVid = null;
+        try { currentVid = player.getVideoData().video_id; } catch (e) {}
+        if (vid && currentVid !== vid) return;
         var probe = { atMs: ms, videoId: vid };
         try { probe.quality = player.getPlaybackQuality(); } catch (e) { probe.quality = "<error>"; }
         try { probe.levels = player.getAvailableQualityLevels(); } catch (e) { probe.levels = "<error>"; }
         qualityDiag("probe", probe);
+        reportCurrentPlaybackQuality();
       }, ms);
     });
   }
@@ -584,8 +600,8 @@
         },
         onPlaybackQualityChange: function(event) {
           qualityDiag("event", { deck: deckIdx, quality: event.data });
-          if (deckIdx === activeDeckIndex && YouTubePlayerBridge) {
-            YouTubePlayerBridge.sendPlaybackQualityChange(event.data);
+          if (deckIdx === activeDeckIndex && YouTubePlayerBridge && event && event.data) {
+            YouTubePlayerBridge.sendPlaybackQualityChange(String(event.data));
           }
         },
         onPlaybackRateChange: function(event) {
@@ -681,6 +697,7 @@
                     setVolume(desiredVolume);
                 }
             }
+            reportCurrentPlaybackQuality();
         }, 4000);
     } else {
         if (volumeWatchdogInterval) {

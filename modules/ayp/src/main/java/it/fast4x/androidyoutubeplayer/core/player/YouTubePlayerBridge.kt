@@ -25,13 +25,19 @@ class YouTubePlayerBridge(private val youTubePlayerOwner: YouTubePlayerBridgeCal
     private const val STATE_BUFFERING = "BUFFERING"
     private const val STATE_CUED = "CUED"
 
+    private const val QUALITY_TINY = "tiny"
     private const val QUALITY_SMALL = "small"
     private const val QUALITY_MEDIUM = "medium"
     private const val QUALITY_LARGE = "large"
     private const val QUALITY_HD720 = "hd720"
     private const val QUALITY_HD1080 = "hd1080"
+    private const val QUALITY_HD1440 = "hd1440"
+    private const val QUALITY_HD2160 = "hd2160"
+    private const val QUALITY_HD2880 = "hd2880"
+    private const val QUALITY_HD4320 = "hd4320"
     private const val QUALITY_HIGH_RES = "highres"
     private const val QUALITY_DEFAULT = "default"
+    private const val QUALITY_AUTO = "auto"
 
     private const val RATE_0_25 = "0.25"
     private const val RATE_0_5 = "0.5"
@@ -208,16 +214,22 @@ class YouTubePlayerBridge(private val youTubePlayerOwner: YouTubePlayerBridgeCal
 
   private fun parsePlaybackQuality(quality: String): PlayerConstants.PlaybackQuality {
     return when {
+      quality.equals(QUALITY_TINY, ignoreCase = true) -> PlayerConstants.PlaybackQuality.TINY
       quality.equals(QUALITY_SMALL, ignoreCase = true) -> PlayerConstants.PlaybackQuality.SMALL
       quality.equals(QUALITY_MEDIUM, ignoreCase = true) -> PlayerConstants.PlaybackQuality.MEDIUM
       quality.equals(QUALITY_LARGE, ignoreCase = true) -> PlayerConstants.PlaybackQuality.LARGE
       quality.equals(QUALITY_HD720, ignoreCase = true) -> PlayerConstants.PlaybackQuality.HD720
       quality.equals(QUALITY_HD1080, ignoreCase = true) -> PlayerConstants.PlaybackQuality.HD1080
+      quality.equals(QUALITY_HD1440, ignoreCase = true) -> PlayerConstants.PlaybackQuality.HD1440
+      quality.equals(QUALITY_HD2160, ignoreCase = true) -> PlayerConstants.PlaybackQuality.HD2160
+      quality.equals(QUALITY_HD2880, ignoreCase = true) -> PlayerConstants.PlaybackQuality.HD2880
+      quality.equals(QUALITY_HD4320, ignoreCase = true) -> PlayerConstants.PlaybackQuality.HD4320
       quality.equals(
         QUALITY_HIGH_RES,
         ignoreCase = true
       ) -> PlayerConstants.PlaybackQuality.HIGH_RES
-      quality.equals(QUALITY_DEFAULT, ignoreCase = true) -> PlayerConstants.PlaybackQuality.DEFAULT
+      quality.equals(QUALITY_DEFAULT, ignoreCase = true) ||
+        quality.equals(QUALITY_AUTO, ignoreCase = true) -> PlayerConstants.PlaybackQuality.DEFAULT
       else -> PlayerConstants.PlaybackQuality.UNKNOWN
     }
   }

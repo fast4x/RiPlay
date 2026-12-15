@@ -57,6 +57,18 @@ data class MediaInfo(
     val queueSize: Int = 0,
 )
 
+/**
+ * Formato audio effettivo consegnato dal renderer di ExoPlayer per la sorgente
+ * in riproduzione (file locale o URL diretto). Usato da Stats for nerds.
+ */
+data class SourceAudioFormatInfo(
+    val mimeType: String? = null,
+    val bitrate: Int? = null,
+    val sampleRate: Int? = null,
+    val channelCount: Int? = null,
+    val isHiRes: Boolean = false,
+)
+
 enum class PlaybackState {
     IDLE,
     UNSTARTED,
