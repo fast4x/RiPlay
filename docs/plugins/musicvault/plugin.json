@@ -14,8 +14,8 @@
   "repo_url": "https://github.com/fast4x/MusicVault",
   "apk": {
     "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault.apk",
-    "sha256": "sha256:401b3bad02c74140691dab16752cd0a3c7413fe0739d32dbf7699caeb54d4083",
-    "sizeBytes": 53137240
+    "sha256": "sha256:14f8e4eb2ca702713d9cd8c3a2aa0dc9b52c8c30574ddbe797793829e38c2f92",
+    "sizeBytes": 53182464
   },
   "tags": ["download", "offline", "media"]
 }
