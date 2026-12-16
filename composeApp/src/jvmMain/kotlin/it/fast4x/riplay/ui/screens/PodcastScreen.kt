@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.screens
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
 
@@ -196,7 +197,7 @@ fun PodcastScreen(
                 podcastPage?.author?.takeIf { it.isNotBlank() }?.let { author ->
                     Text(
                         text = author,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = RiPlayText.copy(alpha = 0.6f),
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -208,7 +209,7 @@ fun PodcastScreen(
                 // RIGA INFO centrata ("N episodi")
                 Text(
                     text = "${allEpisodeSongs.size} " + ds("podcast.episodes"),
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = RiPlayText.copy(alpha = 0.6f),
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 4.dp)
@@ -366,7 +367,7 @@ fun PodcastScreen(
                         text = description,
                         style = TextStyle(
                             fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.55f)
+                            color = RiPlayText.copy(alpha = 0.55f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

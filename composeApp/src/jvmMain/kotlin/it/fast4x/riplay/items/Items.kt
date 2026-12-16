@@ -50,8 +50,11 @@ import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.PIPED_PREFIX
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.commonutils.toThumbnail
-import it.fast4x.riplay.enums.ThumbnailRoundness
+import it.fast4x.riplay.styling.DesktopAppearance
+import it.fast4x.riplay.ui.components.ContextMenuAction
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.RiPlayContextMenu
+import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.utils.LoadImage
 import it.fast4x.riplay.utils.getTitleMonthlyPlaylist
 import org.jetbrains.compose.resources.painterResource
@@ -89,6 +92,8 @@ fun SongItem(
     // STEP 3n: id del brano rappresentato dalla riga (serve a riconoscere
     // se e' GIA' in coda e mostrare la SPUNTA al posto del "+")
     songId: String? = null,
+    // Azioni del menu contestuale (tasto destro): lista vuota = nessun menu
+    contextActions: List<ContextMenuAction> = emptyList(),
 ) {
     // il "+" coda viene renderizzato nel trailingContent se la lista non
     // ne fornisce uno proprio
@@ -105,13 +110,14 @@ fun SongItem(
                 androidx.compose.material.Icon(
                     imageVector = if (queued) Icons.Filled.Check else Icons.Filled.Add,
                     contentDescription = if (queued) ds("action.already_queued") else ds("action.add_to_queue"),
-                    tint = if (queued) RiPlayAccent else Color.White.copy(alpha = 0.55f),
+                    tint = if (queued) RiPlayAccent else RiPlayText.copy(alpha = 0.55f),
                     modifier = Modifier.size(18.dp)
                 )
             }
         }
     }
 
+    RiPlayContextMenu(actions = contextActions) {
     ItemContainer(
         alternative = false,
         thumbnailSizeDp = thumbnailSizeDp,
@@ -130,7 +136,7 @@ fun SongItem(
                     BasicText(
                         text = title ?: "",
                         style = TextStyle(
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = typography.titleSmall.fontSize,
                             //fontWeight = typography.titleMedium.fontWeight
                         ),
@@ -146,7 +152,7 @@ fun SongItem(
             } ?: BasicText(
                 text = title ?: "",
                 style = TextStyle(
-                    color = Color.White,
+                    color = RiPlayText,
                     fontSize = typography.titleSmall.fontSize,
                     //fontWeight = typography.titleSmall.fontWeight
                 ),
@@ -167,7 +173,7 @@ fun SongItem(
                 BasicText(
                     text = authors ?: "",
                     style = TextStyle(
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = typography.titleSmall.fontSize,
                         //fontWeight = typography.titleSmall.fontWeight
                     ),
@@ -182,7 +188,7 @@ fun SongItem(
                     BasicText(
                         text = duration,
                         style = TextStyle(
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = typography.titleSmall.fontSize,
                             //fontWeight = typography.titleSmall.fontWeight
                         ),
@@ -195,6 +201,7 @@ fun SongItem(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -204,7 +211,8 @@ fun SongItem(
     thumbnailSizeDp: Dp = 50.dp,
     modifier: Modifier,
     // STEP 3i: azione "aggiungi alla coda" (null = pulsante nascosto)
-    onAddToQueue: (() -> Unit)? = null
+    onAddToQueue: (() -> Unit)? = null,
+    contextActions: List<ContextMenuAction> = emptyList()
 ) {
     SongItem(
         title = song.info?.name,
@@ -224,7 +232,8 @@ fun SongItem(
         onAddToQueue = onAddToQueue,
         // STEP 3n: per la spunta "gia' in coda" (id = videoId, la STESSA chiave
         // con cui il brano viene aggiunto alla coda come Song.id)
-        songId = song.key
+        songId = song.key,
+        contextActions = contextActions
     )
 }
 
@@ -235,7 +244,8 @@ fun SongItem(
     thumbnailSizeDp: Dp = 50.dp,
     modifier: Modifier,
     // STEP 3i: azione "aggiungi alla coda" (null = pulsante nascosto)
-    onAddToQueue: (() -> Unit)? = null
+    onAddToQueue: (() -> Unit)? = null,
+    contextActions: List<ContextMenuAction> = emptyList()
 ) {
     SongItem(
         title = songEntity.song.title,
@@ -254,7 +264,8 @@ fun SongItem(
         },
         onAddToQueue = onAddToQueue,
         // STEP 3n: per la spunta "gia' in coda"
-        songId = songEntity.song.id
+        songId = songEntity.song.id,
+        contextActions = contextActions
     )
 }
 
@@ -286,7 +297,7 @@ fun AlbumItem(
             contentDescription = null,
             //contentScale = ContentScale.Crop,
             modifier = Modifier
-                .clip(ThumbnailRoundness.Medium.shape())
+                .clip(DesktopAppearance.roundness.shape())
                 .requiredSize(thumbnailSizeDp)
         )
 
@@ -294,7 +305,7 @@ fun AlbumItem(
             BasicText(
                 text = cleanPrefix(title ?: ""),
                 style = TextStyle(
-                    color = Color.White,
+                    color = RiPlayText,
                     fontSize = typography.titleSmall.fontSize,
                     //fontWeight = typography.titleSmall.fontWeight
                 ),
@@ -316,7 +327,7 @@ fun AlbumItem(
                         BasicText(
                             text = cleanPrefix(authors),
                             style = TextStyle(
-                                color = Color.White,
+                                color = RiPlayText,
                                 fontSize = typography.titleSmall.fontSize,
                                 //fontWeight = typography.titleSmall.fontWeight
                             ),
@@ -335,7 +346,7 @@ fun AlbumItem(
             BasicText(
                 text = year ?: "",
                 style = TextStyle(
-                    color = Color.White,
+                    color = RiPlayText,
                     fontSize = typography.titleSmall.fontSize,
                     //fontWeight = typography.titleSmall.fontWeight
                 ),
@@ -430,7 +441,7 @@ fun ArtistItem(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .clip(ThumbnailRoundness.Medium.shape())
+                .clip(DesktopAppearance.roundness.shape())
                 .requiredSize(thumbnailSizeDp)
         )
 
@@ -443,7 +454,7 @@ fun ArtistItem(
                     BasicText(
                         text = name ?: "",
                         style = TextStyle(
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = typography.titleSmall.fontSize,
                             //fontWeight = typography.titleSmall.fontWeight
                         ),
@@ -461,7 +472,7 @@ fun ArtistItem(
                     BasicText(
                         text = subscribersCount,
                         style = TextStyle(
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = typography.titleSmall.fontSize,
                             //fontWeight = typography.titleSmall.fontWeight
                         ),
@@ -516,7 +527,7 @@ fun PlaylistItem(
     ) { //centeredModifier ->
         Box(
             modifier = Modifier
-                .clip(ThumbnailRoundness.Medium.shape())
+                .clip(DesktopAppearance.roundness.shape())
                 //.background(color = colorPalette().background4)
                 .requiredSize(thumbnailSizeDp)
         ) {
@@ -602,7 +613,7 @@ fun PlaylistItem(
                                 if (name.startsWith(PIPED_PREFIX,0,true))
                                     name.substringAfter(PIPED_PREFIX) else name,
                         style = TextStyle(
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = typography.titleSmall.fontSize,
                             //fontWeight = typography.titleSmall.fontWeight
                         ),
@@ -617,7 +628,7 @@ fun PlaylistItem(
                 BasicText(
                     text = channelName,
                     style = TextStyle(
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = typography.titleSmall.fontSize,
                         //fontWeight = typography.titleSmall.fontWeight
                     ),
@@ -694,7 +705,7 @@ fun MoodItemColored(
         modifier = Modifier
             .fillMaxWidth()
             .padding(5.dp)
-            .clip(ThumbnailRoundness.Medium.shape())
+            .clip(DesktopAppearance.roundness.shape())
             .clickable { onClick() }
 
     ) {

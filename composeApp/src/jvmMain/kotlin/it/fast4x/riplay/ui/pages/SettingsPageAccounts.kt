@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -91,8 +92,8 @@ private fun AccountCard(content: @Composable androidx.compose.foundation.layout.
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .background(RiPlayText.copy(alpha = 0.06f))
+            .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) { content() }
 }
@@ -109,14 +110,14 @@ private fun AccountSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(RiPlayText.copy(alpha = 0.05f))
             .clickable { onChecked(!checked) }
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = if (checked) RiPlayAccent else Color.White,
+                color = if (checked) RiPlayAccent else RiPlayText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -124,7 +125,7 @@ private fun AccountSwitchRow(
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = description,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = RiPlayText.copy(alpha = 0.55f),
                     fontSize = 11.sp,
                     lineHeight = 15.sp
                 )
@@ -137,9 +138,9 @@ private fun AccountSwitchRow(
             colors = androidx.compose.material3.SwitchDefaults.colors(
                 checkedTrackColor = RiPlayAccent,
                 checkedThumbColor = Color(0xFF0B0B10),
-                uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                uncheckedThumbColor = Color.White.copy(alpha = 0.75f),
-                uncheckedBorderColor = Color.White.copy(alpha = 0.18f)
+                uncheckedTrackColor = RiPlayText.copy(alpha = 0.12f),
+                uncheckedThumbColor = RiPlayText.copy(alpha = 0.75f),
+                uncheckedBorderColor = RiPlayText.copy(alpha = 0.18f)
             )
         )
     }
@@ -155,9 +156,9 @@ private fun AccountActionButton(
     Text(
         text = label,
         color = when {
-            !enabled -> Color.White.copy(alpha = 0.35f)
+            !enabled -> RiPlayText.copy(alpha = 0.35f)
             emphasized -> Color.Black
-            else -> Color.White
+            else -> RiPlayText
         },
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
@@ -165,9 +166,9 @@ private fun AccountActionButton(
             .clip(RoundedCornerShape(14.dp))
             .background(
                 when {
-                    !enabled -> Color.White.copy(alpha = 0.06f)
+                    !enabled -> RiPlayText.copy(alpha = 0.06f)
                     emphasized -> RiPlayAccent
-                    else -> Color.White.copy(alpha = 0.16f)
+                    else -> RiPlayText.copy(alpha = 0.16f)
                 }
             )
             .clickable(enabled = enabled) { onClick() }
@@ -187,7 +188,7 @@ private fun AccountTextFieldRow(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.6f),
+            color = RiPlayText.copy(alpha = 0.6f),
             fontSize = 11.sp
         )
         Spacer(Modifier.height(4.dp))
@@ -197,17 +198,17 @@ private fun AccountTextFieldRow(
             singleLine = true,
             visualTransformation =
                 if (isPassword && !showValue) PasswordVisualTransformation() else VisualTransformation.None,
-            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+            textStyle = TextStyle(color = RiPlayText, fontSize = 13.sp),
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(RiPlayText.copy(alpha = 0.08f))
                 .padding(horizontal = 10.dp, vertical = 9.dp)
         )
         if (placeholder.isNotBlank() && value.isBlank()) {
             Text(
                 text = placeholder,
-                color = Color.White.copy(alpha = 0.35f),
+                color = RiPlayText.copy(alpha = 0.35f),
                 fontSize = 11.sp,
                 modifier = Modifier.padding(top = 3.dp)
             )
@@ -225,7 +226,7 @@ private fun ScrobbleTypeChips(
     Column {
         Text(
             text = title,
-            color = Color.White.copy(alpha = 0.6f),
+            color = RiPlayText.copy(alpha = 0.6f),
             fontSize = 11.sp
         )
         Spacer(Modifier.height(5.dp))
@@ -237,12 +238,12 @@ private fun ScrobbleTypeChips(
                         DesktopScrobbleType.Simple -> ds("settings.scrobble.simple")
                         DesktopScrobbleType.NowPlaying -> ds("settings.scrobble.now_playing")
                     },
-                    color = if (active) Color.Black else Color.White.copy(alpha = 0.85f),
+                    color = if (active) Color.Black else RiPlayText.copy(alpha = 0.85f),
                     fontSize = 12.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) RiPlayAccent else Color.White.copy(alpha = 0.08f))
+                        .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
                         .clickable { onSelect(type) }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                 )
@@ -307,7 +308,7 @@ fun WebDavAccountsSection() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.07f))
+                            .background(RiPlayText.copy(alpha = 0.07f))
                             .clickable {
                                 editingAccount = account
                                 DesktopWebDavManager.resetTestState()
@@ -319,7 +320,7 @@ fun WebDavAccountsSection() {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = account.name.ifBlank { account.baseUrl },
-                                    color = Color.White,
+                                    color = RiPlayText,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -340,7 +341,7 @@ fun WebDavAccountsSection() {
                             }
                             Text(
                                 text = account.baseUrl,
-                                color = Color.White.copy(alpha = 0.5f),
+                                color = RiPlayText.copy(alpha = 0.5f),
                                 fontSize = 11.sp
                             )
                         }
@@ -398,7 +399,7 @@ fun WebDavAccountsSection() {
                                 CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                                 Text(
                                     ds("settings.webdav.sync_loading"),
-                                    color = Color.White.copy(alpha = 0.5f),
+                                    color = RiPlayText.copy(alpha = 0.5f),
                                     fontSize = 11.sp
                                 )
                             }
@@ -445,7 +446,7 @@ fun WebDavAccountsSection() {
                         backupState?.let {
                             Text(
                                 text = it,
-                                color = Color.White.copy(alpha = 0.5f),
+                                color = RiPlayText.copy(alpha = 0.5f),
                                 fontSize = 11.sp
                             )
                         }
@@ -465,7 +466,7 @@ fun WebDavAccountsSection() {
                     ) {
                         Text(
                             ds("settings.webdav.restore_confirm_title"),
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -477,7 +478,7 @@ fun WebDavAccountsSection() {
                                     .format(java.util.Date(info.timestamp)),
                                 "device" to (info.deviceName ?: "?")
                             ),
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = RiPlayText.copy(alpha = 0.6f),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
@@ -520,7 +521,7 @@ fun WebDavAccountsSection() {
                         CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                         Text(
                             ds("settings.webdav.restore_loading"),
-                            color = Color.White.copy(alpha = 0.5f),
+                            color = RiPlayText.copy(alpha = 0.5f),
                             fontSize = 11.sp
                         )
                     }
@@ -574,7 +575,7 @@ private fun WebDavAccountFormPanel(
 
         Text(
             text = ds(if (isEditing) "settings.webdav.form.title_edit" else "settings.webdav.form.title_add"),
-            color = Color.White,
+            color = RiPlayText,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
@@ -616,7 +617,7 @@ private fun WebDavAccountFormPanel(
                     if (passwordVisible) "settings.webdav.form.hide_password"
                     else "settings.webdav.form.show_password"
                 ),
-                color = Color.White.copy(alpha = 0.7f),
+                color = RiPlayText.copy(alpha = 0.7f),
                 fontSize = 11.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -824,7 +825,7 @@ fun ListenBrainzAccountsSection() {
                         if (store.listenBrainzUsername.isNotBlank()) {
                             Text(
                                 text = ds("settings.listenbrainz.connected_as", "user" to store.listenBrainzUsername),
-                                color = Color.White.copy(alpha = 0.55f),
+                                color = RiPlayText.copy(alpha = 0.55f),
                                 fontSize = 12.sp
                             )
                         }
@@ -837,7 +838,7 @@ fun ListenBrainzAccountsSection() {
 
                         Text(
                             text = ds("settings.listenbrainz.token_instructions"),
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = RiPlayText.copy(alpha = 0.6f),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
@@ -856,7 +857,7 @@ fun ListenBrainzAccountsSection() {
                                     if (showToken) "settings.webdav.form.hide_password"
                                     else "settings.webdav.form.show_password"
                                 ),
-                                color = Color.White.copy(alpha = 0.7f),
+                                color = RiPlayText.copy(alpha = 0.7f),
                                 fontSize = 11.sp,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))

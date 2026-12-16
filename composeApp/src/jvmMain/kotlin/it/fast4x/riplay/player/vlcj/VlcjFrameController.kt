@@ -118,6 +118,14 @@ class VlcjFrameController constructor(
             controller.pendingHttpAuth = value
         }
 
+    /**
+     * Equalizer VLC (motore locale): amps null = equalizzatore spento.
+     * Forward su [controller] (non fa parte di PlayerController).
+     */
+    fun setEqualizer(amps: FloatArray?, preamp: Float = 0f) {
+        controller.setEqualizer(amps, preamp)
+    }
+
     override fun load(url: String) {
         controller.load(url)
         controller.player?.videoSurface()?.set(surface)

@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.theme.RiPlayBackground
 
 import it.fast4x.riplay.i18n.ds
 
@@ -83,13 +85,13 @@ fun MiniPlayer(
                         .coerceIn(0f, 1f)
                     ),
                 color = Color.Green.copy(alpha = 0.6f),
-                backgroundColor = Color.Black,
+                backgroundColor = RiPlayBackground,
                 modifier = Modifier.fillMaxWidth().height(2.dp)
             )
         }
         Row(
             Modifier
-                .background(Color.Black)
+                .background(RiPlayBackground)
                 .fillMaxWidth()
                 // STEP 3c: tutta la barra apre il player espandibile (i
                 // IconButton interni gestiscono i propri click e restano
@@ -141,7 +143,7 @@ fun MiniPlayer(
 
             Text(
                 "${state.timestamp.formatTimestamp()} / ${state.duration.formatTimestamp()}",
-                color = Color.White.copy(alpha = 0.6f)
+                color = RiPlayText.copy(alpha = 0.6f)
             )
 
             Spacer(Modifier.weight(1f))
@@ -150,7 +152,7 @@ fun MiniPlayer(
             // cover grande, timeline, volume e toggle video/cover)
             Image(
                 painter = painterResource(Res.drawable.chevron_up),
-                colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.6f)),
+                colorFilter = ColorFilter.tint(RiPlayText.copy(alpha = 0.6f)),
                 contentDescription = ds("player.expand"),
                 modifier = Modifier
                     .padding(horizontal = 14.dp)

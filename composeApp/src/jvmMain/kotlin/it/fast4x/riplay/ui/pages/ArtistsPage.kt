@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
 
@@ -106,7 +107,7 @@ fun ArtistsPage(
                         text = ds("page.artists", "n" to visible.size),
                         style = TextStyle(
                             fontSize = typography.titleSmall.fontSize,
-                            color = Color.White,
+                            color = RiPlayText,
                             textAlign = TextAlign.Start
                         )
                     )
@@ -120,7 +121,7 @@ fun ArtistsPage(
                             .clip(RoundedCornerShape(14.dp))
                             .background(
                                 if (onlyFollowed) RiPlayAccent.copy(alpha = 0.16f)
-                                else Color.White.copy(alpha = 0.07f)
+                                else RiPlayText.copy(alpha = 0.07f)
                             )
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
@@ -128,7 +129,7 @@ fun ArtistsPage(
                             imageVector = if (onlyFollowed) Icons.Filled.Star else Icons.Outlined.StarBorder,
                             contentDescription = null,
                             tint = if (onlyFollowed) RiPlayAccent
-                                   else Color.White.copy(alpha = 0.7f),
+                                   else RiPlayText.copy(alpha = 0.7f),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(6.dp))
@@ -137,7 +138,7 @@ fun ArtistsPage(
                             style = TextStyle(
                                 fontSize = 13.sp,
                                 color = if (onlyFollowed) RiPlayAccent
-                                        else Color.White.copy(alpha = 0.7f)
+                                        else RiPlayText.copy(alpha = 0.7f)
                             )
                         )
                     }

@@ -11,6 +11,7 @@ import player.PlayerState
 import uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery
+import uk.co.caprica.vlcj.player.base.Equalizer
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
 import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer
@@ -45,6 +46,38 @@ class VlcjController : PlayerController {
 
     internal var player: EmbeddedMediaPlayer? = null
         private set
+
+    // ── Equalizer VLC (10 bande, -20..+20 dB): null = spento ────────────
+    @Volatile
+    private var equalizerAmps: FloatArray? = null
+    @Volatile
+    private var equalizerPreamp: Float = 0f
+
+    /**
+     * Imposta (o azzera, con amps=null) l'equalizzatore: viene applicato
+     * subito al player corrente e a OGNI nuovo load (il player viene
+     * ricreato a ogni brano).
+     */
+    fun setEqualizer(amps: FloatArray?, preamp: Float = 0f) {
+        equalizerAmps = amps?.copyOf()
+        equalizerPreamp = preamp
+        applyEqualizerTo(player)
+    }
+
+    private fun applyEqualizerTo(target: MediaPlayer?) {
+        target ?: return
+        catch {
+            val amps = equalizerAmps
+            if (amps == null) {
+                target.audio().setEqualizer(null)
+            } else {
+                val eq = Equalizer(amps.size)
+                eq.setPreamp(equalizerPreamp)
+                eq.setAmps(amps)
+                target.audio().setEqualizer(eq)
+            }
+        }
+    }
 
     private val stateListener = object : MediaPlayerEventAdapter() {
         override fun mediaPlayerReady(mediaPlayer: MediaPlayer) {
@@ -106,6 +139,8 @@ class VlcjController : PlayerController {
         player = factory.mediaPlayers()?.newEmbeddedMediaPlayer()?.apply {
             events()?.addMediaPlayerEventListener(stateListener)
             media()?.prepare(url, *authOptions)
+            // riapplica l'equalizzatore al nuovo player (se attivo)
+            applyEqualizerTo(this)
         }
     }
 

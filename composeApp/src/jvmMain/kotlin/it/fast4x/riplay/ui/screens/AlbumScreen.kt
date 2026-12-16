@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.screens
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import it.fast4x.riplay.i18n.ds
 
@@ -319,7 +321,7 @@ fun AlbumScreen(
                     Text(
                         text = "${it.year ?: ""}${if (it.year != null) " - " else ""}${it.songs.size} "
                                 + ds("common.songs_word"),
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = RiPlayText.copy(alpha = 0.6f),
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center
                     )
@@ -408,7 +410,7 @@ fun AlbumScreen(
                             thumbnailContent = {
                                 Text(
                                     text = "${index + 1}",
-                                    color = Color.White.copy(alpha = 0.45f),
+                                    color = RiPlayText.copy(alpha = 0.45f),
                                     fontSize = 14.sp,
                                     modifier = Modifier.align(Alignment.Center)
                                 )
@@ -425,6 +427,20 @@ fun AlbumScreen(
                             onAddToQueue = onAddToQueue?.let { action ->
                                 { action(song) }
                             },
+                            contextActions = rememberSongContextActions(
+                                title = song.title,
+                        songForPlaylist = song,
+                                videoId = song.id,
+                                onPlay = {
+                                    val collection = onPlayCollection
+                                    if (collection != null && allAlbumSongs.size > 1) {
+                                        collection(allAlbumSongs, song)
+                                    } else {
+                                        onSongClick(song)
+                                    }
+                                },
+                                onAddToQueue = onAddToQueue?.let { action -> { action(song) } }
+                            ),
                             // per la spunta "gia' in coda" (STEP 3n)
                             songId = song.id
                         )
@@ -489,7 +505,7 @@ fun AlbumScreen(
 
                     Image(
                         painter = painterResource(Res.drawable.translate),
-                        colorFilter = ColorFilter.tint(if (translateEnabled) Color.White else Color.Gray),
+                        colorFilter = ColorFilter.tint(if (translateEnabled) RiPlayText else Color.Gray),
                         contentDescription = null,
                         modifier = Modifier
                             .size(20.dp)
@@ -526,7 +542,7 @@ fun AlbumScreen(
                     ) {
                         Text(
                             text = "“ $translatedText „",
-                            color = Color.White,
+                            color = RiPlayText,
                             fontSize = typography.titleSmall.fontSize,
                             textAlign = TextAlign.Start
                         )
@@ -534,7 +550,7 @@ fun AlbumScreen(
                         if (attributionsIndex != -1) {
                             Text(
                                 text = stringResource(Res.string.from_wikipedia_cca),
-                                color = Color.White,
+                                color = RiPlayText,
                                 fontSize = typography.titleSmall.fontSize,
                                 fontWeight = typography.titleSmall.fontWeight,
                                 textAlign = TextAlign.Start

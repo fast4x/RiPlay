@@ -1,4 +1,7 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
+import it.fast4x.riplay.ui.components.HomeSkeleton
 
 import it.fast4x.riplay.i18n.DesktopI18n
 import it.fast4x.riplay.i18n.ds
@@ -181,7 +184,8 @@ fun HomePageOnline(
     )
 
     if (loading && homePage == null) {
-        Loader()
+        // Scheletro della home (card segnaposto) al posto del loader circolare
+        HomeSkeleton()
         return
     }
 
@@ -189,7 +193,7 @@ fun HomePageOnline(
     if (page == null) {
         Text(
             ds("page.home_unavailable"),
-            color = Color.White.copy(alpha = 0.4f),
+            color = RiPlayText.copy(alpha = 0.4f),
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
         )
@@ -208,7 +212,7 @@ fun HomePageOnline(
             section.label?.takeIf { it.isNotBlank() }?.let { label ->
                 Text(
                     label,
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = RiPlayText.copy(alpha = 0.5f),
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
@@ -240,7 +244,14 @@ fun HomePageOnline(
                                         onClick = { onSongClick(item.asSong) }
                                     )
                                     .width(itemInHorizontalGridWidth),
-                                onAddToQueue = { onAddToQueue(item.asSong) }
+                                onAddToQueue = { onAddToQueue(item.asSong) },
+                                contextActions = rememberSongContextActions(
+                                    title = item.asSong.title,
+                        songForPlaylist = item.asSong,
+                                    videoId = item.asSong.id,
+                                    onPlay = { onSongClick(item.asSong) },
+                                    onAddToQueue = { onAddToQueue(item.asSong) }
+                                )
                             )
                             is Environment.AlbumItem -> AlbumItem(
                                 album = item,
@@ -291,7 +302,14 @@ fun HomePageOnline(
                                         onLongClick = {},
                                         onClick = { onSongClick(item.asSong) }
                                     ),
-                                onAddToQueue = { onAddToQueue(item.asSong) }
+                                onAddToQueue = { onAddToQueue(item.asSong) },
+                                contextActions = rememberSongContextActions(
+                                    title = item.asSong.title,
+                        songForPlaylist = item.asSong,
+                                    videoId = item.asSong.id,
+                                    onPlay = { onSongClick(item.asSong) },
+                                    onAddToQueue = { onAddToQueue(item.asSong) }
+                                )
                             )
                             is Environment.AlbumItem -> AlbumItem(
                                 album = item,
@@ -330,7 +348,14 @@ fun HomePageOnline(
                                             onLongClick = {},
                                             onClick = { onSongClick(videoSong) }
                                         ),
-                                    onAddToQueue = { onAddToQueue(videoSong) }
+                                    onAddToQueue = { onAddToQueue(videoSong) },
+                                    contextActions = rememberSongContextActions(
+                                        title = videoSong.title,
+                        songForPlaylist = videoSong,
+                                        videoId = videoSong.id,
+                                        onPlay = { onSongClick(videoSong) },
+                                        onAddToQueue = { onAddToQueue(videoSong) }
+                                    )
                                 )
                             }
                             else -> {}

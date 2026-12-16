@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,15 +36,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.styling.DesktopAccent
+import it.fast4x.riplay.styling.DesktopAppearance
 
 
-val RiPlayAccent: Color get() = DesktopAccent.accent
+/**
+ * Accent attivo della UI: quello scelto dall'utente (DesktopAccent) oppure,
+ * se attivo, quello dinamico estratto dalla copertina del brano corrente.
+ */
+val RiPlayAccent: Color get() = DesktopAppearance.effectiveAccent
 
 /**
  * Testa del gradiente della parte attiva: DERIVATA dall'accent (mix col
  * bianco), cosi' segue automaticamente il colore scelto dall'utente.
  */
-val RiPlayAccentLight: Color get() = DesktopAccent.accentLight
+val RiPlayAccentLight: Color get() = DesktopAppearance.effectiveAccentLight
 
 /**
  * Tempo compatto per la bolla: 2:34 invece di 00:02:34 (piu' leggibile
@@ -177,7 +183,7 @@ fun PremiumSlider(
 
                 // Track inattiva
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.20f),
+                    color = RiPlayText.copy(alpha = 0.20f),
                     topLeft = Offset(0f, 0f),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(r, r)
@@ -209,7 +215,7 @@ fun PremiumSlider(
                     )
                 }
                 drawCircle(
-                    color = Color.White,
+                    color = RiPlayText,
                     radius = thumbR,
                     center = Offset(cx, cy)
                 )
@@ -235,7 +241,7 @@ fun PremiumSlider(
                 ) {
                     Text(
                         formatShortTime(bubbleValue.toLong()),
-                        color = Color.White.copy(alpha = 0.95f),
+                        color = RiPlayText.copy(alpha = 0.95f),
                         fontSize = 10.sp,
                         maxLines = 1
                     )

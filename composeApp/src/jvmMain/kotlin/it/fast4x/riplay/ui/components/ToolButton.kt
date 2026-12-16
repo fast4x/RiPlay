@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -32,11 +33,11 @@ fun ToolButton(
                 onAction()
             }
             .sizeIn(size+12.dp, size+12.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(size/2))
+            .border(1.dp, RiPlayText.copy(alpha = 0.2f), RoundedCornerShape(size/2))
     ){
         Image(
             painter = painterResource(icon),
-            colorFilter = ColorFilter.tint(if (enabled) Color.White else Color.Gray),
+            colorFilter = ColorFilter.tint(if (enabled) RiPlayText else Color.Gray),
             contentDescription = null,
             modifier = Modifier
                 .size(size)

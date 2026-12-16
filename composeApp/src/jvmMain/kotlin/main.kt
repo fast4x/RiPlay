@@ -196,7 +196,7 @@ fun main() {
             }
         }
 
-        // ─────────────────────────────────────────────────────────────
+        // -------------------------------------------------------------
         // MODALITA' MINIMALE stile PiP.
         // La mini player esiste SOLO quando:
         //  - l'opzione e' attiva nelle Impostazioni (tab Generale, default OFF);
@@ -221,7 +221,7 @@ fun main() {
             )
         }
 
-        // ─────────────────────────────────────────────────────────────
+        // -------------------------------------------------------------
         // OVERLAY KARAOKE. Finestra flottante
         // sempre in primo piano con la riga di testo corrente (+ la
         // successiva) sincronizzata sul timestamp del player. Esiste SOLO
@@ -318,8 +318,19 @@ private fun bootstrapDesktopApp() {
 
     DesktopI18n.initialize()
 
+    // Impostazioni player (auto-radio, shuffle, repeat, max coda), equalizer
+    // e onboarding primo avvio: caricati PRIMA della prima UI.
+    it.fast4x.riplay.utils.DesktopPlayerSettings.initialize()
+    it.fast4x.riplay.utils.DesktopEqualizer.initialize()
+    it.fast4x.riplay.utils.DesktopOnboarding.initialize()
+    // Scorciatoie globali (Ctrl+K command palette, F1 guida, tasti multimediali)
+    it.fast4x.riplay.utils.DesktopShortcuts.installGlobalDispatcher()
     // Colore accent salvato: PRIMA della prima UI
     it.fast4x.riplay.styling.DesktopAccent.initialize()
+    // Tema (Dark/PitchBlack/Light/System), forma copertine e accent dinamico:
+    // anche questi PRIMA della prima UI, cosi' la finestra nasce gia' col tema
+    // scelto e non fa scatti di colore all'avvio.
+    it.fast4x.riplay.styling.DesktopAppearance.initialize()
 
     // Scorciatoia Ctrl+Maiusc+K per l'overlay karaoke
     installKaraokeShortcut()

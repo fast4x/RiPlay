@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import it.fast4x.riplay.i18n.ds
 
@@ -252,7 +254,7 @@ fun LocalSongsPage(
                 text = ds("page.local", "n" to visibleSongs.size),
                 style = TextStyle(
                     fontSize = typography.titleSmall.fontSize,
-                    color = Color.White,
+                    color = RiPlayText,
                     textAlign = TextAlign.Start
                 )
             )
@@ -302,9 +304,9 @@ fun LocalSongsPage(
                 ) { multiDeleteOpen = true }
 
                 ImportPill(
-                    icon = { Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(17.dp)) },
+                    icon = { Icon(Icons.Filled.Close, contentDescription = null, tint = RiPlayText.copy(alpha = 0.6f), modifier = Modifier.size(17.dp)) },
                     label = ds("local.delete_cancel"),
-                    accent = Color.White.copy(alpha = 0.6f)
+                    accent = RiPlayText.copy(alpha = 0.6f)
                 ) {
                     selectMode = false
                     selected.clear()
@@ -348,7 +350,7 @@ fun LocalSongsPage(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         ds("local.scanning"),
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = RiPlayText.copy(alpha = 0.6f),
                         fontSize = 12.sp
                     )
                 }
@@ -367,7 +369,7 @@ fun LocalSongsPage(
         if (songs.isEmpty() && !scanning) {
             Text(
                 ds("local.empty_hint"),
-                color = Color.White.copy(alpha = 0.4f),
+                color = RiPlayText.copy(alpha = 0.4f),
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
                 modifier = Modifier.padding(top = 12.dp, end = 8.dp)
@@ -400,7 +402,7 @@ fun LocalSongsPage(
                                 else Icons.Filled.RadioButtonUnchecked,
                                 contentDescription = null,
                                 tint = if (song.id in selected) RiPlayAccent
-                                       else Color.White.copy(alpha = 0.4f),
+                                       else RiPlayText.copy(alpha = 0.4f),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -426,7 +428,14 @@ fun LocalSongsPage(
                                 }
                             ),
                         // in selezione il "+" coda sposta solo l'attenzione: nascosto
-                        onAddToQueue = if (selectMode) null else ({ onAddToQueue(song) })
+                        onAddToQueue = if (selectMode) null else ({ onAddToQueue(song) }),
+                        contextActions = if (selectMode) emptyList() else rememberSongContextActions(
+                            title = song.title,
+                        songForPlaylist = song,
+                            videoId = song.id,
+                            onPlay = { onPlayCollection(songs.toList(), song) },
+                            onAddToQueue = { onAddToQueue(song) }
+                        )
                     )
                     if (!selectMode) {
                         IconButton(
@@ -438,7 +447,7 @@ fun LocalSongsPage(
                             Icon(
                                 Icons.Filled.Delete,
                                 contentDescription = ds("local.delete"),
-                                tint = Color.White.copy(alpha = 0.5f),
+                                tint = RiPlayText.copy(alpha = 0.5f),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -457,17 +466,17 @@ fun LocalSongsPage(
         AlertDialog(
             onDismissRequest = { deleteCandidate = null },
             title = {
-                Text(ds("local.delete_title"), color = Color.White)
+                Text(ds("local.delete_title"), color = RiPlayText)
             },
             text = {
                 Text(
                     ds("local.delete_text", "title" to candidate.title),
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = RiPlayText.copy(alpha = 0.85f)
                 )
             },
             confirmButton = {
                 TextButton(onClick = { performDelete(candidate, false) }) {
-                    Text(ds("local.delete_keep_library"), color = Color.White)
+                    Text(ds("local.delete_keep_library"), color = RiPlayText)
                 }
             },
             dismissButton = {
@@ -479,7 +488,7 @@ fun LocalSongsPage(
                         )
                     }
                     TextButton(onClick = { deleteCandidate = null }) {
-                        Text(ds("local.delete_cancel"), color = Color.White.copy(alpha = 0.6f))
+                        Text(ds("local.delete_cancel"), color = RiPlayText.copy(alpha = 0.6f))
                     }
                 }
             }
@@ -493,17 +502,17 @@ fun LocalSongsPage(
         AlertDialog(
             onDismissRequest = { multiDeleteOpen = false },
             title = {
-                Text(ds("local.delete_multi_title"), color = Color.White)
+                Text(ds("local.delete_multi_title"), color = RiPlayText)
             },
             text = {
                 Text(
                     ds("local.delete_multi_text", "n" to selected.size),
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = RiPlayText.copy(alpha = 0.85f)
                 )
             },
             confirmButton = {
                 TextButton(onClick = { performBatchDelete(false) }) {
-                    Text(ds("local.delete_keep_library"), color = Color.White)
+                    Text(ds("local.delete_keep_library"), color = RiPlayText)
                 }
             },
             dismissButton = {
@@ -515,7 +524,7 @@ fun LocalSongsPage(
                         )
                     }
                     TextButton(onClick = { multiDeleteOpen = false }) {
-                        Text(ds("local.delete_cancel"), color = Color.White.copy(alpha = 0.6f))
+                        Text(ds("local.delete_cancel"), color = RiPlayText.copy(alpha = 0.6f))
                     }
                 }
             }

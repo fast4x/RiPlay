@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.screens
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import it.fast4x.riplay.i18n.ds
 
@@ -220,7 +222,7 @@ fun PlaylistScreen(
                     Text(
                         text = "${it.songsPage?.items?.size ?: 0} "
                                 + ds("common.songs_word"),
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = RiPlayText.copy(alpha = 0.6f),
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center
                     )
@@ -350,7 +352,22 @@ fun PlaylistScreen(
                                     },
                                 onAddToQueue = onAddToQueue?.let { action ->
                                     { action(song.asSong) }
-                                }
+                                },
+                                contextActions = rememberSongContextActions(
+                                    title = song.asSong.title,
+                        songForPlaylist = song.asSong,
+                                    videoId = song.asSong.id,
+                                    onPlay = {
+                                        val clicked = song.asSong
+                                        val collection = onPlayCollection
+                                        if (collection != null && allPlaylistSongs.size > 1) {
+                                            collection(allPlaylistSongs, clicked)
+                                        } else {
+                                            onSongClick(clicked)
+                                        }
+                                    },
+                                    onAddToQueue = onAddToQueue?.let { action -> { action(song.asSong) } }
+                                )
                             )
 
                         }
@@ -414,7 +431,7 @@ fun PlaylistScreen(
 
                     Image(
                         painter = painterResource(Res.drawable.translate),
-                        colorFilter = ColorFilter.tint(if (translateEnabled) Color.White else Color.Gray),
+                        colorFilter = ColorFilter.tint(if (translateEnabled) RiPlayText else Color.Gray),
                         contentDescription = null,
                         modifier = Modifier
                             .size(20.dp)
@@ -453,7 +470,7 @@ fun PlaylistScreen(
                             text = "“ $translatedText „",
                             style = TextStyle(
                                 fontSize = typography.titleSmall.fontSize,
-                                color = Color.White,
+                                color = RiPlayText,
                                 textAlign = TextAlign.Start
                             )
                         )
@@ -464,7 +481,7 @@ fun PlaylistScreen(
                                 style = TextStyle(
                                     fontSize = typography.titleSmall.fontSize,
                                     fontWeight = typography.titleSmall.fontWeight,
-                                    color = Color.White,
+                                    color = RiPlayText,
                                     textAlign = TextAlign.Start
                                 )
                             )

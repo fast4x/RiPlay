@@ -50,4 +50,37 @@ object DesktopPlaybackHub {
 
     @Volatile
     var currentSong: () -> Song? = { null }
+
+    // ── Comandi di trasporto globali (scorciatoie tastiera, media keys) ──
+
+    /** Play/Pausa sul motore attivo. Ritorna false se non c'e' un controller. */
+    fun togglePlayPause(): Boolean {
+        val controller = activeController ?: return false
+        return runCatching {
+            if (controller.state.value.isPlaying) controller.pause() else controller.play()
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Seek relativo di [deltaMs] (clampato in [0, durata]). */
+    fun seekBy(deltaMs: Long): Boolean {
+        val controller = activeController ?: return false
+        val state = controller.state.value
+        val max = if (state.duration > 0L) state.duration else Long.MAX_VALUE
+        val target = (state.timestamp + deltaMs).coerceIn(0L, max)
+        return runCatching {
+            controller.seekTo(target)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Variazione volume relativa (volume normalizzato 0..1). */
+    fun adjustVolume(delta: Float): Boolean {
+        val controller = activeController ?: return false
+        val target = (controller.state.value.volume + delta).coerceIn(0f, 1f)
+        return runCatching {
+            controller.setVolume(target)
+            true
+        }.getOrDefault(false)
+    }
 }

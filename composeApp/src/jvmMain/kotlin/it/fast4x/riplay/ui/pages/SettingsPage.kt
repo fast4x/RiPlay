@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
 
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -66,6 +68,7 @@ import it.fast4x.riplay.server.DesktopRelaySettings
 import it.fast4x.riplay.server.RelayManager
 import it.fast4x.riplay.utils.DesktopKaraokeOverlay
 import it.fast4x.riplay.utils.DesktopMiniPlayer
+import it.fast4x.riplay.utils.DesktopOnboarding
 // STEP 5d: check AGGIORNAMENTI desktop (stesso file .ver di Android)
 import it.fast4x.riplay.utils.DesktopUpdateChecker
 import kotlinx.coroutines.Dispatchers
@@ -91,9 +94,13 @@ import org.cef.browser.CefBrowser
  * player, ecc.) seguendo l'evoluzione delle impostazioni Android.
  */
 @Composable
-fun SettingsPage() {
+fun SettingsPage(initialTab: SettingsTab = SettingsTab.GENERAL) {
     val coroutineScope = rememberCoroutineScope()
-    var activeTab by remember { mutableStateOf(SettingsTab.GENERAL) }
+    var activeTab by remember { mutableStateOf(initialTab) }
+    // Tab richiesta dall'esterno (es. onboarding -> Account o Aspetto)
+    LaunchedEffect(initialTab) { activeTab = initialTab }
+    // Ricerca in-page delle impostazioni: filtra l'indice e apre la tab della voce scelta
+    var searchQuery by remember { mutableStateOf("") }
 
     Column(
         horizontalAlignment = Alignment.Start,
@@ -108,9 +115,27 @@ fun SettingsPage() {
         Text(
             text = ds("nav.settings"),
             style = typography.titleLarge,
-            color = Color.White,
+            color = RiPlayText,
             modifier = Modifier.padding(bottom = 4.dp)
         )
+
+        // Campo di ricerca delle impostazioni (sotto il titolo): quando c'e'
+        // una query si mostrano i risultati indicizzati al posto delle tab.
+        SettingsSearchField(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it }
+        )
+
+        if (searchQuery.isNotBlank()) {
+            SettingsSearchResults(
+                query = searchQuery,
+                onOpenTab = { tab ->
+                    activeTab = tab
+                    searchQuery = ""
+                }
+            )
+            return@Column
+        }
 
         // ── Barra delle tab: SEGMENTED CONTROL a larghezza piena ────────
         // I chip staccati sembravano pulsanti
@@ -124,8 +149,8 @@ fun SettingsPage() {
                 .fillMaxWidth()
                 .padding(top = 10.dp, bottom = 14.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+                .background(RiPlayText.copy(alpha = 0.06f))
+                .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
                 .padding(4.dp)
         ) {
             SettingsTab.values().forEach { tab ->
@@ -143,13 +168,13 @@ fun SettingsPage() {
                     Icon(
                         imageVector = tab.icon,
                         contentDescription = null,
-                        tint = if (active) Color.Black else Color.White.copy(alpha = 0.65f),
+                        tint = if (active) Color.Black else RiPlayText.copy(alpha = 0.65f),
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = ds(tab.labelKey),
-                        color = if (active) Color.Black else Color.White.copy(alpha = 0.85f),
+                        color = if (active) Color.Black else RiPlayText.copy(alpha = 0.85f),
                         fontSize = 13.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -159,6 +184,7 @@ fun SettingsPage() {
 
         when (activeTab) {
             SettingsTab.GENERAL -> GeneralTab()
+            SettingsTab.PLAYER -> PlayerTab()
             SettingsTab.ASPETTO -> AppearanceTab()
             SettingsTab.DATA -> DataTab(coroutineScope)
             SettingsTab.ACCOUNTS -> AccountsTab()
@@ -243,22 +269,22 @@ private fun GeneralSwitchCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .background(RiPlayText.copy(alpha = 0.06f))
+            .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
             .clickable { onChecked(!checked) }
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = if (checked) RiPlayAccent else Color.White,
+                color = if (checked) RiPlayAccent else RiPlayText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = description,
-                color = Color.White.copy(alpha = 0.55f),
+                color = RiPlayText.copy(alpha = 0.55f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp
             )
@@ -270,9 +296,9 @@ private fun GeneralSwitchCard(
             colors = SwitchDefaults.colors(
                 checkedTrackColor = RiPlayAccent,
                 checkedThumbColor = Color(0xFF0B0B10),
-                uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                uncheckedThumbColor = Color.White.copy(alpha = 0.75f),
-                uncheckedBorderColor = Color.White.copy(alpha = 0.18f)
+                uncheckedTrackColor = RiPlayText.copy(alpha = 0.12f),
+                uncheckedThumbColor = RiPlayText.copy(alpha = 0.75f),
+                uncheckedBorderColor = RiPlayText.copy(alpha = 0.18f)
             )
         )
     }
@@ -304,27 +330,27 @@ private fun CacheLimitCard() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .background(RiPlayText.copy(alpha = 0.06f))
+            .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Text(
             text = ds("settings.cefcache.title"),
-            color = if (limitMb > 0) RiPlayAccent else Color.White,
+            color = if (limitMb > 0) RiPlayAccent else RiPlayText,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = ds("settings.cefcache.desc"),
-            color = Color.White.copy(alpha = 0.55f),
+            color = RiPlayText.copy(alpha = 0.55f),
             fontSize = 12.sp,
             lineHeight = 17.sp
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = ds("settings.cefcache.now", "size" to "$usedMb MB"),
-            color = Color.White.copy(alpha = 0.45f),
+            color = RiPlayText.copy(alpha = 0.45f),
             fontSize = 11.sp
         )
         Spacer(Modifier.height(10.dp))
@@ -333,12 +359,12 @@ private fun CacheLimitCard() {
                 val active = limitMb == mb
                 Text(
                     text = label,
-                    color = if (active) Color.Black else Color.White.copy(alpha = 0.85f),
+                    color = if (active) Color.Black else RiPlayText.copy(alpha = 0.85f),
                     fontSize = 12.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) RiPlayAccent else Color.White.copy(alpha = 0.08f))
+                        .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
                         .clickable {
                             if (limitMb != mb) {
                                 limitMb = mb
@@ -352,12 +378,12 @@ private fun CacheLimitCard() {
             val offActive = limitMb == 0
             Text(
                 text = ds("settings.cefcache.off"),
-                color = if (offActive) Color.Black else Color.White.copy(alpha = 0.85f),
+                color = if (offActive) Color.Black else RiPlayText.copy(alpha = 0.85f),
                 fontSize = 12.sp,
                 fontWeight = if (offActive) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (offActive) RiPlayAccent else Color.White.copy(alpha = 0.08f))
+                    .background(if (offActive) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
                     .clickable {
                         if (limitMb != 0) {
                             limitMb = 0
@@ -370,7 +396,7 @@ private fun CacheLimitCard() {
         Spacer(Modifier.height(6.dp))
         Text(
             text = ds("settings.cefcache.applied_next_start"),
-            color = Color.White.copy(alpha = 0.35f),
+            color = RiPlayText.copy(alpha = 0.35f),
             fontSize = 11.sp
         )
     }
@@ -408,22 +434,22 @@ private fun RelayServerCard() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .background(RiPlayText.copy(alpha = 0.06f))
+            .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = ds("settings.relay.title"),
-                    color = if (enabled) RiPlayAccent else Color.White,
+                    color = if (enabled) RiPlayAccent else RiPlayText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = ds("settings.relay.desc"),
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = RiPlayText.copy(alpha = 0.55f),
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
@@ -435,9 +461,9 @@ private fun RelayServerCard() {
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = RiPlayAccent,
                     checkedThumbColor = Color(0xFF0B0B10),
-                    uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                    uncheckedThumbColor = Color.White.copy(alpha = 0.75f),
-                    uncheckedBorderColor = Color.White.copy(alpha = 0.18f)
+                    uncheckedTrackColor = RiPlayText.copy(alpha = 0.12f),
+                    uncheckedThumbColor = RiPlayText.copy(alpha = 0.75f),
+                    uncheckedBorderColor = RiPlayText.copy(alpha = 0.18f)
                 )
             )
         }
@@ -477,21 +503,21 @@ private fun RelayServerCard() {
                     // FUNZIONA ma non abbiamo un indirizzo da mostrare/copiare.
                     Text(
                         text = ds("settings.relay.active"),
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = RiPlayText.copy(alpha = 0.85f),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = ds("settings.relay.no_ip"),
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = RiPlayText.copy(alpha = 0.5f),
                         fontSize = 11.sp,
                         lineHeight = 16.sp
                     )
                 } else {
                     Text(
                         text = ds("settings.relay.inactive"),
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = RiPlayText.copy(alpha = 0.5f),
                         fontSize = 11.sp,
                         lineHeight = 16.sp
                     )
@@ -507,14 +533,14 @@ private fun RelayServerCard() {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = ds("settings.ma.title"),
-                            color = if (DesktopMusicAssistantBridge.enabled) RiPlayAccent else Color.White,
+                            color = if (DesktopMusicAssistantBridge.enabled) RiPlayAccent else RiPlayText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = ds("settings.ma.desc"),
-                            color = Color.White.copy(alpha = 0.55f),
+                            color = RiPlayText.copy(alpha = 0.55f),
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
@@ -526,9 +552,9 @@ private fun RelayServerCard() {
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = RiPlayAccent,
                             checkedThumbColor = Color(0xFF0B0B10),
-                            uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                            uncheckedThumbColor = Color.White.copy(alpha = 0.75f),
-                            uncheckedBorderColor = Color.White.copy(alpha = 0.18f)
+                            uncheckedTrackColor = RiPlayText.copy(alpha = 0.12f),
+                            uncheckedThumbColor = RiPlayText.copy(alpha = 0.75f),
+                            uncheckedBorderColor = RiPlayText.copy(alpha = 0.18f)
                         )
                     )
                 }
@@ -557,7 +583,7 @@ private fun RelayAddressRow(
     ) {
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.55f),
+            color = RiPlayText.copy(alpha = 0.55f),
             fontSize = 11.sp
         )
         Text(
@@ -583,14 +609,14 @@ private fun DataTab(coroutineScope: kotlinx.coroutines.CoroutineScope) {
 
         Text(
             text = ds("settings.data.info"),
-            color = Color.White.copy(alpha = 0.6f),
+            color = RiPlayText.copy(alpha = 0.6f),
             fontSize = 13.sp,
             lineHeight = 19.sp
         )
 
         Text(
             text = ds("settings.data.db_path", "path" to DesktopBackup.dbPathLabel()),
-            color = Color.White.copy(alpha = 0.35f),
+            color = RiPlayText.copy(alpha = 0.35f),
             fontSize = 11.sp
         )
 
@@ -599,7 +625,7 @@ private fun DataTab(coroutineScope: kotlinx.coroutines.CoroutineScope) {
             // ESPORTA
             Text(
                 text = ds("settings.data.export_backup"),
-                color = if (busy) Color.White.copy(alpha = 0.4f) else Color.Black,
+                color = if (busy) RiPlayText.copy(alpha = 0.4f) else Color.Black,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -626,12 +652,12 @@ private fun DataTab(coroutineScope: kotlinx.coroutines.CoroutineScope) {
             // IMPORTA
             Text(
                 text = ds("settings.data.import_backup"),
-                color = if (busy) Color.White.copy(alpha = 0.4f) else Color.White,
+                color = if (busy) RiPlayText.copy(alpha = 0.4f) else RiPlayText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (busy) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.16f))
+                    .background(if (busy) RiPlayText.copy(alpha = 0.08f) else RiPlayText.copy(alpha = 0.16f))
                     .clickable(enabled = !busy) {
                         coroutineScope.launch {
                             busy = true
@@ -716,7 +742,7 @@ private fun ZoundHubCard(coroutineScope: kotlinx.coroutines.CoroutineScope) {
                     ds("settings.zoundhub.never")
             },
             color = if (state.status == ZoundHubCatalogState.Status.Failed) Color(0xFFFFC107)
-                    else Color.White.copy(alpha = 0.55f),
+                    else RiPlayText.copy(alpha = 0.55f),
             fontSize = 12.sp
         )
 
@@ -725,7 +751,7 @@ private fun ZoundHubCard(coroutineScope: kotlinx.coroutines.CoroutineScope) {
                 ds("settings.zoundhub.updating")
             else ds("settings.zoundhub.update_now"),
             color = if (refreshing || state.status == ZoundHubCatalogState.Status.Loading)
-                Color.White.copy(alpha = 0.4f)
+                RiPlayText.copy(alpha = 0.4f)
             else Color.Black,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -975,7 +1001,7 @@ private fun AccountsTab() {
 
         Text(
             text = ds("settings.accounts.info"),
-            color = Color.White.copy(alpha = 0.6f),
+            color = RiPlayText.copy(alpha = 0.6f),
             fontSize = 13.sp,
             lineHeight = 19.sp
         )
@@ -986,7 +1012,7 @@ private fun AccountsTab() {
                 ds("settings.accounts.logged_as", "name" to (account?.name ?: "YouTube Music"))
             else
                 ds("settings.accounts.not_logged"),
-            color = if (logged) RiPlayAccent else Color.White.copy(alpha = 0.7f),
+            color = if (logged) RiPlayAccent else RiPlayText.copy(alpha = 0.7f),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
@@ -999,7 +1025,7 @@ private fun AccountsTab() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(RiPlayText.copy(alpha = 0.06f))
                     .padding(12.dp)
             ) {
                 account?.thumbnailUrl?.let { url ->
@@ -1012,17 +1038,17 @@ private fun AccountsTab() {
                 Column {
                     Text(
                         text = account?.name ?: "YouTube Music",
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     account?.email?.takeIf { it.isNotBlank() }?.let {
-                        Text(text = it, color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                        Text(text = it, color = RiPlayText.copy(alpha = 0.5f), fontSize = 12.sp)
                     }
                     if (verifying)
                         Text(
                             text = ds("settings.accounts.verifying"),
-                            color = Color.White.copy(alpha = 0.4f),
+                            color = RiPlayText.copy(alpha = 0.4f),
                             fontSize = 11.sp
                         )
                 }
@@ -1058,12 +1084,12 @@ private fun AccountsTab() {
                 // ESCI
                 Text(
                     text = ds("settings.accounts.logout"),
-                    color = Color.White,
+                    color = RiPlayText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.16f))
+                        .background(RiPlayText.copy(alpha = 0.16f))
                         .clickable {
                             DesktopAccountManager.logout()
                             account = null
@@ -1096,7 +1122,7 @@ private fun AccountsTab() {
         if (showSelector && cachedAccounts.isNotEmpty()) {
             Text(
                 text = ds("settings.accounts.select_account"),
-                color = Color.White,
+                color = RiPlayText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1111,7 +1137,7 @@ private fun AccountsTab() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(RiPlayText.copy(alpha = 0.08f))
                             .clickable {
                                 showSelector = false
                                 switchedOnce = true
@@ -1144,12 +1170,12 @@ private fun AccountsTab() {
                         Column {
                             Text(
                                 text = profile.name ?: profile.channelHandle ?: "YouTube Music",
-                                color = Color.White,
+                                color = RiPlayText,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             profile.email?.takeIf { it.isNotBlank() }?.let {
-                                Text(text = it, color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+                                Text(text = it, color = RiPlayText.copy(alpha = 0.5f), fontSize = 11.sp)
                             }
                         }
                         if (profile.isSelected == true ||
@@ -1166,12 +1192,12 @@ private fun AccountsTab() {
                 // mantiene l'account corrente (profilo di default) e chiude
                 Text(
                     text = ds("settings.accounts.keep_account"),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = RiPlayText.copy(alpha = 0.7f),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(RiPlayText.copy(alpha = 0.10f))
                         .clickable {
                             showSelector = false
                             loginActive = false
@@ -1185,7 +1211,7 @@ private fun AccountsTab() {
         if (loginActive && !showSelector) {
             Text(
                 text = ds("settings.accounts.login_instructions"),
-                color = Color.White.copy(alpha = 0.6f),
+                color = RiPlayText.copy(alpha = 0.6f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp
             )
@@ -1246,7 +1272,7 @@ private fun AccountsTab() {
 
             Text(
                 text = ds("settings.accounts.waiting_login"),
-                color = Color.White.copy(alpha = 0.45f),
+                color = RiPlayText.copy(alpha = 0.45f),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -1265,7 +1291,7 @@ private fun AccountsTab() {
                 }
                 Text(
                     text = ds("settings.accounts.poll_attempts", "n" to pollCount, "detail" to detail),
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = RiPlayText.copy(alpha = 0.45f),
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -1277,14 +1303,14 @@ private fun AccountsTab() {
             // diagnostica, utile se l'accesso nel browser e' gia' completato.
             Text(
                 text = ds("settings.accounts.verify_now"),
-                color = Color.White,
+                color = RiPlayText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
+                    .background(RiPlayText.copy(alpha = 0.16f))
                     .clickable {
                         if (!processing) coroutineScope.launch { processHarvest(force = true) }
                     }
@@ -1320,6 +1346,7 @@ private fun kcefStateLabel(s: KcefState): String = when (s) {
 /** tab delle Impostazioni: Generale, Aspetto, Dati, Account, Info */
 enum class SettingsTab(val labelKey: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     GENERAL("settings.tab.general", Icons.Filled.Tune),
+    PLAYER("settings.tab.player", Icons.Filled.PlayArrow),
     ASPETTO("settings.tab.appearance", Icons.Filled.Palette),
     DATA("settings.tab.data", Icons.Filled.Backup),
     ACCOUNTS("settings.tab.accounts", Icons.Filled.AccountCircle),
@@ -1337,9 +1364,26 @@ private fun AboutTab() {
         // Riga di presentazione (Android: "RiPlay <versione> by fast4x")
         Text(
             text = ds("settings.about.tagline", "version" to DesktopUpdateChecker.localVersion),
-            color = Color.White.copy(alpha = 0.85f),
+            color = RiPlayText.copy(alpha = 0.85f),
             fontSize = 14.sp
         )
+
+        // Riapre il wizard di benvenuto (onboarding del primo avvio)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(RiPlayText.copy(alpha = 0.06f))
+                .clickable { DesktopOnboarding.replay() }
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = ds("settings.about.replay_onboarding"),
+                color = RiPlayText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
 
         // Sezione AGGIORNAMENTI con controllo
         UpdatesSection()
@@ -1399,7 +1443,7 @@ private fun UpdatesSection() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.06f))
+                .background(RiPlayText.copy(alpha = 0.06f))
                 .clickable {
                     if (result is DesktopUpdateChecker.UpdateCheckResult.Checking) return@clickable
                     result = DesktopUpdateChecker.UpdateCheckResult.Checking
@@ -1409,10 +1453,10 @@ private fun UpdatesSection() {
                 }
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            Text(ds("settings.about.check_updates"), color = Color.White, fontSize = 14.sp)
+            Text(ds("settings.about.check_updates"), color = RiPlayText, fontSize = 14.sp)
             Text(
                 ds("settings.about.check_updates_info", "version" to DesktopUpdateChecker.localVersion),
-                color = Color.White.copy(alpha = 0.55f),
+                color = RiPlayText.copy(alpha = 0.55f),
                 fontSize = 12.sp
             )
         }
@@ -1421,7 +1465,7 @@ private fun UpdatesSection() {
         when (val r = result) {
             is DesktopUpdateChecker.UpdateCheckResult.Checking -> Text(
                 ds("settings.about.update_checking"),
-                color = Color.White.copy(alpha = 0.55f),
+                color = RiPlayText.copy(alpha = 0.55f),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp)
             )
@@ -1460,7 +1504,7 @@ private fun UpdatesSection() {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     ds("settings.about.update_open_releases"),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = RiPlayText.copy(alpha = 0.7f),
                     fontSize = 12.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -1470,7 +1514,7 @@ private fun UpdatesSection() {
             }
             is DesktopUpdateChecker.UpdateCheckResult.Failed, null -> if (result != null) Text(
                 ds("settings.about.update_failed"),
-                color = Color.White.copy(alpha = 0.45f),
+                color = RiPlayText.copy(alpha = 0.45f),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp)
             )
@@ -1496,13 +1540,13 @@ private fun AboutEntry(title: String, subtitle: String, url: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(RiPlayText.copy(alpha = 0.06f))
             .clickable { openInBrowser(url) }
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(title, color = Color.White, fontSize = 14.sp)
+        Text(title, color = RiPlayText, fontSize = 14.sp)
         if (subtitle.isNotBlank())
-            Text(subtitle, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+            Text(subtitle, color = RiPlayText.copy(alpha = 0.55f), fontSize = 12.sp)
     }
 }
 

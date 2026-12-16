@@ -1,4 +1,8 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
+import it.fast4x.riplay.ui.components.EmptyState
+import it.fast4x.riplay.ui.components.SkeletonList
 
 import it.fast4x.riplay.i18n.ds
 
@@ -125,7 +129,11 @@ fun SearchPage(
     onPlaylistClick: (String) -> Unit,
     // STEP 3ad: click su una riga PODCAST = apre il dettaglio podcast
     // (DesktopDetail.Podcast -> PodcastScreen, episodi via podcastPage)
-    onPodcastClick: (browseId: String, title: String?) -> Unit = { _, _ -> }
+    onPodcastClick: (browseId: String, title: String?) -> Unit = { _, _ -> },
+    // Query iniziale richiesta dall'esterno (Command Palette): impostata e
+    // inviata subito, poi segnalata come consumata.
+    initialQuery: String? = null,
+    onInitialQueryConsumed: () -> Unit = {}
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -339,6 +347,15 @@ fun SearchPage(
         }
     }
 
+    // Query arrivata dalla Command Palette (Ctrl+K): esegue la ricerca
+    LaunchedEffect(initialQuery) {
+        val q = initialQuery?.trim()
+        if (!q.isNullOrEmpty()) {
+            submit(q)
+            onInitialQueryConsumed()
+        }
+    }
+
     // STEP 3ac: PREFERITI playlist/podcast dalla riga dei risultati (stessa
     // semantica del bookmark nella pagina di dettaglio: la playlist entra
     // nel db e i brani vengono scaricati in background.
@@ -407,7 +424,7 @@ fun SearchPage(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White.copy(alpha = 0.07f))
+                .background(RiPlayText.copy(alpha = 0.07f))
                 .clickable { }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
@@ -422,14 +439,14 @@ fun SearchPage(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                textStyle = TextStyle(color = RiPlayText, fontSize = 16.sp),
                 cursorBrush = SolidColor(RiPlayAccent),
                 decorationBox = { inner ->
                     Box {
                         if (query.text.isEmpty())
                             Text(
                                 ds("search.hint"),
-                                color = Color.White.copy(alpha = 0.35f),
+                                color = RiPlayText.copy(alpha = 0.35f),
                                 fontSize = 15.sp,
                                 maxLines = 1
                             )
@@ -451,7 +468,7 @@ fun SearchPage(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = ds("search.clear"),
-                    tint = Color.White.copy(alpha = 0.5f),
+                    tint = RiPlayText.copy(alpha = 0.5f),
                     modifier = Modifier
                         .size(18.dp)
                         .clickable {
@@ -474,7 +491,7 @@ fun SearchPage(
                 if (history.isNotEmpty()) {
                     Text(
                         ds("search.recent"),
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -491,13 +508,13 @@ fun SearchPage(
                             Icon(
                                 Icons.Filled.History,
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.4f),
+                                tint = RiPlayText.copy(alpha = 0.4f),
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 entry.query,
-                                color = Color.White.copy(alpha = 0.75f),
+                                color = RiPlayText.copy(alpha = 0.75f),
                                 fontSize = 14.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -510,7 +527,7 @@ fun SearchPage(
                     Spacer(Modifier.size(14.dp))
                     Text(
                         ds("search.suggestions"),
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -527,13 +544,13 @@ fun SearchPage(
                             Icon(
                                 Icons.Filled.Search,
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.4f),
+                                tint = RiPlayText.copy(alpha = 0.4f),
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 suggestion,
-                                color = Color.White.copy(alpha = 0.75f),
+                                color = RiPlayText.copy(alpha = 0.75f),
                                 fontSize = 14.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -546,7 +563,7 @@ fun SearchPage(
                     Spacer(Modifier.size(8.dp))
                     Text(
                         "Digita per cercare brani, video, album, artisti, playlist e podcast su YouTube Music.\n\nLa cronologia delle ricerche viene salvata qui (come sull'app Android).",
-                        color = Color.White.copy(alpha = 0.4f),
+                        color = RiPlayText.copy(alpha = 0.4f),
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
@@ -564,12 +581,12 @@ fun SearchPage(
                     val active = tab == activeTab
                     Text(
                         text = tab.label,
-                        color = if (active) Color.Black else Color.White.copy(alpha = 0.8f),
+                        color = if (active) Color.Black else RiPlayText.copy(alpha = 0.8f),
                         fontSize = 13.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (active) RiPlayAccent else Color.White.copy(alpha = 0.08f))
+                            .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
                             .clickable { activeTab = tab }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     )
@@ -600,7 +617,14 @@ fun SearchPage(
                                         onLongClick = {},
                                         onClick = { onPlayCollection(songsInResults, clickedSong) }
                                     ),
-                                onAddToQueue = { onAddToQueue(clickedSong) }
+                                onAddToQueue = { onAddToQueue(clickedSong) },
+                                contextActions = rememberSongContextActions(
+                                    title = clickedSong.title,
+                        songForPlaylist = clickedSong,
+                                    videoId = clickedSong.id,
+                                    onPlay = { onPlayCollection(songsInResults, clickedSong) },
+                                    onAddToQueue = { onAddToQueue(clickedSong) }
+                                )
                             )
                         }
                     }
@@ -625,7 +649,14 @@ fun SearchPage(
                                         onLongClick = {},
                                         onClick = { onPlayCollection(videosInResults, videoSong) }
                                     ),
-                                onAddToQueue = { onAddToQueue(videoSong) }
+                                onAddToQueue = { onAddToQueue(videoSong) },
+                                contextActions = rememberSongContextActions(
+                                    title = videoSong.title,
+                        songForPlaylist = videoSong,
+                                    videoId = videoSong.id,
+                                    onPlay = { onPlayCollection(videosInResults, videoSong) },
+                                    onAddToQueue = { onAddToQueue(videoSong) }
+                                )
                             )
                         }
                     }
@@ -681,7 +712,7 @@ fun SearchPage(
                                     if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                                     contentDescription = if (saved) ds("detail.playlist_favorite_ok")
                                     else ds("detail.playlist_favorite_add"),
-                                    tint = if (saved) RiPlayAccent else Color.White.copy(alpha = 0.6f),
+                                    tint = if (saved) RiPlayAccent else RiPlayText.copy(alpha = 0.6f),
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -720,7 +751,7 @@ fun SearchPage(
                                     if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                                     contentDescription = if (saved) ds("detail.playlist_favorite_ok")
                                     else ds("detail.playlist_favorite_add"),
-                                    tint = if (saved) RiPlayAccent else Color.White.copy(alpha = 0.6f),
+                                    tint = if (saved) RiPlayAccent else RiPlayText.copy(alpha = 0.6f),
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -733,9 +764,20 @@ fun SearchPage(
                     item {
                         Text(
                             "Nessun risultato per \"$submitted\" in \"${activeTab.label}\".",
-                            color = Color.White.copy(alpha = 0.4f),
+                            color = RiPlayText.copy(alpha = 0.4f),
                             fontSize = 13.sp,
                             modifier = Modifier.padding(vertical = 20.dp)
+                        )
+                    }
+                }
+
+                // stato vuoto: ricerca completata senza risultati per il filtro attivo
+                if (!loading && currentCount() == 0 && submitted.isNotBlank()) {
+                    item {
+                        EmptyState(
+                            icon = Icons.Filled.Search,
+                            title = ds("search.no_results"),
+                            subtitle = ds("search.no_results_hint")
                         )
                     }
                 }
@@ -768,14 +810,8 @@ fun SearchPage(
                     }
                 } else if (loading && currentCount() == 0) {
                     item {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 20.dp)
-                        ) {
-                            Loader()
-                        }
+                        // Primo caricamento: righe segnaposto invece del loader circolare
+                        SkeletonList(rows = 6)
                     }
                 }
             }

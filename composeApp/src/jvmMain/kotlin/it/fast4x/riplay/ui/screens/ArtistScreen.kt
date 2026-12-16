@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.screens
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import androidx.compose.animation.AnimatedVisibility
 import it.fast4x.riplay.i18n.ds
@@ -467,7 +469,7 @@ fun ArtistScreen(
                                 stringResource(Res.string.artist_subscribers),
                                 subscribers
                             ),
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = RiPlayText.copy(alpha = 0.6f),
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center
                         )
@@ -614,7 +616,14 @@ fun ArtistScreen(
                                     },
                                 onAddToQueue = onAddToQueue?.let { action ->
                                     { action(song.asSong) }
-                                }
+                                },
+                                contextActions = rememberSongContextActions(
+                                    title = song.asSong.title,
+                        songForPlaylist = song.asSong,
+                                    videoId = song.asSong.id,
+                                    onPlay = { onSongClick(song.asSong) },
+                                    onAddToQueue = onAddToQueue?.let { action -> { action(song.asSong) } }
+                                )
                             )
 
                         }
@@ -828,7 +837,7 @@ fun ArtistScreen(
 
                     Image(
                         painter = painterResource(Res.drawable.translate),
-                        colorFilter = ColorFilter.tint(if (translateEnabled) Color.White else Color.Gray),
+                        colorFilter = ColorFilter.tint(if (translateEnabled) RiPlayText else Color.Gray),
                         contentDescription = null,
                         modifier = Modifier
                             .size(20.dp)
@@ -867,7 +876,7 @@ fun ArtistScreen(
                             text = "“ $translatedText „",
                             style = TextStyle(
                                 fontSize = typography.titleSmall.fontSize,
-                                color = Color.White,
+                                color = RiPlayText,
                                 textAlign = TextAlign.Start
                             )
                         )
@@ -878,7 +887,7 @@ fun ArtistScreen(
                                 style = TextStyle(
                                     fontSize = typography.titleSmall.fontSize,
                                     fontWeight = typography.titleSmall.fontWeight,
-                                    color = Color.White,
+                                    color = RiPlayText,
                                     textAlign = TextAlign.Start
                                 )
                             )

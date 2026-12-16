@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayPanel
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
 
@@ -99,7 +101,7 @@ fun PlayQueuePanel(
             // STEP 3k n.5 (player full): il pannello inizia SOTTO la barra
             // superiore; nella colonna destra (step3m) topPadding = 0.
             .padding(top = topPadding)
-            .background(Color(0xF2101110))
+            .background(RiPlayPanel)
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +114,7 @@ fun PlayQueuePanel(
             Spacer(Modifier.width(9.dp))
             Text(
                 ds("queue.title", "n" to queue.size),
-                color = Color.White,
+                color = RiPlayText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -128,7 +130,7 @@ fun PlayQueuePanel(
                     contentDescription = if (autoRadioEnabled) ds("queue.autoradio_on")
                     else ds("queue.autoradio_off"),
                     tint = if (autoRadioEnabled) RiPlayAccent
-                    else Color.White.copy(alpha = 0.4f),
+                    else RiPlayText.copy(alpha = 0.4f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -140,7 +142,7 @@ fun PlayQueuePanel(
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = ds("queue.clear"),
-                        tint = Color.White.copy(alpha = 0.6f),
+                        tint = RiPlayText.copy(alpha = 0.6f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -153,7 +155,7 @@ fun PlayQueuePanel(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = ds("queue.close_panel"),
-                    tint = Color.White,
+                    tint = RiPlayText,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -163,7 +165,7 @@ fun PlayQueuePanel(
 
         Text(
             ds("queue.drag_handle"),
-            color = Color.White.copy(alpha = 0.3f),
+            color = RiPlayText.copy(alpha = 0.3f),
             fontSize = 11.sp
         )
 
@@ -172,7 +174,7 @@ fun PlayQueuePanel(
         if (queue.isEmpty()) {
             Text(
                 "La coda \u00e8 vuota.\n\nAggiungi i brani con il pulsante + accanto al titolo nelle liste (Ricerca, Songs, album, artista, playlist), oppure premi Radio per i brani simili. Cliccando una canzone dentro un ALBUM entra in coda tutto l'album.",
-                color = Color.White.copy(alpha = 0.4f),
+                color = RiPlayText.copy(alpha = 0.4f),
                 fontSize = 13.sp,
                 lineHeight = 19.sp
             )
@@ -209,7 +211,7 @@ fun PlayQueuePanel(
                             Icon(
                                 Icons.Filled.DragHandle,
                                 contentDescription = ds("queue.drag"),
-                                tint = Color.White.copy(alpha = if (isDragging) 0.9f else 0.35f),
+                                tint = RiPlayText.copy(alpha = if (isDragging) 0.9f else 0.35f),
                                 modifier = Modifier
                                     .size(22.dp)
                                     .draggableHandle()
@@ -227,7 +229,7 @@ fun PlayQueuePanel(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     queued.song.title,
-                                    color = if (isPlaying) RiPlayAccent else Color.White,
+                                    color = if (isPlaying) RiPlayAccent else RiPlayText,
                                     fontSize = 14.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -235,7 +237,7 @@ fun PlayQueuePanel(
                                 queued.song.artistsText?.let {
                                     Text(
                                         it,
-                                        color = Color.White.copy(alpha = 0.5f),
+                                        color = RiPlayText.copy(alpha = 0.5f),
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -259,7 +261,7 @@ fun PlayQueuePanel(
                                 Icon(
                                     Icons.Filled.Close,
                                     contentDescription = ds("queue.remove"),
-                                    tint = Color.White.copy(alpha = 0.5f),
+                                    tint = RiPlayText.copy(alpha = 0.5f),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

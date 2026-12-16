@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.DesktopI18n
 
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowScope
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.theme.RiPlaySurface
 import org.jetbrains.compose.resources.painterResource
 import riplay.composeapp.generated.resources.Res
 import riplay.composeapp.generated.resources.app_icon
@@ -110,7 +112,7 @@ fun RiPlayWindowTitleBar(
         modifier
             .fillMaxWidth()
             .height(38.dp)
-            .background(Color(0xFF0A0C0A)),
+            .background(RiPlaySurface),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Zona trascinabile (logo + titolo + tutto lo spazio libero):
@@ -131,7 +133,7 @@ fun RiPlayWindowTitleBar(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "RiPlay",
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = RiPlayText.copy(alpha = 0.85f),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -190,7 +192,7 @@ private fun WindowControlButton(
     var hover by remember { mutableStateOf(false) }
     val bg = when {
         danger && hover -> Color(0xFFE81123)
-        hover -> Color.White.copy(alpha = 0.10f)
+        hover -> RiPlayText.copy(alpha = 0.10f)
         else -> Color.Transparent
     }
     Box(
@@ -204,7 +206,7 @@ private fun WindowControlButton(
         Icon(
             icon,
             contentDescription = label,
-            tint = Color.White.copy(alpha = if (danger && hover) 1f else 0.72f),
+            tint = RiPlayText.copy(alpha = if (danger && hover) 1f else 0.72f),
             modifier = Modifier.size(15.dp)
         )
     }
@@ -323,14 +325,14 @@ private fun LanguageSelectorButton() {
             Modifier
                 .fillMaxHeight()
                 .width(38.dp)
-                .background(if (open) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                .background(if (open) RiPlayText.copy(alpha = 0.10f) else Color.Transparent)
                 .clickable { open = !open },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Outlined.Language,
                 contentDescription = ds("settings.language"),
-                tint = Color.White.copy(alpha = 0.72f),
+                tint = RiPlayText.copy(alpha = 0.72f),
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -343,7 +345,7 @@ private fun LanguageSelectorButton() {
                 text = {
                     Text(
                         ds("settings.system") + " (" + ds("settings.language") + ")",
-                        color = if (current == Languages.System) RiPlayAccent else Color.White,
+                        color = if (current == Languages.System) RiPlayAccent else RiPlayText,
                         fontSize = 13.sp
                     )
                 },
@@ -362,7 +364,7 @@ private fun LanguageSelectorButton() {
                     text = {
                         Text(
                             lang.nativeName,
-                            color = if (current == lang) RiPlayAccent else Color.White,
+                            color = if (current == lang) RiPlayAccent else RiPlayText,
                             fontSize = 13.sp
                         )
                     },

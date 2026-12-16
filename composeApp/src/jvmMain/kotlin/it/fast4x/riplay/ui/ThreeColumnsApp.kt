@@ -1,13 +1,62 @@
 package it.fast4x.riplay.ui
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import it.fast4x.riplay.styling.DesktopAccent
+import it.fast4x.riplay.styling.DesktopAppearance
+import it.fast4x.riplay.styling.DesktopThemeMode
+import it.fast4x.riplay.utils.DesktopEqualizer
+import it.fast4x.riplay.utils.DesktopOnboarding
+import it.fast4x.riplay.utils.DesktopPlayerSettings
+import it.fast4x.riplay.utils.DesktopRepeatMode
+import it.fast4x.riplay.utils.DesktopShortcuts
+import it.fast4x.riplay.ui.components.AddToPlaylistDialog
+import it.fast4x.riplay.ui.components.CommandPaletteOverlay
+import it.fast4x.riplay.ui.components.DesktopOnboardingOverlay
+import it.fast4x.riplay.ui.components.PaletteCommand
+import it.fast4x.riplay.ui.components.ShortcutsCheatSheetOverlay
+import it.fast4x.riplay.ui.pages.HistoryPage
+import it.fast4x.riplay.ui.pages.NewReleasesPage
+import it.fast4x.riplay.ui.pages.SettingsTab
+import it.fast4x.riplay.ui.pages.StatisticsPage
+import androidx.compose.foundation.focusable
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import it.fast4x.riplay.ui.theme.RiPlayBackground
+import it.fast4x.riplay.ui.theme.RiPlayDivider
+import it.fast4x.riplay.ui.theme.RiPlayPanel
+import it.fast4x.riplay.ui.theme.RiPlaySurface
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -158,6 +207,11 @@ fun ThreeColumnsApp(
         true
     }
 
+    // Equalizer: applicato al controller VLCJ (motore locale) a ogni cambio
+    LaunchedEffect(DesktopEqualizer.enabled, DesktopEqualizer.preset) {
+        DesktopEqualizer.applyTo(playerManager.vlcj)
+    }
+
     var updateAvailable by remember { mutableStateOf<DesktopUpdateChecker.UpdateCheckResult.Available?>(null) }
     var updateBannerClosed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -169,6 +223,48 @@ fun ThreeColumnsApp(
 
     var currentSection by remember { mutableStateOf(DesktopSection.HOME) }
     var detailPage by remember { mutableStateOf<DesktopDetail?>(null) }
+    // Tab iniziale delle Impostazioni (usata dall'onboarding: Account/Aspetto)
+    var settingsInitialTab by remember { mutableStateOf(SettingsTab.GENERAL) }
+    // Query di ricerca in arrivo dalla Command Palette (Ctrl+K)
+    var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
+    // Focus del contenuto radice: riceve le scorciatoie non consumate dai campi di testo
+    val rootFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        delay(350)
+        runCatching { rootFocusRequester.requestFocus() }
+    }
+    // Pool del ciclo di riproduzione per repeat ALL (brani passati per la coda)
+    val repeatPool = remember { mutableStateListOf<Song>() }
+    fun registerRepeat(song: Song) {
+        if (repeatPool.none { it.id == song.id }) {
+            repeatPool.add(song)
+            if (repeatPool.size > 200) repeatPool.removeAt(0)
+        }
+    }
+
+    // Tema "Sistema": ricontrolla periodicamente il tema del sistema operativo
+    // (Windows: registro, macOS: defaults, Linux: gsettings) e aggiorna la UI.
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            delay(5_000L)
+            if (DesktopAppearance.mode == DesktopThemeMode.System) {
+                DesktopAppearance.refreshSystemTheme()
+            }
+        }
+    }
+
+    // Accent dinamico dalla copertina (opzione in Aspetto): a ogni cambio brano
+    // estrae il colore dominante dell'artwork e lo applica a tutta la UI.
+    LaunchedEffect(nowPlayingSong?.thumbnailUrl, DesktopAppearance.dynamicCoverAccent) {
+        if (!DesktopAppearance.dynamicCoverAccent) return@LaunchedEffect
+        val url = nowPlayingSong?.thumbnailUrl
+        if (url.isNullOrBlank()) return@LaunchedEffect
+        val extracted = DesktopAppearance.extractCoverAccent(url)
+        if (extracted != null) {
+            DesktopAppearance.coverAccentState.value = extracted
+            println("[RiPlay-Appearance] accent dalla copertina: ${DesktopAccent.toHex(extracted)}")
+        }
+    }
 
     var playerExpanded by remember { mutableStateOf(false) }
 
@@ -197,6 +293,7 @@ fun ThreeColumnsApp(
     fun playFromQueue(song: Song) {
         val idx = playQueue.indexOfFirst { it.song.id == song.id }
         if (idx >= 0) playingUid = playQueue[idx].uid
+        registerRepeat(song)
         pushHistory(song.id)
         videoId = song.id
         coroutineScope.launch {
@@ -207,13 +304,39 @@ fun ThreeColumnsApp(
 
     val advanceQueue: () -> Unit = {
         val endedId = videoId
-        val markedIdx = playingUid
-            ?.let { uid -> playQueue.indexOfFirst { it.uid == uid } } ?: -1
-        if (markedIdx >= 0 && playQueue[markedIdx].song.id == endedId) {
-            playQueue.removeAt(markedIdx)
-            playingUid = null
+        // Repeat ONE: riavvia il brano corrente da capo senza consumare la coda
+        val handledRepeatOne = if (
+            DesktopPlayerSettings.repeatMode == DesktopRepeatMode.One && endedId.isNotBlank()
+        ) {
+            val restarted = runCatching {
+                playerManager.active.seekTo(0L)
+                playerManager.active.play()
+                true
+            }.getOrDefault(false)
+            if (restarted) println("[RiPlay-Queue] repeat ONE: riavvio '$endedId'")
+            restarted
+        } else false
+
+        if (!handledRepeatOne) {
+            val markedIdx = playingUid
+                ?.let { uid -> playQueue.indexOfFirst { it.uid == uid } } ?: -1
+            if (markedIdx >= 0 && playQueue[markedIdx].song.id == endedId) {
+                playQueue.removeAt(markedIdx)
+                playingUid = null
+            }
+            // Repeat ALL: a coda esaurita si ricomincia dal pool di sessione
+            if (playQueue.isEmpty() &&
+                DesktopPlayerSettings.repeatMode == DesktopRepeatMode.All &&
+                repeatPool.isNotEmpty()
+            ) {
+                val refill = if (DesktopPlayerSettings.shuffleEnabled) repeatPool.shuffled() else repeatPool.toList()
+                refill.forEach { s -> playQueue.add(makeQueued(s)) }
+                println("[RiPlay-Queue] repeat ALL: ricarico ${playQueue.size} brani del ciclo")
+            }
+            // Shuffle: il prossimo brano viene scelto a caso tra quelli in coda
+            val next = if (DesktopPlayerSettings.shuffleEnabled) playQueue.randomOrNull() else playQueue.firstOrNull()
+            next?.let { playFromQueue(it.song) }
         }
-        playQueue.firstOrNull()?.let { playFromQueue(it.song) }
     }
     autoAdvanceRef.value = advanceQueue
 
@@ -326,6 +449,7 @@ fun ThreeColumnsApp(
 
     val onAddToQueue: (Song) -> Unit = { song ->
         playQueue.add(makeQueued(song))
+        registerRepeat(song)
         coroutineScope.launch { db.upsert(song) }
         println("ThreeColumnsApp addToQueue '${song.title}' (coda: ${playQueue.size})")
     }
@@ -334,9 +458,10 @@ fun ThreeColumnsApp(
         val toAdd = songs
             .distinctBy { it.id }
             .filter { s -> playQueue.none { it.song.id == s.id } }
-            .take(QUEUE_MAX_ITEMS)
+            .take(DesktopPlayerSettings.maxQueueItems)
         toAdd.forEach { s ->
             playQueue.add(makeQueued(s))
+            registerRepeat(s)
             coroutineScope.launch { db.upsert(s) }
         }
         println("ThreeColumnsApp enqueueAll +${toAdd.size} brani (coda: ${playQueue.size})")
@@ -358,12 +483,14 @@ fun ThreeColumnsApp(
         val startItem = makeQueued(start)
         playQueue.add(startItem)
         playingUid = startItem.uid
+        registerRepeat(start)
         songs
             .filter { it.id != start.id }
             .distinctBy { it.id }
-            .take(QUEUE_MAX_ITEMS)
+            .take(DesktopPlayerSettings.maxQueueItems)
             .forEach { s ->
                 playQueue.add(makeQueued(s))
+                registerRepeat(s)
                 coroutineScope.launch { db.upsert(s) }
             }
         onSongClickOnline(start)
@@ -374,16 +501,11 @@ fun ThreeColumnsApp(
     var radioLoading by remember { mutableStateOf(false) }
     var radioFeedback by remember { mutableStateOf<String?>(null) }
 
-    // Interruttore auto-radio (default ACCESO, scelta utente)
-    var autoRadioEnabled by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        autoRadioEnabled = loadAutoRadioEnabled()
-        println("[RiPlay-AutoRadio] preferenza caricata: $autoRadioEnabled")
-    }
+    // Interruttore auto-radio (persistito in DesktopPlayerSettings, tab Player)
+    val autoRadioEnabled = DesktopPlayerSettings.autoRadioEnabled
     val onToggleAutoRadio: () -> Unit = {
-        autoRadioEnabled = !autoRadioEnabled
-        saveAutoRadioEnabled(autoRadioEnabled)
-        println("[RiPlay-AutoRadio] interruttore: $autoRadioEnabled")
+        DesktopPlayerSettings.setAutoRadio(!DesktopPlayerSettings.autoRadioEnabled)
+        println("[RiPlay-AutoRadio] interruttore: ${DesktopPlayerSettings.autoRadioEnabled}")
     }
 
     fun requestRadioSongs(auto: Boolean) {
@@ -567,7 +689,138 @@ fun ThreeColumnsApp(
         )
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // Navigazione centralizzata (usata da rail, palette e scorciatoie)
+    val navigateTo: (DesktopSection, SettingsTab?) -> Unit = { section, tab ->
+        currentSection = section
+        detailPage = null
+        if (tab != null) settingsInitialTab = tab
+        else if (section == DesktopSection.SETTINGS) settingsInitialTab = SettingsTab.GENERAL
+    }
+
+    // Scorciatoie a livello Compose (bubble phase: i campi di testo le
+    // consumano per prime, quindi Spazio/lettere non disturbano la digitazione)
+    val handleRootKey: (KeyEvent) -> Boolean = { event ->
+        if (event.type != KeyEventType.KeyDown) {
+            false
+        } else if (DesktopShortcuts.paletteVisibleState.value ||
+            DesktopShortcuts.cheatSheetVisibleState.value ||
+            DesktopOnboarding.visibleState.value
+        ) {
+            if (event.key == Key.Escape) {
+                DesktopShortcuts.hideOverlays()
+                true
+            } else false
+        } else {
+            val ctrl = event.isCtrlPressed
+            val shift = event.isShiftPressed
+            when {
+                ctrl && event.key == Key.K -> {
+                    DesktopShortcuts.togglePalette(); true
+                }
+                event.key == Key.F1 -> {
+                    DesktopShortcuts.toggleCheatSheet(); true
+                }
+                event.key == Key.Spacebar -> DesktopPlaybackHub.togglePlayPause()
+                ctrl && event.key == Key.DirectionRight -> {
+                    onHistoryNext(); true
+                }
+                ctrl && event.key == Key.DirectionLeft -> {
+                    onHistoryPrevious(); true
+                }
+                shift && event.key == Key.DirectionRight -> DesktopPlaybackHub.seekBy(5_000L)
+                shift && event.key == Key.DirectionLeft -> DesktopPlaybackHub.seekBy(-5_000L)
+                ctrl && event.key == Key.DirectionUp -> DesktopPlaybackHub.adjustVolume(0.05f)
+                ctrl && event.key == Key.DirectionDown -> DesktopPlaybackHub.adjustVolume(-0.05f)
+                ctrl && event.key == Key.F -> {
+                    navigateTo(DesktopSection.SEARCH, null); true
+                }
+                !ctrl && !shift && event.key == Key.S -> {
+                    DesktopPlayerSettings.setShuffleEnabled(!DesktopPlayerSettings.shuffleEnabled); true
+                }
+                !ctrl && !shift && event.key == Key.R -> {
+                    DesktopPlayerSettings.cycleRepeatMode(); true
+                }
+                !ctrl && !shift && event.key == Key.Q -> {
+                    queuePanelOpen = !queuePanelOpen; true
+                }
+                else -> false
+            }
+        }
+    }
+
+    // Comandi della Command Palette (Ctrl+K): navigazione, impostazioni,
+    // riproduzione, aspetto e guida scorciatoie.
+    val paletteCommands: List<PaletteCommand> = buildList {
+        val navSub = ds("palette.group.navigation")
+        add(PaletteCommand("nav_home", ds("nav.home"), navSub, icon = Icons.Filled.Home, keywords = "home avvio inizio", run = { navigateTo(DesktopSection.HOME, null) }))
+        add(PaletteCommand("nav_new", ds("nav.new_releases"), navSub, icon = Icons.Filled.NewReleases, keywords = "nuove uscite novita album", run = { navigateTo(DesktopSection.NEW_RELEASES, null) }))
+        add(PaletteCommand("nav_search", ds("nav.search"), navSub, icon = Icons.Filled.Search, keywords = "cerca ricerca", run = { navigateTo(DesktopSection.SEARCH, null) }))
+        add(PaletteCommand("nav_songs", ds("nav.songs"), navSub, icon = Icons.Filled.QueueMusic, keywords = "brani canzoni", run = { navigateTo(DesktopSection.SONGS, null) }))
+        add(PaletteCommand("nav_artists", ds("nav.artists"), navSub, icon = Icons.Filled.AccountCircle, keywords = "artisti", run = { navigateTo(DesktopSection.ARTISTS, null) }))
+        add(PaletteCommand("nav_albums", ds("nav.albums"), navSub, icon = Icons.Filled.LibraryMusic, keywords = "album", run = { navigateTo(DesktopSection.ALBUMS, null) }))
+        add(PaletteCommand("nav_playlists", ds("nav.playlists"), navSub, icon = Icons.Filled.LibraryMusic, keywords = "playlist", run = { navigateTo(DesktopSection.PLAYLISTS, null) }))
+        add(PaletteCommand("nav_local", ds("nav.local"), navSub, icon = Icons.Filled.Folder, keywords = "locali file cartelle", run = { navigateTo(DesktopSection.LOCAL, null) }))
+        add(PaletteCommand("nav_stats", ds("nav.statistics"), navSub, icon = Icons.Filled.GraphicEq, keywords = "statistiche ascolti", run = { navigateTo(DesktopSection.STATISTICS, null) }))
+        add(PaletteCommand("nav_history", ds("nav.history"), navSub, icon = Icons.Filled.History, keywords = "cronologia storico", run = { navigateTo(DesktopSection.HISTORY, null) }))
+        add(PaletteCommand("nav_settings", ds("nav.settings"), navSub, icon = Icons.Filled.Settings, keywords = "impostazioni preferenze", run = { navigateTo(DesktopSection.SETTINGS, null) }))
+
+        val settingsSub = ds("nav.settings")
+        add(PaletteCommand("tab_general", ds("settings.tab.general"), settingsSub, icon = Icons.Filled.Tune, keywords = "generale", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.GENERAL) }))
+        add(PaletteCommand("tab_player", ds("settings.tab.player"), settingsSub, icon = Icons.Filled.PlayArrow, keywords = "player equalizer shuffle", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.PLAYER) }))
+        add(PaletteCommand("tab_appearance", ds("settings.tab.appearance"), settingsSub, icon = Icons.Filled.Palette, keywords = "aspetto tema colori", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.ASPETTO) }))
+        add(PaletteCommand("tab_data", ds("settings.tab.data"), settingsSub, icon = Icons.Filled.Folder, keywords = "dati backup", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.DATA) }))
+        add(PaletteCommand("tab_accounts", ds("settings.tab.accounts"), settingsSub, icon = Icons.Filled.AccountCircle, keywords = "account login webdav lastfm", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.ACCOUNTS) }))
+        add(PaletteCommand("tab_about", ds("settings.tab.about"), settingsSub, icon = Icons.Filled.Info, keywords = "info aggiornamenti about", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.ABOUT) }))
+
+        val playSub = ds("palette.group.playback")
+        add(PaletteCommand("playpause", ds("palette.action.playpause"), playSub, hint = "Space", icon = Icons.Filled.PlayArrow, keywords = "play pausa riproduci", run = { DesktopPlaybackHub.togglePlayPause() }))
+        add(PaletteCommand("next", ds("player.next"), playSub, hint = "Ctrl+→", icon = Icons.Filled.QueueMusic, keywords = "successivo avanti next", run = { onHistoryNext() }))
+        add(PaletteCommand("prev", ds("player.previous"), playSub, hint = "Ctrl+←", icon = Icons.Filled.QueueMusic, keywords = "precedente indietro previous", run = { onHistoryPrevious() }))
+        add(
+            PaletteCommand(
+                "shuffle",
+                if (DesktopPlayerSettings.shuffleEnabled) ds("palette.action.shuffle_off")
+                else ds("palette.action.shuffle_on"),
+                playSub, hint = "S", icon = Icons.Filled.Shuffle, keywords = "shuffle casuale random",
+                run = { DesktopPlayerSettings.setShuffleEnabled(!DesktopPlayerSettings.shuffleEnabled) }
+            )
+        )
+        add(
+            PaletteCommand(
+                "repeat",
+                ds("palette.action.repeat", "mode" to ds("settings.player.repeat.${DesktopPlayerSettings.repeatMode.key}")),
+                playSub, hint = "R", icon = Icons.Filled.Repeat, keywords = "repeat ripeti loop ciclo",
+                run = { DesktopPlayerSettings.cycleRepeatMode() }
+            )
+        )
+        add(PaletteCommand("queue", ds("palette.action.queue"), playSub, hint = "Q", icon = Icons.Filled.QueueMusic, keywords = "coda queue accoda", run = { queuePanelOpen = !queuePanelOpen }))
+        if (nowPlayingSong != null) {
+            add(PaletteCommand("player_full", ds("palette.action.player_full"), playSub, icon = Icons.Filled.PlayArrow, keywords = "player full schermo intero espandi", run = { playerExpanded = true }))
+        }
+
+        val lookSub = ds("palette.group.appearance")
+        DesktopThemeMode.entries.forEach { mode ->
+            add(
+                PaletteCommand(
+                    "theme_${mode.key}",
+                    ds("palette.action.theme", "name" to ds("settings.appearance.theme.${mode.key}")),
+                    lookSub, icon = Icons.Filled.Palette, keywords = "tema aspetto scuro chiaro system ${mode.key}",
+                    run = { DesktopAppearance.setMode(mode) }
+                )
+            )
+        }
+
+        val helpSub = ds("palette.group.help")
+        add(PaletteCommand("shortcuts", ds("shortcuts.title"), helpSub, hint = "F1", icon = Icons.Filled.Info, keywords = "scorciatoie tasti guida help tastiera", run = { DesktopShortcuts.toggleCheatSheet() }))
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .focusRequester(rootFocusRequester)
+            .focusable()
+            .onKeyEvent { event -> handleRootKey(event) }
+    ) {
 
         val queuedSongIds = playQueue.map { it.song.id }.toSet()
         CompositionLocalProvider(LocalQueuedSongIds provides queuedSongIds) {
@@ -581,18 +834,8 @@ fun ThreeColumnsApp(
                 onClose = onClose
             )
             Scaffold(
-            containerColor = Color.Black,
-            contentColor = Color.Gray,
-            bottomBar = {
-
-                DesktopNavigationBar(
-                    currentSection = currentSection,
-                    onSectionSelected = { section ->
-                        currentSection = section
-                        detailPage = null
-                    }
-                )
-            }
+            containerColor = RiPlayBackground,
+            contentColor = RiPlayText.copy(alpha = 0.85f)
         ) { innerPadding ->
 
             Row(
@@ -633,15 +876,37 @@ fun ThreeColumnsApp(
                         modifier = Modifier
                             .fillMaxHeight()
                             .width(1.dp),
-                        color = Color.Gray.copy(alpha = 0.6f)
+                        color = RiPlayDivider.copy(alpha = 0.6f)
                     )
                 }
 
+                // Rail di navigazione laterale (sostituisce la barra in basso):
+                // resta visibile anche con la coda aperta, tra player e contenuto.
+                DesktopNavigationBar(
+                    currentSection = currentSection,
+                    onSectionSelected = { section ->
+                        currentSection = section
+                        detailPage = null
+                        if (section == DesktopSection.SETTINGS) {
+                            settingsInitialTab = SettingsTab.GENERAL
+                        }
+                    }
+                )
+
+                VerticalDivider(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(1.dp),
+                    color = RiPlayDivider.copy(alpha = 0.45f)
+                )
 
                 DestinationPanel(
                     modifier = Modifier.weight(1f),
                     currentSection = currentSection,
                     detailPage = detailPage,
+                    settingsInitialTab = settingsInitialTab,
+                    pendingSearchQuery = pendingSearchQuery,
+                    onSearchQueryConsumed = { pendingSearchQuery = null },
                     onBackToSection = { detailPage = null },
                     onSongClickOnline = onSongClickOnline,
                     onSongClickFromDb = onSongClickFromDb,
@@ -663,7 +928,7 @@ fun ThreeColumnsApp(
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .width(1.dp),
-                                color = Color.Gray.copy(alpha = 0.6f)
+                                color = RiPlayDivider.copy(alpha = 0.6f)
                             )
                             PlayQueuePanel(
                                 queue = playQueue.toList(),
@@ -734,7 +999,13 @@ fun ThreeColumnsApp(
                 onToggleAutoRadio = onToggleAutoRadio,
                 onAddRadio = onAddRadio,
                 radioLoading = radioLoading,
-                radioFeedback = radioFeedback
+                radioFeedback = radioFeedback,
+                shuffleEnabled = DesktopPlayerSettings.shuffleEnabled,
+                onToggleShuffle = {
+                    DesktopPlayerSettings.setShuffleEnabled(!DesktopPlayerSettings.shuffleEnabled)
+                },
+                repeatMode = DesktopPlayerSettings.repeatMode,
+                onCycleRepeat = { DesktopPlayerSettings.cycleRepeatMode() }
             )
         }
         }
@@ -755,7 +1026,7 @@ fun ThreeColumnsApp(
                 modifier = Modifier
                     .padding(top = 46.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF101010).copy(alpha = 0.94f))
+                    .background(RiPlaySurface.copy(alpha = 0.96f))
                     .border(
                         1.dp,
                         RiPlayAccent.copy(alpha = 0.45f),
@@ -772,7 +1043,7 @@ fun ThreeColumnsApp(
                 Spacer(Modifier.width(9.dp))
                 Text(
                     ds("update.banner_available", "version" to (upd?.versionName ?: "")),
-                    color = Color.White,
+                    color = RiPlayText,
                     fontSize = 13.sp
                 )
                 Spacer(Modifier.width(12.dp))
@@ -791,13 +1062,13 @@ fun ThreeColumnsApp(
                     Icon(
                         Icons.Filled.Download,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = RiPlayText,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
                         ds("update.banner_download"),
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -826,12 +1097,53 @@ fun ThreeColumnsApp(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = ds("update.banner_close"),
-                    tint = Color.White.copy(alpha = 0.55f),
+                    tint = RiPlayText.copy(alpha = 0.55f),
                     modifier = Modifier
                         .size(16.dp)
                         .clickable { updateBannerClosed = true }
                 )
             }
+        }
+
+        // Dialog "Aggiungi a playlist" aperto dai menu contestuali dei brani
+        AddToPlaylistDialog()
+
+        // Onboarding del primo avvio (o riaperto da Impostazioni -> Info)
+        if (DesktopOnboarding.visibleState.value) {
+            DesktopOnboardingOverlay(
+                onGoToAccounts = {
+                    currentSection = DesktopSection.SETTINGS
+                    settingsInitialTab = SettingsTab.ACCOUNTS
+                    detailPage = null
+                },
+                onGoToLocal = {
+                    currentSection = DesktopSection.LOCAL
+                    detailPage = null
+                },
+                onGoToAppearance = {
+                    currentSection = DesktopSection.SETTINGS
+                    settingsInitialTab = SettingsTab.ASPETTO
+                    detailPage = null
+                }
+            )
+        }
+
+        // Command Palette (Ctrl+K)
+        if (DesktopShortcuts.paletteVisibleState.value) {
+            CommandPaletteOverlay(
+                commands = paletteCommands,
+                onSearch = { query ->
+                    pendingSearchQuery = query
+                    navigateTo(DesktopSection.SEARCH, null)
+                    DesktopShortcuts.hideOverlays()
+                },
+                onDismiss = { DesktopShortcuts.hideOverlays() }
+            )
+        }
+
+        // Cheat-sheet scorciatoie (F1)
+        if (DesktopShortcuts.cheatSheetVisibleState.value) {
+            ShortcutsCheatSheetOverlay(onDismiss = { DesktopShortcuts.hideOverlays() })
         }
     }
 }
@@ -870,26 +1182,26 @@ private fun QueueRailButton(
         modifier = Modifier
             .fillMaxHeight()
             .width(34.dp)
-            .background(Color(0xFF101010))
+            .background(RiPlaySurface)
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp)
     ) {
         Icon(
             Icons.Filled.QueueMusic,
-            contentDescription = "apri la coda di riproduzione",
-            tint = if (count > 0) RiPlayAccent else Color.White.copy(alpha = 0.55f),
+            contentDescription = ds("queue.open"),
+            tint = if (count > 0) RiPlayAccent else RiPlayText.copy(alpha = 0.55f),
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.size(6.dp))
         Text(
             "$count",
-            color = if (count > 0) RiPlayAccent else Color.White.copy(alpha = 0.55f),
+            color = if (count > 0) RiPlayAccent else RiPlayText.copy(alpha = 0.55f),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            "Coda",
-            color = Color.White.copy(alpha = 0.4f),
+            ds("queue.badge"),
+            color = RiPlayText.copy(alpha = 0.4f),
             fontSize = 10.sp
         )
     }
@@ -901,6 +1213,9 @@ fun DestinationPanel(
     modifier: Modifier = Modifier,
     currentSection: DesktopSection,
     detailPage: DesktopDetail?,
+    settingsInitialTab: SettingsTab = SettingsTab.GENERAL,
+    pendingSearchQuery: String? = null,
+    onSearchQueryConsumed: () -> Unit = {},
     onBackToSection: () -> Unit,
     onSongClickOnline: (Song) -> Unit,
     onSongClickFromDb: (Song) -> Unit,
@@ -927,7 +1242,7 @@ fun DestinationPanel(
             if (detail != null) {
                 Image(
                     painter = painterResource(Res.drawable.arrow_left),
-                    colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.7f)),
+                    colorFilter = ColorFilter.tint(RiPlayText.copy(alpha = 0.7f)),
                     contentDescription = ds("common.back"),
                     modifier = Modifier
                         .size(22.dp)
@@ -935,7 +1250,7 @@ fun DestinationPanel(
                 )
                 Text(
                     text = stringResource(Res.string.back),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = RiPlayText.copy(alpha = 0.7f),
                     fontSize = 14.sp,
                     modifier = Modifier.clickable { onBackToSection() }
                 )
@@ -948,6 +1263,16 @@ fun DestinationPanel(
                 .weight(1f)
                 .padding(top = 8.dp)
         ) {
+            // Transizione morbida tra sezioni e pagine di dettaglio
+            // (fade + slide orizzontale breve, stile navigazione desktop).
+            AnimatedContent(
+                targetState = detail to currentSection,
+                transitionSpec = {
+                    (fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 28 }) togetherWith
+                            fadeOut(tween(120))
+                },
+                label = "destination-content"
+            ) { (detail, section) ->
             if (detail != null) {
                 DetailContent(
                     detail = detail,
@@ -960,7 +1285,7 @@ fun DestinationPanel(
                     onOpenDetail = onOpenDetail
                 )
             } else {
-                when (currentSection) {
+                when (section) {
 
                     DesktopSection.HOME ->
                         ScrollColumn {
@@ -988,6 +1313,11 @@ fun DestinationPanel(
                         }
 
 
+                    DesktopSection.NEW_RELEASES ->
+                        NewReleasesPage(
+                            onAlbumClick = { onOpenDetail(DesktopDetail.Album(it)) }
+                        )
+
                     DesktopSection.SEARCH ->
                         SearchPage(
                             onSongClick = onSongClickOnline,
@@ -1004,7 +1334,9 @@ fun DestinationPanel(
                             },
                             onPodcastClick = { browseId, title ->
                                 onOpenDetail(DesktopDetail.Podcast(browseId, title))
-                            }
+                            },
+                            initialQuery = pendingSearchQuery,
+                            onInitialQueryConsumed = onSearchQueryConsumed
                         )
                     DesktopSection.SONGS ->
                         SongsPage(
@@ -1046,10 +1378,32 @@ fun DestinationPanel(
                             onAddToQueue = onAddToQueue
                         )
 
+                    DesktopSection.STATISTICS ->
+                        StatisticsPage(
+                            onSongClick = onSongClickFromDb,
+                            onAddToQueue = onAddToQueue,
+                            onOpenArtist = { onOpenDetail(DesktopDetail.Artist(it)) },
+                            onOpenAlbum = { onOpenDetail(DesktopDetail.Album(it)) },
+                            onOpenPlaylist = { playlist ->
+                                val browseId = playlist.browseId
+                                if (!browseId.isNullOrBlank() && playlist.isYoutubePlaylist)
+                                    onOpenDetail(DesktopDetail.YtPlaylist(browseId))
+                                else
+                                    onOpenDetail(DesktopDetail.LocalPlaylist(playlist))
+                            }
+                        )
+
+                    DesktopSection.HISTORY ->
+                        HistoryPage(
+                            onSongClick = onSongClickFromDb,
+                            onAddToQueue = onAddToQueue
+                        )
+
 
                     DesktopSection.SETTINGS ->
-                        SettingsPage()
+                        SettingsPage(initialTab = settingsInitialTab)
                 }
+            }
             }
         }
     }
@@ -1110,7 +1464,7 @@ fun DetailContent(
                             .fillMaxSize()
                             .padding(horizontal = 32.dp, vertical = 20.dp)
                             .clip(ThumbnailRoundness.Heavy.shape())
-                            .background(Color(0xF2101110))
+                            .background(RiPlayPanel)
                     ) {
                         ArtistItemsScreen(
                             request = request,
@@ -1175,7 +1529,9 @@ fun DetailContent(
                 playlist = detail.playlist,
                 // i brani di una playlist locale sono gia' nel db
                 onSongClick = onSongClickFromDb,
-                onAddToQueue = onAddToQueue
+                onAddToQueue = onAddToQueue,
+                onPlayCollection = onPlayCollection,
+                onDeleted = onBackToSection
             )
 
         is DesktopDetail.Mood ->

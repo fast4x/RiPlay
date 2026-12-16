@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.screens
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -200,7 +201,7 @@ fun ArtistItemsScreen(
                         Text(
                             text = section,
                             style = typography.titleSmall,
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = RiPlayText.copy(alpha = 0.6f),
                             modifier = Modifier
                                 .padding(bottom = 4.dp)
                                 .padding(horizontal = 16.dp)
@@ -332,7 +333,7 @@ fun ArtistItemsScreen(
                         Text(
                             text = section,
                             style = typography.titleSmall,
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = RiPlayText.copy(alpha = 0.6f),
                             modifier = Modifier
                                 .padding(bottom = 8.dp)
                                 .padding(horizontal = 16.dp)

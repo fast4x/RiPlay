@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import it.fast4x.riplay.styling.DesktopAppearance
 
 private val LightColors = lightColorScheme(
     primary = md_theme_light_primary,
@@ -71,7 +72,9 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun DesktopTheme(
-    darkTheme: Boolean = true, //isSystemInDarkTheme(),
+    // Il tema attivo arriva da DesktopAppearance (Impostazioni -> Aspetto):
+    // la lettura dello stato in composizione fa ripartire il tema al volo.
+    darkTheme: Boolean = DesktopAppearance.isDark,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

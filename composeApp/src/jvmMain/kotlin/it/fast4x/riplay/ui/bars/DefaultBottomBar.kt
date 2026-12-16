@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.bars
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -152,7 +153,7 @@ fun DefaultBottomBar(
                 if (!title.isNullOrBlank()) {
                     Text(
                         text = title,
-                        color = Color.White,
+                        color = RiPlayText,
                         fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -162,7 +163,7 @@ fun DefaultBottomBar(
                 if (!artist.isNullOrBlank()) {
                     Text(
                         text = artist,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = RiPlayText.copy(alpha = 0.65f),
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -188,7 +189,7 @@ fun DefaultBottomBar(
                 IconButton(onClick = onPrevious, enabled = canGoPrevious) {
                     Icon(
                         Icons.Filled.SkipPrevious, ds("player.previous"),
-                        tint = Color.White.copy(alpha = if (canGoPrevious) 0.9f else 0.3f),
+                        tint = RiPlayText.copy(alpha = if (canGoPrevious) 0.9f else 0.3f),
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -217,7 +218,7 @@ fun DefaultBottomBar(
                 IconButton(onClick = onNext, enabled = canGoNext) {
                     Icon(
                         Icons.Filled.SkipNext, ds("player.next"),
-                        tint = Color.White.copy(alpha = if (canGoNext) 0.9f else 0.3f),
+                        tint = RiPlayText.copy(alpha = if (canGoNext) 0.9f else 0.3f),
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -267,7 +268,7 @@ fun DefaultBottomBar(
                 IconButton(onClick = onExpand) {
                     Icon(
                         Icons.Filled.OpenInFull, ds("player.open_fullscreen"),
-                        tint = Color.White.copy(alpha = 0.75f),
+                        tint = RiPlayText.copy(alpha = 0.75f),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -288,7 +289,7 @@ fun DefaultBottomBar(
                     modifier = Modifier
                         .clickable { if (!radioLoading) onAddRadio() }
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(RiPlayText.copy(alpha = 0.08f))
                         .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     if (radioLoading) {
@@ -309,7 +310,7 @@ fun DefaultBottomBar(
                     Text(
                         radioFeedback ?: "Radio",
                         color = if (radioFeedback != null) RiPlayAccent
-                                else Color.White.copy(alpha = 0.8f),
+                                else RiPlayText.copy(alpha = 0.8f),
                         fontSize = 12.sp
                     )
                 }
@@ -334,12 +335,12 @@ fun DefaultBottomBar(
         ) {
             Text(
                 state.timestamp.formatTimestamp(),
-                color = Color.White,
+                color = RiPlayText,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
             Text(
                 state.duration.formatTimestamp(),
-                color = Color.White,
+                color = RiPlayText,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
@@ -354,17 +355,17 @@ fun DefaultBottomBar(
         ) {
             if (state.isMuted || state.volume == 0f) IconButton(controller::toggleSound) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeOff, ds("player.volume_off"),
-                    tint = Color.White,
+                    tint = RiPlayText,
                     modifier = Modifier.size(26.dp))
             }
             else {
                 if (state.volume < .5f) IconButton(controller::toggleSound) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeDown, ds("player.volume_low"),
-                        tint = Color.White,
+                        tint = RiPlayText,
                         modifier = Modifier.size(26.dp))
                 } else IconButton(controller::toggleSound) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, ds("player.volume_high"),
-                        tint = Color.White,
+                        tint = RiPlayText,
                         modifier = Modifier.size(26.dp))
                 }
             }

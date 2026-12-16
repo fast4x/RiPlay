@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
-import it.fast4x.riplay.enums.ThumbnailRoundness
+import it.fast4x.riplay.styling.DesktopAppearance
 import org.jetbrains.compose.resources.painterResource
 import riplay.composeapp.generated.resources.Res
 import riplay.composeapp.generated.resources.loader
@@ -20,6 +20,6 @@ fun LoadImage(url: String) = AsyncImage(
     fallback = painterResource(Res.drawable.loader),
     contentScale = ContentScale.Crop,
     modifier = Modifier
-        .clip(ThumbnailRoundness.Medium.shape())
+        .clip(DesktopAppearance.roundness.shape())
         .fillMaxSize()
 )

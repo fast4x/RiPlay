@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import it.fast4x.riplay.i18n.ds
 
@@ -82,7 +84,7 @@ fun SongsPage(
                         style = TextStyle(
                             fontSize = typography.titleSmall.fontSize,
                             //fontWeight = typography.titleSmall.fontWeight,
-                            color = Color.White,
+                            color = RiPlayText,
                             textAlign = TextAlign.Start
                         )
 
@@ -106,7 +108,14 @@ fun SongsPage(
                                 onSongClick(song.song)
                             }
                         ),
-                    onAddToQueue = { onAddToQueue(song.song) }
+                    onAddToQueue = { onAddToQueue(song.song) },
+                    contextActions = rememberSongContextActions(
+                        title = song.song.title,
+                        songForPlaylist = song.song,
+                        videoId = song.song.id,
+                        onPlay = { onSongClick(song.song) },
+                        onAddToQueue = { onAddToQueue(song.song) }
+                    )
                 )
             }
 

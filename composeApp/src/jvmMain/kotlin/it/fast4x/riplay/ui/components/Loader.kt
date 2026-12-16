@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -23,7 +24,7 @@ fun Loader(
     ) {
         Image(
             painter = painterResource(Res.drawable.loader),
-            colorFilter = ColorFilter.tint(Color.White),
+            colorFilter = ColorFilter.tint(RiPlayText),
             contentDescription = null,
             modifier = Modifier.align(Alignment.Center).size(50.dp)
         )

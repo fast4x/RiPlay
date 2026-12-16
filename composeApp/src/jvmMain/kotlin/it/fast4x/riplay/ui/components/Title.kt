@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -48,7 +49,7 @@ fun Title(
             style = TextStyle(
                 fontSize = typography.titleMedium.fontSize,
                 fontWeight = typography.titleMedium.fontWeight,
-                color = Color.White,
+                color = RiPlayText,
                 textAlign = TextAlign.Start
             ),
             modifier = Modifier.weight(1f)
@@ -59,7 +60,7 @@ fun Title(
             Image(
                 painter = org.jetbrains.compose.resources.painterResource(icon),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
+                colorFilter = ColorFilter.tint(RiPlayText),
                 modifier = Modifier
                     .clickable {}
                     .padding(end = 12.dp)

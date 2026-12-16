@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -84,6 +85,13 @@ import it.fast4x.riplay.ui.components.RiPlayAccent
 @Composable
 fun AppearanceTab() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Tema (Dark / PitchBlack / Light / System) + tema preimpostato + forma copertine
+        ThemeModeSection()
+        ThemePresetsSection()
+        RoundnessSection()
+        // Accent dinamico dalla copertina del brano corrente
+        DynamicCoverAccentSection()
+        // Accent manuale (preset / HSV / hex)
         AccentSection()
     }
 }
@@ -99,18 +107,18 @@ private fun AccentSection() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(RiPlayText.copy(alpha = 0.06f))
             .padding(12.dp)
     ) {
         Text(
             text = ds("settings.appearance.accent"),
-            color = Color.White,
+            color = RiPlayText,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
         Text(
             text = ds("settings.appearance.accent_info"),
-            color = Color.White.copy(alpha = 0.55f),
+            color = RiPlayText.copy(alpha = 0.55f),
             fontSize = 12.sp,
             lineHeight = 17.sp
         )
@@ -143,7 +151,7 @@ private fun AccentSection() {
         Spacer(Modifier.height(2.dp))
         Text(
             text = ds("settings.appearance.accent_custom_info"),
-            color = Color.White.copy(alpha = 0.45f),
+            color = RiPlayText.copy(alpha = 0.45f),
             fontSize = 12.sp,
             lineHeight = 16.sp
         )
@@ -173,23 +181,23 @@ private fun AccentSection() {
                     .size(20.dp)
                     .clip(CircleShape)
                     .background(current)
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                    .border(1.dp, RiPlayText.copy(alpha = 0.3f), CircleShape)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = DesktopAccent.toHex(current),
-                color = Color.White.copy(alpha = 0.8f),
+                color = RiPlayText.copy(alpha = 0.8f),
                 fontSize = 12.sp
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = ds("settings.appearance.accent_reset"),
-                color = Color.White,
+                color = RiPlayText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
+                    .background(RiPlayText.copy(alpha = 0.16f))
                     .clickable { DesktopAccent.resetToDefault() }
                     .padding(horizontal = 12.dp, vertical = 7.dp)
             )
@@ -210,7 +218,7 @@ private fun AccentSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
             .background(color)
             .border(
                 width = if (selected) 2.dp else 1.dp,
-                color = if (selected) Color.White else Color.White.copy(alpha = 0.25f),
+                color = if (selected) RiPlayText else RiPlayText.copy(alpha = 0.25f),
                 shape = CircleShape
             )
             .clickable(onClick = onClick),
@@ -248,7 +256,7 @@ private fun SatValBox(
             .fillMaxWidth()
             .height(130.dp)
             .clip(RoundedCornerShape(10.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+            .border(1.dp, RiPlayText.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -305,7 +313,7 @@ private fun HueBar(
             .fillMaxWidth()
             .height(18.dp)
             .clip(RoundedCornerShape(9.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(9.dp))
+            .border(1.dp, RiPlayText.copy(alpha = 0.15f), RoundedCornerShape(9.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -332,7 +340,7 @@ private fun HueBar(
             )
             val cx = (hue / 360f).coerceIn(0f, 1f) * size.width
             drawCircle(
-                color = Color.White,
+                color = RiPlayText,
                 radius = size.height * 0.40f,
                 center = Offset(cx, size.height / 2f),
                 style = Stroke(width = 2.dp.toPx())
@@ -364,9 +372,9 @@ private fun HexField(current: Color) {
             text = v
             DesktopAccent.parseHex(v)?.let { DesktopAccent.previewAccent(it) }
         },
-        label = { Text("HEX", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp) },
+        label = { Text("HEX", color = RiPlayText.copy(alpha = 0.55f), fontSize = 12.sp) },
         singleLine = true,
-        textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 13.sp),
+        textStyle = LocalTextStyle.current.copy(color = RiPlayText, fontSize = 13.sp),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Ascii,
             imeAction = ImeAction.Done
@@ -374,7 +382,7 @@ private fun HexField(current: Color) {
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = RiPlayAccent,
-            unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
+            unfocusedBorderColor = RiPlayText.copy(alpha = 0.25f),
             cursorColor = RiPlayAccent
         ),
         modifier = Modifier

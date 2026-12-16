@@ -2782,6 +2782,9 @@ interface Database {
     @Query("DELETE FROM SongPlaylistMap WHERE playlistId = :id")
     suspend fun clearPlaylist(id: Long)
 
+    @Query("SELECT position FROM SongPlaylistMap WHERE playlistId = :playlistId ORDER BY position ASC")
+    suspend fun playlistPositions(playlistId: Long): List<Int>
+
     @Query("DELETE FROM SongPlaylistMap WHERE songId = :id")
     suspend fun deleteSongFromPlaylists(id: String)
 

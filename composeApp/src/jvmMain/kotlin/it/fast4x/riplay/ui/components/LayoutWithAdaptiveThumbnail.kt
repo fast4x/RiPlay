@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -14,7 +15,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import it.fast4x.riplay.enums.ThumbnailRoundness
+import it.fast4x.riplay.styling.DesktopAppearance
 import org.jetbrains.compose.resources.painterResource
 import riplay.composeapp.generated.resources.Res
 import riplay.composeapp.generated.resources.loader
@@ -42,7 +43,7 @@ fun adaptiveThumbnailContent(
             //.padding(all = 16.dp)
             //.padding(horizontal = playerThumbnailSize.size.dp)
             .padding(top = 16.dp)
-            .clip(shape ?: ThumbnailRoundness.Medium.shape())
+            .clip(shape ?: DesktopAppearance.roundness.shape())
             .clickable {
                 if (onClick != null) {
                     onClick()
@@ -52,7 +53,7 @@ fun adaptiveThumbnailContent(
         if (isLoading) {
             Image(
                 painter = painterResource(Res.drawable.loader),
-                colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.6f)),
+                colorFilter = ColorFilter.tint(RiPlayText.copy(alpha = 0.6f)),
                 contentDescription = null,
                 modifier = Modifier
                     .size(100.dp)

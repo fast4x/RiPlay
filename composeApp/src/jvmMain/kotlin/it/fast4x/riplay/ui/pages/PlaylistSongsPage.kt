@@ -1,6 +1,12 @@
 package it.fast4x.riplay.ui.pages
+import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.ui.components.ContextMenuAction
+import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,44 +16,75 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistRemove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.items.SongItem
 import it.fast4x.riplay.items.filterHiddenZoundHubAiDesktop
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
 import it.fast4x.riplay.utils.LoadImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
- * STEP 3b: brani di una playlist LOCALE del db (playlist senza browseId
- * YouTube), aperta dal tab Playlists. Equivale desktop minimale di
- * LocalPlaylistSongs di Android: elenco brani (Database.playlistSongs)
- * con click per la riproduzione.
+ * Brani di una playlist LOCALE del db (parita' desktop di LocalPlaylistSongs
+ * Android): elenco brani in ordine di posizione con gestione completa:
+ *  - riproduci tutto;
+ *  - rinomina / elimina playlist (icone in testata + dialog);
+ *  - per brano (menu contestuale): sposta su/giu', rimuovi dalla playlist,
+ *    aggiungi ad altra playlist, copia titolo/link.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlaylistSongsPage(
     playlist: Playlist,
     onSongClick: (Song) -> Unit,
-    // STEP 3i: pulsante "+" per aggiungere il brano alla coda di riproduzione
-    onAddToQueue: (Song) -> Unit
+    onAddToQueue: (Song) -> Unit,
+    onPlayCollection: ((List<Song>, Song) -> Unit)? = null,
+    onDeleted: () -> Unit = {}
 ) {
     val songs = remember { SnapshotStateList<Song>() }
+    val scope = rememberCoroutineScope()
+
+    var currentName by remember(playlist.id) { mutableStateOf(playlist.name ?: "") }
+    var showRename by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(playlist.id) {
         Database.playlistSongs(playlist.id).collect {
@@ -59,39 +96,83 @@ fun PlaylistSongsPage(
     // Filtro "nascondi contenuti AI" (ZoundHub): attivo solo con catalogo pronto.
     val visibleSongs = songs.filterHiddenZoundHubAiDesktop { it.artistsText }
 
+    fun moveSong(song: Song, direction: Int) {
+        val visibleIdx = visibleSongs.indexOfFirst { it.id == song.id }
+        val targetSong = visibleSongs.getOrNull(visibleIdx + direction) ?: return
+        val fromIdx = songs.indexOfFirst { it.id == song.id }
+        val toIdx = songs.indexOfFirst { it.id == targetSong.id }
+        if (fromIdx < 0 || toIdx < 0) return
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val positions = Database.playlistPositions(playlist.id)
+                val fromPos = positions.getOrNull(fromIdx) ?: fromIdx
+                val toPos = positions.getOrNull(toIdx) ?: toIdx
+                Database.move(playlist.id, fromPos, toPos)
+            }
+        }
+    }
+
+    fun removeSong(song: Song) {
+        scope.launch(Dispatchers.IO) {
+            runCatching { Database.deleteSongFromPlaylist(song.id, playlist.id) }
+        }
+    }
+
     val lazyListState = rememberLazyListState()
 
     Column(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Top,
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = Modifier.fillMaxSize()
     ) {
-        LazyColumn(
-            state = lazyListState,
-        ) {
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(vertical = 4.dp)
-                        .fillMaxWidth()
-                ) {
-                    Text(
-                        text = "${playlist.name} (${visibleSongs.size})",
-                        style = TextStyle(
-                            fontSize = typography.titleSmall.fontSize,
-                            color = Color.White,
-                            textAlign = TextAlign.Start
-                        )
-                    )
-                }
+        LazyColumn(state = lazyListState) {
+            item(key = "header") {
+                PlaylistHeaderRow(
+                    playlist = playlist,
+                    currentName = currentName,
+                    songCount = visibleSongs.size,
+                    onPlayAll = if (onPlayCollection != null && visibleSongs.isNotEmpty()) {
+                        { onPlayCollection(visibleSongs.toList(), visibleSongs.first()) }
+                    } else null,
+                    onRenameClick = { showRename = true },
+                    onDeleteClick = { showDelete = true }
+                )
             }
             itemsIndexed(
                 items = visibleSongs,
                 key = { _, song -> song.id }
             ) { index, song ->
+                val baseActions = rememberSongContextActions(
+                    title = song.title,
+                    videoId = song.id,
+                    onPlay = { onSongClick(song) },
+                    onAddToQueue = { onAddToQueue(song) },
+                    songForPlaylist = song
+                )
+                val extraActions = buildList {
+                    if (index > 0) add(
+                        ContextMenuAction(
+                            label = ds("playlist.action.move_up"),
+                            icon = Icons.Filled.ArrowUpward,
+                            onClick = { moveSong(song, -1) }
+                        )
+                    )
+                    if (index < visibleSongs.lastIndex) add(
+                        ContextMenuAction(
+                            label = ds("playlist.action.move_down"),
+                            icon = Icons.Filled.ArrowDownward,
+                            onClick = { moveSong(song, 1) }
+                        )
+                    )
+                    add(
+                        ContextMenuAction(
+                            label = ds("playlist.action.remove_song"),
+                            icon = Icons.Filled.PlaylistRemove,
+                            destructive = true,
+                            onClick = { removeSong(song) }
+                        )
+                    )
+                }
                 SongItem(
                     title = song.title,
                     authors = song.artistsText,
@@ -102,19 +183,161 @@ fun PlaylistSongsPage(
                         .padding(vertical = 4.dp)
                         .combinedClickable(
                             onLongClick = {},
-                            onClick = {
-                                onSongClick(song)
-                            }
+                            onClick = { onSongClick(song) }
                         ),
                     thumbnailContent = {
                         song.thumbnailUrl?.let { LoadImage(it) }
                     },
-                    onAddToQueue = { onAddToQueue(song) }
+                    onAddToQueue = { onAddToQueue(song) },
+                    contextActions = baseActions + extraActions
                 )
             }
-
             item(key = "bottom") {
                 Spacer(modifier = Modifier.height(layoutColumnBottomSpacer))
+            }
+        }
+    }
+    if (showRename) {
+        PlaylistNameDialog(
+            title = ds("playlist.action.rename"),
+            initial = currentName,
+            confirmLabel = ds("playlist.action.save"),
+            onDismiss = { showRename = false },
+            onConfirm = { name ->
+                showRename = false
+                currentName = name
+                scope.launch(Dispatchers.IO) {
+                    runCatching { Database.updatePlaylistName(name, playlist.id) }
+                }
+            }
+        )
+    }
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = {
+                Text(
+                    text = ds("playlist.action.delete"),
+                    color = RiPlayText,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Text(
+                    text = ds("playlist.delete.confirm", "name" to currentName),
+                    color = RiPlayText.copy(alpha = 0.7f),
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDelete = false
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                Database.clearPlaylist(playlist.id)
+                                Database.delete(playlist.copy(name = currentName))
+                            }
+                        }
+                        onDeleted()
+                    }
+                ) {
+                    Text(ds("playlist.action.delete"), color = Color(0xFFFF6B6B), fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) {
+                    Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PlaylistHeaderRow(
+    playlist: Playlist,
+    currentName: String,
+    songCount: Int,
+    onPlayAll: (() -> Unit)?,
+    onRenameClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .fillMaxWidth()
+    ) {
+        Text(
+            text = "${currentName.ifBlank { playlist.name ?: "" }} ($songCount)",
+            style = TextStyle(
+                fontSize = typography.titleSmall.fontSize,
+                color = RiPlayText,
+                textAlign = TextAlign.Start
+            ),
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (onPlayAll != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(RiPlayAccent.copy(alpha = 0.15f))
+                        .clickable(onClick = onPlayAll)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = RiPlayAccent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = ds("playlist.action.play_all"),
+                        color = RiPlayAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(RiPlayText.copy(alpha = 0.08f))
+                    .clickable(onClick = onRenameClick)
+                    .padding(7.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = ds("playlist.action.rename"),
+                    tint = RiPlayText.copy(alpha = 0.8f),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(RiPlayText.copy(alpha = 0.08f))
+                    .clickable(onClick = onDeleteClick)
+                    .padding(7.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = ds("playlist.action.delete"),
+                    tint = Color(0xFFFF6B6B),
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }

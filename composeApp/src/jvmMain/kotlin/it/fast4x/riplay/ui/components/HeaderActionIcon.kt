@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
@@ -41,8 +42,8 @@ fun HeaderActionIcon(
             contentDescription = contentDescription,
             tint = when {
                 accent -> RiPlayAccent
-                enabled -> Color.White.copy(alpha = 0.85f)
-                else -> Color.White.copy(alpha = 0.3f)
+                enabled -> RiPlayText.copy(alpha = 0.85f)
+                else -> RiPlayText.copy(alpha = 0.3f)
             },
             modifier = Modifier.size(iconSize)
         )

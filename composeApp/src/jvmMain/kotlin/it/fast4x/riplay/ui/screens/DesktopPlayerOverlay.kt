@@ -41,8 +41,12 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import it.fast4x.riplay.utils.DesktopRepeatMode
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.filled.List
@@ -131,7 +135,12 @@ fun DesktopPlayerOverlay(
     onToggleAutoRadio: () -> Unit = {},
     onAddRadio: () -> Unit = {},
     radioLoading: Boolean = false,
-    radioFeedback: String? = null
+    radioFeedback: String? = null,
+    // Shuffle e repeat globali (stato in DesktopPlayerSettings, tab Player)
+    shuffleEnabled: Boolean = false,
+    onToggleShuffle: () -> Unit = {},
+    repeatMode: DesktopRepeatMode = DesktopRepeatMode.Off,
+    onCycleRepeat: () -> Unit = {}
 ) {
 
     val state = if (controller != null) {
@@ -507,9 +516,19 @@ fun DesktopPlayerOverlay(
                 // Controlli: INDIETRO + play/pausa + AVANTI (cronologia dei
                 // brani ascoltati in sessione) — come la PlayerScreen Android
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Shuffle globale: il prossimo brano e' scelto a caso in coda
+                    IconButton(onClick = onToggleShuffle) {
+                        Icon(
+                            Icons.Filled.Shuffle,
+                            contentDescription = ds("player.shuffle"),
+                            tint = if (shuffleEnabled) RiPlayAccent else Color.White.copy(alpha = 0.45f),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
                     IconButton(
                         onClick = onPrevious,
                         enabled = canGoPrevious
@@ -554,6 +573,18 @@ fun DesktopPlayerOverlay(
                             Icons.Filled.SkipNext, ds("player.next"),
                             tint = RiPlayAccent.copy(alpha = if (canGoNext) 1f else 0.3f),
                             modifier = Modifier.size(40.dp)
+                        )
+                    }
+
+                    // Repeat globale: Off -> Tutto -> Brano (ciclo)
+                    IconButton(onClick = onCycleRepeat) {
+                        Icon(
+                            imageVector = if (repeatMode == DesktopRepeatMode.One)
+                                Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                            contentDescription = ds("player.repeat"),
+                            tint = if (repeatMode == DesktopRepeatMode.Off)
+                                Color.White.copy(alpha = 0.45f) else RiPlayAccent,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }

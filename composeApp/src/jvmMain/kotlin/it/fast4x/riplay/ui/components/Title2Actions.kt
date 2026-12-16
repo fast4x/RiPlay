@@ -1,4 +1,5 @@
 package it.fast4x.riplay.ui.components
+import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -46,14 +47,14 @@ fun Title2Actions(
         Text(
             text = title,
             modifier = Modifier.weight(1f),
-            color = Color.White
+            color = RiPlayText
 
         )
         if (onClick2 != null) {
             Image(
                 painter = painterResource(icon2 ?: Res.drawable.arrow_forward),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
+                colorFilter = ColorFilter.tint(RiPlayText),
                 modifier = Modifier
                     .clickable {
                         onClick2.invoke()
@@ -67,7 +68,7 @@ fun Title2Actions(
             Image(
                 painter = painterResource(icon1 ?: Res.drawable.arrow_forward),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
+                colorFilter = ColorFilter.tint(RiPlayText),
                 modifier = Modifier
                     .clickable {
                     onClick1.invoke()
