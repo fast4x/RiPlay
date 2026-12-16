@@ -1198,6 +1198,15 @@
     <string name="rw_on_average">on average</string>
     <string name="rw_no_rewinds_yet">No rewinds available yet.\nListen to some music and come back!</string>
     <string name="snow_effect">Snow effect</string>
+    <string name="season_effect">Season Effect</string>
+    <string name="season_effect_mode">Season mode</string>
+    <string name="season_mode_auto">Auto</string>
+    <string name="season_mode_manual">Manual</string>
+    <string name="season_select">Season</string>
+    <string name="season_winter">Winter</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_autumn">Autumn</string>
     <string name="at_tap_to_identify_a_song">Tap to identify a song</string>
     <string name="at_start_listening">Start Listening</string>
     <string name="at_try_play"><![CDATA[Try & Play]]></string>

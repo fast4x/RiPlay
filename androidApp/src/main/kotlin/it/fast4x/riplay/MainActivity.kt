@@ -188,9 +188,14 @@ import it.fast4x.riplay.cast.ritune.models.toRiTuneDevice
 import it.fast4x.riplay.cast.ritune.RiTuneCastSelector
 import it.fast4x.riplay.cast.upnp.UpnpCastSelector
 import it.fast4x.riplay.enums.CastType
+import it.fast4x.riplay.enums.Season
+import it.fast4x.riplay.enums.SeasonEffectMode
+import it.fast4x.riplay.extensions.preferences.PreferenceKey
+import it.fast4x.riplay.extensions.preferences.rememberPreference
 import it.fast4x.riplay.extensions.storagewarning.StorageWarningChecker
 import it.fast4x.riplay.services.playback.common.PlayerState
-import it.fast4x.riplay.ui.components.Snowfall
+import it.fast4x.riplay.ui.components.SeasonalEffect
+import it.fast4x.riplay.ui.components.currentSeason
 import it.fast4x.riplay.ui.screens.player.unified.components.view.UnifiedPlayerView
 import it.fast4x.riplay.ui.screens.player.unified.UnifiedMiniPlayer
 import it.fast4x.riplay.ui.screens.player.unified.UnifiedPlayer
@@ -1543,12 +1548,26 @@ class MainActivity : AppCompatActivity() {
                                                 openTabFromShortcut = openTabFromShortcut
                                             )
 
-                                            val isSnowEffectEnabled =
-                                                appSettings.value.isSnowEffectEnabled
-                                            if (isSnowEffectEnabled)
-                                                Box(modifier = Modifier.fillMaxSize()) {
-                                                    Snowfall()
+                                            if (appSettings.value.isSnowEffectEnabled) {
+                                                val seasonEffectMode by rememberPreference(
+                                                    PreferenceKey.SEASON_EFFECT_MODE.key,
+                                                    SeasonEffectMode.Auto
+                                                )
+                                                val manualSeason by rememberPreference(
+                                                    PreferenceKey.MANUAL_SEASON.key,
+                                                    Season.WINTER
+                                                )
+                                                val activeSeason = when (seasonEffectMode) {
+                                                    SeasonEffectMode.Auto -> currentSeason()
+                                                    SeasonEffectMode.Manual -> manualSeason
                                                 }
+                                                Box(modifier = Modifier.fillMaxSize()) {
+                                                    SeasonalEffect(
+                                                        season = activeSeason,
+                                                        isDarkTheme = colorPalette().isDark
+                                                    )
+                                                }
+                                            }
 
                                             checkIfAppIsRunningInBackground()
                                             if (appRunningInBackground) localPlayerSheetState.collapseSoft()

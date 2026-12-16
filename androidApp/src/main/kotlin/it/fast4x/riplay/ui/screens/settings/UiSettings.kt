@@ -52,9 +52,13 @@ import it.fast4x.riplay.enums.PlayerType
 import it.fast4x.riplay.enums.PlaylistSwipeAction
 import it.fast4x.riplay.enums.QueueSwipeAction
 import it.fast4x.riplay.enums.QueueType
+import it.fast4x.riplay.enums.Season
+import it.fast4x.riplay.enums.SeasonEffectMode
 import it.fast4x.riplay.enums.ThumbnailType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.extensions.appearancesettings.ui.AppearancePresetDialogHost
+import it.fast4x.riplay.extensions.preferences.PreferenceKey
+import it.fast4x.riplay.extensions.preferences.rememberPreference
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
@@ -148,6 +152,14 @@ fun UiSettings(
     val usePlaceholderInImageLoader = appSettings.usePlaceholderInImageLoader
     val isEnabledFullscreen = appSettings.isEnabledFullScreen
     val isSnowEffectEnabled = appSettings.isSnowEffectEnabled
+    var seasonEffectMode by rememberPreference(
+        PreferenceKey.SEASON_EFFECT_MODE.key,
+        SeasonEffectMode.Auto
+    )
+    var manualSeason by rememberPreference(
+        PreferenceKey.MANUAL_SEASON.key,
+        Season.WINTER
+    )
     val showListenerLevels = appSettings.showListenerLevels
     val loaderStyle = appSettings.loaderStyle
     val uiType = appSettings.uiType
@@ -955,7 +967,7 @@ fun UiSettings(
                     }
                 }
 
-                if (search.matchesAny(R.string.loader_style, R.string.menu_style, R.string.message_type, R.string.transition_effect, R.string.snow_effect)) {
+                if (search.matchesAny(R.string.loader_style, R.string.menu_style, R.string.message_type, R.string.transition_effect, R.string.season_effect, R.string.season_effect_mode, R.string.season_select)) {
                 settingsGroupHeader(context.resources.getString(R.string.settings_group_effects))
                 settingsGroupCard {
 
@@ -1024,12 +1036,12 @@ fun UiSettings(
                     )
 
 
-                if (search.matchesAny(R.string.snow_effect))
+                if (search.matchesAny(R.string.season_effect))
                     SettingsGroupDivider()
 
-                if (search.matchesAny(R.string.snow_effect))
+                if (search.matchesAny(R.string.season_effect))
                     SwitchSettingEntry(
-                        title = stringResource(R.string.snow_effect),
+                        title = stringResource(R.string.season_effect),
                         text = "",
                         isChecked = isSnowEffectEnabled,
                         onCheckedChange = {
@@ -1038,6 +1050,30 @@ fun UiSettings(
                                 appSettingsManager.updateSettings(new)
                             }
                         },
+                        icon = R.drawable.sparkles
+                    )
+
+                if (isSnowEffectEnabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
+                    SettingsGroupDivider()
+
+                if (isSnowEffectEnabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.season_effect_mode),
+                        selectedValue = seasonEffectMode,
+                        onValueSelected = { seasonEffectMode = it },
+                        valueText = { it.displayName },
+                        icon = R.drawable.shapes
+                    )
+
+                if (isSnowEffectEnabled && seasonEffectMode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
+                    SettingsGroupDivider()
+
+                if (isSnowEffectEnabled && seasonEffectMode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.season_select),
+                        selectedValue = manualSeason,
+                        onValueSelected = { manualSeason = it },
+                        valueText = { it.displayName },
                         icon = R.drawable.droplet
                     )
 

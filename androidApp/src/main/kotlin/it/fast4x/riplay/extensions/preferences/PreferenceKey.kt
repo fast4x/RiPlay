@@ -359,6 +359,8 @@ enum class PreferenceKey(val key: String) {
     SHOW_LISTENER_LEVELS("showListenerLevels"),
     HOME_TYPE("homeType"),
     SHOW_SNOWFALL_EFFECT("showSnowfallEffect"),
+    SEASON_EFFECT_MODE("seasonEffectMode"),
+    MANUAL_SEASON("manualSeason"),
     IS_ENABLED_LASTFM("isEnabledLastfm"),
     LASTFM_SESSION_TOKEN("lastfmSessionToken"),
     LASTFM_SCRUBBLE_TYPE("lastfmScrobbleType"),
