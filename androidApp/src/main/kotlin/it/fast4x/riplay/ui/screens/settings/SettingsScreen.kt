@@ -117,10 +117,11 @@ fun SettingsScreen(
             else stringResource(R.string.home), if (!isYtLoggedIn()) R.drawable.sparkles
             else R.drawable.home, true)
             item(5, stringResource(R.string.tab_data), R.drawable.server, true)
-            item(6, stringResource(R.string.tab_accounts), R.drawable.person, true)
-            item(7, stringResource(R.string.tab_miscellaneous), R.drawable.equalizer, true)
-            item(8, stringResource(R.string.settings_plugins_title), R.drawable.ic_plugin, true)
-            item(9, stringResource(R.string.about), R.drawable.information, true)
+            item(6, stringResource(R.string.tab_network), R.drawable.share_social, true)
+            item(7, stringResource(R.string.tab_accounts), R.drawable.person, true)
+            item(8, stringResource(R.string.tab_miscellaneous), R.drawable.equalizer, true)
+            item(9, stringResource(R.string.settings_plugins_title), R.drawable.ic_plugin, true)
+            item(10, stringResource(R.string.about), R.drawable.information, true)
 
         }
     ) { currentTabIndex ->
@@ -132,10 +133,11 @@ fun SettingsScreen(
                 3 -> WidgetsSettings(navController = navController)
                 4 -> HomeSettings(navController = navController)
                 5 -> DataSettings(navController = navController)
-                6 -> AccountsSettings(navController = navController)
-                7 -> MiscSettings(navController = navController)
-                8 -> PluginsSettings(navController = navController)
-                9 -> About(navController = navController)
+                6 -> NetworkSettings(navController = navController)
+                7 -> AccountsSettings(navController = navController)
+                8 -> MiscSettings(navController = navController)
+                9 -> PluginsSettings(navController = navController)
+                10 -> About(navController = navController)
 
             }
         }

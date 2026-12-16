@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -187,6 +188,7 @@ fun SettingsPage(initialTab: SettingsTab = SettingsTab.GENERAL) {
             SettingsTab.PLAYER -> PlayerTab()
             SettingsTab.ASPETTO -> AppearanceTab()
             SettingsTab.DATA -> DataTab(coroutineScope)
+            SettingsTab.NETWORK -> NetworkTab()
             SettingsTab.ACCOUNTS -> AccountsTab()
             SettingsTab.ABOUT -> AboutTab()
         }
@@ -242,11 +244,31 @@ private fun GeneralTab() {
         // resta intatto (nessuna re-estrazione, nessun re-download).
         CacheLimitCard()
 
-        // Server di streaming locale (Relay, modulo condiviso relayserver):
-        // stesso server dell'app Android (stesso setting dell'interruttore
-        // "RiPlay streaming server" nelle impostazioni Cast). Serve agli
-        // altri dispositivi della LAN la playlist M3U della coda corrente e
-        // i brani locali, con token d'accesso e supporto seek (Range HTTP).
+        // Il server di streaming locale (Relay) e il Music Assistant bridge
+        // sono stati spostati nella tab "Rete locale" (NetworkTab), insieme alla
+        // futura Sessione di gruppo: qui in Generale resta solo il resto.
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TAB RETE LOCALE: server di streaming + (futura) sessione di gruppo
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Tutto ciò che RiPlay espone sulla rete Wi-Fi locale. Oggi contiene la card
+ * del server di streaming (Relay, modulo condiviso relayserver) con lo stesso
+ * setting dell'app Android ("RiPlay streaming server" nella tab "Rete locale"):
+ * serve agli altri dispositivi della LAN la playlist M3U della coda corrente e
+ * i brani locali, con token d'accesso e supporto seek (Range HTTP), piu' il
+ * Music Assistant bridge (stessa porta/stesso token).
+ *
+ * Spostata dalla tab Generale senza cambi di comportamento (stessi setting e
+ * stessa persistenza). Qui verra' aggiunto il pannello della Sessione di
+ * gruppo: la tab e' il punto unico di configurazione della parte LAN.
+ */
+@Composable
+private fun NetworkTab() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         RelayServerCard()
     }
 }
@@ -403,7 +425,7 @@ private fun CacheLimitCard() {
 }
 
 /**
- * Card del server di streaming locale (Relay) nella tab Generale.
+ * Card del server di streaming locale (Relay) nella tab Rete locale.
  * Struttura: GeneralSwitchCard (interruttore con persistenza immediata via
  * DesktopRelaySettings, che avvia/ferma il server all'istante) +, quando
  * attivo, lo stato reale del server con gli indirizzi copiabili (URL base e
@@ -1349,6 +1371,7 @@ enum class SettingsTab(val labelKey: String, val icon: androidx.compose.ui.graph
     PLAYER("settings.tab.player", Icons.Filled.PlayArrow),
     ASPETTO("settings.tab.appearance", Icons.Filled.Palette),
     DATA("settings.tab.data", Icons.Filled.Backup),
+    NETWORK("settings.tab.network", Icons.Filled.Share),
     ACCOUNTS("settings.tab.accounts", Icons.Filled.AccountCircle),
     ABOUT("settings.tab.about", Icons.Filled.Info)
 }

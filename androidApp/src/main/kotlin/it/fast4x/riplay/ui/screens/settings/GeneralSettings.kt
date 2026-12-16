@@ -33,10 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -61,7 +59,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.riplay.BuildConfig
 import it.fast4x.riplay.LocalAppSettingsManager
-import it.fast4x.riplay.cast.upnp.RelayLinkRow
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.enums.ArtistNature
 import it.fast4x.riplay.enums.CheckUpdateState
@@ -70,8 +67,6 @@ import it.fast4x.riplay.enums.EqualizerType
 import it.fast4x.riplay.enums.LocalHiResMode
 import it.fast4x.riplay.extensions.updater.UpdateDialog
 import it.fast4x.riplay.extensions.zoundhub.ZoundHubClient
-import it.fast4x.riplay.server.RelayManager
-import it.fast4x.riplay.server.isMusicAssistantBridgeSupported
 import it.fast4x.riplay.services.helpers.AudioDRCHelper
 import it.fast4x.riplay.services.playback.MediaLibraryServiceCallback
 import it.fast4x.riplay.ui.components.themed.SecondaryTextButton
@@ -1409,136 +1404,10 @@ fun GeneralSettings(
                     }
                 }
 
-                    if (search.matchesAny(R.string.upnp_relay_server)) {
-                        settingsGroupHeader(title = context.resources.getString(R.string.upnp_relay_server))
+                // Il server di streaming (Relay) e il Music Assistant bridge
+                // sono stati spostati nella tab "Rete locale" (NetworkSettings.kt):
+                // qui in Generale resta solo la scelta del tipo di cast.
 
-
-                        settingsGroupCard {
-
-                            // Fase 2: server di streaming locale (sorgente per il cast UPnP dei
-                            // file locali + sorgente generica per player esterni via playlist M3U)
-                            SwitchSettingEntry(
-                                title = stringResource(R.string.upnp_relay_server),
-                                text = stringResource(R.string.upnp_relay_server_info),
-                                isChecked = appSettings.streamRelayEnabled,
-                                onCheckedChange = {
-                                    coroutineScope.launch {
-                                        // Avvia o ferma il server di streaming subito
-                                        if (it) RelayManager.startIfEnabled(true)
-                                        else RelayManager.stop()
-
-                                        val new = appSettingsManager.activeSettings.value.copy(
-                                            streamRelayEnabled = it
-                                        )
-                                        appSettingsManager.updateSettings(new)
-                                    }
-                                },
-                                icon = R.drawable.server,
-                            )
-
-                            AnimatedVisibility(visible = appSettings.streamRelayEnabled) {
-                                Column(
-                                    modifier = Modifier.padding(start = 45.dp)
-                                ) {
-
-                                    val relayRunning = RelayManager.running.collectAsState().value
-                                    val relayUrl = RelayManager.baseUrl.collectAsState().value
-                                    val clipboard = LocalClipboardManager.current
-
-                                    // r2: l'IP LAN puo' cambiare (riconnessione Wi-Fi): a ogni apertura del
-                                    // selettore ricalcoliamo l'indirizzo mostrato.
-                                    LaunchedEffect(Unit) { RelayManager.refreshUrl() }
-
-                                    Spacer(modifier = Modifier.height(20.dp))
-//                            Text(
-//                                text = stringResource(R.string.upnp_relay_server),
-//                                color = colorPalette().text,
-//                                style = typography().xs.bold,
-//                                modifier = Modifier.padding(bottom = 6.dp)
-//                            )
-
-                                    if (relayRunning && relayUrl != null) {
-
-                                        fun copyToClipboard(url: String) {
-                                            clipboard.setText(AnnotatedString(url))
-                                            SmartMessage(
-                                                context.resources.getString(R.string.upnp_relay_server_copied),
-                                                PopupType.Info,
-                                                context = context
-                                            )
-                                        }
-
-                                        RelayLinkRow(
-                                            label = stringResource(R.string.upnp_relay_server_url),
-                                            url = relayUrl,
-                                            onClick = { copyToClipboard(relayUrl) }
-                                        )
-                                        RelayLinkRow(
-                                            label = stringResource(R.string.upnp_relay_server_playlist),
-                                            url = "$relayUrl/playlist.m3u",
-                                            onClick = { copyToClipboard("$relayUrl/playlist.m3u") }
-                                        )
-                                    } else if (relayRunning) {
-                                        // r2: server in ascolto ma senza IPv4 LAN utilizzabile (Wi-Fi spento,
-                                        // rete senza DHCP o range non standard): il server FUNZIONA ma non
-                                        // abbiamo un indirizzo da mostrare/copiare.
-                                        Text(
-                                            text = stringResource(R.string.upnp_relay_server_active),
-                                            color = colorPalette().text,
-                                            style = typography().xs.bold,
-                                            modifier = Modifier.padding(bottom = 2.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.upnp_relay_server_no_ip),
-                                            color = colorPalette().text,
-                                            style = typography().xs.bold,
-                                            modifier = Modifier.padding(bottom = 6.dp)
-                                        )
-                                    } else {
-                                        Text(
-                                            text = stringResource(R.string.upnp_relay_server_inactive),
-                                            color = colorPalette().text,
-                                            style = typography().xs.bold,
-                                            modifier = Modifier.padding(bottom = 6.dp)
-                                        )
-                                    }
-
-                                    // Music Assistant (riplay-bridge): espone la libreria via
-                                    // API REST /api/v1 NELLO STESSO server di streaming. Il
-                                    // modulo si monta all'avvio del server: un cambio di
-                                    // setting richiede il riavvio (stop + startIfEnabled con
-                                    // la nuova configurazione del provider in AndroidRelay).
-                                    // Il bridge esiste SOLO nella versione FOSS (richiesta
-                                    // della community Music Assistant): nelle build full
-                                    // l'interruttore non compare e il modulo non viene mai
-                                    // montato (actual stub, MusicAssistantBridgeStub.kt).
-                                    if (isMusicAssistantBridgeSupported) {
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        SwitchSettingEntry(
-                                            title = stringResource(R.string.ma_bridge_server),
-                                            text = stringResource(R.string.ma_bridge_server_info),
-                                            isChecked = appSettings.maBridgeEnabled,
-                                            onCheckedChange = {
-                                                coroutineScope.launch {
-                                                    // Riavvio del server per rimontare/smontare il modulo bridge
-                                                    RelayManager.stop()
-                                                    RelayManager.startIfEnabled(appSettings.streamRelayEnabled)
-
-                                                    appSettingsManager.updateSettings(
-                                                        appSettingsManager.activeSettings.value.copy(maBridgeEnabled = it)
-                                                    )
-                                                }
-                                            },
-                                            icon = R.drawable.server,
-                                        )
-                                    }
-
-                                }
-                            }
-
-
-                        }
-                    }
 
                 // ── MusicBrainz (https://musicbrainz.org): pipeline di arricchimento ──
                 // Flag globale per le chiamate di rete (metadati artisti/album,

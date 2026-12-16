@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.focus.FocusRequester
@@ -777,6 +778,7 @@ fun ThreeColumnsApp(
         add(PaletteCommand("tab_player", ds("settings.tab.player"), settingsSub, icon = Icons.Filled.PlayArrow, keywords = "player equalizer shuffle", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.PLAYER) }))
         add(PaletteCommand("tab_appearance", ds("settings.tab.appearance"), settingsSub, icon = Icons.Filled.Palette, keywords = "aspetto tema colori", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.ASPETTO) }))
         add(PaletteCommand("tab_data", ds("settings.tab.data"), settingsSub, icon = Icons.Filled.Folder, keywords = "dati backup", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.DATA) }))
+        add(PaletteCommand("tab_network", ds("settings.tab.network"), settingsSub, icon = Icons.Filled.Share, keywords = "rete locale lan wifi relay server streaming music assistant sessione gruppo", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.NETWORK) }))
         add(PaletteCommand("tab_accounts", ds("settings.tab.accounts"), settingsSub, icon = Icons.Filled.AccountCircle, keywords = "account login webdav lastfm", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.ACCOUNTS) }))
         add(PaletteCommand("tab_about", ds("settings.tab.about"), settingsSub, icon = Icons.Filled.Info, keywords = "info aggiornamenti about", run = { navigateTo(DesktopSection.SETTINGS, SettingsTab.ABOUT) }))
 

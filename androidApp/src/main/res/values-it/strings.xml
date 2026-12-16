@@ -411,6 +411,7 @@
     <string name="player_appearance">Aspetto</string>
     <string name="player_action_bar">BARRA STRUMENTI DEL PLAYER</string>
     <string name="tab_data">Dati</string>
+<string name="tab_network">Rete locale</string>
     <string name="image_cache_max_size">Dimensione massima della cache immagine</string>
     <string name="song_cache_max_size">Dimensione massima della cache brano</string>
     <string name="save_to_backup">Esegui backup</string>
@@ -1530,7 +1531,7 @@
     <string name="upnp_relay_server_url">Indirizzo del server (tocca per copiare)</string>
     <string name="upnp_relay_server_playlist">Playlist della coda corrente (M3U, tocca per copiare)</string>
     <string name="upnp_relay_server_copied">Link copiato</string>
-    <string name="upnp_relay_server_inactive">Server di streaming inattivo: abilitalo in Impostazioni &gt; Generali &gt; Cast.</string>
+    <string name="upnp_relay_server_inactive">Server di streaming inattivo: abilitalo in Impostazioni &gt; Rete locale.</string>
     <string name="upnp_relay_server_no_ip">Il server è in ascolto ma non è stato rilevato alcun indirizzo IP di rete: verifica che il telefono sia connesso alla Wi-Fi, poi riapri questo pannello.</string>
     <string name="upnp_local_content_no_relay">Il server di streaming è disattivato: abilitalo in Impostazioni &gt; Generali &gt; Cast per inviare i file locali.</string>
     <string name="upnp_relay_unavailable">Server di streaming non raggiungibile: verifica che il telefono sia connesso alla Wi-Fi.</string>

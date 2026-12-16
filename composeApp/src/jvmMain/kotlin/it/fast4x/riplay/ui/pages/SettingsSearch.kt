@@ -53,8 +53,10 @@ object SettingsSearchIndex {
         SettingsSearchEntry(SettingsTab.GENERAL, "settings.closetotray.title", "settings.closetotray.desc"),
         SettingsSearchEntry(SettingsTab.GENERAL, "settings.karaoke.title", "settings.karaoke.desc"),
         SettingsSearchEntry(SettingsTab.GENERAL, "settings.cefcache.title", "settings.cefcache.desc"),
-        SettingsSearchEntry(SettingsTab.GENERAL, "settings.relay.title", "settings.relay.desc"),
-        SettingsSearchEntry(SettingsTab.GENERAL, "settings.ma.title", "settings.ma.desc"),
+
+        // Rete locale (tab NETWORK): server di streaming e Music Assistant bridge
+        SettingsSearchEntry(SettingsTab.NETWORK, "settings.relay.title", "settings.relay.desc"),
+        SettingsSearchEntry(SettingsTab.NETWORK, "settings.ma.title", "settings.ma.desc"),
         // Player
         SettingsSearchEntry(SettingsTab.PLAYER, "settings.player.autoradio.title", "settings.player.autoradio.desc"),
         SettingsSearchEntry(SettingsTab.PLAYER, "settings.player.shuffle.title", "settings.player.shuffle.desc"),

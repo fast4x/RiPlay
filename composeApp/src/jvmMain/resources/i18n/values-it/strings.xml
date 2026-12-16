@@ -188,6 +188,7 @@
     <string name="nav.settings">Impostazioni</string>
     <string name="settings.tab.appearance">Aspetto</string>
     <string name="settings.tab.data">Dati</string>
+    <string name="settings.tab.network">Rete locale</string>
     <string name="settings.tab.accounts">Profilo</string>
     <string name="settings.tab.about">Info</string>
     <string name="settings.data.info">Esporta o importa un backup del database della libreria (brani, playlist, cronologia e preferiti). Il backup è un singolo file .db, compatibile con Android; il ripristino viene completato al riavvio di RiPlay.</string>

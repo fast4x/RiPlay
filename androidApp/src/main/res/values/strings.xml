@@ -411,6 +411,7 @@
     <string name="player_appearance">Appearance</string>
     <string name="player_action_bar">PLAYER ACTION BAR</string>
     <string name="tab_data">Data</string>
+<string name="tab_network">Local network</string>
     <string name="image_cache_max_size">Image cache max size</string>
     <string name="song_cache_max_size">Song cache max size</string>
     <string name="save_to_backup">Save to backup</string>
@@ -1532,7 +1533,7 @@
     <string name="upnp_relay_server_url">Server address (tap to copy)</string>
     <string name="upnp_relay_server_playlist">Current queue playlist (M3U, tap to copy)</string>
     <string name="upnp_relay_server_copied">Link copied</string>
-    <string name="upnp_relay_server_inactive">Streaming server inactive: enable it in Settings > General > Cast.</string>
+    <string name="upnp_relay_server_inactive">Streaming server inactive: enable it in Settings > Local network.</string>
     <string name="upnp_relay_server_no_ip">The server is listening but no LAN IP address was detected: check that the phone is connected to Wi-Fi, then reopen this sheet.</string>
     <string name="upnp_local_content_no_relay">The streaming server is disabled: enable it in Settings > General > Cast to send local files.</string>
     <string name="upnp_relay_unavailable">Streaming server not reachable: check that the phone is connected to Wi-Fi.</string>
