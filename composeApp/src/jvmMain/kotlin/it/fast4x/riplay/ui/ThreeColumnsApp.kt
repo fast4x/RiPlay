@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -156,6 +157,7 @@ import it.fast4x.riplay.ui.pages.SearchPage
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import it.fast4x.riplay.player.player.DesktopVideoSource
+import player.PlayerInputDialog
 import it.fast4x.riplay.player.player.DesktopPlayerManager
 import riplay.composeapp.generated.resources.Res
 import riplay.composeapp.generated.resources.arrow_left
@@ -227,6 +229,8 @@ fun ThreeColumnsApp(
     var settingsInitialTab by remember { mutableStateOf(SettingsTab.GENERAL) }
     // Query di ricerca in arrivo dalla Command Palette (Ctrl+K)
     var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
+    // Input manuale del player (dialog "Apri media": URL/ID YouTube, file, stream)
+    val manualInput = remember { mutableStateOf("") }
     // Focus del contenuto radice: riceve le scorciatoie non consumate dai campi di testo
     val rootFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -704,6 +708,7 @@ fun ThreeColumnsApp(
             false
         } else if (DesktopShortcuts.paletteVisibleState.value ||
             DesktopShortcuts.cheatSheetVisibleState.value ||
+            DesktopShortcuts.openMediaDialogVisibleState.value ||
             DesktopOnboarding.visibleState.value
         ) {
             if (event.key == Key.Escape) {
@@ -716,6 +721,9 @@ fun ThreeColumnsApp(
             when {
                 ctrl && event.key == Key.K -> {
                     DesktopShortcuts.togglePalette(); true
+                }
+                ctrl && event.key == Key.O -> {
+                    DesktopShortcuts.toggleOpenMediaDialog(); true
                 }
                 event.key == Key.F1 -> {
                     DesktopShortcuts.toggleCheatSheet(); true
@@ -794,6 +802,7 @@ fun ThreeColumnsApp(
             )
         )
         add(PaletteCommand("queue", ds("palette.action.queue"), playSub, hint = "Q", icon = Icons.Filled.QueueMusic, keywords = "coda queue accoda", run = { queuePanelOpen = !queuePanelOpen }))
+        add(PaletteCommand("open_media", ds("palette.action.open_media"), playSub, hint = "Ctrl+O", icon = Icons.Filled.Link, keywords = "apri media url file link cartella stream video youtube", run = { DesktopShortcuts.toggleOpenMediaDialog() }))
         if (nowPlayingSong != null) {
             add(PaletteCommand("player_full", ds("palette.action.player_full"), playSub, icon = Icons.Filled.PlayArrow, keywords = "player full schermo intero espandi", run = { playerExpanded = true }))
         }
@@ -866,7 +875,9 @@ fun ThreeColumnsApp(
                             if (nowPlayingSong != null) playerExpanded = true
                         },
                         widened = videoWidened,
-                        onToggleWiden = { videoWidened = !videoWidened }
+                        onToggleWiden = { videoWidened = !videoWidened },
+                        onOpenMedia = { DesktopShortcuts.toggleOpenMediaDialog() },
+                        manualInputState = manualInput
                     )
                 }
 
@@ -1107,6 +1118,24 @@ fun ThreeColumnsApp(
 
         // Dialog "Aggiungi a playlist" aperto dai menu contestuali dei brani
         AddToPlaylistDialog()
+
+        // Dialog "Apri media" (URL/ID YouTube, file locale o stream):
+        // sostituisce la barra di input che stava nella colonna del player.
+        if (DesktopShortcuts.openMediaDialogVisibleState.value) {
+            PlayerInputDialog(
+                initialUrl = manualInput.value,
+                hasActiveManualInput = manualInput.value.isNotBlank(),
+                onDismiss = { DesktopShortcuts.hideOverlays() },
+                onPlay = { url ->
+                    manualInput.value = url
+                    DesktopShortcuts.hideOverlays()
+                },
+                onClearManual = {
+                    manualInput.value = ""
+                    DesktopShortcuts.hideOverlays()
+                }
+            )
+        }
 
         // Onboarding del primo avvio (o riaperto da Impostazioni -> Info)
         if (DesktopOnboarding.visibleState.value) {

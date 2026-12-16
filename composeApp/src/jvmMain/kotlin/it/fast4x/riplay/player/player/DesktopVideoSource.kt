@@ -21,6 +21,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +50,6 @@ import player.frame.FrameContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import player.PlayerController
-import player.PlayerInput
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
@@ -413,9 +413,14 @@ fun DesktopVideoSource(
     canGoPrevious: Boolean = false,
     canGoNext: Boolean = false,
     widened: Boolean = false,
-    onToggleWiden: (() -> Unit)? = null
+    onToggleWiden: (() -> Unit)? = null,
+    // Apre il dialog "Apri media" dal pulsante nella barra controlli
+    onOpenMedia: (() -> Unit)? = null,
+    // Stato dell'input manuale condiviso con ThreeColumnsApp (dialog Apri media).
+    // null = stato locale (compatibilita' con chiamanti esistenti).
+    manualInputState: MutableState<String>? = null
 ) {
-    val manualInput = remember { mutableStateOf("") }
+    val manualInput = manualInputState ?: remember { mutableStateOf("") }
 
     // VISIBILITA' dei controlli in modalita' video espanso. TRUE di default;
     var theaterControlsVisible by remember { mutableStateOf(true) }
@@ -503,6 +508,7 @@ fun DesktopVideoSource(
                 onPrevious, onNext, canGoPrevious, canGoNext,
                 // visibilita' controlli (teatro auto-hide)
                 controlsVisible,
+                onOpenMedia,
                 Modifier.weight(1f)
             )
             DesktopPlayerEngine.LOCAL -> LocalVlcjPane(
@@ -513,15 +519,9 @@ fun DesktopVideoSource(
                 onPrevious, onNext, canGoPrevious, canGoNext,
                 // visibilita' controlli (teatro auto-hide)
                 controlsVisible,
+                onOpenMedia,
                 Modifier.weight(1f)
             )
-        }
-        // a video espanso l'input manuale e' nascosto (solo video
-        // + barra di controllo, look teatro). E' un campo Compose: puo'
-        // uscire/rientrare nella composizione senza toccare il browser,
-        // che vive nel pane sopra.
-        if (!widened) {
-            PlayerInput(Modifier.fillMaxWidth()) { manualInput.value = it }
         }
     }
 }
@@ -544,6 +544,7 @@ private fun YoutubeKcefPane(
     canGoPrevious: Boolean,
     canGoNext: Boolean,
     controlsVisible: Boolean,
+    onOpenMedia: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     // Al passaggio all'altro motore il browser viene rilasciato (come nei
@@ -604,6 +605,7 @@ private fun YoutubeKcefPane(
                     radioLoading = radioLoading,
                     radioFeedback = radioFeedback,
                     onExpand = onExpand,
+                    onOpenMedia = onOpenMedia,
                     widened = widened,
                     onToggleWiden = onToggleWiden,
                     onPrevious = onPrevious,
@@ -640,6 +642,7 @@ private fun LocalVlcjPane(
     canGoPrevious: Boolean,
     canGoNext: Boolean,
     controlsVisible: Boolean,
+    onOpenMedia: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     // Al passaggio all'altro motore VLCJ viene fermato (il controller resta
@@ -708,6 +711,7 @@ private fun LocalVlcjPane(
                     radioLoading = radioLoading,
                     radioFeedback = radioFeedback,
                     onExpand = onExpand,
+                    onOpenMedia = onOpenMedia,
                     widened = widened,
                     onToggleWiden = onToggleWiden,
                     onPrevious = onPrevious,

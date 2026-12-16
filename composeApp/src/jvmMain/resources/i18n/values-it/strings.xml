@@ -554,4 +554,12 @@
     <string name="settings.player.equalizer.bass_boost">Bassi</string>
     <string name="settings.player.equalizer.treble_boost">Alti</string>
     <string name="settings.player.equalizer.vocal">Voce</string>
+    <string name="player.open_media">Apri media</string>
+    <string name="player.open_media.title">Apri media</string>
+    <string name="player.open_media.desc">Incolla un URL o ID YouTube, il percorso di un file locale o l\'URL di uno stream: il motore giusto viene scelto in automatico. Puoi anche sfogliare e scegliere un file dal computer.</string>
+    <string name="player.open_media.play">Riproduci</string>
+    <string name="player.open_media.browse">Sfoglia file…</string>
+    <string name="player.open_media.clear_manual">Rimuovi input manuale</string>
+    <string name="palette.action.open_media">Apri URL o file…</string>
+    <string name="shortcuts.open_media">Apri URL o file…</string>
 </resources>

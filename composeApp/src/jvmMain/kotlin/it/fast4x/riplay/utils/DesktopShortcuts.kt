@@ -25,6 +25,16 @@ object DesktopShortcuts {
 
     val paletteVisibleState: MutableState<Boolean> = mutableStateOf(false)
     val cheatSheetVisibleState: MutableState<Boolean> = mutableStateOf(false)
+    val openMediaDialogVisibleState: MutableState<Boolean> = mutableStateOf(false)
+
+    fun toggleOpenMediaDialog() {
+        val next = !openMediaDialogVisibleState.value
+        openMediaDialogVisibleState.value = next
+        if (next) {
+            paletteVisibleState.value = false
+            cheatSheetVisibleState.value = false
+        }
+    }
 
     fun togglePalette() {
         val next = !paletteVisibleState.value
@@ -41,6 +51,7 @@ object DesktopShortcuts {
     fun hideOverlays() {
         paletteVisibleState.value = false
         cheatSheetVisibleState.value = false
+        openMediaDialogVisibleState.value = false
     }
 
     private var installed = false
@@ -63,6 +74,11 @@ object DesktopShortcuts {
                         event.isControlDown && !event.isShiftDown &&
                                 event.keyCode == KeyEvent.VK_K -> {
                             togglePalette()
+                            true
+                        }
+                        event.isControlDown && !event.isShiftDown &&
+                                event.keyCode == KeyEvent.VK_O -> {
+                            toggleOpenMediaDialog()
                             true
                         }
                         event.keyCode == KeyEvent.VK_F1 -> {

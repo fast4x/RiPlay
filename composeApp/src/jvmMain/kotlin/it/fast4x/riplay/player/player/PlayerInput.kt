@@ -5,80 +5,182 @@ import it.fast4x.riplay.i18n.ds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.Text
-import androidx.compose.material.TextField
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Done
-import androidx.compose.material.icons.rounded.FileUpload
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.sp
+import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.theme.RiPlayText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import upload.pickLocalMediaPath
 
 /**
- * STEP 3: input manuale unico per ENTRAMBI i motori (niente piu' tab):
- *  - URL/id YouTube -> routing verso il motore KCEF;
- *  - file locale (pulsante cartella o percorso) / URL stream -> VLCJ.
- * Il routing avviene in [DesktopPlayerManager.route] in base al contenuto.
+ * DIALOG "APRI MEDIA" (input manuale del player).
  *
- * Il file picker (prima UploadDialog) ora e' one-shot dentro una
- * coroutine: niente dialog riaperti a ogni ricomposizione e niente
- * scritture di stato durante la composizione.
+ * Sostituisce la barra di input che stava compressa nella colonna sinistra
+ * sotto i controlli del player. Serve per caricare un media "a mano":
+ *  - URL o ID YouTube -> motore KCEF;
+ *  - percorso di file locale o URL di stream (http/rtsp/mms/file) -> VLCJ.
+ * Il routing automatico lo fa [DesktopPlayerManager.route] in base al testo.
+ *
+ * Il valore confermato viene scritto nello stato `manualInput` condiviso con
+ * [DesktopVideoSource]; "Sfoglia file..." apre il file picker locale.
  */
 @Composable
-fun PlayerInput(modifier: Modifier = Modifier, onUrl: (String) -> Unit) {
+fun PlayerInputDialog(
+    initialUrl: String,
+    hasActiveManualInput: Boolean,
+    onDismiss: () -> Unit,
+    onPlay: (String) -> Unit,
+    onClearManual: () -> Unit
+) {
+    var url by remember { mutableStateOf(initialUrl) }
+    val scope = rememberCoroutineScope()
 
-    val (url, setUrl) = remember { mutableStateOf("") }
-    var uploadTick by remember { mutableStateOf(0) }
-
-    // File picker locale: one-shot (chiamato dalla coroutine, non durante
-    // la composizione); un tick = un'apertura del dialog.
-    LaunchedEffect(uploadTick) {
-        if (uploadTick > 0) {
-            val path = pickLocalMediaPath()
-            if (!path.isNullOrBlank()) setUrl(path)
+    fun browse() {
+        scope.launch {
+            val path = withContext(Dispatchers.IO) { pickLocalMediaPath() }
+            if (!path.isNullOrBlank()) url = path
         }
     }
 
-    // Già presente prima: debounce di 500 ms prima di chiamare onUrl
-    LaunchedEffect(url) {
-        delay(500L)
-        url.takeIf { it.isNotBlank() }?.let(onUrl)
-    }
-
-    Column(
-        modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            TextField(url,
-                setUrl,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = { Text(ds("local.input_hint")) },
-                trailingIcon = {
-                    IconButton(onClick = { setUrl("") }, enabled = url.isNotBlank()) {
-                        Icon(Icons.Rounded.Clear, ds("local.clear_url"))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = ds("player.open_media.title"),
+                color = RiPlayText,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = ds("player.open_media.desc"),
+                    color = RiPlayText.copy(alpha = 0.55f),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = {
+                        Text(
+                            text = ds("local.input_hint"),
+                            color = RiPlayText.copy(alpha = 0.45f),
+                            fontSize = 13.sp,
+                            maxLines = 1
+                        )
+                    },
+                    textStyle = TextStyle(color = RiPlayText, fontSize = 13.sp),
+                    shape = RoundedCornerShape(12.dp),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { url = "" },
+                            enabled = url.isNotBlank(),
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = ds("local.clear_url"),
+                                tint = if (url.isNotBlank()) RiPlayText.copy(alpha = 0.7f)
+                                else RiPlayText.copy(alpha = 0.25f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = RiPlayAccent,
+                        unfocusedBorderColor = RiPlayText.copy(alpha = 0.20f),
+                        focusedContainerColor = RiPlayText.copy(alpha = 0.05f),
+                        unfocusedContainerColor = RiPlayText.copy(alpha = 0.05f),
+                        cursorColor = RiPlayAccent
+                    )
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TextButton(onClick = { browse() }) {
+                        Icon(
+                            imageVector = Icons.Filled.FolderOpen,
+                            contentDescription = null,
+                            tint = RiPlayAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = ds("player.open_media.browse"),
+                            color = RiPlayAccent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
-                })
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { setUrl(url) }, enabled = url.isNotBlank()) {
-                    Icon(Icons.Rounded.Done, "done")
                 }
-                IconButton(onClick = { uploadTick++ }) {
-                    Icon(Icons.Rounded.FileUpload, ds("local.open_file"))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val target = url.trim()
+                    if (target.isNotEmpty()) onPlay(target)
+                },
+                enabled = url.isNotBlank()
+            ) {
+                Text(
+                    text = ds("player.open_media.play"),
+                    color = if (url.isNotBlank()) RiPlayAccent else RiPlayText.copy(alpha = 0.35f),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        dismissButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hasActiveManualInput) {
+                    TextButton(onClick = onClearManual) {
+                        Text(
+                            text = ds("player.open_media.clear_manual"),
+                            color = Color(0xFFFF6B6B),
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
                 }
             }
         }
-    }
+    )
 }

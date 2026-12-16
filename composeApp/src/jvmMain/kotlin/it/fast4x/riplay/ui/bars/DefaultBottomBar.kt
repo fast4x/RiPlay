@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Radio
@@ -111,6 +112,8 @@ fun DefaultBottomBar(
     radioFeedback: String? = null,
     // STEP 3k n.2: apri il player full screen (null = pulsante nascosto)
     onExpand: (() -> Unit)? = null,
+    // Apri il dialog "Apri media" (URL/ID YouTube, file locale o stream)
+    onOpenMedia: (() -> Unit)? = null,
     // STEP 3l: TRUE = video GIA' espanso a tutta larghezza finestra
     // (modalita' teatro): il pulsante fullscreen diventa fullscreen-exit
     widened: Boolean = false,
@@ -258,6 +261,17 @@ fun DefaultBottomBar(
                             ds("player.expand_video"),
                         tint = RiPlayAccent,
                         modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            // Apri media: URL/ID YouTube, file locale o stream (dialog)
+            if (onOpenMedia != null) {
+                IconButton(onClick = onOpenMedia) {
+                    Icon(
+                        Icons.Filled.Link, ds("player.open_media"),
+                        tint = RiPlayText.copy(alpha = 0.75f),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

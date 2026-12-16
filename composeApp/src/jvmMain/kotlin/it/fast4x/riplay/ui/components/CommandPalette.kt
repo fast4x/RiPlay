@@ -78,6 +78,7 @@ data class ShortcutRow(val keys: String, val descriptionKey: String)
 object DesktopShortcutCatalog {
     val rows: List<ShortcutRow> = listOf(
         ShortcutRow("Ctrl + K", "shortcuts.palette"),
+        ShortcutRow("Ctrl + O", "shortcuts.open_media"),
         ShortcutRow("F1", "shortcuts.cheatsheet"),
         ShortcutRow("Space", "shortcuts.playpause"),
         ShortcutRow("Ctrl + ← / →", "shortcuts.prevnext"),
