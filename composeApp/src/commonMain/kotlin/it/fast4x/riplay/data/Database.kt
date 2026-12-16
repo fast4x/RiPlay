@@ -2779,6 +2779,13 @@ interface Database {
     @Query("UPDATE SongPlaylistMap SET position = :toPosition WHERE playlistId = :playlistId and songId = :songId")
     suspend fun updateSongPosition(playlistId: Long, songId: String, toPosition: Int)
 
+    /** Ordine personalizzato dei brani di un album (posizioni salvate in SongAlbumMap). */
+    @Query("SELECT songId FROM SongAlbumMap WHERE albumId = :albumId ORDER BY position ASC")
+    suspend fun albumSongIdsOrdered(albumId: String): List<String>
+
+    @Query("UPDATE SongAlbumMap SET position = :position WHERE albumId = :albumId AND songId = :songId")
+    suspend fun updateAlbumSongPosition(albumId: String, songId: String, position: Int)
+
     @Query("DELETE FROM SongPlaylistMap WHERE playlistId = :id")
     suspend fun clearPlaylist(id: Long)
 

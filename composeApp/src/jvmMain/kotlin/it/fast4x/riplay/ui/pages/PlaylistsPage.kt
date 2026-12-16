@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.typography
@@ -56,18 +57,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.fast4x.environment.Environment
+import it.fast4x.environment.models.bodies.BrowseBody
+import it.fast4x.environment.requests.playlistPage
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.PlaylistPreview
+import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.enums.PlaylistSortBy
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.items.PlaylistItem
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
 import it.fast4x.riplay.ui.components.ContextMenuAction
+import it.fast4x.riplay.ui.components.DesktopPlaylistUi
 import it.fast4x.riplay.ui.components.RiPlayAccent
 import it.fast4x.riplay.ui.components.RiPlayContextMenu
 import it.fast4x.riplay.utils.LoadImage
+import it.fast4x.riplay.utils.asSong
+import it.fast4x.riplay.utils.completed
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -170,6 +178,20 @@ fun PlaylistsPage(
                             label = ds("playlist.action.open"),
                             icon = Icons.Filled.PlayArrow,
                             onClick = { onPlaylistClick(preview) }
+                        )
+                    )
+                    add(
+                        ContextMenuAction(
+                            label = ds("playlist.action.add_to_playlist"),
+                            icon = Icons.Filled.PlaylistAdd,
+                            onClick = {
+                                scope.launch {
+                                    val songs = loadPlaylistSongsForDialog(preview)
+                                    if (songs.isNotEmpty()) {
+                                        DesktopPlaylistUi.requestAddSongsToPlaylist(songs, preview.playlist.name)
+                                    }
+                                }
+                            }
                         )
                     )
                     if (localEditable) {
@@ -388,3 +410,28 @@ private fun PlaylistThumbnail(playlistId: Long) {
         }
     }
 }
+
+/**
+ * Recupera i brani di una playlist per "Aggiungi brani a playlist":
+ * playlist YouTube -> playlistPage (+ continuazioni); playlist locale o
+ * fallback -> brani salvati nel db.
+ */
+private suspend fun loadPlaylistSongsForDialog(preview: PlaylistPreview): List<Song> =
+    withContext(Dispatchers.IO) {
+        val browseId = preview.playlist.browseId
+        if (!browseId.isNullOrBlank()) {
+            val remote = runCatching {
+                Environment.playlistPage(BrowseBody(browseId = browseId))
+                    ?.completed()
+                    ?.getOrNull()
+                    ?.songsPage
+                    ?.items
+                    ?.map { it.asSong }
+                    ?.distinctBy { it.id }
+            }.getOrNull()
+            if (!remote.isNullOrEmpty()) return@withContext remote
+        }
+        runCatching { Database.playlistSongs(preview.playlist.id).first() }
+            .getOrDefault(emptyList())
+    }
+

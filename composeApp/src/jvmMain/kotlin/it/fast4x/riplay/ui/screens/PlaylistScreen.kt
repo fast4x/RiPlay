@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,9 +53,16 @@ import it.fast4x.riplay.styling.Dimensions.albumThumbnailSize
 import it.fast4x.riplay.styling.Dimensions.fadeSpacingBottom
 import it.fast4x.riplay.styling.Dimensions.fadeSpacingTop
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import it.fast4x.riplay.ui.components.AutoResizeText
+import it.fast4x.riplay.ui.components.DesktopActionBar
+import it.fast4x.riplay.ui.components.DesktopActionPill
+import it.fast4x.riplay.ui.components.DesktopPlaylistUi
 import it.fast4x.riplay.ui.components.FontSizeRange
 import it.fast4x.riplay.ui.components.HeaderActionIcon
+import it.fast4x.riplay.ui.components.SelectionCheck
+import it.fast4x.riplay.ui.components.SelectionToolbar
 import it.fast4x.riplay.ui.components.Loader
 import it.fast4x.riplay.ui.components.RiPlayAccent
 import it.fast4x.riplay.ui.components.Title
@@ -72,6 +80,7 @@ import dev.rebelonion.translator.Translator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Shuffle
 import org.jetbrains.compose.resources.painterResource
@@ -102,6 +111,7 @@ import riplay.composeapp.generated.resources.translate
  * Playlists (il click su una playlist con browseId riapre questa pagina).
  * Un secondo click la RIMUOVE dalla libreria (Database.delete).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlaylistScreen(
     browseId: String,
@@ -116,6 +126,12 @@ fun PlaylistScreen(
     // STEP 3o (richiesta utente n.2): "metti in coda tutto" senza avviare
     onEnqueueAll: ((List<Song>) -> Unit)? = null
 ) {
+    // Selezione multipla brani della playlist
+    var selectMode by remember(browseId) { mutableStateOf(false) }
+    val selected = remember(browseId) { mutableStateMapOf<String, Song>() }
+    fun toggleSelected(song: Song) {
+        if (song.id in selected) selected.remove(song.id) else selected[song.id] = song
+    }
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
     var playlistPage by remember { mutableStateOf<Environment.PlaylistOrAlbumPage?>(null) }
     var playlistSongs by remember { mutableStateOf<List<Environment.SongItem?>>(emptyList()) }
@@ -313,6 +329,52 @@ fun PlaylistScreen(
                     )
                 }
 
+                // Selezione multipla / aggiungi tutti i brani a una playlist
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    if (selectMode) {
+                        SelectionToolbar(
+                            selectedCount = selected.size,
+                            totalCount = allPlaylistSongs.size,
+                            onSelectAll = { selected.putAll(allPlaylistSongs.associateBy { it.id }) },
+                            onDeselectAll = { selected.clear() },
+                            onAddToPlaylist = {
+                                DesktopPlaylistUi.requestAddSongsToPlaylist(
+                                    selected.values.toList(),
+                                    playlistPage?.title
+                                )
+                            },
+                            onDone = {
+                                selectMode = false
+                                selected.clear()
+                            }
+                        )
+                    } else {
+                        DesktopActionBar(modifier = Modifier.padding(top = 6.dp)) {
+                            DesktopActionPill(
+                                icon = Icons.Filled.PlaylistAdd,
+                                label = ds("selection.add_all_to_playlist"),
+                                enabled = allPlaylistSongs.isNotEmpty()
+                            ) {
+                                DesktopPlaylistUi.requestAddSongsToPlaylist(
+                                    allPlaylistSongs,
+                                    playlistPage?.title
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            DesktopActionPill(
+                                icon = Icons.Filled.CheckCircle,
+                                label = ds("local.select"),
+                                enabled = allPlaylistSongs.isNotEmpty(),
+                                primary = false
+                            ) { selectMode = true }
+                        }
+                    }
+                }
+
                 if (playlistPage != null) {
 
                     playlistPage!!.songsPage?.items.let { allSongs ->
@@ -334,42 +396,67 @@ fun PlaylistScreen(
                         Spacer(Modifier.height(4.dp))
 
                         songs?.forEachIndexed { index, song ->
-
-                            SongItem(
-                                song = song,
-                                modifier = Modifier
-                                    .clickable {
-                                        // STEP 3j: TUTTA LA PLAYLIST IN CODA
-                                        // (come per l'album); il pulsante
-                                        // "+" resta per il singolo brano.
-                                        val clicked = song.asSong
-                                        val collection = onPlayCollection
-                                        if (collection != null && allPlaylistSongs.size > 1) {
-                                            collection(allPlaylistSongs, clicked)
-                                        } else {
-                                            onSongClick(clicked)
-                                        }
+                            val songModel = song.asSong
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (selectMode) {
+                                    SelectionCheck(
+                                        checked = songModel.id in selected,
+                                        onToggle = { toggleSelected(songModel) },
+                                        modifier = Modifier.padding(start = 6.dp)
+                                    )
+                                }
+                                SongItem(
+                                    song = song,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .combinedClickable(
+                                            onLongClick = {
+                                                if (!selectMode) {
+                                                    selectMode = true
+                                                    selected.clear()
+                                                }
+                                                selected[songModel.id] = songModel
+                                            },
+                                            onClick = {
+                                                if (selectMode) {
+                                                    toggleSelected(songModel)
+                                                } else {
+                                                    // STEP 3j: TUTTA LA PLAYLIST IN CODA
+                                                    // (come per l'album); il pulsante
+                                                    // "+" resta per il singolo brano.
+                                                    val clicked = song.asSong
+                                                    val collection = onPlayCollection
+                                                    if (collection != null && allPlaylistSongs.size > 1) {
+                                                        collection(allPlaylistSongs, clicked)
+                                                    } else {
+                                                        onSongClick(clicked)
+                                                    }
+                                                }
+                                            }
+                                        ),
+                                    onAddToQueue = if (selectMode) null else onAddToQueue?.let { action ->
+                                        { action(song.asSong) }
                                     },
-                                onAddToQueue = onAddToQueue?.let { action ->
-                                    { action(song.asSong) }
-                                },
-                                contextActions = rememberSongContextActions(
-                                    title = song.asSong.title,
-                        songForPlaylist = song.asSong,
-                                    videoId = song.asSong.id,
-                                    onPlay = {
-                                        val clicked = song.asSong
-                                        val collection = onPlayCollection
-                                        if (collection != null && allPlaylistSongs.size > 1) {
-                                            collection(allPlaylistSongs, clicked)
-                                        } else {
-                                            onSongClick(clicked)
-                                        }
-                                    },
-                                    onAddToQueue = onAddToQueue?.let { action -> { action(song.asSong) } }
+                                    contextActions = if (selectMode) emptyList() else rememberSongContextActions(
+                                        title = song.asSong.title,
+                                        songForPlaylist = song.asSong,
+                                        videoId = song.asSong.id,
+                                        onPlay = {
+                                            val clicked = song.asSong
+                                            val collection = onPlayCollection
+                                            if (collection != null && allPlaylistSongs.size > 1) {
+                                                collection(allPlaylistSongs, clicked)
+                                            } else {
+                                                onSongClick(clicked)
+                                            }
+                                        },
+                                        onAddToQueue = onAddToQueue?.let { action -> { action(song.asSong) } }
+                                    )
                                 )
-                            )
-
+                            }
                         }
                     }
 

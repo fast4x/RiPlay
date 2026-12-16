@@ -48,8 +48,12 @@ import it.fast4x.riplay.enums.ArtistSortBy
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.items.ArtistItem
 import it.fast4x.riplay.items.filterHiddenZoundHubAiDesktop
+import it.fast4x.riplay.ui.components.DesktopControlBar
+import it.fast4x.riplay.ui.components.DesktopSortControl
 import it.fast4x.riplay.ui.components.RiPlayAccent
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
+import it.fast4x.riplay.utils.DesktopSortSettings
+import it.fast4x.riplay.utils.desktopLabel
 
 /**
  * STEP 3b: pagina ARTISTS della navigazione desktop in stile Android
@@ -73,8 +77,11 @@ fun ArtistsPage(
     // STEP 3i: filtro attivo = mostra SOLO gli artisti seguiti (preferiti)
     var onlyFollowed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        Database.artists(ArtistSortBy.Name, SortOrder.Ascending).collect {
+    val sortBy = DesktopSortSettings.artistSortByState.value
+    val sortOrder = DesktopSortSettings.artistSortOrderState.value
+
+    LaunchedEffect(sortBy, sortOrder) {
+        Database.artists(sortBy, sortOrder).collect {
             artists.clear()
             artists += it
         }
@@ -96,9 +103,7 @@ fun ArtistsPage(
             state = lazyListState,
         ) {
             item {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
                     modifier = Modifier
                         .padding(vertical = 4.dp)
                         .fillMaxWidth()
@@ -112,35 +117,46 @@ fun ArtistsPage(
                         )
                     )
 
-                    // STEP 3i: toggle ds("page.followed_only") (stella): filtra l'elenco
-                    // sugli artisti preferiti (bookmarkedAt != null)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clickable { onlyFollowed = !onlyFollowed }
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (onlyFollowed) RiPlayAccent.copy(alpha = 0.16f)
-                                else RiPlayText.copy(alpha = 0.07f)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (onlyFollowed) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                            contentDescription = null,
-                            tint = if (onlyFollowed) RiPlayAccent
-                                   else RiPlayText.copy(alpha = 0.7f),
-                            modifier = Modifier.size(16.dp)
+                    // ControlBar: ordinamento + filtro "seguiti" (stile Android)
+                    DesktopControlBar(modifier = Modifier.padding(top = 6.dp)) {
+                        DesktopSortControl(
+                            selected = sortBy,
+                            options = ArtistSortBy.entries.map { it to it.desktopLabel() },
+                            sortOrder = sortOrder,
+                            onSelect = { DesktopSortSettings.setArtistSortBy(it) },
+                            onToggleOrder = { DesktopSortSettings.toggleArtistSortOrder() }
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = ds("page.followed"),
-                            style = TextStyle(
-                                fontSize = 13.sp,
-                                color = if (onlyFollowed) RiPlayAccent
-                                        else RiPlayText.copy(alpha = 0.7f)
+
+                        // STEP 3i: filtro sugli artisti preferiti (bookmarkedAt != null)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (onlyFollowed) RiPlayAccent.copy(alpha = 0.14f)
+                                    else androidx.compose.ui.graphics.Color.Transparent
+                                )
+                                .clickable { onlyFollowed = !onlyFollowed }
+                                .padding(horizontal = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (onlyFollowed) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = null,
+                                tint = if (onlyFollowed) RiPlayAccent
+                                       else RiPlayText.copy(alpha = 0.6f),
+                                modifier = Modifier.size(16.dp)
                             )
-                        )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = ds("page.followed"),
+                                style = TextStyle(
+                                    fontSize = 12.sp,
+                                    color = if (onlyFollowed) RiPlayAccent
+                                            else RiPlayText.copy(alpha = 0.75f)
+                                )
+                            )
+                        }
                     }
                 }
             }

@@ -57,20 +57,33 @@ import kotlinx.coroutines.withContext
 
 /**
  * STATO GLOBALE del flusso "Aggiungi a playlist" desktop: il menu
- * contestuale di un brano chiama [requestAddToPlaylist]; il dialog montato
- * alla radice dell'app (ThreeColumnsApp) mostra l'elenco delle playlist
- * locali e aggiunge il brano in coda alla scelta.
+ * contestuale di un brano o le azioni di pagina (tutte / selezionate)
+ * chiamano [requestAddToPlaylist]/[requestAddSongsToPlaylist]; il dialog
+ * montato alla radice dell'app (ThreeColumnsApp) mostra l'elenco delle
+ * playlist locali e aggiunge i brani in coda alla scelta.
  */
 object DesktopPlaylistUi {
 
-    val pendingSongState: MutableState<Song?> = mutableStateOf(null)
+    /** Richiesta di aggiunta: uno o piu' brani + etichetta sorgente opzionale. */
+    data class AddRequest(
+        val songs: List<Song>,
+        val sourceLabel: String? = null
+    )
+
+    val pendingRequestState: MutableState<AddRequest?> = mutableStateOf(null)
 
     fun requestAddToPlaylist(song: Song) {
-        pendingSongState.value = song
+        pendingRequestState.value = AddRequest(listOf(song))
+    }
+
+    fun requestAddSongsToPlaylist(songs: List<Song>, sourceLabel: String? = null) {
+        val distinct = songs.distinctBy { it.id }
+        if (distinct.isEmpty()) return
+        pendingRequestState.value = AddRequest(distinct, sourceLabel)
     }
 
     fun cancel() {
-        pendingSongState.value = null
+        pendingRequestState.value = null
     }
 
     /**
@@ -81,24 +94,39 @@ object DesktopPlaylistUi {
      * Ritorna true in caso di successo.
      */
     suspend fun addSongToPlaylist(song: Song, playlistId: Long): Boolean =
+        addSongsToPlaylist(listOf(song), playlistId) > 0
+
+    /** Aggiunge una lista di brani in fondo alla playlist [playlistId]. */
+    suspend fun addSongsToPlaylist(songs: List<Song>, playlistId: Long): Int =
         withContext(Dispatchers.IO) {
             runCatching {
-                Database.upsert(song)
+                val distinct = songs.distinctBy { it.id }
+                if (distinct.isEmpty()) return@runCatching 0
                 val maxPos = Database.getSongMaxPositionToPlaylist(playlistId)
-                val nextPos = if (maxPos < 0) 0 else maxPos + 1
-                Database.insert(
-                    SongPlaylistMap(
-                        songId = song.id,
-                        playlistId = playlistId,
-                        position = nextPos
-                    ).default()
-                )
-                true
-            }.getOrDefault(false)
+                var nextPos = if (maxPos < 0) 0 else maxPos + 1
+                var added = 0
+                distinct.forEach { song ->
+                    Database.upsert(song)
+                    Database.insert(
+                        SongPlaylistMap(
+                            songId = song.id,
+                            playlistId = playlistId,
+                            position = nextPos
+                        ).default()
+                    )
+                    nextPos++
+                    added++
+                }
+                added
+            }.getOrDefault(0)
         }
 
     /** Crea una playlist locale e ci aggiunge subito il brano. */
     suspend fun createPlaylistWithSong(name: String, song: Song): Long? =
+        createPlaylistWithSongs(name, listOf(song))
+
+    /** Crea una playlist locale e ci aggiunge subito tutti i brani. */
+    suspend fun createPlaylistWithSongs(name: String, songs: List<Song>): Long? =
         withContext(Dispatchers.IO) {
             runCatching {
                 val id = Database.insert(
@@ -110,7 +138,7 @@ object DesktopPlaylistUi {
                     )
                 )
                 if (id == -1L) return@runCatching null
-                addSongToPlaylist(song, id)
+                addSongsToPlaylist(songs, id)
                 id
             }.getOrNull()
         }
@@ -122,7 +150,8 @@ object DesktopPlaylistUi {
  */
 @Composable
 fun AddToPlaylistDialog() {
-    val song = DesktopPlaylistUi.pendingSongState.value ?: return
+    val request = DesktopPlaylistUi.pendingRequestState.value ?: return
+    val songs = request.songs
     val scope = rememberCoroutineScope()
 
     val playlists by remember {
@@ -136,7 +165,7 @@ fun AddToPlaylistDialog() {
         val name = newName.trim()
         if (name.isEmpty()) return
         scope.launch {
-            DesktopPlaylistUi.createPlaylistWithSong(name, song)
+            DesktopPlaylistUi.createPlaylistWithSongs(name, songs)
             DesktopPlaylistUi.cancel()
         }
     }
@@ -159,11 +188,22 @@ fun AddToPlaylistDialog() {
                     .heightIn(max = 380.dp)
             ) {
                 Text(
-                    text = ds("playlist.add.song", "title" to song.title),
+                    text = if (songs.size == 1)
+                        ds("playlist.add.song", "title" to songs.first().title)
+                    else
+                        ds("playlist.add.multiple", "n" to songs.size),
                     color = RiPlayText.copy(alpha = 0.55f),
                     fontSize = 12.sp,
-                    maxLines = 1
+                    maxLines = 2
                 )
+                request.sourceLabel?.takeIf { it.isNotBlank() }?.let { source ->
+                    Text(
+                        text = ds("playlist.add.source", "name" to source),
+                        color = RiPlayText.copy(alpha = 0.45f),
+                        fontSize = 11.sp,
+                        maxLines = 1
+                    )
+                }
 
                 if (creating) {
                     OutlinedTextField(
@@ -242,7 +282,7 @@ fun AddToPlaylistDialog() {
                                     preview = preview,
                                     onPick = {
                                         scope.launch {
-                                            DesktopPlaylistUi.addSongToPlaylist(song, preview.playlist.id)
+                                            DesktopPlaylistUi.addSongsToPlaylist(songs, preview.playlist.id)
                                             DesktopPlaylistUi.cancel()
                                         }
                                     }

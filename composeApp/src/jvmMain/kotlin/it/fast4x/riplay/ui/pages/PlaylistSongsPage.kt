@@ -1,7 +1,14 @@
 package it.fast4x.riplay.ui.pages
 import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.ui.components.ContextMenuAction
+import it.fast4x.riplay.ui.components.DesktopActionBar
+import it.fast4x.riplay.ui.components.DesktopActionPill
+import it.fast4x.riplay.ui.components.DesktopControlBar
+import it.fast4x.riplay.ui.components.DesktopPlaylistUi
+import it.fast4x.riplay.ui.components.DesktopSortControl
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.SelectionCheck
+import it.fast4x.riplay.ui.components.SelectionToolbar
 import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,21 +29,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,21 +65,26 @@ import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.enums.PlaylistSongSortBy
+import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.items.SongItem
 import it.fast4x.riplay.items.filterHiddenZoundHubAiDesktop
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
+import it.fast4x.riplay.utils.DesktopSortSettings
 import it.fast4x.riplay.utils.LoadImage
+import it.fast4x.riplay.utils.desktopLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
  * Brani di una playlist LOCALE del db (parita' desktop di LocalPlaylistSongs
- * Android): elenco brani in ordine di posizione con gestione completa:
- *  - riproduci tutto;
- *  - rinomina / elimina playlist (icone in testata + dialog);
- *  - per brano (menu contestuale): sposta su/giu', rimuovi dalla playlist,
- *    aggiungi ad altra playlist, copia titolo/link.
+ * Android): elenco brani con ordinamento (criterio + direzione), riordino
+ * tramite trascinamento (o menu su/giu') quando ordinati per posizione
+ * crescente, selezione multipla e aggiunta a playlist.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -86,10 +102,23 @@ fun PlaylistSongsPage(
     var showRename by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
 
-    LaunchedEffect(playlist.id) {
-        Database.playlistSongs(playlist.id).collect {
+    val sortBy = DesktopSortSettings.playlistSongsSortByState.value
+    val sortOrder = DesktopSortSettings.playlistSongsSortOrderState.value
+    val reorderEnabled = sortBy == PlaylistSongSortBy.Position && sortOrder == SortOrder.Ascending
+
+    // Selezione multipla
+    var selectMode by remember(playlist.id) { mutableStateOf(false) }
+    val selected = remember(playlist.id) { mutableStateMapOf<String, Song>() }
+
+    fun toggleSelected(song: Song) {
+        if (song.id in selected) selected.remove(song.id) else selected[song.id] = song
+    }
+
+    LaunchedEffect(playlist.id, sortBy, sortOrder) {
+        Database.songsPlaylist(playlist.id, sortBy, sortOrder).collect { entities ->
             songs.clear()
-            songs += it
+            songs += entities.map { it.song }
+            selected.keys.retainAll(songs.map { it.id }.toSet())
         }
     }
 
@@ -97,17 +126,39 @@ fun PlaylistSongsPage(
     val visibleSongs = songs.filterHiddenZoundHubAiDesktop { it.artistsText }
 
     fun moveSong(song: Song, direction: Int) {
+        if (!reorderEnabled) return
         val visibleIdx = visibleSongs.indexOfFirst { it.id == song.id }
         val targetSong = visibleSongs.getOrNull(visibleIdx + direction) ?: return
         val fromIdx = songs.indexOfFirst { it.id == song.id }
         val toIdx = songs.indexOfFirst { it.id == targetSong.id }
         if (fromIdx < 0 || toIdx < 0) return
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                val positions = Database.playlistPositions(playlist.id)
-                val fromPos = positions.getOrNull(fromIdx) ?: fromIdx
-                val toPos = positions.getOrNull(toIdx) ?: toIdx
-                Database.move(playlist.id, fromPos, toPos)
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val positions = Database.playlistPositions(playlist.id)
+                    val fromPos = positions.getOrNull(fromIdx) ?: fromIdx
+                    val toPos = positions.getOrNull(toIdx) ?: toIdx
+                    Database.move(playlist.id, fromPos, toPos)
+                }
+            }
+        }
+    }
+
+    fun moveSongDrag(fromId: String, toId: String) {
+        if (!reorderEnabled) return
+        val fromIdx = songs.indexOfFirst { it.id == fromId }
+        val toIdx = songs.indexOfFirst { it.id == toId }
+        if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return
+        val moved = songs.removeAt(fromIdx)
+        songs.add(toIdx, moved)
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val positions = Database.playlistPositions(playlist.id)
+                    val fromPos = positions.getOrNull(fromIdx) ?: fromIdx
+                    val toPos = positions.getOrNull(toIdx) ?: toIdx
+                    Database.move(playlist.id, fromPos, toPos)
+                }
             }
         }
     }
@@ -119,6 +170,14 @@ fun PlaylistSongsPage(
     }
 
     val lazyListState = rememberLazyListState()
+    val reorderableState = rememberReorderableLazyListState(
+        lazyListState = lazyListState,
+        scrollThreshold = 40.dp
+    ) { from, to ->
+        val fromId = from.key as? String
+        val toId = to.key as? String
+        if (fromId != null && toId != null) moveSongDrag(fromId, toId)
+    }
 
     Column(
         horizontalAlignment = Alignment.Start,
@@ -138,6 +197,71 @@ fun PlaylistSongsPage(
                     onDeleteClick = { showDelete = true }
                 )
             }
+            item(key = "controls") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                ) {
+                    // ControlBar: solo ordinamento (stile Android)
+                    DesktopControlBar {
+                        DesktopSortControl(
+                            selected = sortBy,
+                            options = PlaylistSongSortBy.entries.map { it to it.desktopLabel() },
+                            sortOrder = sortOrder,
+                            onSelect = {
+                                DesktopSortSettings.setPlaylistSongsSortBy(it)
+                                selectMode = false
+                                selected.clear()
+                            },
+                            onToggleOrder = {
+                                DesktopSortSettings.togglePlaylistSongsSortOrder()
+                                selectMode = false
+                                selected.clear()
+                            }
+                        )
+                    }
+
+                    // Barra azioni / selezione
+                    if (selectMode) {
+                        SelectionToolbar(
+                            selectedCount = selected.size,
+                            totalCount = visibleSongs.size,
+                            onSelectAll = { selected.putAll(visibleSongs.associateBy { it.id }) },
+                            onDeselectAll = { selected.clear() },
+                            onAddToPlaylist = {
+                                DesktopPlaylistUi.requestAddSongsToPlaylist(
+                                    selected.values.toList(),
+                                    currentName
+                                )
+                            },
+                            onDone = {
+                                selectMode = false
+                                selected.clear()
+                            },
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    } else {
+                        DesktopActionBar(modifier = Modifier.padding(top = 6.dp)) {
+                            DesktopActionPill(
+                                icon = Icons.Filled.PlaylistAdd,
+                                label = ds("selection.add_all_to_playlist"),
+                                enabled = visibleSongs.isNotEmpty()
+                            ) {
+                                DesktopPlaylistUi.requestAddSongsToPlaylist(visibleSongs, currentName)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            DesktopActionPill(
+                                icon = Icons.Filled.CheckCircle,
+                                label = ds("local.select"),
+                                enabled = visibleSongs.isNotEmpty(),
+                                primary = false
+                            ) { selectMode = true }
+                        }
+                    }
+                }
+            }
+
             itemsIndexed(
                 items = visibleSongs,
                 key = { _, song -> song.id }
@@ -150,14 +274,14 @@ fun PlaylistSongsPage(
                     songForPlaylist = song
                 )
                 val extraActions = buildList {
-                    if (index > 0) add(
+                    if (reorderEnabled && index > 0) add(
                         ContextMenuAction(
                             label = ds("playlist.action.move_up"),
                             icon = Icons.Filled.ArrowUpward,
                             onClick = { moveSong(song, -1) }
                         )
                     )
-                    if (index < visibleSongs.lastIndex) add(
+                    if (reorderEnabled && index < visibleSongs.lastIndex) add(
                         ContextMenuAction(
                             label = ds("playlist.action.move_down"),
                             icon = Icons.Filled.ArrowDownward,
@@ -173,30 +297,75 @@ fun PlaylistSongsPage(
                         )
                     )
                 }
-                SongItem(
-                    title = song.title,
-                    authors = song.artistsText,
-                    duration = song.durationText,
-                    thumbnailSizeDp = 50.dp,
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(vertical = 4.dp)
-                        .combinedClickable(
-                            onLongClick = {},
-                            onClick = { onSongClick(song) }
-                        ),
-                    thumbnailContent = {
-                        song.thumbnailUrl?.let { LoadImage(it) }
-                    },
-                    onAddToQueue = { onAddToQueue(song) },
-                    contextActions = baseActions + extraActions
-                )
+                ReorderableItem(
+                    state = reorderableState,
+                    key = song.id
+                ) { isDragging ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (isDragging) RiPlayAccent.copy(alpha = 0.10f)
+                                else Color.Transparent,
+                                RoundedCornerShape(10.dp)
+                            )
+                    ) {
+                        if (selectMode) {
+                            SelectionCheck(
+                                checked = song.id in selected,
+                                onToggle = { toggleSelected(song) },
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
+                        }
+                        if (reorderEnabled && !selectMode) {
+                            Icon(
+                                imageVector = Icons.Filled.DragHandle,
+                                contentDescription = ds("sort.position"),
+                                tint = RiPlayText.copy(alpha = 0.4f),
+                                modifier = Modifier
+                                    .padding(start = 6.dp)
+                                    .size(20.dp)
+                                    .draggableHandle()
+                            )
+                        }
+                        SongItem(
+                            title = song.title,
+                            authors = song.artistsText,
+                            duration = song.durationText,
+                            thumbnailSizeDp = 50.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 12.dp)
+                                .padding(vertical = 4.dp)
+                                .combinedClickable(
+                                    onLongClick = {
+                                        if (!selectMode) {
+                                            selectMode = true
+                                            selected.clear()
+                                        }
+                                        selected[song.id] = song
+                                    },
+                                    onClick = {
+                                        if (selectMode) toggleSelected(song)
+                                        else onSongClick(song)
+                                    }
+                                ),
+                            thumbnailContent = {
+                                song.thumbnailUrl?.let { LoadImage(it) }
+                            },
+                            onAddToQueue = if (selectMode) null else ({ onAddToQueue(song) }),
+                            contextActions = if (selectMode) emptyList() else baseActions + extraActions
+                        )
+                    }
+                }
             }
             item(key = "bottom") {
                 Spacer(modifier = Modifier.height(layoutColumnBottomSpacer))
             }
         }
     }
+
     if (showRename) {
         PlaylistNameDialog(
             title = ds("playlist.action.rename"),
@@ -254,6 +423,7 @@ fun PlaylistSongsPage(
         )
     }
 }
+
 
 @Composable
 private fun PlaylistHeaderRow(
@@ -342,3 +512,4 @@ private fun PlaylistHeaderRow(
         }
     }
 }
+

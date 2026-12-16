@@ -82,6 +82,25 @@ import riplay.composeapp.generated.resources.information
 import riplay.composeapp.generated.resources.songs
 import riplay.composeapp.generated.resources.translate
 import kotlinx.serialization.ExperimentalSerializationApi
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.runtime.mutableStateMapOf
+import it.fast4x.riplay.commonutils.durationTextToMillis
+import it.fast4x.riplay.enums.PlaylistSongSortBy
+import it.fast4x.riplay.enums.SortOrder
+import it.fast4x.riplay.ui.components.ContextMenuAction
+import it.fast4x.riplay.ui.components.DesktopActionBar
+import it.fast4x.riplay.ui.components.DesktopActionPill
+import it.fast4x.riplay.ui.components.DesktopControlBar
+import it.fast4x.riplay.ui.components.DesktopPlaylistUi
+import it.fast4x.riplay.ui.components.DesktopSortControl
+import it.fast4x.riplay.ui.components.SelectionCheck
+import it.fast4x.riplay.ui.components.SelectionToolbar
+import it.fast4x.riplay.utils.DesktopSortSettings
+import it.fast4x.riplay.utils.desktopLabel
 
 /**
  * Dati UI della pagina album, popolati dalla STESSA sorgente di Android
@@ -135,7 +154,7 @@ private data class AlbumUiData(
  * click = album intero in coda) restano IDENTICHE: cambia solo la sorgente
  * dati e il layout resta quello gia' allineato ad Android.
  */
-@OptIn(ExperimentalSerializationApi::class)
+@OptIn(ExperimentalSerializationApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AlbumScreen(
     browseId: String,
@@ -153,9 +172,21 @@ fun AlbumScreen(
 ) {
     val coroutineScope by remember { mutableStateOf(CoroutineScope(Dispatchers.IO)) }
 
-    var album by remember { mutableStateOf<Album?>(null) }
+    var album by remember(browseId) { mutableStateOf<Album?>(null) }
 
-    val albumUi = remember { mutableStateOf<AlbumUiData?>(null) }
+    val albumUi = remember(browseId) { mutableStateOf<AlbumUiData?>(null) }
+
+    // Ordine brani dell'album (personalizzato in SongAlbumMap / ordinamento UI)
+    var orderedAlbumSongs by remember(browseId) { mutableStateOf<List<Song>>(emptyList()) }
+    val sortBy = DesktopSortSettings.albumSongsSortByState.value
+    val sortOrder = DesktopSortSettings.albumSongsSortOrderState.value
+
+    // Selezione multipla
+    var selectMode by remember(browseId) { mutableStateOf(false) }
+    val selected = remember(browseId) { mutableStateMapOf<String, Song>() }
+    fun toggleSelected(song: Song) {
+        if (song.id in selected) selected.remove(song.id) else selected[song.id] = song
+    }
     LaunchedEffect(browseId) {
         Database.album(browseId).collect { currentAlbum ->
             album = currentAlbum
@@ -198,7 +229,21 @@ fun AlbumScreen(
                 println("browseId: $browseId albumUi: ${ui?.title} songs=${ui?.songs?.size}")
 
                 if (ui != null) {
-                    albumUi.value = ui
+                    // Rispetta l'ordine personalizzato salvato in SongAlbumMap
+                    // (drag/move su-giu'); se assente usa l'ordine del server.
+                    val savedIds = runCatching { Database.albumSongIdsOrdered(browseId) }
+                        .getOrDefault(emptyList())
+                    val orderedEnvSongs = if (savedIds.isNotEmpty()) {
+                        val byKey = ui.songs.associateBy { it.key }
+                        val reordered = savedIds.mapNotNull { byKey[it] }
+                        if (reordered.size == ui.songs.size) reordered else ui.songs
+                    } else ui.songs
+
+                    albumUi.value = ui.copy(songs = orderedEnvSongs)
+                    orderedAlbumSongs = orderedEnvSongs
+                        .map { it.asSong }
+                        .distinctBy { it.id }
+                    selected.keys.retainAll(orderedAlbumSongs.map { it.id }.toSet())
 
                     coroutineScope.launch {
                         Database.upsert(
@@ -220,7 +265,7 @@ fun AlbumScreen(
                             )
                         )
 
-                        ui.songs
+                        orderedEnvSongs
                             .map(Environment.SongItem::asSong)
                             .onEach {
                                 Database.upsert(it)
@@ -248,12 +293,55 @@ fun AlbumScreen(
     val translator = Translator()
     val languageDestination = languageDestination()
 
-    // lista brani dell'album (per shuffle / metti in coda tutto / click)
-    val allAlbumSongs = albumUi.value
-        ?.songs
-        .orEmpty()
-        .map { it.asSong }
-        .distinctBy { it.id }
+    // Brani dell'album: ordinamento UI (criterio + direzione, come playlist
+    // Android) applicato sopra l'ordine salvato dell'album.
+    val displayedAlbumSongs = remember(orderedAlbumSongs, sortBy, sortOrder) {
+        if (sortBy == PlaylistSongSortBy.Position) {
+            if (sortOrder == SortOrder.Descending) orderedAlbumSongs.reversed() else orderedAlbumSongs
+        } else {
+            val comparator: Comparator<Song> = when (sortBy) {
+                PlaylistSongSortBy.Title -> compareBy { it.title.lowercase() }
+                PlaylistSongSortBy.Artist -> compareBy { (it.artistsText ?: "").lowercase() }
+                PlaylistSongSortBy.Duration -> compareBy { durationTextToMillis(it.durationText ?: "") }
+                PlaylistSongSortBy.PlayTime -> compareBy { it.totalPlayTimeMs }
+                PlaylistSongSortBy.RelativePlayTime -> compareBy { it.relativePlayTime() }
+                PlaylistSongSortBy.DateLiked -> compareBy { it.likedAt ?: 0L }
+                else -> compareBy { it.title.lowercase() }
+            }
+            val sorted = orderedAlbumSongs.sortedWith(comparator)
+            if (sortOrder == SortOrder.Descending) sorted.reversed() else sorted
+        }
+    }
+    val allAlbumSongs = displayedAlbumSongs
+    val reorderEnabled = sortBy == PlaylistSongSortBy.Position && sortOrder == SortOrder.Ascending
+
+    fun moveAlbumSong(song: Song, direction: Int) {
+        if (!reorderEnabled) return
+        val idx = orderedAlbumSongs.indexOfFirst { it.id == song.id }
+        val target = idx + direction
+        if (idx < 0 || target !in orderedAlbumSongs.indices) return
+        val mutable = orderedAlbumSongs.toMutableList()
+        val moved = mutable.removeAt(idx)
+        mutable.add(target, moved)
+        orderedAlbumSongs = mutable
+        coroutineScope.launch {
+            runCatching {
+                mutable.forEachIndexed { position, s ->
+                    Database.updateAlbumSongPosition(browseId, s.id, position)
+                }
+            }
+        }
+    }
+
+    val albumSongsSortOptions = listOf(
+        PlaylistSongSortBy.Position,
+        PlaylistSongSortBy.Title,
+        PlaylistSongSortBy.Artist,
+        PlaylistSongSortBy.Duration,
+        PlaylistSongSortBy.PlayTime,
+        PlaylistSongSortBy.RelativePlayTime,
+        PlaylistSongSortBy.DateLiked
+    )
 
     Box(
         modifier = Modifier
@@ -383,6 +471,72 @@ fun AlbumScreen(
                     )
                 }
 
+                // ControlBar: ordinamento brani (stile Android)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    DesktopControlBar {
+                        DesktopSortControl(
+                            selected = sortBy,
+                            options = albumSongsSortOptions.map { it to it.desktopLabel() },
+                            sortOrder = sortOrder,
+                            onSelect = {
+                                DesktopSortSettings.setAlbumSongsSortBy(it)
+                                selectMode = false
+                                selected.clear()
+                            },
+                            onToggleOrder = {
+                                DesktopSortSettings.toggleAlbumSongsSortOrder()
+                                selectMode = false
+                                selected.clear()
+                            }
+                        )
+                    }
+
+                    // Barra azioni / selezione
+                    if (selectMode) {
+                        SelectionToolbar(
+                            selectedCount = selected.size,
+                            totalCount = allAlbumSongs.size,
+                            onSelectAll = { selected.putAll(allAlbumSongs.associateBy { it.id }) },
+                            onDeselectAll = { selected.clear() },
+                            onAddToPlaylist = {
+                                DesktopPlaylistUi.requestAddSongsToPlaylist(
+                                    selected.values.toList(),
+                                    albumUi.value?.title
+                                )
+                            },
+                            onDone = {
+                                selectMode = false
+                                selected.clear()
+                            },
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    } else {
+                        DesktopActionBar(modifier = Modifier.padding(top = 6.dp)) {
+                            DesktopActionPill(
+                                icon = Icons.Filled.PlaylistAdd,
+                                label = ds("selection.add_all_to_playlist"),
+                                enabled = allAlbumSongs.isNotEmpty()
+                            ) {
+                                DesktopPlaylistUi.requestAddSongsToPlaylist(
+                                    allAlbumSongs,
+                                    albumUi.value?.title
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            DesktopActionPill(
+                                icon = Icons.Filled.CheckCircle,
+                                label = ds("local.select"),
+                                enabled = allAlbumSongs.isNotEmpty(),
+                                primary = false
+                            ) { selectMode = true }
+                        }
+                    }
+                }
+
                 if (albumUi.value != null) {
 
                     // BRANI con NUMERO DI TRACCIA al posto della miniatura
@@ -402,48 +556,91 @@ fun AlbumScreen(
                     Spacer(Modifier.height(4.dp))
 
                     allAlbumSongs.forEachIndexed { index, song ->
-                        SongItem(
+                        val baseActions = rememberSongContextActions(
                             title = song.title,
-                            authors = song.artistsText,
-                            duration = song.durationText,
-                            thumbnailSizeDp = 50.dp,
-                            thumbnailContent = {
-                                Text(
-                                    text = "${index + 1}",
-                                    color = RiPlayText.copy(alpha = 0.45f),
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.align(Alignment.Center)
-                                )
+                            songForPlaylist = song,
+                            videoId = song.id,
+                            onPlay = {
+                                val collection = onPlayCollection
+                                if (collection != null && allAlbumSongs.size > 1) {
+                                    collection(allAlbumSongs, song)
+                                } else {
+                                    onSongClick(song)
+                                }
                             },
-                            modifier = Modifier
-                                .clickable {
-                                    val collection = onPlayCollection
-                                    if (collection != null && allAlbumSongs.size > 1) {
-                                        collection(allAlbumSongs, song)
-                                    } else {
-                                        onSongClick(song)
-                                    }
-                                },
-                            onAddToQueue = onAddToQueue?.let { action ->
-                                { action(song) }
-                            },
-                            contextActions = rememberSongContextActions(
-                                title = song.title,
-                        songForPlaylist = song,
-                                videoId = song.id,
-                                onPlay = {
-                                    val collection = onPlayCollection
-                                    if (collection != null && allAlbumSongs.size > 1) {
-                                        collection(allAlbumSongs, song)
-                                    } else {
-                                        onSongClick(song)
-                                    }
-                                },
-                                onAddToQueue = onAddToQueue?.let { action -> { action(song) } }
-                            ),
-                            // per la spunta "gia' in coda" (STEP 3n)
-                            songId = song.id
+                            onAddToQueue = onAddToQueue?.let { action -> { action(song) } }
                         )
+                        val extraActions = buildList {
+                            if (reorderEnabled && index > 0) add(
+                                ContextMenuAction(
+                                    label = ds("playlist.action.move_up"),
+                                    icon = Icons.Filled.ArrowUpward,
+                                    onClick = { moveAlbumSong(song, -1) }
+                                )
+                            )
+                            if (reorderEnabled && index < allAlbumSongs.lastIndex) add(
+                                ContextMenuAction(
+                                    label = ds("playlist.action.move_down"),
+                                    icon = Icons.Filled.ArrowDownward,
+                                    onClick = { moveAlbumSong(song, 1) }
+                                )
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (selectMode) {
+                                SelectionCheck(
+                                    checked = song.id in selected,
+                                    onToggle = { toggleSelected(song) },
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
+                            SongItem(
+                                title = song.title,
+                                authors = song.artistsText,
+                                duration = song.durationText,
+                                thumbnailSizeDp = 50.dp,
+                                thumbnailContent = {
+                                    Text(
+                                        text = "${index + 1}",
+                                        color = RiPlayText.copy(alpha = 0.45f),
+                                        fontSize = 14.sp,
+                                        modifier = Modifier.align(Alignment.Center)
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .combinedClickable(
+                                        onLongClick = {
+                                            if (!selectMode) {
+                                                selectMode = true
+                                                selected.clear()
+                                            }
+                                            selected[song.id] = song
+                                        },
+                                        onClick = {
+                                            if (selectMode) {
+                                                toggleSelected(song)
+                                            } else {
+                                                val collection = onPlayCollection
+                                                if (collection != null && allAlbumSongs.size > 1) {
+                                                    collection(allAlbumSongs, song)
+                                                } else {
+                                                    onSongClick(song)
+                                                }
+                                            }
+                                        }
+                                    ),
+                                onAddToQueue = if (selectMode) null else onAddToQueue?.let { action ->
+                                    { action(song) }
+                                },
+                                contextActions = if (selectMode) emptyList() else baseActions + extraActions,
+                                // per la spunta "gia' in coda" (STEP 3n)
+                                songId = song.id
+                            )
+                        }
                     }
 
                     albumUi.value!!.otherVersions.takeIf { it.isNotEmpty() }?.let { otherVersion ->
