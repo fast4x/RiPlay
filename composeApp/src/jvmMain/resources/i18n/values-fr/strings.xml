@@ -540,9 +540,9 @@
     <string name="shortcuts.queue">Afficher / masquer la file d\'attente</string>
     <string name="shortcuts.search">Ouvrir la recherche</string>
     <string name="newreleases.empty.title">Aucune nouvelle sortie</string>
-    <string name="newreleases.empty.desc">Could not load new albums right now. Check your connection or try again.</string>
-    <string name="newreleases.retry">Retry</string>
-    <string name="settings.player.equalizer.title">Equalizer (local engine)</string>
+    <string name="newreleases.empty.desc">Impossible de charger les nouveaux albums pour le moment. Vérifiez votre connexion ou réessayez.</string>
+    <string name="newreleases.retry">Réessayer</string>
+    <string name="settings.player.equalizer.title">Égaliseur (moteur local)</string>
     <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. YouTube Music playback cannot be equalized.</string>
     <string name="settings.player.equalizer.presets_title">Equalizer preset</string>
     <string name="settings.player.equalizer.presets_desc">Pick a preset: it also switches the equalizer on.</string>
