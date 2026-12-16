@@ -43,6 +43,10 @@ interface YouTubePlayerListener {
    */
   fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float)
 
+  fun onClockSample(youTubePlayer: YouTubePlayer, videoId: String, value: Float, duration: Boolean) {
+    if (duration) onVideoDuration(youTubePlayer, value) else onCurrentSecond(youTubePlayer, value)
+  }
+
   /**
    * Called when the total duration of the video is loaded. <br></br><br></br>
    * Note that getDuration() will return 0 until the video's metadata is loaded, which normally happens just after the video starts playing.
