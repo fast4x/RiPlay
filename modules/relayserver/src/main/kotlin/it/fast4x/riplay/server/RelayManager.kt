@@ -130,6 +130,33 @@ object RelayManager {
             return _baseUrl.value?.let { "$it/playlist.m3u" }
         }
 
+    /**
+     * Tutti gli indirizzi IPv4 LAN utilizzabili dal server (il consigliato è
+     * il primo, con [LanAddress.recommended] = true), ordinati per preferenza:
+     * esclude adapter virtuali/VPN e mette in testa la scheda della rotta di
+     * default. La UI lo usa per mostrare eventuali indirizzi alternativi
+     * (es. PC con Wi-Fi + VirtualBox Host-Only).
+     */
+    fun lanAddresses(): List<LanAddress> = RelayServer.lanAddresses()
+
+    /** Origin (http://ip:porta) per uno specifico indirizzo LAN, o null se il server è spento. */
+    fun originUrlFor(ip: String): String? {
+        synchronized(lock) {
+            val current = server ?: return null
+            if (!current.isRunning) return null
+            return "http://$ip:${current.actualPort}"
+        }
+    }
+
+    /** Base URL del relay (http://ip:porta/relay/<token>) per uno specifico indirizzo LAN. */
+    fun relayBaseUrlFor(ip: String): String? {
+        synchronized(lock) {
+            val current = server ?: return null
+            if (!current.isRunning) return null
+            return "http://$ip:${current.actualPort}/relay/${current.token}"
+        }
+    }
+
     // ─────────────────── interno (chiamate con lock preso) ───────────────────
 
     private fun refreshUrlInternal() {

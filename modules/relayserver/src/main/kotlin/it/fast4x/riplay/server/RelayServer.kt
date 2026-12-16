@@ -121,6 +121,12 @@ class RelayServer(
         RelayLog.i(TAG, "server FERMATO")
     }
 
+    /** Origin del server (schema://ip:porta) sull'interfaccia LAN consigliata. */
+    fun originUrl(): String? {
+        val ip = firstLanIpv4() ?: return null
+        return "http://$ip:$actualPort"
+    }
+
     /** Base URL del server sull'interfaccia Wi-Fi/LAN corrente (null se offline). */
     fun baseUrl(): String? {
         val ip = firstLanIpv4()
@@ -154,55 +160,157 @@ class RelayServer(
         const val DEFAULT_PORT = 8765
         const val PORT_ATTEMPTS = 10
 
+        private val VIRTUAL_INTERFACE_HINTS = listOf(
+            "virtualbox", "vbox", "host-only", "host only", "vmware", "hyper-v", "vethernet",
+            "virtual", "docker", "wsl", "bluetooth", "tap-", "tap windows", "openvpn",
+            "wireguard", "tailscale", "zerotier", "hamachi", "radmin", "teredo", "tunnel",
+            "wan miniport", "ras async", "p2p-", "rmnet", "dummy", "iftype53", "zt", "wg",
+        )
+
+        private fun isVirtualLike(label: String): Boolean =
+            VIRTUAL_INTERFACE_HINTS.any { label.contains(it) }
+
+        private fun isWirelessLike(label: String): Boolean =
+            label.contains("wi-fi") || label.contains("wifi") ||
+                label.contains("wireless") || label.contains("wlan")
+
+        private fun isEthernetLike(label: String): Boolean =
+            label.contains("ethernet") || label.startsWith("eth") || label.contains("en0")
+
         /**
-         * Miglior IPv4 LAN disponibile (preferisce wlan/eth).
-         *
-         * r2: piu' tollerante della prima versione. Prima accettava SOLO indirizzi
-         * site-local (10.x, 172.16-31.x, 192.168.x): su reti con range meno comuni
-         * (es. 100.64.x.x CGNAT di hotspot/tethering) restituiva null e la UI mostrava
-         * "server non attivo" anche a server in ascolto. Ora: 1) site-local su
-         * wlan/eth, 2) qualunque IPv4 su wlan/eth, 3) qualunque site-local, 4) qualunque
-         * IPv4 non-loopback. Ogni candidato viene loggato (diagnostica VLC).
-         *
-         * java.net.NetworkInterface e' API JVM standard: funziona identica su Android
-         * (ART) e desktop (HotSpot). I nomi interfaccia variano per OS (wlan0/eth0 su
-         * Linux, en0 su macOS, "eth"/"wlan" anche su Windows): la regola wlan/eth
-         * preferisce le interfacce Wi-Fi/cavo, il fallback Site-local -> qualunque
-         * IPv4 non-loopback copre i nomi non standard.
+         * IPv4 scelto dal sistema per la rotta di default (stessa tecnica di
+         * `ip route get`: un socket UDP "connect" non invia pacchetti e fa
+         * scegliere al kernel l'indirizzo sorgente). Su desktop con Wi-Fi/internet
+         * restituisce l'IP reale della scheda in uso; null se non c'e' rotta.
          */
-        fun firstLanIpv4(): String? {
-            val siteLocal = mutableListOf<Pair<String, String>>()   // (nome interfaccia, ip)
-            val others = mutableListOf<Pair<String, String>>()
+        private fun defaultRouteIpv4(): String? = runCatching {
+            java.net.DatagramSocket().use { socket ->
+                socket.connect(java.net.InetSocketAddress("192.0.2.1", 81))
+                socket.localAddress?.hostAddress?.substringBefore('/')
+            }
+        }.getOrNull()?.takeIf { it.isNotBlank() && !it.startsWith("127.") && !it.startsWith("169.254.") }
+
+        /**
+         * Tutti gli indirizzi IPv4 LAN utilizzabili, ordinati per preferenza
+         * (il primo e' quello consigliato: [LanAddress.recommended]).
+         *
+         * Fix multi-interfaccia (desktop Windows con VirtualBox/VMware/VPN):
+         * la vecchia logica sceglieva il primo nome che iniziava con "eth":
+         * l'adapter "VirtualBox Host-Only Ethernet Adapter" di Java ha nome
+         * `ethernet_32776` e display "VirtualBox ...", quindi veniva scelto
+         * 192.168.56.1 (irraggiungibile dagli altri device della Wi-Fi).
+         * Ora:
+         * 1. si scartano loopback, point-to-point, 169.254.x e interfacce
+         *    virtuali note (VirtualBox, VMware, Hyper-V, VPN, Bluetooth, TAP...);
+         * 2. si premia l'indirizzo scelto per la rotta di default (Wi-Fi/cavo
+         *    realmente connesso a Internet);
+         * 3. si premiano Wi-Fi/wireless, poi ethernet, poi site-local.
+         */
+        fun lanAddresses(): List<LanAddress> {
+            val defaultRoute = defaultRouteIpv4()
+            val raw = mutableListOf<LanCandidateInput>()
+
             runCatching {
                 NetworkInterface.getNetworkInterfaces().asSequence().forEach { nif ->
-                    if (!nif.isUp || nif.isLoopback) return@forEach
+                    if (!nif.isUp || nif.isLoopback || nif.isPointToPoint) return@forEach
+                    val name = nif.name.orEmpty()
+                    val display = runCatching { nif.displayName }.getOrNull().orEmpty()
                     nif.inetAddresses.asSequence()
                         .filter { !it.isLoopbackAddress }
                         .filterIsInstance<java.net.Inet4Address>()
                         .forEach { address ->
-                            val host = address.hostAddress ?: return@forEach
-                            // hostAddress puo' restituire "192.168.1.10/24" su alcune ROM: normalizziamo
-                            val clean = host.substringBefore('/')
-                            if (address.isSiteLocalAddress) siteLocal.add(nif.name to clean)
-                            else others.add(nif.name to clean)
+                            val host = address.hostAddress?.substringBefore('/') ?: return@forEach
+                            raw.add(
+                                LanCandidateInput(
+                                    ip = host,
+                                    interfaceName = name,
+                                    displayName = display.ifBlank { name },
+                                    isSiteLocal = address.isSiteLocalAddress,
+                                )
+                            )
                         }
                 }
             }
+
+            val withRecommended = orderLanCandidates(raw, defaultRoute)
             RelayLog.d(
-                TAG, "interfacce LAN: siteLocal=%s other=%s",
-                siteLocal.joinToString { "${it.first}=${it.second}" },
-                others.joinToString { "${it.first}=${it.second}" }
+                TAG, "interfacce LAN: %s (rotta default=%s)",
+                withRecommended.joinToString {
+                    "${it.displayName}/${it.interfaceName}=${it.ip}${if (it.recommended) "*" else ""}"
+                },
+                defaultRoute ?: "<nessuna>"
             )
-            val isWifiLike = { entry: Pair<String, String> ->
-                entry.first.startsWith("wlan") || entry.first.startsWith("eth")
-            }
-            return siteLocal.firstOrNull(isWifiLike)?.second
-                ?: others.firstOrNull(isWifiLike)?.second
-                ?: siteLocal.firstOrNull()?.second
-                ?: others.firstOrNull()?.second
+            return withRecommended
         }
+
+        /**
+         * Ordinamento puro (testabile senza socket reali): scarta indirizzi
+         * link-local e interfacce virtuali, poi ordina per preferenza con il
+         * primo marcato [LanAddress.recommended].
+         */
+        internal fun orderLanCandidates(
+            raw: List<LanCandidateInput>,
+            defaultRoute: String?,
+        ): List<LanAddress> {
+            val candidates = raw
+                .filter { !it.ip.startsWith("169.254.") && !it.ip.startsWith("127.") }
+                .filter { candidate ->
+                    val label = "${candidate.displayName} ${candidate.interfaceName}".lowercase()
+                    !isVirtualLike(label)
+                }
+                .map { candidate ->
+                    val label = "${candidate.displayName} ${candidate.interfaceName}".lowercase()
+                    LanAddress(
+                        ip = candidate.ip,
+                        interfaceName = candidate.interfaceName,
+                        displayName = candidate.displayName,
+                        recommended = false,
+                        preferredOrder = when {
+                            candidate.ip == defaultRoute -> 0
+                            isWirelessLike(label) -> 1
+                            isEthernetLike(label) -> 2
+                            candidate.isSiteLocal -> 3
+                            else -> 4
+                        },
+                    )
+                }
+                .distinctBy { it.ip }
+                .sortedWith(compareBy<LanAddress> { it.preferredOrder }.thenBy { it.ip })
+            return candidates.mapIndexed { index, address ->
+                address.copy(recommended = index == 0)
+            }
+        }
+
+        /**
+         * Miglior IPv4 LAN disponibile (il primo di [lanAddresses]): usato per
+         * URL del relay, QR e link ospite. Resta compatibile con i chiamanti
+         * storici; per mostrare alternative (multi-interfaccia) usare
+         * [lanAddresses].
+         */
+        fun firstLanIpv4(): String? = lanAddresses().firstOrNull()?.ip
     }
 }
+
+/**
+ * Indirizzo IPv4 LAN utilizzabile dal relay/sessione, con l'etichetta
+ * dell'interfaccia di rete (per mostrare eventuali indirizzi alternativi
+ * quando il PC/telefono ha piu' interfacce: Wi-Fi + adapter virtuali).
+ */
+data class LanAddress(
+    val ip: String,
+    val interfaceName: String,
+    val displayName: String,
+    val recommended: Boolean = false,
+    val preferredOrder: Int = 4,
+)
+
+/** Interfaccia candidata grezza (input all'ordinamento puro testabile). */
+internal data class LanCandidateInput(
+    val ip: String,
+    val interfaceName: String,
+    val displayName: String,
+    val isSiteLocal: Boolean = true,
+)
 
 /**
  * Persistenza del token di accesso del relay (link M3U stabili tra riavvii).
@@ -274,5 +382,26 @@ object RelayMime {
         "wv" -> "audio/x-wavpack"
         "mka" -> "audio/x-matroska"
         else -> null
+    }
+}
+
+/**
+ * Compone più moduli opzionali per [RelayServer.extraModules] (stessa
+ * applicazione Ktor, stessa porta): i moduli nulli (feature disabilitata)
+ * vengono semplicemente saltati. Ritorna null se non c'e' alcun modulo attivo
+ * (applicazione identica a prima).
+ *
+ * Usato da androidApp (AndroidRelay.kt) e desktop (DesktopRelay.kt) per montare
+ * insieme il bridge Music Assistant (riplay-bridge, opzionale) e la Sessione
+ * di gruppo (riplay-session, sempre montata: risponde 404 finche' nessuna
+ * sessione e' attiva).
+ */
+fun combineExtraModules(
+    vararg modules: (Application.(token: String) -> Unit)?
+): (Application.(token: String) -> Unit)? {
+    val active = modules.filterNotNull()
+    if (active.isEmpty()) return null
+    return { token ->
+        active.forEach { module -> module(this, token) }
     }
 }

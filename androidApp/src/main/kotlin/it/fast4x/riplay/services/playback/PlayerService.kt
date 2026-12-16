@@ -188,6 +188,7 @@ import it.fast4x.riplay.cast.ritune.models.RiTuneRemoteCommand
 import it.fast4x.riplay.cast.upnp.UpnpCastClient
 import it.fast4x.riplay.cast.upnp.models.UpnpConnectionStatus
 import it.fast4x.riplay.cast.upnp.models.UpnpRemoteCommand
+import it.fast4x.riplay.server.AndroidSessionHost
 import it.fast4x.riplay.server.RelayManager
 import it.fast4x.riplay.server.RelayMime
 import it.fast4x.riplay.server.RelayRegistry
@@ -2394,6 +2395,11 @@ class PlayerService : MediaLibraryService(),
         // Ogni mutazione della coda aggiorna la playlist M3U (saveQueue e' chiamato
         // da tutti i percorsi di modifica coda)
         serviceScope.launch { syncQueueToRelay() }
+
+        // Sessione di gruppo: collega il modulo riplay-session al player reale
+        // (snapshot now playing/coda, enqueue, skip). Idempotente.
+        runCatching { AndroidSessionHost.attach(this) }
+            .onFailure { Timber.e("PlayerService AndroidSessionHost.attach failed: $it") }
     }
 
     /** Ultimo valore di streamRelayEnabled visto dall'osservatore dei settings. */
@@ -3569,6 +3575,11 @@ class PlayerService : MediaLibraryService(),
         Timber.d("PlayerService: onDestroy STARTED")
         //Timber.d("SCOPES PlayerService.serviceScope CANCELLED (was ${this@PlayerService.serviceScope.hashCode()})")
         _isServiceReady.value = false
+
+        // Sessione di gruppo legata al servizio: scollega il ponte e termina
+        // l'eventuale sessione attiva (codice effimero, nessuna sessione orfana).
+        runCatching { AndroidSessionHost.detach(this) }
+            .onFailure { Timber.e("PlayerService AndroidSessionHost.detach failed: $it") }
 
         runCatching { LyricsOverlayManager.release() }
             .onFailure { Timber.e("PlayerService onDestroy lyrics overlay release failed: $it") }

@@ -586,4 +586,23 @@
     <string name="sort.toggle_order">Cambia direzione ordinamento</string>
     <string name="sort.loading_songs">Caricamento brani…</string>
     <string name="shortcuts.open_media">Apri URL o file…</string>
+    <string name="settings.network.other_addresses">Altri indirizzi di rete (stessa Wi-Fi)</string>
+    <string name="settings.session.title">Sessione di gruppo</string>
+    <string name="settings.session.desc">Chi è sulla stessa Wi-Fi entra con un codice o un link: nessun account, nessuna app. Vede la coda, propone brani e vota. Usa il server di streaming qui sopra (stessa porta).</string>
+    <string name="settings.session.needs_server">Attiva il server di streaming qui sopra per avviare una sessione.</string>
+    <string name="settings.session.code_label">Codice sessione</string>
+    <string name="settings.session.link_label">Link per gli ospiti (clic per copiare)</string>
+    <string name="settings.session.copied">Link copiato</string>
+    <string name="settings.session.guests">Ospiti collegati: {count}</string>
+    <string name="settings.session.pending_title">Richieste da approvare</string>
+    <string name="settings.session.pending_hint">Un ospite ha proposto questi brani. Approva per aggiungerli alla coda.</string>
+    <string name="settings.session.approve">Approva</string>
+    <string name="settings.session.reject">Rifiuta</string>
+    <string name="settings.session.proposed_by">da {name}</string>
+    <string name="settings.session.rule_approval">Approvazione host</string>
+    <string name="settings.session.rule_approval_desc">I brani proposti aspettano la tua approvazione prima di entrare in coda.</string>
+    <string name="settings.session.rule_voting">Voti</string>
+    <string name="settings.session.rule_voting_desc">Gli ospiti possono votare i brani in coda.</string>
+    <string name="settings.session.rule_skip">Skip collaborativo</string>
+    <string name="settings.session.rule_skip_desc">Raggiunta la soglia di voti, il brano in corso viene saltato. Disattivo: puoi saltare solo tu.</string>
 </resources>

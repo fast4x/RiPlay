@@ -5,6 +5,8 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.writeFully
+import it.fast4x.riplay.session.SessionManager
+import it.fast4x.riplay.session.sessionEndpoints
 import it.fast4x.riplay.utils.getFileNameFromUri
 import timber.log.Timber
 import java.io.File
@@ -55,15 +57,24 @@ fun installAndroidRelayServer(context: Context) {
     }
 
     val appContext = context.applicationContext
+
+    // Sessione di gruppo: installa il ponte verso il player reale
+    // (AndroidSessionHost si collega a PlayerService in onCreate/onDestroy).
+    SessionManager.installHost(AndroidSessionHost)
+
     RelayManager.install(RelayServerProvider {
         RelayServer(
             registry = RelayManager.registry,
             source = AndroidRelayStreamSource(appContext),
             tokenStore = AndroidRelayTokenStore(appContext),
-            // Music Assistant bridge (modulo riplay-bridge): montato nella STESSA
-            // applicazione Ktor quando abilitato (BridgeIntegration.kt, stesso
-            // package). null = applicazione identica a prima (solo relay).
-            extraModules = androidMusicAssistantBridgeModule(),
+            // Moduli opzionali nella STESSA applicazione Ktor (stessa porta):
+            // - bridge Music Assistant (riplay-bridge), solo quando abilitato
+            // - Sessione di gruppo (riplay-session, sempre montata: /session/<code>
+            //   risponde 404 finche' nessuna sessione e' attiva)
+            extraModules = combineExtraModules(
+                androidMusicAssistantBridgeModule(),
+                { _ -> sessionEndpoints() },
+            ),
         )
     })
     Timber.tag("RelayManager").i("wiring Android del server di streaming installato")

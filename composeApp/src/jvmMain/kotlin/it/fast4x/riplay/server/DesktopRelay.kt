@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.session.SessionManager
+import it.fast4x.riplay.session.sessionEndpoints
 import it.fast4x.riplay.utils.WEBDAV_KEY_PREFIX
 import java.io.File
 import java.io.InputStream
@@ -47,15 +49,23 @@ import java.io.RandomAccessFile
  * provider legge lo stato del bridge al momento della CREAZIONE del server.
  */
 fun installDesktopRelayServer() {
+    // Sessione di gruppo: ponte verso la coda/player desktop
+    // (DesktopSessionHost viene registrato da ThreeColumnsApp alla prima composizione).
+    SessionManager.installHost(DesktopSessionHost)
+
     RelayManager.install(RelayServerProvider {
         RelayServer(
             registry = RelayManager.registry,
             source = DesktopRelayStreamSource,
             tokenStore = DesktopRelayTokenStore,
-            // Music Assistant bridge (riplay-bridge): montato nella STESSA
-            // applicazione Ktor quando abilitato (DesktopBridge.kt, stesso package).
-            // null = applicazione identica a prima (solo relay).
-            extraModules = desktopMusicAssistantBridgeModule(),
+            // Moduli opzionali nella STESSA applicazione Ktor (stessa porta):
+            // - bridge Music Assistant (riplay-bridge), solo quando abilitato
+            // - Sessione di gruppo (riplay-session, sempre montata: /session/<code>
+            //   risponde 404 finche' nessuna sessione e' attiva)
+            extraModules = combineExtraModules(
+                desktopMusicAssistantBridgeModule(),
+                { _ -> sessionEndpoints() },
+            ),
         )
     })
     println("[RiPlay-Relay] wiring desktop del server di streaming installato")
@@ -87,6 +97,11 @@ object DesktopRelaySettings {
         if (enabled == value) return
         enabled = value
         persistEnabled(value)
+        // Senza server di streaming la sessione non e' piu' raggiungibile:
+        // la chiudiamo insieme al relay.
+        if (!value && it.fast4x.riplay.session.SessionManager.isActive) {
+            runCatching { it.fast4x.riplay.session.SessionManager.stop() }
+        }
         RelayManager.startIfEnabled(value)
     }
 

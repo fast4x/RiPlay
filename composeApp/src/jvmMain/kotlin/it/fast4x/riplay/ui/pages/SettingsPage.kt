@@ -67,6 +67,9 @@ import it.fast4x.riplay.utils.DesktopCloseToTray
 import it.fast4x.riplay.server.DesktopMusicAssistantBridge
 import it.fast4x.riplay.server.DesktopRelaySettings
 import it.fast4x.riplay.server.RelayManager
+import it.fast4x.riplay.session.SessionManager
+import it.fast4x.riplay.session.SessionRules
+import it.fast4x.riplay.session.SkipMode
 import it.fast4x.riplay.utils.DesktopKaraokeOverlay
 import it.fast4x.riplay.utils.DesktopMiniPlayer
 import it.fast4x.riplay.utils.DesktopOnboarding
@@ -269,7 +272,10 @@ private fun GeneralTab() {
 @Composable
 private fun NetworkTab() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Server di streaming locale (Relay) + Music Assistant bridge
         RelayServerCard()
+        // Sessione di gruppo: codice effimero, link ospite, regole
+        SessionCard()
     }
 }
 
@@ -512,6 +518,30 @@ private fun RelayServerCard() {
                             copied = true
                         }
                     )
+                    // Indirizzi alternativi (multi-interfaccia: es. PC con VirtualBox/VPN,
+                    // esclusi dal consigliato che sceglie la scheda della rotta di default).
+                    val otherAddresses = RelayManager.lanAddresses().filter { !it.recommended }
+                    if (otherAddresses.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = ds("settings.network.other_addresses"),
+                            color = RiPlayText.copy(alpha = 0.55f),
+                            fontSize = 11.sp
+                        )
+                        otherAddresses.forEach { alt ->
+                            val base = RelayManager.relayBaseUrlFor(alt.ip)
+                            if (base != null) {
+                                RelayAddressRow(
+                                    label = "${alt.displayName.ifBlank { alt.interfaceName }} · ${alt.ip}",
+                                    url = base,
+                                    onCopy = {
+                                        clipboard.setText(AnnotatedString(base))
+                                        copied = true
+                                    }
+                                )
+                            }
+                        }
+                    }
                     if (copied) {
                         Text(
                             text = ds("settings.relay.copied"),
@@ -613,6 +643,333 @@ private fun RelayAddressRow(
             color = RiPlayAccent,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+/**
+ * Card della Sessione di gruppo (modulo riplay-session) nella tab Rete locale.
+ * Avvio/stop con codice effimero; quando attiva mostra codice, link ospite
+ * copiabile, ospiti collegati e regole modificabili in corsa. La sessione
+ * vive in memoria nel processo: chiusa l'app, il link diventa 404.
+ */
+@Composable
+private fun SessionCard() {
+    val clipboard = LocalClipboardManager.current
+    val session by SessionManager.state.collectAsState()
+    val relayRunning by RelayManager.running.collectAsState()
+    val relayUrl by RelayManager.baseUrl.collectAsState()
+
+    var ruleApproval by remember { mutableStateOf(true) }
+    var ruleVoting by remember { mutableStateOf(true) }
+    var ruleSkip by remember { mutableStateOf(true) }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            kotlinx.coroutines.delay(2_000)
+            copied = false
+        }
+    }
+
+    val active = session != null
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(RiPlayText.copy(alpha = 0.06f))
+            .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = ds("settings.session.title"),
+                    color = if (active) RiPlayAccent else RiPlayText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (active || relayRunning) ds("settings.session.desc")
+                    else ds("settings.session.needs_server"),
+                    color = RiPlayText.copy(alpha = 0.55f),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = active,
+                enabled = relayRunning || active,
+                onCheckedChange = { enabled ->
+                    if (enabled) {
+                        SessionManager.start(
+                            hostName = System.getProperty("user.name")?.let { "RiPlay di $it" } ?: "RiPlay",
+                            rules = SessionRules(
+                                requireApproval = ruleApproval,
+                                votingEnabled = ruleVoting,
+                                skipMode = if (ruleSkip) SkipMode.COLLABORATIVE else SkipMode.HOST_ONLY,
+                            ),
+                        )
+                    } else {
+                        SessionManager.stop()
+                    }
+                },
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = RiPlayAccent,
+                    checkedThumbColor = Color(0xFF0B0B10),
+                    uncheckedTrackColor = RiPlayText.copy(alpha = 0.12f),
+                    uncheckedThumbColor = RiPlayText.copy(alpha = 0.75f),
+                    uncheckedBorderColor = RiPlayText.copy(alpha = 0.18f)
+                )
+            )
+        }
+
+        AnimatedVisibility(visible = active) {
+            val current = session
+            if (current != null) {
+                Column {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = ds("settings.session.code_label"),
+                        color = RiPlayText.copy(alpha = 0.55f),
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = current.code.orEmpty(),
+                        color = RiPlayText,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val guestUrl = SessionManager.originFromRelayBaseUrl(relayUrl)
+                        ?.let { origin -> current.code?.let { SessionManager.guestUrl(origin, it) } }
+                    if (guestUrl != null) {
+                        Spacer(Modifier.height(6.dp))
+                        RelayAddressRow(
+                            label = ds("settings.session.link_label"),
+                            url = guestUrl,
+                            onCopy = {
+                                clipboard.setText(AnnotatedString(guestUrl))
+                                copied = true
+                            }
+                        )
+                        if (copied) {
+                            Text(
+                                text = ds("settings.session.copied"),
+                                color = RiPlayAccent,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
+                    }
+                    // Link ospite alternativi per le altre interfacce LAN
+                    val sessionCode = current.code
+                    if (sessionCode != null) {
+                        val otherAddresses = RelayManager.lanAddresses().filter { !it.recommended }
+                        if (otherAddresses.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = ds("settings.network.other_addresses"),
+                                color = RiPlayText.copy(alpha = 0.55f),
+                                fontSize = 11.sp
+                            )
+                            otherAddresses.forEach { alt ->
+                                RelayManager.originUrlFor(alt.ip)?.let { origin ->
+                                    val altUrl = SessionManager.guestUrl(origin, sessionCode)
+                                    RelayAddressRow(
+                                        label = "${alt.displayName.ifBlank { alt.interfaceName }} · ${alt.ip}",
+                                        url = altUrl,
+                                        onCopy = {
+                                            clipboard.setText(AnnotatedString(altUrl))
+                                            copied = true
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = ds("settings.session.guests", "count" to current.guestCount),
+                        color = RiPlayText.copy(alpha = 0.55f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    // Richieste in attesa: card dedicata in evidenza (tinta accento +
+                    // bordo) per distinguerla dalle normali impostazioni. L'host
+                    // approva (entra in coda) o rifiuta.
+                    if (current.pending.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(RiPlayAccent.copy(alpha = 0.14f))
+                                .border(1.dp, RiPlayAccent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = ds("settings.session.pending_title"),
+                                    color = RiPlayAccent,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(RiPlayAccent)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = current.pending.size.toString(),
+                                        color = Color(0xFF0B0B10),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = ds("settings.session.pending_hint"),
+                                color = RiPlayText.copy(alpha = 0.65f),
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
+                            )
+                            current.pending.forEachIndexed { index, item ->
+                                if (index > 0) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp)
+                                            .height(1.dp)
+                                            .background(RiPlayAccent.copy(alpha = 0.25f))
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                ) {
+                                    Text(
+                                        text = item.track.title,
+                                        color = RiPlayText,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = listOfNotNull(
+                                            item.track.artist,
+                                            item.proposedBy?.let {
+                                                ds("settings.session.proposed_by", "name" to it)
+                                            }
+                                        ).joinToString(" · "),
+                                        color = RiPlayText.copy(alpha = 0.55f),
+                                        fontSize = 11.sp
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(top = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = ds("settings.session.approve"),
+                                            color = Color(0xFF0B0B10),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(RiPlayAccent)
+                                                .clickable { SessionManager.approve(item.id) }
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = ds("settings.session.reject"),
+                                            color = RiPlayText.copy(alpha = 0.75f),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable { SessionManager.reject(item.id) }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SessionRuleRow(
+                        title = ds("settings.session.rule_approval"),
+                        description = ds("settings.session.rule_approval_desc"),
+                        checked = current.rules.requireApproval
+                    ) { value ->
+                        ruleApproval = value
+                        SessionManager.updateRules { it.copy(requireApproval = value) }
+                    }
+                    SessionRuleRow(
+                        title = ds("settings.session.rule_voting"),
+                        description = ds("settings.session.rule_voting_desc"),
+                        checked = current.rules.votingEnabled
+                    ) { value ->
+                        ruleVoting = value
+                        SessionManager.updateRules { it.copy(votingEnabled = value) }
+                    }
+                    SessionRuleRow(
+                        title = ds("settings.session.rule_skip"),
+                        description = ds("settings.session.rule_skip_desc"),
+                        checked = current.rules.skipMode == SkipMode.COLLABORATIVE
+                    ) { value ->
+                        ruleSkip = value
+                        val mode = if (value) SkipMode.COLLABORATIVE else SkipMode.HOST_ONLY
+                        SessionManager.updateRules { it.copy(skipMode = mode) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionRuleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onChecked: (Boolean) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = if (checked) RiPlayAccent else RiPlayText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                color = RiPlayText.copy(alpha = 0.55f),
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChecked,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = RiPlayAccent,
+                checkedThumbColor = Color(0xFF0B0B10),
+                uncheckedTrackColor = RiPlayText.copy(alpha = 0.12f),
+                uncheckedThumbColor = RiPlayText.copy(alpha = 0.75f),
+                uncheckedBorderColor = RiPlayText.copy(alpha = 0.18f)
+            )
         )
     }
 }

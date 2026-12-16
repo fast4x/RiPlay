@@ -1068,6 +1068,9 @@ kotlin {
             // M3U della coda + brani singoli con Range, per VLC/browser/altri RiPlay
             // in LAN. Wiring desktop in server/DesktopRelay.kt.
             implementation(projects.relayserver)
+    // Sessione di gruppo (riplay-session): coda condivisa LAN con codice
+    // effimero e pagina ospite servita dallo stesso server del relay.
+    implementation(projects.riplaySession)
 
             // Music Assistant (riplay-bridge): API REST /api/v1 della libreria
             // per il provider Python esterno, montata NELLO STESSO Ktor

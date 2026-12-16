@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16171d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fdfdfe" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RiPlay Insieme">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex, nofollow">
+<title>RiPlay · Insieme</title>
+<style>
+:root{
+  --bg0:#16171d; --bg1:#1f2029; --bg2:#2b2d3b; --bg3:#3a3d4d;
+  --text:#e1e1e2; --muted:#a3a4a6; --accent:#de6433; --accent-2:#ff8a5c;
+  --accent-soft:rgba(222,100,51,.16); --ok:#3fbf6a; --ok-soft:rgba(63,191,106,.16);
+  --glass:rgba(22,23,29,.74); --line:rgba(255,255,255,.08);
+  --radius:22px; --shadow:0 18px 50px rgba(0,0,0,.45);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  color-scheme:dark light;
+}
+@media (prefers-color-scheme:light){
+  :root{
+    --bg0:#fdfdfe; --bg1:#f8f8fc; --bg2:#eaeaf5; --bg3:#dcdcea;
+    --text:#212121; --muted:#656566; --glass:rgba(253,253,254,.82);
+    --line:rgba(33,33,33,.08); --shadow:0 18px 40px rgba(33,33,33,.14);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh; min-height:100dvh;
+  background:radial-gradient(130% 70% at 50% -12%,rgba(222,100,51,.24),transparent 62%),var(--bg0);
+  color:var(--text);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; overscroll-behavior-y:contain;
+  padding-bottom:calc(136px + var(--safe-b));
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:active{transform:scale(.97)}
+button[disabled]{cursor:default}
+h1,h2,h3,p{margin:0}
+svg{display:block;flex:none}
+.hidden{display:none !important}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+
+/* ── Topbar vetro ─────────────────────────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  padding-top:calc(var(--safe-t) + 10px); padding-bottom:10px;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid var(--line);
+}
+.topbar .wrap{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.01em;font-size:17px;min-width:0}
+.brand .mark{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;
+  box-shadow:0 6px 16px rgba(222,100,51,.45);
+}
+.brand .sub{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.02em;
+  padding:3px 9px;border-radius:999px;background:var(--bg2)}
+.session-pill{
+  margin-left:auto;display:flex;align-items:center;gap:7px;
+  padding:7px 12px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;letter-spacing:.08em;
+}
+.live{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(63,191,106,.6);animation:pulse 2.2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(63,191,106,0)}100%{box-shadow:0 0 0 0 rgba(63,191,106,0)}}
+.hello{font-size:12px;color:var(--muted);margin-top:2px}
+.hello b{color:var(--text)}
+.hello .edit{color:var(--accent-2);font-weight:700;margin-left:5px}
+/* ── Now playing ──────────────────────────────────────── */
+.hero{margin-top:16px;border-radius:var(--radius);background:var(--bg1);border:1px solid var(--line);
+  box-shadow:var(--shadow);overflow:hidden}
+.art{position:relative;aspect-ratio:1/1;max-height:230px;width:100%;display:grid;place-items:center;overflow:hidden}
+.art .cover{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.9);
+  font-weight:800;font-size:34px;letter-spacing:-.03em;background:linear-gradient(145deg,#3a3d4d,#2b2d3b)}
+.art::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 45%,rgba(10,10,14,.72) 100%)}
+.art .eq{position:absolute;left:16px;bottom:14px;z-index:2;display:flex;align-items:flex-end;gap:3px;height:20px}
+.art .eq i{width:3.5px;border-radius:2px;background:var(--accent-2);animation:eq 1s ease-in-out infinite}
+.art .eq i:nth-child(1){height:9px;animation-delay:-.2s}
+.art .eq i:nth-child(2){height:17px;animation-delay:-.5s}
+.art .eq i:nth-child(3){height:12px;animation-delay:-.1s}
+.art .eq i:nth-child(4){height:19px;animation-delay:-.7s}
+.art .eq i:nth-child(5){height:8px;animation-delay:-.35s}
+@keyframes eq{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+.art .chip{position:absolute;right:14px;bottom:14px;z-index:2;font-size:11px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;padding:6px 10px;border-radius:999px;
+  background:rgba(10,10,14,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.now-body{padding:16px 16px 18px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-2)}
+.now-title{font-size:23px;line-height:1.18;font-weight:800;letter-spacing:-.02em;margin-top:5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-artist{color:var(--muted);font-size:15px;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progress-row{display:flex;align-items:center;gap:10px;margin-top:14px}
+.bar{flex:1;height:5px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  transition:width .4s linear}
+.time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+.skip-row{display:flex;align-items:center;gap:8px;margin-top:14px}
+.skip-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;
+  background:var(--bg2);border:1px solid var(--line);font-size:13px;font-weight:600}
+.skip-btn.on{background:var(--accent-soft);border-color:rgba(222,100,51,.35);color:var(--accent-2)}
+.skip-hint{margin-left:auto;font-size:11px;color:var(--muted);text-align:right;max-width:52%;line-height:1.3}
+
+/* ── Segmented / tabs ─────────────────────────────────── */
+.seg{display:flex;gap:4px;margin-top:18px;padding:4px;border-radius:14px;background:var(--bg1);
+  border:1px solid var(--line)}
+.seg button{flex:1;min-height:42px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-selected="true"]{background:var(--bg2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.seg .count{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--bg3);color:var(--text)}
+
+/* ── Coda ─────────────────────────────────────────────── */
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 8px}
+.section-head h2{font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.section-head .meta{font-size:12px;color:var(--muted)}
+.queue{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.q-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:var(--bg1);
+  border:1px solid var(--line)}
+.q-item.pending{opacity:.92;border-style:dashed}
+.q-cover{position:relative;width:46px;height:46px;border-radius:12px;flex:none;display:grid;place-items:center;
+  color:rgba(255,255,255,.92);font-weight:800;font-size:15px;overflow:hidden}
+.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.search-box.q-filter{margin:0 0 10px;min-height:44px}
+.search-box.q-filter input{font-size:15px}
+.q-main{min-width:0;flex:1}
+.q-title{font-size:15px;font-weight:650;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-artist{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.q-tags{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:999px}
+.tag.mine{background:var(--accent-soft);color:var(--accent-2)}
+.tag.you{background:var(--bg2);color:var(--muted)}
+.tag.wait{background:rgba(217,164,65,.16);color:#e0b155}
+.tag.up{background:rgba(63,191,106,.16);color:#57d983}
+.tag.down{background:rgba(191,64,64,.16);color:#e07878}
+.tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* ── Voti (target tattile 44px) ──────────────────────── */
+.votes{display:flex;gap:6px;align-items:center}
+.vote{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px}
+.vote-btn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bg2);
+  border:1px solid var(--line);color:var(--muted);transition:background .15s,color .15s}
+.vote-btn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2);border-color:rgba(222,100,51,.4)}
+.vote-btn.down[aria-pressed="true"]{background:rgba(191,64,64,.16);color:#e07878;border-color:rgba(191,64,64,.35)}
+.vote-btn[disabled]{opacity:.45}
+.vote-count{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;min-width:16px;text-align:center}
+
+/* ── Barra azione sticky in basso ─────────────────────── */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:25;
+  padding:10px 16px calc(10px + var(--safe-b));
+  background:linear-gradient(180deg,transparent,var(--bg0) 38%);
+}
+.dock-inner{max-width:520px;margin:0 auto}
+.privacy-strip{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--muted);
+  padding-bottom:8px;text-align:center}
+.cta{width:100%;min-height:52px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:16px;font-weight:750;letter-spacing:-.01em;color:#fff;
+  background:linear-gradient(145deg,var(--accent-2),var(--accent));
+  box-shadow:0 10px 28px rgba(222,100,51,.42)}
+.cta:active{box-shadow:0 4px 14px rgba(222,100,51,.35)}
+
+/* ── Bottom sheet ricerca ─────────────────────────────── */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(8,8,12,.58);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .22s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:86vh;
+  display:flex;flex-direction:column;
+  background:var(--bg1);border:1px solid var(--line);border-bottom:0;
+  border-radius:26px 26px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.5);
+  transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);
+  padding-bottom:var(--safe-b);
+}
+.sheet.open{transform:translateY(0)}
+.sheet-inner{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;min-height:0}
+.grab{width:40px;height:5px;border-radius:99px;background:var(--bg3);margin:10px auto 4px}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:8px 16px 10px}
+.sheet-head h2{font-size:17px;font-weight:750;letter-spacing:-.01em}
+.close-btn{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:var(--bg2);color:var(--muted)}
+.search-box{display:flex;align-items:center;gap:9px;margin:0 16px 10px;padding:0 14px;min-height:48px;
+  border-radius:15px;background:var(--bg2);border:1px solid var(--line);color:var(--muted)}
+.search-box input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);
+  font-size:16px;line-height:1.2}
+.search-box input::placeholder{color:var(--muted)}
+.results{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
+.result{display:flex;align-items:center;gap:12px;padding:9px;border-radius:16px;background:var(--bg2);
+  border:1px solid var(--line)}
+.add-btn{margin-left:auto;min-height:44px;padding:0 14px;border-radius:13px;display:flex;align-items:center;gap:6px;
+  font-size:13px;font-weight:700;background:var(--accent-soft);color:var(--accent-2);
+  border:1px solid rgba(222,100,51,.35);white-space:nowrap}
+.add-btn[disabled]{background:var(--bg3);color:var(--muted);border-color:transparent}
+.empty{padding:26px 8px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5;list-style:none}
+
+/* ── Toast ────────────────────────────────────────────── */
+.toast{
+  position:fixed;left:50%;bottom:calc(96px + var(--safe-b));z-index:50;transform:translate(-50%,14px);
+  max-width:calc(100vw - 48px);display:flex;align-items:center;gap:8px;
+  padding:11px 16px;border-radius:14px;background:var(--bg3);color:var(--text);
+  font-size:13.5px;font-weight:600;box-shadow:var(--shadow);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast .ok{color:var(--ok)}
+
+/* ── Note / footer / sessione terminata ──────────────── */
+.note{margin:22px 2px 6px;padding:14px;border-radius:16px;background:var(--bg1);border:1px dashed var(--line);
+  font-size:12.5px;color:var(--muted);line-height:1.5}
+.note b{color:var(--text)}
+.foot{text-align:center;font-size:11px;color:var(--muted);padding:14px 0 4px}
+.ended{max-width:520px;margin:24px auto 0;padding:0 16px}
+.ended-card{padding:22px;border-radius:var(--radius);background:var(--bg1);border:1px solid var(--line);
+  box-shadow:var(--shadow);text-align:center}
+.ended-card .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;
+  background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff}
+.ended-card h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.ended-card p{margin-top:8px;font-size:13.5px;color:var(--muted);line-height:1.5}
+
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (min-width:560px){.hero .art{max-height:280px}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-note" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></symbol>
+  <symbol id="ic-up" viewBox="0 0 24 24"><path fill="currentColor" d="M12 5l7 8h-4v6h-6v-6H5l7-8z"/></symbol>
+  <symbol id="ic-down" viewBox="0 0 24 24"><path fill="currentColor" d="M12 19l-7-8h4V5h6v6h4l-7 8z"/></symbol>
+  <symbol id="ic-skip" viewBox="0 0 24 24"><path fill="currentColor" d="M6 6l8 6-8 6V6zm9 0h2v12h-2V6z"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><path fill="currentColor" d="M10 4a6 6 0 1 0 3.47 10.9l4.31 4.3 1.42-1.4-4.31-4.32A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5z"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path fill="currentColor" d="M9.2 16.2 4.8 11.8 3.4 13.2l5.8 5.8L20.6 7.6 19.2 6.2 9.2 16.2z"/></symbol>
+  <symbol id="ic-wifi" viewBox="0 0 24 24"><path fill="currentColor" d="M12 18.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 14c-1.8 0-3.4.7-4.6 1.8l1.4 1.4A4.8 4.8 0 0 1 12 16c1.2 0 2.3.5 3.2 1.2l1.4-1.4A6.7 6.7 0 0 0 12 14zm0-4c-3 0-5.8 1.2-7.8 3.1l1.4 1.4A9 9 0 0 1 12 12c2.5 0 4.8 1 6.4 2.5l1.4-1.4A11 11 0 0 0 12 10zm0-4C7.9 6 4 7.6 1.3 10.3l1.4 1.4A12.9 12.9 0 0 1 12 8c3.6 0 6.9 1.4 9.3 3.7l1.4-1.4A15 15 0 0 0 12 6z"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="wrap">
+    <div>
+      <div class="brand">
+        <span class="mark"><svg width="18" height="18"><use href="#ic-note"/></svg></span>
+        <span>RiPlay</span>
+        <span class="sub">Insieme</span>
+      </div>
+      <div class="hello">Sessione di <b id="hostName">…</b> · tu sei <b id="guestName">…</b>
+        <button class="edit" id="editName" type="button">cambia</button>
+      </div>
+    </div>
+    <div class="session-pill" title="Codice sessione"><span class="live"></span><span id="codePill">····</span></div>
+  </div>
+</header>
+
+<section class="ended hidden" id="ended" aria-live="polite">
+  <div class="ended-card">
+    <div class="mark"><svg width="22" height="22"><use href="#ic-note"/></svg></div>
+    <h1>Sessione terminata</h1>
+    <p>Questo link non è più attivo: l'host ha chiuso la sessione
+       oppure RiPlay non è più in rete. Chiedi un nuovo invito.</p>
+  </div>
+</section>
+
+<main class="wrap hidden" id="app">
+  <section class="hero" aria-label="In riproduzione">
+    <div class="art">
+      <div class="cover" id="nowCover"><svg width="42" height="42" style="opacity:.5"><use href="#ic-note"/></svg></div>
+      <div class="eq hidden" id="nowEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip" id="nowChip">In riproduzione</div>
+    </div>
+    <div class="now-body">
+      <div class="eyebrow">Ora in cassa</div>
+      <h1 class="now-title" id="nowTitle">Nessun brano in riproduzione</h1>
+      <p class="now-artist" id="nowArtist">La musica partirà a breve</p>
+      <div class="progress-row hidden" id="progressRow">
+        <span class="time" id="nowElapsed">0:00</span>
+        <div class="bar"><span id="nowBar" style="width:0%"></span></div>
+        <span class="time" id="nowTotal">0:00</span>
+      </div>
+      <div class="skip-row hidden" id="skipRow">
+        <button class="skip-btn" id="skipBtn" type="button" aria-pressed="false">
+          <svg width="18" height="18"><use href="#ic-skip"/></svg>
+          <span id="skipLabel">Salta brano</span>
+        </button>
+        <span class="skip-hint" id="skipHint"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="seg" role="tablist" aria-label="Vista coda">
+    <button role="tab" id="tabAll" aria-selected="true" type="button">
+      In coda <span class="count" id="countAll">0</span>
+    </button>
+    <button role="tab" id="tabPending" aria-selected="false" type="button">
+      In attesa <span class="count" id="countPending">0</span>
+    </button>
+  </div>
+
+  <div class="section-head">
+    <h2 id="listTitle">Prossimi brani</h2>
+    <span class="meta" id="listMeta"></span>
+  </div>
+
+  <label class="search-box q-filter">
+    <svg width="18" height="18" aria-hidden="true"><use href="#ic-search"/></svg>
+    <input id="queueFilter" type="search" placeholder="Filtra i brani in coda…"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+           enterkeyhint="search" inputmode="search" aria-label="Filtra i brani in coda">
+  </label>
+
+  <ul class="queue" id="queue" aria-live="polite"></ul>
+
+  <div class="note" id="note"></div>
+  <div class="foot" id="foot"></div>
+</main>
+
+<div class="dock hidden" id="dock">
+  <div class="dock-inner">
+    <div class="privacy-strip">
+      <svg width="13" height="13"><use href="#ic-wifi"/></svg>
+      Solo rete locale · Nessun account · Nessuna installazione
+    </div>
+    <button class="cta" id="openSheet" type="button">
+      <svg width="20" height="20"><use href="#ic-plus"/></svg>
+      Aggiungi un brano
+    </button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="sheet-inner">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Proponi un brano</h2>
+      <button class="close-btn" id="closeSheet" type="button" aria-label="Chiudi">
+        <svg width="20" height="20"><use href="#ic-close"/></svg>
+      </button>
+    </div>
+    <label class="search-box">
+      <svg width="18" height="18"><use href="#ic-search"/></svg>
+      <input id="searchInput" type="search" placeholder="Cerca un brano…"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+             enterkeyhint="search" inputmode="search" aria-label="Cerca un brano">
+    </label>
+    <div class="results" id="results"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg class="ok" width="18" height="18"><use href="#ic-check"/></svg>
+  <span id="toastText"></span>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  const CODE = decodeURIComponent(
+    (location.pathname.replace(/\/+$/, "").split("/").pop() || "")
+  ).toUpperCase();
+  const BASE = "/session/" + encodeURIComponent(CODE);
+  const $ = (id) => document.getElementById(id);
+
+  /* Icone statiche (nessun dato utente in innerHTML) */
+  const ICON = {
+    up: '<svg width="18" height="18" aria-hidden="true"><use href="#ic-up"/></svg>',
+    down: '<svg width="18" height="18" aria-hidden="true"><use href="#ic-down"/></svg>',
+    plus: '<svg width="16" height="16" aria-hidden="true"><use href="#ic-plus"/></svg>',
+    check: '<svg width="16" height="16" aria-hidden="true"><use href="#ic-check"/></svg>',
+    noteCover: '<svg width="42" height="42" style="opacity:.5"><use href="#ic-note"/></svg>'
+  };
+
+  const LS_ID = "riplay_guest_id";
+  const LS_NAME = "riplay_guest_name";
+  const LS_VOTES = "riplay_votes_" + CODE;
+  const memStore = {};
+  function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return memStore[k] ?? null; } }
+  function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { memStore[k] = v; } }
+  function rand(n) {
+    const a = "abcdefghijklmnopqrstuvwxyz0123456789";
+    let s = "";
+    for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)];
+    return s;
+  }
+
+  let guestId = storeGet(LS_ID);
+  if (!guestId) { guestId = "g-" + rand(12); storeSet(LS_ID, guestId); }
+  let guestName = storeGet(LS_NAME);
+  if (!guestName) { guestName = "Ospite " + Math.floor(10 + Math.random() * 90); storeSet(LS_NAME, guestName); }
+  let myVotes = {};
+  try { myVotes = JSON.parse(storeGet(LS_VOTES) || "{}") || {}; } catch (e) { myVotes = {}; }
+  let skipPressed = false;
+
+  let snapshot = null;
+  let view = "all";
+  let ended = false;
+  let es = null;
+  let pollTimer = null;
+  let searchTimer = null;
+  let searchSeq = 0;
+  let currentQuery = "";
+  let searchResults = [];
+  let queueQuery = "";
+  let lastQueueSig = "";
+  let lastResultsSig = "";
+  let lastNowCoverKey = null;
+
+  function fmt(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function initials(text) {
+    const parts = String(text || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "♪";
+    let out = parts[0][0];
+    if (parts.length > 1) out += parts[1][0];
+    return out.toUpperCase().slice(0, 2);
+  }
+  function hueFor(seed) {
+    let h = 0;
+    const s = String(seed || "");
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return h;
+  }
+  function coverStyle(seed) {
+    const h = hueFor(seed);
+    return "linear-gradient(145deg, hsl(" + h + " 45% 32%), hsl(" + ((h + 40) % 360) + " 55% 45%))";
+  }
+  /* Cover servita dall'host (/session/{code}/cover?t=<trackId>): funziona
+     anche per i brani locali dell'host e per ospiti in LAN senza Internet.
+     Se il brano non ha cover o il fetch fallisce resta gradiente + iniziali. */
+  function coverSrc(track) {
+    if (!track || !track.id || !track.coverUrl) return "";
+    return BASE + "/cover?t=" + encodeURIComponent(track.id);
+  }
+  function paintCover(node, track, fallbackIcon) {
+    const title = (track && track.title) || "";
+    node.textContent = "";
+    if (!track) {
+      if (fallbackIcon) node.innerHTML = fallbackIcon;
+      return;
+    }
+    node.style.background = coverStyle(track.id + title);
+    node.textContent = initials(title);
+    const url = coverSrc(track);
+    if (!url) return;
+    const img = document.createElement("img");
+    img.className = "cover-img";
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("error", () => {
+      if (img.parentNode === node) node.removeChild(img);
+    });
+    img.src = url;
+    node.appendChild(img);
+  }
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    $("toastText").textContent = text;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+  }
+
+  function reasonText(reason) {
+    switch (reason) {
+      case "duplicate": return "È già in coda o in attesa";
+      case "limit_reached": return "Hai raggiunto il limite di proposte in attesa";
+      case "requests_disabled": return "L'host non accetta proposte";
+      case "host_unavailable": return "L'host non è disponibile in questo momento";
+      case "voting_disabled": return "I voti sono disattivati";
+      case "skip_not_allowed": return "Solo l'host può saltare il brano";
+      case "invalid_track": return "Brano non valido";
+      case "inactive": return "La sessione è terminata";
+      default: return "Operazione non riuscita";
+    }
+  }
+
+  async function api(path, options) {
+    return fetch(BASE + path, Object.assign({ cache: "no-store" }, options || {}));
+  }
+  async function postJson(path, body) {
+    return api(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  function showEnded() {
+    if (ended) return;
+    ended = true;
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    closeSheet();
+    $("app").classList.add("hidden");
+    $("dock").classList.add("hidden");
+    $("ended").classList.remove("hidden");
+  }
+
+  async function fetchState() {
+    if (ended) return;
+    try {
+      const res = await api("/state?g=" + encodeURIComponent(guestId) + "&n=" + encodeURIComponent(guestName));
+      if (res.status === 404) { showEnded(); return; }
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.active) { snapshot = data; render(); }
+      else showEnded();
+    } catch (e) {
+      /* rete momentaneamente assente: il polling riprova da solo */
+    }
+  }
+  function renderNow() {
+    if (!snapshot) return;
+    const pb = snapshot.playback || {};
+    const track = pb.track || null;
+    $("nowChip").classList.toggle("hidden", !track);
+    $("nowEq").classList.toggle("hidden", !(track && pb.isPlaying));
+    // La cover viene ridisegnata solo quando cambia il brano (non a ogni tick
+    // di posizione): evita flicker e ricaricamenti dell'immagine.
+    const coverKey = track ? [track.id, track.title, track.coverUrl || ""].join("|") : "";
+    if (coverKey !== lastNowCoverKey) {
+      lastNowCoverKey = coverKey;
+      const cover = $("nowCover");
+      if (track) {
+        paintCover(cover, track);
+      } else {
+        paintCover(cover, null, ICON.noteCover);
+        cover.style.background = "linear-gradient(145deg,#3a3d4d,#2b2d3b)";
+      }
+    }
+    if (track) {
+      $("nowTitle").textContent = track.title;
+      $("nowArtist").textContent = [track.artist, track.album].filter(Boolean).join(" · ") || "Brano";
+      $("nowChip").textContent = pb.isPlaying ? "In riproduzione" : "In pausa";
+    } else {
+      $("nowTitle").textContent = "Nessun brano in riproduzione";
+      $("nowArtist").textContent = snapshot.hostName
+        ? "In attesa che " + snapshot.hostName + " avvii la musica"
+        : "La musica partirà a breve";
+    }
+    const totalMs = (pb.durationMs && pb.durationMs > 0) ? pb.durationMs : (track && track.durationMs) || 0;
+    const hasProgress = !!(track && totalMs > 0);
+    $("progressRow").classList.toggle("hidden", !hasProgress);
+    if (hasProgress) {
+      const posSec = Math.max(0, (pb.positionMs || 0) / 1000);
+      const totSec = totalMs / 1000;
+      const pct = Math.max(0, Math.min(100, (posSec / totSec) * 100));
+      $("nowElapsed").textContent = fmt(posSec);
+      $("nowTotal").textContent = fmt(totSec);
+      $("nowBar").style.width = pct + "%";
+    }
+  }
+
+  function renderSkip() {
+    if (!snapshot) return;
+    const rules = snapshot.rules || {};
+    const canSkip = rules.skipMode === "COLLABORATIVE";
+    const hasTrack = !!(snapshot.playback && snapshot.playback.track);
+    $("skipRow").classList.toggle("hidden", !(canSkip && hasTrack));
+    if (!canSkip || !hasTrack) return;
+    const required = snapshot.skipVotesRequired || rules.skipVotesRequired || 1;
+    const votes = snapshot.skipVotes || 0;
+    const skipBy = Array.isArray(snapshot.skipVotedBy) ? snapshot.skipVotedBy : [];
+    $("skipBtn").setAttribute("aria-pressed", String(skipPressed));
+    $("skipBtn").classList.toggle("on", skipPressed);
+    $("skipLabel").textContent = skipPressed ? "Voto di skip inviato" : "Salta brano";
+    $("skipHint").textContent = votes >= required
+      ? "Soglia raggiunta: il brano sta per saltare"
+      : "Skip collaborativo: " + votes + "/" + required + " voti" +
+        (skipBy.length ? " · " + skipBy.join(", ") : "");
+  }
+
+  function renderNote() {
+    if (!snapshot) return;
+    const rules = snapshot.rules || {};
+    let request;
+    if (!rules.allowRequests) request = "L'host ha chiuso le proposte: puoi vedere la coda e i voti.";
+    else if (rules.requireApproval) request = "Proponi un brano: entra in coda dopo l'ok dell'host.";
+    else request = "Proponi un brano: entra subito in coda.";
+    let extra = "";
+    if (rules.votingEnabled) extra += " I voti spingono i brani in coda.";
+    if (rules.skipMode === "COLLABORATIVE") extra += " Raggiunta la soglia, il brano in corso viene saltato.";
+    $("note").innerHTML =
+      "<b>Come funziona.</b> L'host ha aperto questa sessione sul suo RiPlay. " +
+      request + extra +
+      " Nessun account, nessuna installazione: tutto resta nella rete Wi-Fi e finisce quando l'host chiude la sessione.";
+  }
+
+  function renderFoot() {
+    if (!snapshot) return;
+    $("foot").textContent =
+      "RiPlay Insieme · sessione " + (snapshot.code || CODE) + " · nessun dato lascia questa rete";
+  }
+  function isVoted(itemId, dir) { return myVotes[itemId] === dir; }
+
+  function buildRow(item) {
+    const pending = item.state === "PENDING";
+    const li = el("li", "q-item" + (pending ? " pending" : ""));
+    const cover = el("div", "q-cover");
+    paintCover(cover, item.track);
+    const main = el("div", "q-main");
+    main.appendChild(el("div", "q-title", item.track.title));
+    main.appendChild(el("div", "q-artist", [item.track.artist, item.track.album].filter(Boolean).join(" · ") || "Brano"));
+    const tags = el("div", "q-tags");
+    const rules = (snapshot && snapshot.rules) || {};
+    if (pending && rules.requireApproval) {
+      tags.appendChild(el("span", "tag wait", "In attesa di " + ((snapshot && snapshot.hostName) || "host")));
+    }
+    if (item.proposedBy) {
+      const label = (pending ? "Proposto da " : "Aggiunto da ") + item.proposedBy;
+      tags.appendChild(el("span", "tag " + (item.proposedBy === guestName ? "mine" : "you"), label));
+    }
+    if (!pending) {
+      const upBy = Array.isArray(item.votedUpBy) ? item.votedUpBy : [];
+      const downBy = Array.isArray(item.votedDownBy) ? item.votedDownBy : [];
+      if (upBy.length) tags.appendChild(el("span", "tag up", "▲ " + upBy.join(", ")));
+      if (downBy.length) tags.appendChild(el("span", "tag down", "▼ " + downBy.join(", ")));
+    }
+    if (tags.childNodes.length) main.appendChild(tags);
+    li.appendChild(cover);
+    li.appendChild(main);
+
+    if (!pending && rules.votingEnabled) {
+      const votes = el("div", "votes");
+      const up = el("button", "vote-btn");
+      up.type = "button";
+      up.innerHTML = ICON.up;
+      up.setAttribute("aria-label", "Vota su " + item.track.title);
+      up.setAttribute("aria-pressed", String(isVoted(item.id, "up")));
+      up.addEventListener("click", () => vote(item.id, "up"));
+      const count = el("span", "vote-count", String(item.votesUp || 0));
+      const down = el("button", "vote-btn down");
+      down.type = "button";
+      down.innerHTML = ICON.down;
+      down.setAttribute("aria-label", "Vota giù " + item.track.title);
+      down.setAttribute("aria-pressed", String(isVoted(item.id, "down")));
+      down.addEventListener("click", () => vote(item.id, "down"));
+      votes.appendChild(up);
+      votes.appendChild(count);
+      votes.appendChild(down);
+      li.appendChild(votes);
+    }
+    return li;
+  }
+
+  function normText(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function renderQueue() {
+    if (!snapshot) return;
+    const queue = snapshot.queue || [];
+    const pending = snapshot.pending || [];
+    const rules = snapshot.rules || {};
+    $("countAll").textContent = String(queue.length);
+    $("countPending").textContent = String(pending.length);
+
+    // Firma dello stato visibile: evita di ricostruire la lista (e ricaricare
+    // le cover) a ogni tick di posizione quando nulla è cambiato.
+    const qNorm = normText(queueQuery.trim());
+    const sig = JSON.stringify([
+      view, qNorm, rules.votingEnabled, rules.requireApproval, rules.allowRequests,
+      snapshot.hostName, guestName, myVotes, queue, pending
+    ]);
+    if (sig === lastQueueSig) return;
+    lastQueueSig = sig;
+
+    const matches = (it) => {
+      if (!qNorm) return true;
+      const t = it.track || {};
+      const hay = normText([t.title, t.artist, t.album, it.proposedBy].filter(Boolean).join(" "));
+      return hay.indexOf(qNorm) !== -1;
+    };
+    const filterEmptyText = "Nessun brano corrisponde a “" + queueQuery.trim() + "”.";
+
+    const list = $("queue");
+    list.textContent = "";
+    if (view === "pending") {
+      const items = pending.filter(matches);
+      $("listTitle").textContent = "In attesa di approvazione";
+      $("listMeta").textContent = qNorm
+        ? items.length + " di " + pending.length
+        : (pending.length ? "Le vede solo l'host" : "");
+      if (!pending.length) {
+        list.appendChild(el("li", "empty", "Nessuna proposta in attesa."));
+        return;
+      }
+      if (!items.length) {
+        list.appendChild(el("li", "empty", filterEmptyText));
+        return;
+      }
+      items.forEach((it) => list.appendChild(buildRow(it)));
+    } else {
+      const all = pending.concat(queue);
+      const items = all.filter(matches);
+      $("listTitle").textContent = "Prossimi brani";
+      $("listMeta").textContent = qNorm
+        ? items.length + " di " + all.length
+        : (rules.votingEnabled ? "Tocca ▲ per spingere un brano" : "");
+      if (!all.length) {
+        list.appendChild(el("li", "empty",
+          rules.allowRequests
+            ? "La coda è vuota. Tocca “Aggiungi un brano” per proporne uno."
+            : "La coda è vuota."));
+        return;
+      }
+      if (!items.length) {
+        list.appendChild(el("li", "empty", filterEmptyText));
+        return;
+      }
+      items.forEach((it) => list.appendChild(buildRow(it)));
+    }
+  }
+
+  function render() {
+    if (!snapshot) return;
+    $("ended").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("hostName").textContent = snapshot.hostName || "RiPlay";
+    $("guestName").textContent = guestName;
+    $("codePill").textContent = snapshot.code || CODE;
+    $("dock").classList.toggle("hidden", !(snapshot.rules && snapshot.rules.allowRequests));
+    renderNow();
+    renderSkip();
+    renderQueue();
+    renderNote();
+    renderFoot();
+    if ($("sheet").classList.contains("open")) renderResults();
+  }
+  function saveVotes() { storeSet(LS_VOTES, JSON.stringify(myVotes)); }
+
+  function restoreVote(itemId, prev) {
+    if (prev === undefined) delete myVotes[itemId];
+    else myVotes[itemId] = prev;
+    saveVotes();
+    renderQueue();
+  }
+
+  async function vote(itemId, dir) {
+    if (!snapshot || !(snapshot.rules && snapshot.rules.votingEnabled)) return;
+    const prev = myVotes[itemId];
+    if (prev === dir) delete myVotes[itemId];
+    else myVotes[itemId] = dir;
+    saveVotes();
+    renderQueue();
+    try {
+      const res = await postJson("/vote", { guestId: guestId, itemId: itemId, direction: dir });
+      if (res.status === 404) { showEnded(); return; }
+      if (!res.ok) { restoreVote(itemId, prev); toast("Voto non registrato"); return; }
+      const data = await res.json().catch(() => null);
+      if (data && data.ok === false) { restoreVote(itemId, prev); toast(reasonText(data.reason)); return; }
+      await fetchState();
+    } catch (e) {
+      restoreVote(itemId, prev);
+      toast("Rete non raggiungibile, riprovo…");
+    }
+  }
+
+  async function voteSkip() {
+    if (!snapshot) return;
+    const prev = skipPressed;
+    skipPressed = !skipPressed;
+    renderSkip();
+    try {
+      const res = await postJson("/skip", { guestId: guestId });
+      if (res.status === 404) { showEnded(); return; }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        skipPressed = prev;
+        renderSkip();
+        toast("Operazione non riuscita");
+        return;
+      }
+      if (data.ok === false) {
+        skipPressed = prev;
+        renderSkip();
+        toast(reasonText(data.reason));
+        return;
+      }
+      if (data.skipped) {
+        skipPressed = false;
+        renderSkip();
+        toast("Brano saltato");
+      }
+      await fetchState();
+    } catch (e) {
+      skipPressed = prev;
+      renderSkip();
+      toast("Rete non raggiungibile, riprovo…");
+    }
+  }
+
+  function queuedIds() {
+    const ids = {};
+    if (!snapshot) return ids;
+    (snapshot.queue || []).forEach((it) => { ids[it.track.id] = true; });
+    (snapshot.pending || []).forEach((it) => { ids[it.track.id] = true; });
+    return ids;
+  }
+
+  function renderResults() {
+    const taken = queuedIds();
+    const sig = JSON.stringify([currentQuery, taken, searchResults, guestName]);
+    if (sig === lastResultsSig) return;
+    lastResultsSig = sig;
+    const box = $("results");
+    box.textContent = "";
+    if (!currentQuery) {
+      box.appendChild(el("div", "empty", "Scrivi il titolo o l'artista del brano che vuoi proporre."));
+      return;
+    }
+    if (!searchResults.length) {
+      box.appendChild(el("div", "empty", "Nessun risultato per “" + currentQuery + "”. Prova con titolo o artista."));
+      return;
+    }
+    searchResults.forEach((track) => {
+      const row = el("div", "result");
+      const cover = el("div", "q-cover");
+      paintCover(cover, track);
+      const main = el("div", "q-main");
+      main.appendChild(el("div", "q-title", track.title));
+      main.appendChild(el("div", "q-artist", [track.artist, track.album].filter(Boolean).join(" · ") || "Brano"));
+      const btn = el("button", "add-btn");
+      btn.type = "button";
+      const already = !!taken[track.id];
+      btn.disabled = already;
+      btn.innerHTML = already ? ICON.check + " Aggiunto" : ICON.plus + " Aggiungi";
+      btn.addEventListener("click", () => addTrack(track, btn));
+      row.appendChild(cover);
+      row.appendChild(main);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+
+  async function addTrack(track, btn) {
+    btn.disabled = true;
+    try {
+      const res = await postJson("/queue", {
+        guestId: guestId,
+        guestName: guestName,
+        track: track,
+        playNext: false
+      });
+      if (res.status === 404) { showEnded(); return; }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        btn.disabled = false;
+        toast("Non è stato possibile inviare la proposta");
+        return;
+      }
+      let accepted = false;
+      if (data.status === "pending") {
+        accepted = true;
+        toast("Proposta inviata a " + ((snapshot && snapshot.hostName) || "host") + ": “" + track.title + "”");
+      } else if (data.status === "queued") {
+        accepted = true;
+        toast("“" + track.title + "” aggiunto alla coda");
+      } else {
+        toast(reasonText(data.reason));
+      }
+      await fetchState();
+      if (!accepted) {
+        // proposta rifiutata (duplicato, limite, ecc.): riabilita il pulsante
+        btn.disabled = false;
+        lastResultsSig = "";
+      }
+      renderResults();
+    } catch (e) {
+      btn.disabled = false;
+      toast("Rete non raggiungibile, riprovo…");
+    }
+  }
+  function openSheet() {
+    $("scrim").classList.add("open");
+    $("sheet").classList.add("open");
+    $("sheet").setAttribute("aria-hidden", "false");
+    renderResults();
+    setTimeout(() => $("searchInput").focus(), 260);
+  }
+  function closeSheet() {
+    $("scrim").classList.remove("open");
+    $("sheet").classList.remove("open");
+    $("sheet").setAttribute("aria-hidden", "true");
+    $("searchInput").blur();
+  }
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    const q = $("searchInput").value.trim();
+    searchTimer = setTimeout(() => doSearch(q), 300);
+  }
+  async function doSearch(q) {
+    currentQuery = q;
+    if (!q) { searchResults = []; lastResultsSig = ""; renderResults(); return; }
+    lastResultsSig = "";
+    $("results").textContent = "";
+    $("results").appendChild(el("div", "empty", "Cerco…"));
+    const seq = ++searchSeq;
+    try {
+      const res = await api("/search?q=" + encodeURIComponent(q) +
+        "&g=" + encodeURIComponent(guestId) + "&n=" + encodeURIComponent(guestName));
+      if (res.status === 404) { showEnded(); return; }
+      if (!res.ok) throw new Error("bad_status");
+      const data = await res.json().catch(() => null);
+      if (seq !== searchSeq) return;
+      searchResults = (data && Array.isArray(data.results)) ? data.results : [];
+      renderResults();
+    } catch (e) {
+      if (seq !== searchSeq) return;
+      searchResults = [];
+      $("results").textContent = "";
+      $("results").appendChild(el("div", "empty", "Ricerca non disponibile in questo momento."));
+    }
+  }
+
+  function startLive() {
+    if (typeof EventSource === "undefined") return;
+    try {
+      es = new EventSource(BASE + "/events?g=" + encodeURIComponent(guestId) +
+        "&n=" + encodeURIComponent(guestName));
+      es.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (data && data.active) { snapshot = data; render(); }
+        } catch (e) { /* ignora frame non validi */ }
+      };
+      es.addEventListener("closed", () => showEnded());
+      es.onerror = () => { /* il polling resta attivo come fallback */ };
+    } catch (e) { es = null; }
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(() => {
+      if (!ended && document.visibilityState === "visible") fetchState();
+    }, 2500);
+  }
+
+  /* ── Eventi UI ─────────────────────────────────────── */
+  $("openSheet").addEventListener("click", openSheet);
+  $("closeSheet").addEventListener("click", closeSheet);
+  $("scrim").addEventListener("click", closeSheet);
+  $("searchInput").addEventListener("input", onSearchInput);
+  $("searchInput").addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+  $("queueFilter").addEventListener("input", () => {
+    queueQuery = $("queueFilter").value || "";
+    renderQueue();
+  });
+  $("queueFilter").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      $("queueFilter").value = "";
+      queueQuery = "";
+      $("queueFilter").blur();
+      renderQueue();
+    }
+  });
+  $("skipBtn").addEventListener("click", voteSkip);
+  $("tabAll").addEventListener("click", () => {
+    view = "all";
+    $("tabAll").setAttribute("aria-selected", "true");
+    $("tabPending").setAttribute("aria-selected", "false");
+    renderQueue();
+  });
+  $("tabPending").addEventListener("click", () => {
+    view = "pending";
+    $("tabAll").setAttribute("aria-selected", "false");
+    $("tabPending").setAttribute("aria-selected", "true");
+    renderQueue();
+  });
+  $("editName").addEventListener("click", () => {
+    const next = window.prompt("Come ti chiami? (max 32 caratteri)", guestName);
+    if (next === null) return;
+    const clean = next.trim().replace(/[\u0000-\u001f]/g, "").slice(0, 32);
+    if (!clean) return;
+    guestName = clean;
+    storeSet(LS_NAME, guestName);
+    if (snapshot) render();
+    // Comunica subito il nuovo nome all'host: aggiorna "Aggiunto da ..." e i
+    // nomi dei votanti gia' presenti nella sessione.
+    postJson("/name", { guestId: guestId, guestName: guestName })
+      .then(async (res) => {
+        if (res.status === 404) { showEnded(); return; }
+        const data = await res.json().catch(() => null);
+        if (data && data.ok === false) toast("Nome non valido");
+        await fetchState();
+      })
+      .catch(() => { /* il nome verra' inviato con la prossima azione */ });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !ended) fetchState();
+  });
+
+  /* Avvio: primo snapshot, poi SSE + polling di sicurezza */
+  fetchState().then(() => {
+    if (!ended) { startLive(); startPolling(); }
+  });
+
+})();
+</script>
+
+
+</body>
+</html>

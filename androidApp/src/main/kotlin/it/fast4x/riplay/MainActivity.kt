@@ -3,6 +3,7 @@ package it.fast4x.riplay
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.ComponentName
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
@@ -147,7 +148,10 @@ import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.extensions.audiotag.AudioTagViewModel
 import it.fast4x.riplay.navigation.AppNavigation
 import it.fast4x.riplay.services.lyricsoverlay.LyricsOverlayManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import it.fast4x.riplay.services.playback.PlayerService
+import it.fast4x.riplay.session.SessionManager
 import it.fast4x.riplay.ui.components.BottomSheet
 import it.fast4x.riplay.ui.components.BottomSheetState
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
@@ -202,6 +206,7 @@ import it.fast4x.riplay.utils.getWebViewInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -904,6 +909,62 @@ class MainActivity : AppCompatActivity() {
                         // Se l'utente cambia tipo di cast, svuota la lista in modo pulito
                         GlobalSharedData.riTuneDevices.value = mutableListOf()
                     }
+                }
+            }
+
+            // Android 17+: anche il server di streaming locale e la Sessione di
+            // gruppo richiedono ACCESS_LOCAL_NETWORK per essere raggiungibili
+            // dalla LAN (senza permesso il sistema lascia passare solo il
+            // loopback). Se il relay e' gia' attivo nelle impostazioni,
+            // chiediamo il permesso all'avvio dell'app.
+            LaunchedEffect(appSettings.value.streamRelayEnabled) {
+                if (Build.VERSION.SDK_INT >= 37 &&
+                    appSettings.value.streamRelayEnabled &&
+                    ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        localNetworkPermission
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    permissionLauncher.launch(localNetworkPermission)
+                }
+            }
+
+            // Sessione di gruppo: avvisa l'host con una notifica quando arrivano
+            // nuove richieste in attesa (non deve restare nella tab Rete locale
+            // per accorgersene). Il tap riapre RiPlay.
+            LaunchedEffect(Unit) {
+                var lastPendingIds = emptySet<String>()
+                SessionManager.state.collect { snapshot ->
+                    val pending = snapshot?.pending.orEmpty()
+                    val ids = pending.map { it.id }.toSet()
+                    val newOnes = ids - lastPendingIds
+                    if (newOnes.isNotEmpty()) {
+                        val first = pending.firstOrNull { it.id in newOnes }
+                        val title = first?.track?.title.orEmpty()
+                        runCatching {
+                            val intent = Intent(this@MainActivity, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            }
+                            val pendingIntent = PendingIntent.getActivity(
+                                this@MainActivity,
+                                1004,
+                                intent,
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                            )
+                            val notification = NotificationCompat.Builder(
+                                this@MainActivity,
+                                getString(R.string.player_notification_channel_id)
+                            )
+                                .setSmallIcon(R.drawable.app_icon)
+                                .setContentTitle(getString(R.string.group_session_title))
+                                .setContentText(getString(R.string.group_session_new_request, title))
+                                .setAutoCancel(true)
+                                .setContentIntent(pendingIntent)
+                                .build()
+                            NotificationManagerCompat.from(this@MainActivity).notify(1004, notification)
+                        }
+                    }
+                    lastPendingIds = ids
                 }
             }
 

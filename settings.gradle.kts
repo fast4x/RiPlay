@@ -90,6 +90,13 @@ project(":riplay-bridge").projectDir = file("modules/riplay-bridge")
 include(":zoundhub")
 project(":zoundhub").projectDir = file("modules/zoundhub")
 
+// Sessione di gruppo: coda condivisa su rete locale con codice effimero e
+// pagina ospite servita dal relay (stessa porta). Modulo JVM puro condiviso da
+// androidApp e desktop; si monta dentro l'applicazione Ktor del RelayServer
+// tramite extraModules (vedi AndroidRelay.kt / DesktopRelay.kt).
+include(":riplay-session")
+project(":riplay-session").projectDir = file("modules/riplay-session")
+
 //Custom android youtube player
 include(":ayp")
 project(":ayp").projectDir = file("modules/ayp")

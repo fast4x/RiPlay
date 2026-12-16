@@ -145,6 +145,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import it.fast4x.riplay.server.DesktopSessionHost
 import it.fast4x.riplay.server.syncDesktopRelayQueue
 import it.fast4x.riplay.utils.DesktopUpdateChecker
 import it.fast4x.riplay.utils.DesktopPlaybackHub
@@ -457,6 +458,23 @@ fun ThreeColumnsApp(
         registerRepeat(song)
         coroutineScope.launch { db.upsert(song) }
         println("ThreeColumnsApp addToQueue '${song.title}' (coda: ${playQueue.size})")
+    }
+
+    // Sessione di gruppo (PR 4): il ponte desktop legge da qui la fotografia di
+    // now playing + coda (i provider girano sull'EDT, vedi DesktopSessionHost) e
+    // delega qui l'inserimento in coda dei brani approvati dagli ospiti.
+    remember(playerManager) {
+        DesktopSessionHost.register(
+            stateProvider = {
+                DesktopSessionHost.State(
+                    nowPlaying = nowPlayingSong,
+                    queue = playQueue.map { DesktopSessionHost.Entry(it.song, it.uid) },
+                    playingUid = playingUid,
+                )
+            },
+            addToQueue = { song -> onAddToQueue(song) },
+        )
+        true
     }
 
     val onEnqueueAll: (List<Song>) -> Unit = { songs ->
