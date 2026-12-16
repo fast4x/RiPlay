@@ -411,6 +411,7 @@
     <string name="player_appearance">Изглед</string>
     <string name="player_action_bar">АКЦИОНА ТРАКА ПЛЕЈЕРА</string>
     <string name="tab_data">Подаци</string>
+    <string name="tab_network">Local network</string>
     <string name="image_cache_max_size">Максимална величина кеша слика</string>
     <string name="song_cache_max_size">Максимална величина кеша песме</string>
     <string name="save_to_backup">Сачувај у резервну копију</string>
@@ -1530,7 +1531,7 @@
     <string name="upnp_relay_server_url">Server address (tap to copy)</string>
     <string name="upnp_relay_server_playlist">Current queue playlist (M3U, tap to copy)</string>
     <string name="upnp_relay_server_copied">Link copied</string>
-    <string name="upnp_relay_server_inactive">Streaming server inactive: enable it in Settings &gt; General &gt; Cast.</string>
+    <string name="upnp_relay_server_inactive">Streaming server inactive: enable it in Settings &gt; Local network.</string>
     <string name="upnp_relay_server_no_ip">The server is listening but no LAN IP address was detected: check that the phone is connected to Wi-Fi, then reopen this sheet.</string>
     <string name="upnp_local_content_no_relay">The streaming server is disabled: enable it in Settings &gt; General &gt; Cast to send local files.</string>
     <string name="upnp_relay_unavailable">Streaming server not reachable: check that the phone is connected to Wi-Fi.</string>
@@ -2039,4 +2040,28 @@
     <string name="history_summary_title">Your history</string>
     <string name="history_songs_count">%1$s songs</string>
     <string name="history_load_more">Show more</string>
+    <string name="group_session_new_request">New request in the group session: %1$s</string>
+    <string name="group_session_approved">Added to the queue</string>
+    <string name="group_session_pending_title">Requests to approve</string>
+    <string name="group_session_pending_hint">A guest proposed these songs. Approve to add them to the queue.</string>
+    <string name="group_session_approve">Approve</string>
+    <string name="group_session_reject">Reject</string>
+    <string name="group_session_proposed_by">from %1$s</string>
+    <string name="group_session_approve_failed">Could not add the song to the queue</string>
+    <string name="lan_other_addresses">Other network addresses (same Wi-Fi)</string>
+    <string name="local_network_permission_needed">Local network permission is required to reach RiPlay from other devices on Wi-Fi (Android 17+). Tap to allow.</string>
+    <string name="group_session_title">Group session</string>
+    <string name="group_session_info">Friends on the same Wi-Fi can join with a code or link — no account, no app to install. They can see the queue, propose songs and vote.</string>
+    <string name="group_session_requires_server">Enable the streaming server above to start a session.</string>
+    <string name="group_session_code">Session code</string>
+    <string name="group_session_link">Guest link (tap to copy)</string>
+    <string name="group_session_copied">Link copied</string>
+    <string name="group_session_guests">Connected guests: %1$d</string>
+    <string name="group_session_qr">Scan to join</string>
+    <string name="group_session_rule_approval">Host approval</string>
+    <string name="group_session_rule_approval_info">Proposed songs wait for your approval before entering the queue.</string>
+    <string name="group_session_rule_voting">Voting</string>
+    <string name="group_session_rule_voting_info">Guests can vote songs up or down.</string>
+    <string name="group_session_rule_skip">Collaborative skip</string>
+    <string name="group_session_rule_skip_info">When enough guests vote, the current song is skipped. Off: only you can skip.</string>
 </resources>
