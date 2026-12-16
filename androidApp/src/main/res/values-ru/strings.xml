@@ -17,7 +17,7 @@
     <string name="convert_playlist_to_local">Преобразовать в локальный плейлист</string>
     <string name="convert_playlist_to_local_confirm">Плейлист больше не будет синхронизироваться с YouTube Music. Он останется доступен только на этом устройстве.</string>
     <string name="relink_to_yt">Связать заново с YouTube Music</string>
-    <string name="relink_to_yt_success">Плейлист связан и согласован с YouTube Music</string>
+    <string name="relink_to_yt_success">Плейлист связан и синхронизирован с YouTube Music</string>
     <string name="relink_to_yt_failed">Не удалось связать плейлист с YouTube Music</string>
     <string name="start_radio">Включить радио</string>
     <string name="equalizer">Эквалайзер</string>
