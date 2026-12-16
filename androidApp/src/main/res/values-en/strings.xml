@@ -411,7 +411,7 @@
     <string name="player_appearance">Player Appearance</string>
     <string name="player_action_bar">PLAYER ACTION BAR</string>
     <string name="tab_data">Data</string>
-<string name="tab_network">Local network</string>
+    <string name="tab_network">Local network</string>
     <string name="image_cache_max_size">Image cache max size</string>
     <string name="song_cache_max_size">Song cache max size</string>
     <string name="save_to_backup">Save to backup</string>
