@@ -188,6 +188,7 @@
     <string name="nav.settings">设置</string>
     <string name="settings.tab.appearance">外观</string>
     <string name="settings.tab.data">数据</string>
+    <string name="settings.tab.network">Local network</string>
     <string name="settings.tab.accounts">账户</string>
     <string name="settings.tab.about">关于</string>
     <string name="settings.data.info">导出或导入音乐库数据库的备份（歌曲、播放列表、历史记录和收藏）。备份为单个 .db 文件，兼容 Android；RiPlay 重新启动后才会完成恢复。</string>
@@ -585,4 +586,23 @@
     <string name="sort.toggle_order">Change sort direction</string>
     <string name="sort.loading_songs">Loading songs…</string>
     <string name="shortcuts.open_media">Open URL or file…</string>
+    <string name="settings.network.other_addresses">Other network addresses (same Wi-Fi)</string>
+    <string name="settings.session.title">Group session</string>
+    <string name="settings.session.desc">Friends on the same Wi-Fi join with a code or link: no account, no app to install. They see the queue, propose songs and vote. Uses the streaming server above (same port).</string>
+    <string name="settings.session.needs_server">Enable the streaming server above to start a session.</string>
+    <string name="settings.session.code_label">Session code</string>
+    <string name="settings.session.link_label">Guest link (click to copy)</string>
+    <string name="settings.session.copied">Link copied</string>
+    <string name="settings.session.guests">Connected guests: {count}</string>
+    <string name="settings.session.pending_title">Requests to approve</string>
+    <string name="settings.session.pending_hint">A guest proposed these songs. Approve to add them to the queue.</string>
+    <string name="settings.session.approve">Approve</string>
+    <string name="settings.session.reject">Reject</string>
+    <string name="settings.session.proposed_by">from {name}</string>
+    <string name="settings.session.rule_approval">Host approval</string>
+    <string name="settings.session.rule_approval_desc">Proposed songs wait for your approval before entering the queue.</string>
+    <string name="settings.session.rule_voting">Voting</string>
+    <string name="settings.session.rule_voting_desc">Guests can vote songs up or down.</string>
+    <string name="settings.session.rule_skip">Collaborative skip</string>
+    <string name="settings.session.rule_skip_desc">When enough guests vote, the current song is skipped. Off: only you can skip.</string>
 </resources>

@@ -411,7 +411,7 @@
     <string name="player_appearance">Aspetto</string>
     <string name="player_action_bar">BARRA STRUMENTI DEL PLAYER</string>
     <string name="tab_data">Dati</string>
-<string name="tab_network">Rete locale</string>
+    <string name="tab_network">Rete locale</string>
     <string name="image_cache_max_size">Dimensione massima della cache immagine</string>
     <string name="song_cache_max_size">Dimensione massima della cache brano</string>
     <string name="save_to_backup">Esegui backup</string>
