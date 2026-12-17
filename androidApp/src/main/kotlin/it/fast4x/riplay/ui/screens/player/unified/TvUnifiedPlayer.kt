@@ -275,7 +275,7 @@ fun TvUnifiedPlayer(
                     context,
                     mediaItem.mediaMetadata.artworkUri.toString().toThumbnail(1200).toString()
                 )
-                dynamicColorPalette = dynamicColorPaletteOf(bitmap, true) ?: color
+                dynamicColorPalette = bitmap?.let { dynamicColorPaletteOf(it, true) } ?: color
             } catch (_: Exception) {
                 dynamicColorPalette = color
             }

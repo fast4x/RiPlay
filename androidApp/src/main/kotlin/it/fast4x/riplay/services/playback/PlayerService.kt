@@ -299,7 +299,14 @@ class PlayerService : MediaLibraryService(),
     OnAudioVolumeChangedListener
 {
     val serviceScope = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO + CoroutineName("PlayerServiceScope")
+        SupervisorJob() + Dispatchers.IO + CoroutineName("PlayerServiceScope") +
+            // Rete di sicurezza: senza un CoroutineExceptionHandler qualunque eccezione
+            // non gestita in un launch di questo scope (tipicamente un errore di rete,
+            // es. UnknownHostException) arriva al Thread.uncaughtExceptionHandler di
+            // processo (= CrashReporter) che uccide l'app. Qui la logghiamo e basta.
+            CoroutineExceptionHandler { _, throwable ->
+                Timber.e(throwable, "PlayerServiceScope: eccezione non gestita in una coroutine")
+            }
     )
     var mediaLibrarySession: MediaLibrarySession? = null
     private lateinit var mediaLibrarySessionCallback: MediaLibraryServiceCallback

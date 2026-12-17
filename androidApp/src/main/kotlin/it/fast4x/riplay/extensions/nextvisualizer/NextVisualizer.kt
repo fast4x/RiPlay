@@ -266,11 +266,11 @@ fun getVisualizers(): List<Painter> {
     val coroutineScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
             try {
-                bitmapCover = getBitmapFromUrl(
+                getBitmapFromUrl(
                     context,
                     binder?.hybridPlayer?.currentWindow?.mediaItem?.mediaMetadata?.artworkUri.toString()
                         .toThumbnail(1200).toString()
-                )
+                )?.let { bitmapCover = it }
             } catch (e: Exception) {
                 Timber.e("Failed to get bitmap in NextVisualizer ${e.stackTraceToString()}")
             }
@@ -281,11 +281,12 @@ fun getVisualizers(): List<Painter> {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 coroutineScope.launch {
                     try {
-                        bitmapCover = getBitmapFromUrl(
+                        val loaded = getBitmapFromUrl(
                             context,
                             binder.hybridPlayer.currentWindow?.mediaItem?.mediaMetadata?.artworkUri.toString()
                                 .toThumbnail(1200).toString()
                         )
+                        if (loaded != null) bitmapCover = loaded else bitmapCover = logoBitmapCover
                     } catch (e: Exception) {
                         bitmapCover = logoBitmapCover
                         Timber.e("Failed to get bitmap in NextVisualizer ${e.stackTraceToString()}")

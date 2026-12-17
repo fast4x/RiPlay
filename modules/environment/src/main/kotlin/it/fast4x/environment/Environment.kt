@@ -144,6 +144,86 @@ object Environment {
         .retryOnConnectionFailure(false)
         .build()
 
+    @Volatile
+    private var cachedDohDnsKey: String? = null
+
+    @Volatile
+    private var cachedDohDns: Dns? = null
+
+    /**
+     * `Dns` basato su DoH (+ [FallbackDns] verso il resolver di sistema) coerente con
+     * l'impostazione corrente, oppure `null` se il DNS over HTTPS e' disattivato.
+     *
+     * E' esposto perche' anche i client OkHttp fuori da questo modulo (in primis
+     * `CustomHttpClient` usato da Coil per le immagini) devono poter usare lo stesso
+     * DoH e lo stesso fallback automatico: prima usavano sempre `Dns.SYSTEM` e non
+     * beneficiavano di nulla.
+     *
+     * Il risultato e' in cache finche' non cambiano provider/URL custom/timeout: la
+     * costruzione del client DoH non e' gratuita e i lookup avvengono su thread di rete.
+     */
+    fun currentDns(): Dns? {
+        val selectedDnsType = _dnsToUse ?: return null
+        val key = "$selectedDnsType|${customDnsToUse.orEmpty()}|$dnsTimeoutMs"
+        cachedDohDns?.let { if (cachedDohDnsKey == key) return it }
+        synchronized(this) {
+            cachedDohDns?.let { if (cachedDohDnsKey == key) return it }
+            val dns = buildDohDns(selectedDnsType)
+            cachedDohDnsKey = key
+            cachedDohDns = dns
+            return dns
+        }
+    }
+
+    private fun buildDohDns(selectedDnsType: String): Dns {
+        // Used in memory cache insted of this, it seems that actually there is a bug in file cache with ktor
+        // val dnsCache = Cache(File("cacheDir", "okhttpcache"), 10 * 1024 * 1024)
+        // val bootstrapClient = OkHttpClient.Builder().cache(dnsCache).build()
+        val bootstrapClient = OkHttpClient.Builder().build()
+        val dohClient = buildDohHttpClient(bootstrapClient, dnsTimeoutMs)
+
+        fun buildGoogleDns(): DnsOverHttps = DnsOverHttps.Builder()
+            .client(dohClient)
+            .url("https://dns.google/dns-query".toHttpUrl())
+            .bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4"))
+            .build()
+
+        val dohDns: DnsOverHttps = when (selectedDnsType) {
+            "google" -> buildGoogleDns()
+            "cloudflare" -> DnsOverHttps.Builder()
+                .client(dohClient)
+                .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
+                .bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1"))
+                .build()
+            "opendns" -> DnsOverHttps.Builder()
+                .client(dohClient)
+                .url("https://doh.opendns.com/dns-query".toHttpUrl())
+                .bootstrapDnsHosts(InetAddress.getByName("208.67.222.222"), InetAddress.getByName("208.67.220.220"))
+                .build()
+            "adguard" -> DnsOverHttps.Builder()
+                .client(dohClient)
+                .url("https://unfiltered.adguard-dns.com/dns-query".toHttpUrl())
+                .build()
+            "custom" -> customDnsToUse
+                ?.let { runCatching { it.toHttpUrl() }.getOrNull() }
+                ?.let { url ->
+                    DnsOverHttps.Builder()
+                        .client(dohClient)
+                        .url(url)
+                        .build()
+                } ?: buildGoogleDns()
+            else -> buildGoogleDns()
+        }
+
+        return FallbackDns(
+            primary = dohDns,
+            fallback = Dns.SYSTEM,
+            onFallback = { hostname, cause ->
+                handleDnsFallback(selectedDnsType, hostname, cause)
+            }
+        )
+    }
+
     internal fun handleDnsFallback(previousDns: String?, hostname: String, cause: Throwable) {
         if (previousDns == null) return
         val shouldNotify = synchronized(this) {
@@ -201,57 +281,9 @@ object Environment {
 
 
 
-            val selectedDnsType = this@Environment._dnsToUse
-            if (selectedDnsType != null) {
-                // Used in memory cache insted of this, it seems that actually there is a bug in file cache with ktor
-                // val dnsCache = Cache(File("cacheDir", "okhttpcache"), 10 * 1024 * 1024)
-                // val bootstrapClient = OkHttpClient.Builder().cache(dnsCache).build()
-                val bootstrapClient = OkHttpClient.Builder().build()
-                val dohClient = buildDohHttpClient(bootstrapClient, this@Environment.dnsTimeoutMs)
-
-                fun buildGoogleDns(): DnsOverHttps = DnsOverHttps.Builder()
-                    .client(dohClient)
-                    .url("https://dns.google/dns-query".toHttpUrl())
-                    .bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4"))
-                    .build()
-
-                val dohDns: DnsOverHttps = when (selectedDnsType) {
-                    "google" -> buildGoogleDns()
-                    "cloudflare" -> DnsOverHttps.Builder()
-                        .client(dohClient)
-                        .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
-                        .bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1"))
-                        .build()
-                    "opendns" -> DnsOverHttps.Builder()
-                        .client(dohClient)
-                        .url("https://doh.opendns.com/dns-query".toHttpUrl())
-                        .bootstrapDnsHosts(InetAddress.getByName("208.67.222.222"), InetAddress.getByName("208.67.220.220"))
-                        .build()
-                    "adguard" -> DnsOverHttps.Builder()
-                        .client(dohClient)
-                        .url("https://unfiltered.adguard-dns.com/dns-query".toHttpUrl())
-                        .build()
-                    "custom" -> this@Environment.customDnsToUse
-                        ?.let { runCatching { it.toHttpUrl() }.getOrNull() }
-                        ?.let { url ->
-                            DnsOverHttps.Builder()
-                                .client(dohClient)
-                                .url(url)
-                                .build()
-                        } ?: buildGoogleDns()
-                    else -> buildGoogleDns()
-                }
-
-                val fallbackDns = FallbackDns(
-                    primary = dohDns,
-                    fallback = Dns.SYSTEM,
-                    onFallback = { hostname, cause ->
-                        handleDnsFallback(selectedDnsType, hostname, cause)
-                    }
-                )
-
-                val clientWithDns = bootstrapClient.newBuilder().dns(fallbackDns).build()
-                preconfigured = clientWithDns
+            val fallbackDns = currentDns()
+            if (fallbackDns != null) {
+                preconfigured = OkHttpClient.Builder().dns(fallbackDns).build()
             }
 
             config {

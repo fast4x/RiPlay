@@ -1210,38 +1210,46 @@ class MainActivity : AppCompatActivity() {
 
 
                 coroutineScope.launch(Dispatchers.IO) {
-                    val result = imageLoader.execute(
-                        ImageRequest.Builder(this@MainActivity)
-                            .data(url)
-                            // Required to get work getPixels
-                            //.bitmapConfig(if (isAtLeastAndroid8) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888)
-                            .bitmapConfig(Bitmap.Config.ARGB_8888)
-                            .allowHardware(false)
-                            .build()
-                    )
-                    val isPicthBlack = colorPaletteMode == ColorPaletteMode.PitchBlack
-                    val isDark =
-                        colorPaletteMode == ColorPaletteMode.Dark || isPicthBlack || (colorPaletteMode == ColorPaletteMode.System && isSystemInDarkTheme)
+                    try {
+                        val result = imageLoader.execute(
+                            ImageRequest.Builder(this@MainActivity)
+                                .data(url)
+                                // Required to get work getPixels
+                                //.bitmapConfig(if (isAtLeastAndroid8) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888)
+                                .bitmapConfig(Bitmap.Config.ARGB_8888)
+                                .allowHardware(false)
+                                .build()
+                        )
+                        val isPicthBlack = colorPaletteMode == ColorPaletteMode.PitchBlack
+                        val isDark =
+                            colorPaletteMode == ColorPaletteMode.Dark || isPicthBlack || (colorPaletteMode == ColorPaletteMode.System && isSystemInDarkTheme)
 
-                    val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
-                    if (bitmap != null) {
-                        dynamicColorPaletteOf(bitmap, isDark)?.let {
-                            withContext(Dispatchers.Main) {
-                                setSystemBarAppearance(it.isDark)
+                        val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
+                        if (bitmap != null && result !is coil.request.ErrorResult) {
+                            dynamicColorPaletteOf(bitmap, isDark)?.let {
+                                withContext(Dispatchers.Main) {
+                                    setSystemBarAppearance(it.isDark)
+                                }
+                                appearance = appearance.copy(
+                                    colorPalette = if (!isPicthBlack) it else it.copy(
+                                        background0 = Color.Black,
+                                        background1 = Color.Black,
+                                        background2 = Color.Black,
+                                        background3 = Color.Black,
+                                        background4 = Color.Black,
+                                        // text = Color.White
+                                    ),
+                                    typography = appearance.typography.copy(color = it.text)
+                                )
                             }
-                            appearance = appearance.copy(
-                                colorPalette = if (!isPicthBlack) it else it.copy(
-                                    background0 = Color.Black,
-                                    background1 = Color.Black,
-                                    background2 = Color.Black,
-                                    background3 = Color.Black,
-                                    background4 = Color.Black,
-                                    // text = Color.White
-                                ),
-                                typography = appearance.typography.copy(color = it.text)
-                            )
-                        }
 
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Un errore di rete (es. immagine non scaricabile) non deve mai
+                        // arrivare al crash reporter: si resta con la palette corrente.
+                        Timber.w(e, "MainActivity setDynamicPalette failed for %s", url)
                     }
                 }
             }

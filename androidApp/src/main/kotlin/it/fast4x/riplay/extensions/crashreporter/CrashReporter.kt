@@ -1,8 +1,14 @@
 package it.fast4x.riplay.extensions.crashreporter
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import it.fast4x.environment.Environment
 import it.fast4x.riplay.BuildConfig
 import it.fast4x.riplay.utils.appContext
+import it.fast4x.riplay.utils.isTVDevice
+import it.fast4x.riplay.utils.isTabletDevice
 import java.io.File
 import java.io.FileWriter
 import java.io.PrintWriter
@@ -38,15 +44,12 @@ class CrashReporter (private val LOG_PATH: String) : Thread.UncaughtExceptionHan
         // Android TV — l'app "lampeggia" dal launcher senza spiegazioni.
         try {
             // Save crash log to a file
-            saveCrashLog(throwable)
+            saveCrashLog(thread, throwable)
 
             // Build crash log to sent to crash activity
             val stringWriter = StringWriter()
             val printWriter = PrintWriter(stringWriter)
-            printWriter.append("------------------------------------------------- \n")
-            printWriter.append("--- RiPlay ${BuildConfig.VERSION_NAME} \n")
-            printWriter.append("--- Crash Event ${LocalDateTime.now()} \n")
-            printWriter.append("------------------------------------------------- \n")
+            headerLines(thread).forEach { printWriter.append(it).append('\n') }
             throwable.printStackTrace(printWriter)
             val stackTrace = stringWriter.toString()
 
@@ -63,6 +66,89 @@ class CrashReporter (private val LOG_PATH: String) : Thread.UncaughtExceptionHan
         exitProcess(1)
     }
 
+    /**
+     * Intestazione unica del report, usata sia per il testo mostrato/condiviso
+     * (CrashReporterActivity + startup guard) sia per i file di log: prima era
+     * duplicata in tre punti ed era facile che andassero fuori sincrono.
+     *
+     * Ogni riga e' gia' protetta internamente: questo codice gira dentro
+     * l'UncaughtExceptionHandler e non deve MAI lanciare.
+     */
+    private fun headerLines(thread: Thread): List<String> = listOf(
+        "------------------------------------------------- ",
+        "--- RiPlay ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ",
+        "--- Crash Event ${LocalDateTime.now()} ",
+        "--- Thread: ${thread.name} ",
+        deviceLine(),
+        networkLine(),
+        "------------------------------------------------- "
+    )
+
+    /**
+     * Dispositivo + versione Android in forma compatta.
+     *
+     * Volutamente senza Build.FINGERPRINT / Build.ID / identificatori: il report
+     * viene mostrato a schermo in CrashReporterActivity e gli utenti lo copiano
+     * nelle issue pubbliche. manufacturer + model + device + release + API level
+     * bastano per capire se un crash e' specifico di un OEM, di un TV box o di un
+     * livello API.
+     */
+    private fun deviceLine(): String = runCatching {
+        val flags = buildList {
+            if (runCatching { isTVDevice() }.getOrDefault(false)) add("TV")
+            if (runCatching { isTabletDevice() }.getOrDefault(false)) add("tablet")
+        }
+        val abi = runCatching { Build.SUPPORTED_ABIS?.joinToString("/").orEmpty() }.getOrDefault("")
+        buildString {
+            append("--- Device: ")
+            append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+            append(" (").append(Build.DEVICE).append(") · Android ")
+            append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(')')
+            if (flags.isNotEmpty()) append(" · ").append(flags.joinToString(", "))
+            if (abi.isNotEmpty()) append(" · ABI: ").append(abi)
+        }
+    }.getOrElse { "--- Device: unknown (${it.javaClass.simpleName})" }
+
+    /**
+     * Contesto di rete al momento del crash: stato della connessione, trasporto,
+     * VPN e provider DNS effettivamente in uso (DoH configurato o resolver di
+     * sistema). Serve a distinguere un bug di logica da un errore di rete/DNS
+     * (es. UnknownHostException mentre il device era offline o con DNS rotto).
+     */
+    private fun networkLine(): String = runCatching {
+        val cm = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val network = cm?.activeNetwork
+        val caps = if (network != null) cm.getNetworkCapabilities(network) else null
+
+        val state = when {
+            cm == null -> "unknown"
+            network == null -> "offline"
+            caps == null -> "connected"
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> "online"
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> "connected (not validated)"
+            else -> "connected (no internet capability)"
+        }
+
+        val transport = when {
+            caps == null -> null
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+            else -> "other"
+        }
+        val hasVpn = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true && transport != "vpn"
+
+        val dns = runCatching { Environment.dnsToUse ?: "system" }.getOrDefault("unknown")
+        buildString {
+            append("--- Network: ").append(state)
+            if (transport != null) append(" · transport: ").append(transport)
+            if (hasVpn) append(" · VPN")
+            append(" · DNS: ").append(dns)
+        }
+    }.getOrElse { "--- Network: unknown (${it.javaClass.simpleName})" }
+
     private fun rememberCrashForNextLaunch(stackTrace: String) {
         try {
             val prefs = appContext()
@@ -78,7 +164,7 @@ class CrashReporter (private val LOG_PATH: String) : Thread.UncaughtExceptionHan
         }
     }
 
-    private fun saveCrashLog(throwable: Throwable) {
+    private fun saveCrashLog(thread: Thread, throwable: Throwable) {
         try {
 
             val logFile = File(
@@ -90,8 +176,7 @@ class CrashReporter (private val LOG_PATH: String) : Thread.UncaughtExceptionHan
             }
 
             FileWriter(logFile, true).use { writer ->
-                writer.append("------------------------------------------------- \n")
-                writer.append("--- Crash Event ${LocalDateTime.now()} \n")
+                headerLines(thread).forEach { writer.append(it).append('\n') }
                 printFullStackTrace(throwable,PrintWriter(writer))
             }
 
@@ -105,8 +190,7 @@ class CrashReporter (private val LOG_PATH: String) : Thread.UncaughtExceptionHan
                     ?.apply { mkdirs() }
                 if (extDir != null) {
                     FileWriter(File(extDir, "RiPlay_crash_log.txt"), true).use { writer ->
-                        writer.append("------------------------------------------------- \n")
-                        writer.append("--- Crash Event ${LocalDateTime.now()} \n")
+                        headerLines(thread).forEach { writer.append(it).append('\n') }
                         printFullStackTrace(throwable, PrintWriter(writer))
                     }
                 }

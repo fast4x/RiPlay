@@ -30,19 +30,36 @@ import androidx.core.graphics.drawable.toBitmap
 import coil.transform.Transformation
 import android.graphics.Color
 import android.graphics.RectF
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
 
-suspend fun getBitmapFromUrl(context: Context, url: String): Bitmap {
+/**
+ * Scarica una bitmap dall'URL indicato (tramite Coil).
+ *
+ * Non lancia eccezioni: in caso di errore (offline, DNS non risolvibile, 404, ...)
+ * restituisce `null` e logga il motivo. Un errore di rete e' una condizione normale,
+ * non deve mai propagarsi come eccezione non gestita fino al crash reporter.
+ */
+suspend fun getBitmapFromUrl(context: Context, url: String): Bitmap? {
     val loading = context.imageLoader
     val request = ImageRequest.Builder(context).data(url)
         // Required to get works getPixels()
         .allowHardware(false)
         .build()
-    val result = loading.execute(request)
-    if(result is ErrorResult) {
-        throw result.throwable
+    return try {
+        val result = loading.execute(request)
+        if (result is ErrorResult) {
+            Timber.w("getBitmapFromUrl failed for %s: %s", url, result.throwable.toString())
+            null
+        } else {
+            ((result as SuccessResult).drawable as? BitmapDrawable)?.bitmap
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.w(e, "getBitmapFromUrl failed for %s", url)
+        null
     }
-    val drawable = (result as SuccessResult).drawable
-    return (drawable as BitmapDrawable).bitmap
 }
 
 
@@ -75,27 +92,32 @@ class BitmapLoader(
                     .build()
             )
 
-            // 1. GESTIONE ERRORI CORRETTA: Lanciamo l'eccezione originale senza annidarla
+            // 1. GESTIONE ERRORI: incapsuliamo l'errore di Coil in una nuova IOException.
+            //    Rilanciare `result.throwable` cosi' com'e' faceva perdere il punto di
+            //    rilascio (lo stack trace restava quello catturato dentro OkHttp/Coil) e
+            //    rendeva il crash report non diagnosticabile. Il cause resta comunque
+            //    l'eccezione originale.
+            //    NB: questa IOException fallisce SOLO il future restituito a Media3; non
+            //    deve mai arrivare al crash reporter (vedi HybridPlayer.refreshNowPlayingArtwork
+            //    che usa serviceScope e gestisce l'errore).
             if (result is ErrorResult) {
-                throw result.throwable
+                throw IOException(
+                    "Artwork load failed for $targetUrl: ${result.throwable.javaClass.simpleName}: ${result.throwable.message}",
+                    result.throwable
+                )
             }
 
             // 2. ESTRAZIONE SICURA DELLA BITMAP: Evita il ClassCastException con i Drawable complessi
-            try {
-                val drawable = result.drawable
-                val bitmap = if (drawable is BitmapDrawable) {
-                    drawable.bitmap
-                } else {
-                    // Se Coil restituisce un CrossfadeDrawable o altro, lo convertiamo in modo sicuro in Bitmap
-                    drawable?.toBitmap(width = bitmapSize, height = bitmapSize, config = Bitmap.Config.ARGB_8888)
-                        ?: error("Drawable convertito è nullo")
-                }
-                Timber.d("MediaSession Artwork: host=%s actual=%dx%d target=%d", uri.host, bitmap.width, bitmap.height, bitmapSize)
-                bitmap
-            } catch (e: Exception) {
-                // Lanciamo l'eccezione nativa, ci penserà la coroutine a impacchettarla per Media3
-                throw e
+            val drawable = result.drawable
+            val bitmap = if (drawable is BitmapDrawable) {
+                drawable.bitmap
+            } else {
+                // Se Coil restituisce un CrossfadeDrawable o altro, lo convertiamo in modo sicuro in Bitmap
+                drawable?.toBitmap(width = bitmapSize, height = bitmapSize, config = Bitmap.Config.ARGB_8888)
+                    ?: throw IOException("Artwork drawable is null for $targetUrl")
             }
+            Timber.d("MediaSession Artwork: host=%s actual=%dx%d target=%d", uri.host, bitmap.width, bitmap.height, bitmapSize)
+            bitmap
         }
 }
 

@@ -1020,21 +1020,25 @@ fun UnifiedPlayer(
                         .toString()
                 )
 
-                dynamicColorPalette = dynamicColorPaletteOf(
-                    bitmap,
-                    !lightTheme
-                ) ?: color
+                if (bitmap == null) {
+                    dynamicColorPalette = color
+                } else {
+                    dynamicColorPalette = dynamicColorPaletteOf(
+                        bitmap,
+                        !lightTheme
+                    ) ?: color
 
-                val scaledBitmap = Bitmap.createScaledBitmap(bitmap, 100, 100, false)
-                val palette = Palette.from(scaledBitmap).generate()
+                    val scaledBitmap = Bitmap.createScaledBitmap(bitmap, 100, 100, false)
+                    val palette = Palette.from(scaledBitmap).generate()
 
-                dominant = palette.getDominantColor(dynamicColorPalette.accent.toArgb())
-                vibrant = palette.getVibrantColor(dynamicColorPalette.accent.toArgb())
-                lightVibrant = palette.getLightVibrantColor(dynamicColorPalette.accent.toArgb())
-                darkVibrant = palette.getDarkVibrantColor(dynamicColorPalette.accent.toArgb())
-                muted = palette.getMutedColor(dynamicColorPalette.accent.toArgb())
-                lightMuted = palette.getLightMutedColor(dynamicColorPalette.accent.toArgb())
-                darkMuted = palette.getDarkMutedColor(dynamicColorPalette.accent.toArgb())
+                    dominant = palette.getDominantColor(dynamicColorPalette.accent.toArgb())
+                    vibrant = palette.getVibrantColor(dynamicColorPalette.accent.toArgb())
+                    lightVibrant = palette.getLightVibrantColor(dynamicColorPalette.accent.toArgb())
+                    darkVibrant = palette.getDarkVibrantColor(dynamicColorPalette.accent.toArgb())
+                    muted = palette.getMutedColor(dynamicColorPalette.accent.toArgb())
+                    lightMuted = palette.getLightMutedColor(dynamicColorPalette.accent.toArgb())
+                    darkMuted = palette.getDarkMutedColor(dynamicColorPalette.accent.toArgb())
+                }
 
             } catch (e: Exception) {
                 dynamicColorPalette = color

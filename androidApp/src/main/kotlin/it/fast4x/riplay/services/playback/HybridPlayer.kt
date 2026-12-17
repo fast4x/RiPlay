@@ -129,7 +129,16 @@ class HybridPlayer (
         artworkJob = playerService.serviceScope.launch(Dispatchers.Main) {
             val context = playerService.applicationContext
             try {
-                val bitmap = BitmapLoader(context, this, 1200).loadBitmap(target).await()
+                // IMPORTANTE: il BitmapLoader NON deve usare lo scope di questo launch
+                // (cioe' "this"). Il suo loadBitmap crea un future (kotlinx-coroutines-guava)
+                // che eredita il Job padre: se il download fallisce (es. UnknownHostException
+                // offline/DNS) il figlio cancella il padre con una causa NON-CancellationException
+                // e il builder launch la ripota come eccezione non catturata -> CrashReporter ->
+                // processo ucciso, nonostante il try/catch qui sotto.
+                // Con serviceScope (SupervisorJob) l'errore resta confinato nel future e arriva
+                // qui come eccezione di await(), gestita dal catch.
+                val bitmap = BitmapLoader(context, playerService.serviceScope, 1200)
+                    .loadBitmap(target).await()
                 val uri = withContext(Dispatchers.IO) { artworkExportMutex.withLock {
                     val dir = File(context.cacheDir, "now_playing_export").apply { mkdirs() }
                     val file = File.createTempFile("cover-", ".jpg", dir)

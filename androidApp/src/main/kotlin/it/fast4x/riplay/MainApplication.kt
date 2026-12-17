@@ -55,6 +55,7 @@ import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.isTVDevice
 import it.fast4x.riplay.utils.isValidHttpUrl
 import it.fast4x.riplay.utils.applyWebViewProxy
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -79,11 +80,17 @@ class MainApplication : Application(), ImageLoaderFactory {
             NetworkConnectivity.Disconnected
         )
 
+    private val appExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        // Rete di sicurezza: un errore (tipicamente di rete) in un launch "fire and forget"
+        // di questi scope non deve arrivare al CrashReporter e uccidere il processo.
+        Timber.e(throwable, "MainApplication: eccezione non gestita in una coroutine di applicazione")
+    }
+
     private val appScopeMain = CoroutineScope(
-        SupervisorJob() + Dispatchers.Main + CoroutineName("AppScopeMain")
+        SupervisorJob() + Dispatchers.Main + CoroutineName("AppScopeMain") + appExceptionHandler
     )
     val appScopeIO = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO + CoroutineName("AppScopeIO")
+        SupervisorJob() + Dispatchers.IO + CoroutineName("AppScopeIO") + appExceptionHandler
     )
 
     val appViewModelFactory by lazy {
