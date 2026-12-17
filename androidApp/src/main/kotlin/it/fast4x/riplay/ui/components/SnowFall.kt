@@ -32,7 +32,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import it.fast4x.riplay.enums.Season
 import it.fast4x.riplay.enums.SeasonEffectIntensity
+import it.fast4x.riplay.enums.SeasonEffectMode
 import it.fast4x.riplay.enums.SeasonHemisphere
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.Month
 import java.time.ZoneId
@@ -41,6 +43,16 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+
+
+@Serializable
+data class SeasonEffectSettings(
+    val enabled: Boolean = false,
+    val mode: SeasonEffectMode = SeasonEffectMode.Auto,
+    val manualSeason: Season = Season.WINTER,
+    val hemisphere: SeasonHemisphere = SeasonHemisphere.Auto,
+    val intensity: SeasonEffectIntensity = SeasonEffectIntensity.Normal,
+)
 
 private val SOUTHERN_TIMEZONE_PREFIXES = listOf(
     "Australia/",
