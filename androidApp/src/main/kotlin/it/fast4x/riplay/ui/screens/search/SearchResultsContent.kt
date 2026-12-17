@@ -616,9 +616,9 @@ fun SearchResultsContent(
                                                     appSettings.copy(forceUserVideoPlayback = true)
                                                 )
                                             }
-                                        //localBinder?.stopRadio()
+                                        localBinder?.stopRadio()
                                         localBinder?.hybridPlayer?.forcePlay(video.asMediaItem)
-                                        //localBinder?.setupRadio(video.info?.endpoint)
+                                        localBinder?.setupRadio(video.info?.endpoint)
                                     }
                                 ),
                             disableScrollingText = disableScrollingText

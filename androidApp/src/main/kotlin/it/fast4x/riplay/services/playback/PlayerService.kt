@@ -4250,7 +4250,7 @@ class PlayerService : MediaLibraryService(),
             if (radio == null) {
                 binder.setupRadio(
                     NavigationEndpoint.Endpoint.Watch(
-                        videoId = currentSong.value?.id
+                        videoId = currentMediaItemState.value?.mediaId
                     )
                 )
             } else {
