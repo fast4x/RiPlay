@@ -1,9 +1,6 @@
 package it.fast4x.riplay.ui.screens.settings
 
 import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -15,12 +12,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,18 +25,13 @@ import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.enums.NavRoutes
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.extensions.alarm.loadAlarms
 import it.fast4x.riplay.extensions.alarm.nextTriggerAtMillis
 import it.fast4x.riplay.ui.components.themed.Search
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
-import it.fast4x.riplay.ui.components.themed.InputTextDialog
-import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.LocalAppearance
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileInputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,70 +55,6 @@ fun MiscSettings(
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
 
     val navigationBarPosition = appSettings.navigationBarPosition
-
-    val logDebugEnabled = appSettings.logDebugEnabled
-
-    var fileName by remember {
-        mutableStateOf("")
-    }
-
-    var text by remember { mutableStateOf(null as String?) }
-
-    val noLogAvailable = stringResource(R.string.no_log_available)
-    var exportCrashlog by remember{ mutableStateOf(false) }
-
-    val exportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
-
-            val file =
-                File(context.filesDir.resolve("logs"),
-                    if (exportCrashlog) "RiPlay_crash_log.txt" else  "RiPlay_log.txt"
-                )
-            if (file.exists()) {
-                text = file.readText()
-            } else {
-                SmartMessage(noLogAvailable, type = PopupType.Info, context = context)
-                return@rememberLauncherForActivityResult
-            }
-
-            context.applicationContext.contentResolver.openOutputStream(uri)
-                ?.use { outputStream ->
-                    FileInputStream( file ).use { inputStream ->
-                        inputStream.copyTo(outputStream)
-                    }
-                }
-
-        }
-
-    var isExporting by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-
-    if (isExporting) {
-        InputTextDialog(
-            onDismiss = {
-                isExporting = false
-            },
-            title = stringResource(R.string.enter_the_name_of_log_export),
-            value = "",
-            placeholder = stringResource(R.string.enter_the_name_of_log_export),
-            setValue = { txt ->
-                fileName = txt
-                try {
-                    @SuppressLint("SimpleDateFormat")
-                    val dateFormat = SimpleDateFormat("yyyyMMddHHmmss")
-                    exportLauncher.launch("RMLog_${txt.take(20)}_${dateFormat.format(
-                        Date()
-                    )}")
-                } catch (e: ActivityNotFoundException) {
-                    SmartMessage(context.resources.getString(R.string.info_not_find_app_create_doc),
-                        type = PopupType.Warning, context = context)
-                }
-            }
-        )
-    }
 
     val coroutineScope = rememberCoroutineScope()
 

@@ -208,9 +208,9 @@ fun About(
             val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
             val logDebugEnabled = appSettings.logDebugEnabled
 
-            var fileName by remember { mutableStateOf("") }
+            var fileName by rememberSaveable { mutableStateOf("") }
             var isExporting by rememberSaveable { mutableStateOf(false) }
-            var exportCrashlog by remember { mutableStateOf(false) }
+            var exportCrashlog by rememberSaveable { mutableStateOf(false) }
 
             val noLogAvailable = stringResource(R.string.no_log_available)
             val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -273,8 +273,6 @@ fun About(
                             if (!it) {
                                 val file = File(context.filesDir.resolve("logs"), "RiPlay_log.txt")
                                 if (file.exists()) file.delete()
-                                val filec = File(context.filesDir.resolve("logs"), "RiPlay_crash_log.txt")
-                                if (filec.exists()) filec.delete()
                             } else {
                                 SmartMessage(context.resources.getString(R.string.done), type = PopupType.Info, context = context)
                             }
