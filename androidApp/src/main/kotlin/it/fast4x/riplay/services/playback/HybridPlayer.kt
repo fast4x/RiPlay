@@ -506,8 +506,9 @@ class HybridPlayer (
                 lastTickYtPositionMs = 0L
             } else if (mediaId != null && !durationLoaded) {
                 // Stesso video ma stato "non caricato" (WebView scaricata, resync...):
-                // riparte dall'ultima posizione nota invece che dall'inizio — qui sta la fix
-                val resumePositionMs = getCurrentPosition().coerceAtLeast(0L)
+                // riparte dal punto PIU' AVANTI raggiunto, non dall'ultimo _currentSecond (che in background
+                // resta congelato dal throttling dei timer JS e riavvolgeva il brano fino all'inizio).
+                val resumePositionMs = playerService.recoveryPositionMs().coerceAtLeast(0L)
                 Timber.d("HybridPlayer executeActualPlay() mediaId=$mediaId unloaded, reloading from ${resumePositionMs}ms")
                 playerService._internalYouTubePlayer.value?.loadVideo(mediaId, resumePositionMs / 1000f)
                 lastTickYtPositionMs = resumePositionMs

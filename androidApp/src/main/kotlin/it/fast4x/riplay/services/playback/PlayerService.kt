@@ -701,6 +701,9 @@ class PlayerService : MediaLibraryService(),
     private fun recoveryPositionSecond(): Float =
         maxOf(_currentSecond.value, maxObservedSecond).coerceAtLeast(0f)
 
+    /** Stessa posizione di recovery in millisecondi (per HybridPlayer.executeActualPlay). */
+    fun recoveryPositionMs(): Long = (recoveryPositionSecond() * 1000f).toLong()
+
     private var onlineRecoveryLevel = 0               // 0=nessuno, 1=seek, 2=loadVideo, 3=ricrea WebView
     private var onlineRecoveryNextAtMs = 0L
     private var onlineRecoveryMediaId: String? = null
@@ -1826,7 +1829,8 @@ class PlayerService : MediaLibraryService(),
         if (!decision.switchToDesktop || song == null) return false
         nativeUaFallbackState = decision.nextState
         // La nuova WebView legge la policy UA nel replace (applyWebViewUserAgentPolicy): ora vedra' il fallback.
-        recreateOnlinePlayerAndResume(song, 0f, wasPlayingWhenError, "native-ua fallback")
+        // Ripresa dal punto raggiunto: un errore embed a brano avviato non deve farlo ripartire da 0.
+        recreateOnlinePlayerAndResume(song, recoveryPositionSecond(), wasPlayingWhenError, "native-ua fallback")
         return true
     }
 

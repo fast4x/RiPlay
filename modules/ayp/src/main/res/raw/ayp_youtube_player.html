@@ -194,6 +194,7 @@
     playedSeen: false,          // PLAYING visto per questo load (il RESCUE non deve agire dopo)
     pos: 0,                     // posizione di ripresa "seek-aware" (ultima riprodotta, o target del seek)
     seekFrom: -1,               // posizione prima di un seek non ancora atterrato (-1 = nessuno)
+    seekAt: 0,                  // quando e' stato chiesto l'ultimo seek (per non restare bloccati su seek mai atterrati)
     paused: false,              // pauseVideo() dall'host non ancora seguito da playVideo()/load: non riavviare da soli
     resumePos: -1, attempts: 0, // ultimo punto di ripresa e tentativi gia' fatti
     lastNonUnstartedAt: 0,      // ultimo istante in cui il deck attivo NON era in stato -1
@@ -203,7 +204,7 @@
   };
 
   function recReset(startSec) {
-    rec.playedSeen = false; rec.pos = startSec || 0; rec.seekFrom = -1; rec.paused = false;
+    rec.playedSeen = false; rec.pos = startSec || 0; rec.seekFrom = -1; rec.seekAt = 0; rec.paused = false;
     rec.resumePos = -1; rec.attempts = 0; rec.be = -1; rec.stallSent = false; rec.capBe = 0;
   }
 
@@ -233,13 +234,33 @@
 
   // rec.pos arriva da un timer a 1 Hz che WebView rallenta a schermo spento/in background mentre l'audio continua.
   // Al momento dell'errore la posizione si rilegge dal player (query sincrona, non throttled), mai indietro.
-  // Con un seek non ancora atterrato (seekFrom >= 0) vale la posizione pre-seek: non si tocca.
+  // Un seek non ancora atterrato vale come posizione pre-seek solo per pochi secondi: se il seek non atterra
+  // (es. oltre il tetto del buffer) si torna alla posizione reale del player, cosi' la recovery non riavvolge.
   function recSyncPosFromPlayer() {
-    if (rec.seekFrom >= 0 || !player) return;
+    if (!player) return;
     try {
       var ct = player.getCurrentTime();
-      if (typeof ct === 'number' && ct === ct && ct > rec.pos) rec.pos = ct;
+      if (typeof ct !== 'number' || ct !== ct || !(ct >= 0)) return;
+      if (rec.seekFrom >= 0) {
+        var nowSync = performance.now();
+        var seekLanded = Math.abs(ct - rec.pos) <= 6;
+        var seekStale = rec.seekAt > 0 && (nowSync - rec.seekAt) > 5000;
+        if (!seekLanded && !seekStale) return;
+        rec.seekFrom = -1;
+        rec.pos = ct;   // il seek e' atterrato (o non atterra): vale la posizione reale del player
+        return;
+      }
+      if (ct > rec.pos) rec.pos = ct;
     } catch (e) {}
+  }
+
+  // Riallinea Kotlin alla posizione REALE del player (non al timer a 100 ms, che e' fermo in background):
+  // va chiamato sugli eventi di stato (UNSTARTED/BUFFERING/PAUSED) e prima di inoltrare un errore.
+  function reportCurrentPositionToKotlin() {
+    recSyncPosFromPlayer();
+    if (rec.pos > 0 && YouTubePlayerBridge && typeof YouTubePlayerBridge.sendVideoCurrentTime === 'function') {
+      try { YouTubePlayerBridge.sendVideoCurrentTime(rec.pos); } catch (e) {}
+    }
   }
 
   // Avvisa Kotlin (una volta per load) del tetto a ~60 s. Hook opzionale: Kotlin vecchio non lo espone, no-op.
@@ -309,12 +330,25 @@
     var st = p.getPlayerState();
     var now = performance.now();
     if (st !== -1) rec.lastNonUnstartedAt = now;
-    if (st !== 1) return;
+    if (st !== 1) {
+      // Fuori da PLAYING (UNSTARTED/BUFFERING/PAUSED) la posizione live resta l'ancora migliore che abbiamo:
+      // utile quando lo stallo stream-protection fa scattare UNSTARTED e il watchdog Kotlin deve ripartire
+      // dal punto giusto invece che da 0/da una posizione vecchia.
+      if (!rec.paused && rec.seekFrom < 0) {
+        try {
+          var ctIdle = p.getCurrentTime();
+          if (typeof ctIdle === 'number' && ctIdle === ctIdle && ctIdle > rec.pos) rec.pos = ctIdle;
+        } catch (e) {}
+      }
+      return;
+    }
     rec.playedSeen = true;
     var ct = p.getCurrentTime(), dur = p.getDuration();
     if (!(ct >= 0)) return;
     if (rec.seekFrom >= 0) {            // seek in corso: aspetta che sia atterrato vicino al target
-      if (Math.abs(ct - rec.pos) > 6) return;
+      var seekLandedNow = Math.abs(ct - rec.pos) <= 6;
+      var seekStaleNow = rec.seekAt > 0 && (now - rec.seekAt) > 5000;
+      if (!seekLandedNow && !seekStaleNow) return;
       rec.seekFrom = -1;
     }
     rec.pos = ct;
@@ -533,8 +567,17 @@
               var stuckFor = now - Math.max(lastLoadRequest.at, rec.lastNonUnstartedAt);
               if (stuckFor > 2000) {
                 unstartedRetryDone = true;
-                console.log("AYP JS YT-BRIDGE [RESCUE] state=" + st + " stuck=" + (stuckFor|0) + "ms -> re-issue " + lastLoadRequest.videoId);
-                player.loadVideoById(lastLoadRequest.videoId, lastLoadRequest.startSeconds);
+                // Mai da 0 se il player ha gia' avanzato: riparte dalla posizione piu' avanti raggiunta.
+                var resume = lastLoadRequest.startSeconds || 0;
+                try {
+                  var cur = player.getCurrentTime();
+                  if (typeof cur === 'number' && cur === cur && cur > resume) resume = cur;
+                } catch (e) {}
+                if (rec.pos > resume) resume = rec.pos;
+                lastLoadRequest.startSeconds = resume;
+                lastCueRequest = { videoId: lastLoadRequest.videoId, startSeconds: resume };
+                console.log("AYP JS YT-BRIDGE [RESCUE] state=" + st + " stuck=" + (stuckFor|0) + "ms -> re-issue " + lastLoadRequest.videoId + " @" + resume.toFixed(1));
+                player.loadVideoById(lastLoadRequest.videoId, resume);
               }
             }, 500);
             setInterval(recTick, 1000);
@@ -616,14 +659,11 @@
           }
           if (recTryRecover(deckIdx, error.data)) return;   // errore 5 dopo PLAYING: ripresa in-page, Kotlin non lo vede
           recLog("forward error=" + error.data);
-          // Prima dell'errore si riallinea la posizione di Kotlin (i suoi eventi a 100 ms possono essere in
-          // ritardo a schermo spento): la sua eventuale recovery riparte da qui e non da una posizione vecchia.
-          if (deckIdx === activeDeckIndex && rec.playedSeen && rec.seekFrom < 0) {
-            recSyncPosFromPlayer();
+          // Prima dell'errore si riallinea Kotlin alla posizione REALE del player (i suoi eventi a 100 ms possono
+          // essere in ritardo a schermo spento e un seek pendente non deve far ripartire da una posizione vecchia).
+          if (deckIdx === activeDeckIndex) {
             if (error.data === 5) recCapAtError();
-            if (rec.pos > 0 && YouTubePlayerBridge && typeof YouTubePlayerBridge.sendVideoCurrentTime === 'function') {
-              try { YouTubePlayerBridge.sendVideoCurrentTime(rec.pos); } catch (e) {}
-            }
+            reportCurrentPositionToKotlin();
           }
           if (YouTubePlayerBridge) YouTubePlayerBridge.sendError(error.data);
         },
@@ -711,6 +751,7 @@
     switch (playerState) {
 
       case YT.PlayerState.UNSTARTED:
+        reportCurrentPositionToKotlin();
         YouTubePlayerBridge.sendStateChange(UNSTARTED);
         return;
       case YT.PlayerState.ENDED:
@@ -728,6 +769,7 @@
         scheduleQualityProbes();
         return;
       case YT.PlayerState.PAUSED:
+        reportCurrentPositionToKotlin();
         YouTubePlayerBridge.sendStateChange(PAUSED);
         return;
       case YT.PlayerState.BUFFERING:
@@ -735,6 +777,7 @@
             clearTimeout(cuedStartFallbackTimer);
             cuedStartFallbackTimer = null;
         }
+        reportCurrentPositionToKotlin();
         YouTubePlayerBridge.sendStateChange(BUFFERING);
         return;
       case YT.PlayerState.CUED:
@@ -799,7 +842,11 @@
 
   function seekTo(startSeconds) {
     if (rec.seekFrom < 0) rec.seekFrom = rec.pos;   // dove l'audio girava prima del seek
+    rec.seekAt = performance.now();
     rec.pos = startSeconds; rec.be = -1;
+    // Anche le richieste di ripresa/retry seguono il seek: non devono ripartire dalla posizione di caricamento.
+    if (lastLoadRequest) lastLoadRequest.startSeconds = startSeconds;
+    if (lastCueRequest) lastCueRequest.startSeconds = startSeconds;
     if(player) player.seekTo(startSeconds, true);
     console.log("AYP JS YT-BRIDGE: seekTo(" + startSeconds + ")");
   }
@@ -821,8 +868,19 @@
       player.unMute();
     }
     if (player && player.getPlayerState() === 5 && lastCueRequest) {
-        console.log("AYP JS YT-BRIDGE: play su CUED -> load deterministico " + lastCueRequest.videoId);
-        player.loadVideoById(lastCueRequest.videoId, lastCueRequest.startSeconds);
+        // CUED a meta' brano (es. dopo un kick di recovery): riprendi dalla posizione reale, MAI dallo 0 del load.
+        var resume = lastCueRequest.startSeconds || 0;
+        var sameRequest = lastLoadRequest && lastLoadRequest.videoId === lastCueRequest.videoId;
+        if (sameRequest && (lastLoadRequest.startSeconds || 0) > resume) resume = lastLoadRequest.startSeconds;
+        if (sameRequest && rec.pos > resume) resume = rec.pos;
+        try {
+          var curPos = player.getCurrentTime();
+          if (typeof curPos === 'number' && curPos === curPos && curPos > resume) resume = curPos;
+        } catch (e) {}
+        lastCueRequest.startSeconds = resume;
+        if (sameRequest) lastLoadRequest.startSeconds = resume;
+        console.log("AYP JS YT-BRIDGE: play su CUED -> load deterministico " + lastCueRequest.videoId + " @" + resume.toFixed(1));
+        player.loadVideoById(lastCueRequest.videoId, resume);
         return;
     }
     if (player) player.playVideo();
