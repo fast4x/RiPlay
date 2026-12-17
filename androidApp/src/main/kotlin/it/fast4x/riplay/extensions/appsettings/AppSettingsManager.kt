@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 
 class AppSettingsManager {
@@ -35,7 +38,9 @@ class AppSettingsManager {
             val json = dao.getSettings().first()
             if (json != "{}") {
                 val loaded = JsonManager.decodeFromString<AppSettings>(json)
-                val migrated = loaded.migratePluginSettings()
+                val migrated = loaded
+                    .migratePluginSettings()
+                    .migrateSeasonEffectSettings(json)
                 _activeSettings.value = migrated
                 // Persistiamo la migrazione una sola volta: evita di rifarla a
                 // ogni avvio se l'utente non tocca altre impostazioni.
@@ -57,6 +62,18 @@ class AppSettingsManager {
         if (musicVaultEnabled && PluginProtocol.MUSIC_VAULT.id !in enabledPluginIds)
             copy(enabledPluginIds = enabledPluginIds + PluginProtocol.MUSIC_VAULT.id)
         else this
+
+    private fun AppSettings.migrateSeasonEffectSettings(rawJson: String): AppSettings {
+        val root = runCatching { JsonManager.parseToJsonElement(rawJson).jsonObject }.getOrNull()
+            ?: return this
+        if ("seasonEffect" !in root) {
+            val legacyEnabled = root["isSnowEffectEnabled"]?.jsonPrimitive?.booleanOrNull == true
+            if (legacyEnabled) {
+                return copy(seasonEffect = seasonEffect.copy(enabled = true))
+            }
+        }
+        return this
+    }
 
     suspend fun waitForInitialization(): AppSettings {
         // Se l'Application ha già finito, ritorna subito i dati
