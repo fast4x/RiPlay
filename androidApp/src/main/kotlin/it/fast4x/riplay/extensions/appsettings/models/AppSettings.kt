@@ -56,6 +56,10 @@ import it.fast4x.riplay.enums.QueueLoopType
 import it.fast4x.riplay.enums.QueueSwipeAction
 import it.fast4x.riplay.enums.RecommendationsNumber
 import it.fast4x.riplay.enums.RewindThresholdDuration
+import it.fast4x.riplay.enums.Season
+import it.fast4x.riplay.enums.SeasonEffectIntensity
+import it.fast4x.riplay.enums.SeasonEffectMode
+import it.fast4x.riplay.enums.SeasonHemisphere
 import it.fast4x.riplay.enums.SongSortBy
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.enums.StatisticsCategory
@@ -76,12 +80,21 @@ import kotlinx.serialization.Serializable
 import java.net.Proxy
 
 @Serializable
+data class SeasonEffectSettings(
+    val enabled: Boolean = false,
+    val mode: SeasonEffectMode = SeasonEffectMode.Auto,
+    val manualSeason: Season = Season.WINTER,
+    val hemisphere: SeasonHemisphere = SeasonHemisphere.Auto,
+    val intensity: SeasonEffectIntensity = SeasonEffectIntensity.Normal,
+)
+
+@Serializable
 data class AppSettings(
     val languageApp: Languages = Languages.English,
     val otherLanguageApp: Languages = Languages.English,
     val contentCountry: Countries = Countries.XX, // XX è il codice per il sistema locale
     val pipModule: PipModule = PipModule.Cover,
-    val isSnowEffectEnabled: Boolean = false,
+    val seasonEffect: SeasonEffectSettings = SeasonEffectSettings(),
     val ytCookie: String = "",
     val ytVisitorData: String = "",
     val ytDataSyncId: String = "",

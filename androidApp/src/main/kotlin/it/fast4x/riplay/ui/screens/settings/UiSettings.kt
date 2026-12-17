@@ -53,13 +53,14 @@ import it.fast4x.riplay.enums.PlaylistSwipeAction
 import it.fast4x.riplay.enums.QueueSwipeAction
 import it.fast4x.riplay.enums.QueueType
 import it.fast4x.riplay.enums.Season
+import it.fast4x.riplay.enums.SeasonEffectIntensity
 import it.fast4x.riplay.enums.SeasonEffectMode
+import it.fast4x.riplay.enums.SeasonHemisphere
 import it.fast4x.riplay.enums.ThumbnailType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.extensions.appearancesettings.ui.AppearancePresetDialogHost
-import it.fast4x.riplay.extensions.preferences.PreferenceKey
-import it.fast4x.riplay.extensions.preferences.rememberPreference
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
+import it.fast4x.riplay.ui.components.currentSeason
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.HeaderWithIcon
 import it.fast4x.riplay.ui.styling.DefaultDarkColorPalette
@@ -151,15 +152,7 @@ fun UiSettings(
     val customColor = appearanceSettings.customColor
     val usePlaceholderInImageLoader = appSettings.usePlaceholderInImageLoader
     val isEnabledFullscreen = appSettings.isEnabledFullScreen
-    val isSnowEffectEnabled = appSettings.isSnowEffectEnabled
-    var seasonEffectMode by rememberPreference(
-        PreferenceKey.SEASON_EFFECT_MODE.key,
-        SeasonEffectMode.Auto
-    )
-    var manualSeason by rememberPreference(
-        PreferenceKey.MANUAL_SEASON.key,
-        Season.WINTER
-    )
+    val seasonEffect = appSettings.seasonEffect
     val showListenerLevels = appSettings.showListenerLevels
     val loaderStyle = appSettings.loaderStyle
     val uiType = appSettings.uiType
@@ -967,7 +960,7 @@ fun UiSettings(
                     }
                 }
 
-                if (search.matchesAny(R.string.loader_style, R.string.menu_style, R.string.message_type, R.string.transition_effect, R.string.season_effect, R.string.season_effect_mode, R.string.season_select)) {
+                if (search.matchesAny(R.string.loader_style, R.string.menu_style, R.string.message_type, R.string.transition_effect, R.string.season_effect, R.string.season_effect_mode, R.string.season_select, R.string.season_hemisphere, R.string.season_intensity)) {
                 settingsGroupHeader(context.resources.getString(R.string.settings_group_effects))
                 settingsGroupCard {
 
@@ -1043,38 +1036,103 @@ fun UiSettings(
                     SwitchSettingEntry(
                         title = stringResource(R.string.season_effect),
                         text = "",
-                        isChecked = isSnowEffectEnabled,
-                        onCheckedChange = {
+                        isChecked = seasonEffect.enabled,
+                        onCheckedChange = { enabled ->
                             coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(isSnowEffectEnabled = it)
-                                appSettingsManager.updateSettings(new)
+                                appSettingsManager.updateSettings { current ->
+                                    current.copy(
+                                        seasonEffect = current.seasonEffect.copy(enabled = enabled)
+                                    )
+                                }
                             }
                         },
                         icon = R.drawable.sparkles
                     )
 
-                if (isSnowEffectEnabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
+                if (seasonEffect.enabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
                     SettingsGroupDivider()
 
-                if (isSnowEffectEnabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
+                if (seasonEffect.enabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
                     EnumValueSelectorSettingsEntry(
                         title = stringResource(R.string.season_effect_mode),
-                        selectedValue = seasonEffectMode,
-                        onValueSelected = { seasonEffectMode = it },
+                        text = if (seasonEffect.mode == SeasonEffectMode.Auto) {
+                            val activeAutoSeason = currentSeason(hemisphere = seasonEffect.hemisphere)
+                            stringResource(R.string.season_auto_current, activeAutoSeason.displayName)
+                        } else {
+                            null
+                        },
+                        selectedValue = seasonEffect.mode,
+                        onValueSelected = { mode ->
+                            coroutineScope.launch {
+                                appSettingsManager.updateSettings { current ->
+                                    current.copy(
+                                        seasonEffect = current.seasonEffect.copy(mode = mode)
+                                    )
+                                }
+                            }
+                        },
                         valueText = { it.displayName },
                         icon = R.drawable.shapes
                     )
 
-                if (isSnowEffectEnabled && seasonEffectMode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
+                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Auto && search.matchesAny(R.string.season_hemisphere, R.string.season_effect))
                     SettingsGroupDivider()
 
-                if (isSnowEffectEnabled && seasonEffectMode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
+                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Auto && search.matchesAny(R.string.season_hemisphere, R.string.season_effect))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.season_hemisphere),
+                        selectedValue = seasonEffect.hemisphere,
+                        onValueSelected = { hemisphere ->
+                            coroutineScope.launch {
+                                appSettingsManager.updateSettings { current ->
+                                    current.copy(
+                                        seasonEffect = current.seasonEffect.copy(hemisphere = hemisphere)
+                                    )
+                                }
+                            }
+                        },
+                        valueText = { it.displayName },
+                        icon = R.drawable.globe
+                    )
+
+                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
+                    SettingsGroupDivider()
+
+                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
                     EnumValueSelectorSettingsEntry(
                         title = stringResource(R.string.season_select),
-                        selectedValue = manualSeason,
-                        onValueSelected = { manualSeason = it },
+                        selectedValue = seasonEffect.manualSeason,
+                        onValueSelected = { season ->
+                            coroutineScope.launch {
+                                appSettingsManager.updateSettings { current ->
+                                    current.copy(
+                                        seasonEffect = current.seasonEffect.copy(manualSeason = season)
+                                    )
+                                }
+                            }
+                        },
                         valueText = { it.displayName },
                         icon = R.drawable.droplet
+                    )
+
+                if (seasonEffect.enabled && search.matchesAny(R.string.season_intensity, R.string.season_effect))
+                    SettingsGroupDivider()
+
+                if (seasonEffect.enabled && search.matchesAny(R.string.season_intensity, R.string.season_effect))
+                    EnumValueSelectorSettingsEntry(
+                        title = stringResource(R.string.season_intensity),
+                        selectedValue = seasonEffect.intensity,
+                        onValueSelected = { intensity ->
+                            coroutineScope.launch {
+                                appSettingsManager.updateSettings { current ->
+                                    current.copy(
+                                        seasonEffect = current.seasonEffect.copy(intensity = intensity)
+                                    )
+                                }
+                            }
+                        },
+                        valueText = { it.displayName },
+                        icon = R.drawable.eye
                     )
 
                 if (search.matchesAny(R.string.use_placeholder_in_imageloader))

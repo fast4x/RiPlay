@@ -188,10 +188,7 @@ import it.fast4x.riplay.cast.ritune.models.toRiTuneDevice
 import it.fast4x.riplay.cast.ritune.RiTuneCastSelector
 import it.fast4x.riplay.cast.upnp.UpnpCastSelector
 import it.fast4x.riplay.enums.CastType
-import it.fast4x.riplay.enums.Season
 import it.fast4x.riplay.enums.SeasonEffectMode
-import it.fast4x.riplay.extensions.preferences.PreferenceKey
-import it.fast4x.riplay.extensions.preferences.rememberPreference
 import it.fast4x.riplay.extensions.storagewarning.StorageWarningChecker
 import it.fast4x.riplay.services.playback.common.PlayerState
 import it.fast4x.riplay.ui.components.SeasonalEffect
@@ -1548,23 +1545,19 @@ class MainActivity : AppCompatActivity() {
                                                 openTabFromShortcut = openTabFromShortcut
                                             )
 
-                                            if (appSettings.value.isSnowEffectEnabled) {
-                                                val seasonEffectMode by rememberPreference(
-                                                    PreferenceKey.SEASON_EFFECT_MODE.key,
-                                                    SeasonEffectMode.Auto
-                                                )
-                                                val manualSeason by rememberPreference(
-                                                    PreferenceKey.MANUAL_SEASON.key,
-                                                    Season.WINTER
-                                                )
-                                                val activeSeason = when (seasonEffectMode) {
-                                                    SeasonEffectMode.Auto -> currentSeason()
-                                                    SeasonEffectMode.Manual -> manualSeason
+                                            val seasonEffect = appSettings.value.seasonEffect
+                                            if (seasonEffect.enabled) {
+                                                val activeSeason = when (seasonEffect.mode) {
+                                                    SeasonEffectMode.Auto -> currentSeason(
+                                                        hemisphere = seasonEffect.hemisphere
+                                                    )
+                                                    SeasonEffectMode.Manual -> seasonEffect.manualSeason
                                                 }
                                                 Box(modifier = Modifier.fillMaxSize()) {
                                                     SeasonalEffect(
                                                         season = activeSeason,
-                                                        isDarkTheme = colorPalette().isDark
+                                                        isDarkTheme = colorPalette().isDark,
+                                                        intensity = seasonEffect.intensity
                                                     )
                                                 }
                                             }
