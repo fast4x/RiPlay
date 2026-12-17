@@ -1,0 +1,5 @@
+* Improve database backup and restore consistency and integrity validation.
+* Add track duration to relay server and M3U playlist generation
+* Improve playback position recovery and sync in AYP.
+* Add Season effect, snow and more in manual or auto mode
+* Update translations

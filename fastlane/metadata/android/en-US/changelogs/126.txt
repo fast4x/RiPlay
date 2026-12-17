@@ -8,4 +8,4 @@
 * Add toggle setting for MusicBrainz metadata enrichment, now can be disabled
 * Improve settings order in settings pages
 * Reorganize settings pages and remove global reset
-* Uodated translations
+* Updated translations
