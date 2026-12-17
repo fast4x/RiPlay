@@ -1,5 +1,7 @@
 package it.fast4x.riplay.utils
 
+import android.app.Application
+import android.os.Build
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -69,6 +71,21 @@ fun getWebViewInfo(context: android.content.Context): WebViewInfo {
 private val webViewProxyExecutor: ExecutorService by lazy { Executors.newSingleThreadExecutor() }
 
 /**
+ * True se il codice gira nel processo principale dell'app. Le WebView (e il loro data
+ * directory) possono essere usate da un solo processo alla volta: inizializzarle in un
+ * processo secondario (es. ":crash_reporter") fa fallire il processo principale con
+ * "Using WebView from more than one process at once with the same data directory".
+ */
+private fun isMainProcess(): Boolean = runCatching {
+    val current = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        Application.getProcessName()
+    } else {
+        java.io.File("/proc/self/cmdline").readText().trim('\u0000', ' ', '\n')
+    }
+    current == appContext().packageName
+}.getOrDefault(true)
+
+/**
  * Applica (o rimuove) il proxy per TUTTE le WebView del processo tramite
  * [ProxyController] di androidx.webkit.
  *
@@ -89,6 +106,15 @@ fun applyWebViewProxy(
     port: Int,
     mode: Proxy.Type
 ) {
+    // I processi secondari (es. CrashReporterActivity su ":crash_reporter")
+    // eseguono MainApplication.onCreate: non devono toccare WebView/ProxyController,
+    // altrimenti acquisiscono il lock sul data directory della WebView e fanno
+    // crashare il processo principale all'avvio.
+    if (!isMainProcess()) {
+        Timber.d("applyWebViewProxy: processo secondario, configurazione ignorata")
+        return
+    }
+
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
         Timber.w("applyWebViewProxy: WebView proxy override non supportato da questo provider")
         return
