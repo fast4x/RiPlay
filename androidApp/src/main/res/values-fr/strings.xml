@@ -411,6 +411,7 @@
     <string name="player_appearance">Apparence du Lecteur</string>
     <string name="player_action_bar">BARRE D\'ACTIONS DU LECTEUR</string>
     <string name="tab_data">Données</string>
+    <string name="tab_network">Réseau local</string>
     <string name="image_cache_max_size">Taille maximale du cache des images</string>
     <string name="song_cache_max_size">Taille maximale du cache des titres</string>
     <string name="save_to_backup">Enregistrer dans la sauvegarde</string>
@@ -1531,7 +1532,7 @@ Volume BAS : titre précédent</string>
     <string name="upnp_relay_server_url">Adresse du serveur (appuyer pour copier)</string>
     <string name="upnp_relay_server_playlist">Playlist actuelle de la file d\'attente (M3U, appuyez pour copier)</string>
     <string name="upnp_relay_server_copied">Lien copié</string>
-    <string name="upnp_relay_server_inactive">Le serveur de streaming est inactif : activez-le dans Paramètres &gt; Général &gt; Cast.</string>
+    <string name="upnp_relay_server_inactive">Le serveur de streaming est inactif : activez-le dans Paramètres &gt; Réseau local.</string>
     <string name="upnp_relay_server_no_ip">Le serveur est à l\'écoute, mais aucune adresse IP du réseau local n\'a été détectée : vérifiez que le téléphone est connecté au Wi-Fi, puis rouvrez cette fiche.</string>
     <string name="upnp_local_content_no_relay">Le serveur de streaming est désactivé : activez-le dans Paramètres &gt; Général &gt; Diffuser pour envoyer des fichiers locaux.</string>
     <string name="upnp_relay_unavailable">Le serveur de streaming est inaccessible : vérifiez que le téléphone est connecté au Wi-Fi.</string>
@@ -2040,4 +2041,28 @@ Volume BAS : titre précédent</string>
     <string name="history_summary_title">Votre historique</string>
     <string name="history_songs_count">%1$s titres</string>
     <string name="history_load_more">Afficher plus</string>
+    <string name="group_session_new_request">Nouvelle demande dans la session de groupe : %1$s</string>
+    <string name="group_session_approved">Ajouté à la file d\'attente</string>
+    <string name="group_session_pending_title">Demandes d\'approbation</string>
+    <string name="group_session_pending_hint">Un invité a proposé ces morceaux. Validez leur ajout à la liste d\'attente.</string>
+    <string name="group_session_approve">Approuver</string>
+    <string name="group_session_reject">Refuser</string>
+    <string name="group_session_proposed_by">de %1$s</string>
+    <string name="group_session_approve_failed">Impossible d\'ajouter le morceau à la file d\'attente</string>
+    <string name="lan_other_addresses">Autres adresses réseau (même réseau Wi-Fi)</string>
+    <string name="local_network_permission_needed">Une autorisation d\'accès au réseau local est requise pour accéder à RiPlay depuis d\'autres appareils via le Wi-Fi (Android 17 et versions ultérieures). Appuyez pour autoriser.</string>
+    <string name="group_session_title">Séance de groupe</string>
+    <string name="group_session_info">Friends on the same Wi-Fi can join with a code or link — no account, no app to install. They can see the queue, propose songs and vote.</string>
+    <string name="group_session_requires_server">Enable the streaming server above to start a session.</string>
+    <string name="group_session_code">Code de session</string>
+    <string name="group_session_link">Guest link (tap to copy)</string>
+    <string name="group_session_copied">Link copied</string>
+    <string name="group_session_guests">Connected guests: %1$d</string>
+    <string name="group_session_qr">Scan to join</string>
+    <string name="group_session_rule_approval">Host approval</string>
+    <string name="group_session_rule_approval_info">Proposed songs wait for your approval before entering the queue.</string>
+    <string name="group_session_rule_voting">Voting</string>
+    <string name="group_session_rule_voting_info">Guests can vote songs up or down.</string>
+    <string name="group_session_rule_skip">Collaborative skip</string>
+    <string name="group_session_rule_skip_info">Lorsque suffisamment d\'invités ont voté, le morceau en cours est sauté. Désactivé : vous êtes le seul à pouvoir sauter le morceau.</string>
 </resources>
