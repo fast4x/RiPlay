@@ -26,6 +26,7 @@ class RelayRegistry {
         val title: String? = null,
         val artist: String? = null,
         val mime: String? = null,
+        val durationSeconds: Long? = null,
     )
 
     private val lock = Any()
@@ -43,6 +44,7 @@ class RelayRegistry {
             title = candidate.title,
             artist = candidate.artist,
             mime = candidate.mime,
+            durationSeconds = candidate.durationSeconds?.takeIf { it > 0L },
         )
         synchronized(lock) {
             tracks[track.id] = track
@@ -60,7 +62,14 @@ class RelayRegistry {
         synchronized(lock) {
             candidates.forEach { candidate ->
                 val id = RelayUris.streamId(candidate.uri)
-                tracks[id] = RelayTrack(id, candidate.uri, candidate.title, candidate.artist, candidate.mime)
+                tracks[id] = RelayTrack(
+                    id = id,
+                    uri = candidate.uri,
+                    title = candidate.title,
+                    artist = candidate.artist,
+                    mime = candidate.mime,
+                    durationSeconds = candidate.durationSeconds?.takeIf { it > 0L },
+                )
             }
             queueOrder = candidates.map { RelayUris.streamId(it.uri) }.distinct()
             evictOldestIfNeeded()
@@ -95,6 +104,7 @@ data class RelayTrack(
     val title: String? = null,
     val artist: String? = null,
     val mime: String? = null,
+    val durationSeconds: Long? = null,
 )
 
 /**
@@ -169,7 +179,8 @@ object RelayM3u {
                 else
                     append(track.title?.takeIf { it.isNotBlank() } ?: track.artist ?: track.id)
             }
-            appendLine("#EXTINF:-1,$label")
+            val duration = track.durationSeconds?.takeIf { it > 0L } ?: -1L
+            appendLine("#EXTINF:$duration,$label")
             appendLine(url)
         }
     }

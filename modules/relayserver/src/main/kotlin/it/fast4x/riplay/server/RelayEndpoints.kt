@@ -191,19 +191,31 @@ fun Application.relayEndpoints(
                 val origin = call.request.origin
                 val base = "http://${origin.serverHost}:${origin.serverPort}/relay/$token"
 
+                val queue = registry.queue()
+                var emitted = 0
                 val m3u = RelayM3u.build(
                     playlistName = "RiPlay",
-                    tracks = registry.queue(),
+                    tracks = queue,
                 ) { track ->
                     when {
                         RelayUris.isDirect(track.uri) -> track.uri
                         RelayUris.isLocal(track.uri) -> RelayUris.streamUrl(base, track)
-                        else -> null // videoId e altri formati non servibili (Fase 3)
-                    }
+                        // videoId online (iframe/WebView, niente URL diretto):
+                        // escluso dalla playlist perche' non riproducibile dai
+                        // player esterni (VLC). Restano solo i brani locali,
+                        // Music Vault e WebDAV.
+                        else -> null
+                    }?.also { emitted++ }
+                }
+                if (emitted == 0 && queue.isNotEmpty()) {
+                    RelayLog.w(
+                        RELAY_LOG_TAG, "GET playlist.m3u da %s -> NESSUNA voce utilizzabile su %d brani in coda",
+                        origin.remoteHost, queue.size
+                    )
                 }
                 RelayLog.i(
-                    RELAY_LOG_TAG, "GET playlist.m3u da %s -> %d brani in coda",
-                    origin.remoteHost, registry.queue().size
+                    RELAY_LOG_TAG, "GET playlist.m3u da %s -> %d/%d brani in playlist",
+                    origin.remoteHost, emitted, queue.size
                 )
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
                 call.respondText(m3u, ContentType.parse("audio/x-mpegurl"))
@@ -236,7 +248,11 @@ fun Application.relayEndpoints(
 }
 
 /** Serving di un brano con supporto Range (seek) su /s/{id}. */
-private suspend fun serveTrack(call: ApplicationCall, registry: RelayRegistry, source: RelayStreamSource) {
+private suspend fun serveTrack(
+    call: ApplicationCall,
+    registry: RelayRegistry,
+    source: RelayStreamSource,
+) {
     val id = call.parameters["id"] ?: return call.respondText("", status = HttpStatusCode.NotFound)
     val track = registry.track(id)
     if (track == null) {

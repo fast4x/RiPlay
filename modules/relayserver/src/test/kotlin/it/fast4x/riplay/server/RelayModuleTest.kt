@@ -109,6 +109,19 @@ class RelayModuleTest {
         assertFalse(m3u.contains("videoid"))
     }
 
+    @Test
+    fun `m3u include la durata EXTINF quando nota`() {
+        val track = RelayTrack(
+            id = "idLocale",
+            uri = "/musica/brano.mp3",
+            title = "Brano",
+            artist = "Artista",
+            durationSeconds = 245,
+        )
+        val m3u = RelayM3u.build("RiPlay", listOf(track)) { "http://host/s/${it.id}" }
+        assertTrue(m3u.contains("#EXTINF:245,Artista - Brano"))
+    }
+
     // ─────────────────── HttpRanges ───────────────────
 
     @Test

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
+import it.fast4x.riplay.commonutils.durationTextToMillis
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.session.SessionManager
 import it.fast4x.riplay.session.sessionEndpoints
@@ -217,19 +218,40 @@ private object DesktopRelayStreamSource : RelayStreamSource {
  * null se l'URI risultante e' vuoto (niente da registrare).
  */
 fun desktopRelayCandidate(song: Song): RelayRegistry.Candidate? {
+    val uri = desktopRelayUri(song) ?: return null
+    return RelayRegistry.Candidate(
+        uri = uri,
+        title = song.title,
+        artist = song.artistsText,
+        mime = null, // il mime e' risolto dal server al momento della richiesta
+        durationSeconds = song.durationText
+            ?.let { runCatching { durationTextToMillis(it) }.getOrNull() }
+            ?.takeIf { it > 0L }
+            ?.div(1000L),
+    )
+}
+
+/**
+ * URI servibile/registrabile di una Song desktop. Il prefisso strutturato
+ * nell'id (`local:` / `webdav:`) ha precedenza sul mediaId: per i brani WebDAV
+ * il mediaId puo' infatti contenere il videoId estratto dal nome file (es.
+ * "Titolo [dQw4w9WgXcQ].mp3") e nasconderebbe l'URL reale del file.
+ */
+internal fun desktopRelayUri(song: Song): String? {
+    val id = song.id.trim()
+    val structured = when {
+        id.startsWith(WEBDAV_KEY_PREFIX) -> id.removePrefix(WEBDAV_KEY_PREFIX).trim()
+        id.startsWith(LOCAL_KEY_PREFIX) -> id.removePrefix(LOCAL_KEY_PREFIX).trim()
+        else -> null
+    }
+    if (!structured.isNullOrBlank()) return structured
     val raw = (song.mediaId ?: song.id).trim()
     val uri = when {
         raw.startsWith(WEBDAV_KEY_PREFIX) -> raw.removePrefix(WEBDAV_KEY_PREFIX).trim()
         raw.startsWith(LOCAL_KEY_PREFIX) -> raw.removePrefix(LOCAL_KEY_PREFIX).trim()
         else -> raw
     }
-    if (uri.isBlank()) return null
-    return RelayRegistry.Candidate(
-        uri = uri,
-        title = song.title,
-        artist = song.artistsText,
-        mime = null, // il mime e' risolto dal server al momento della richiesta
-    )
+    return uri.takeIf { it.isNotBlank() }
 }
 
 /**

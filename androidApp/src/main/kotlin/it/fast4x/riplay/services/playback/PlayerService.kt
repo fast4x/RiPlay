@@ -122,6 +122,7 @@ import it.fast4x.riplay.utils.isAtLeastAndroid13
 import it.fast4x.riplay.utils.isAtLeastAndroid6
 import it.fast4x.riplay.utils.isAtLeastAndroid8
 import it.fast4x.riplay.utils.isAtLeastAndroid81
+import it.fast4x.riplay.commonutils.durationTextToMillis
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.utils.timer
 import it.fast4x.riplay.R
@@ -2438,7 +2439,11 @@ class PlayerService : MediaLibraryService(),
                     uri = uri,
                     title = item.mediaMetadata.title?.toString(),
                     artist = item.mediaMetadata.artist?.toString(),
-                    mime = null // il mime e' risolto dal server al momento della richiesta
+                    mime = null, // il mime e' risolto dal server al momento della richiesta
+                    durationSeconds = item.mediaMetadata.extras?.getString("durationText")
+                        ?.let { runCatching { durationTextToMillis(it) }.getOrNull() }
+                        ?.takeIf { it > 0L }
+                        ?.div(1000L)
                 )
             }
         )

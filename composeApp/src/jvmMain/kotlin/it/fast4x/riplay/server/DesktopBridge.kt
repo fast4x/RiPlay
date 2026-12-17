@@ -264,6 +264,7 @@ private class DesktopRelayStreamUrlResolver(
                 title = track.name,
                 artist = track.artistName,
                 mime = track.mimeType,
+                durationSeconds = track.durationSeconds.toLong().takeIf { it > 0L },
             )
         )
         val base = "http://$host:$port/relay/${relayToken()}"
@@ -282,16 +283,10 @@ private class DesktopRelayStreamUrlResolver(
  * [desktopRelayCandidate] (DesktopRelay.kt).
  */
 internal fun desktopSongUriFor(song: Song): String? {
-    val raw = (song.mediaId ?: song.id).trim()
+    val uri = desktopRelayUri(song) ?: return null
     return when {
-        raw.startsWith(WEBDAV_KEY_PREFIX) ->
-            raw.removePrefix(WEBDAV_KEY_PREFIX).trim()
-                .takeIf { RelayUris.isDirect(it) }
-        raw.startsWith(LOCAL_KEY_PREFIX) ->
-            raw.removePrefix(LOCAL_KEY_PREFIX).trim()
-                .takeIf { RelayUris.isLocal(it) }
-        RelayUris.isLocal(raw) -> raw // percorso assoluto POSIX/Windows (pagina Locali)
-        else -> null                  // videoId/online: non servibile dal bridge
+        RelayUris.isDirect(uri) || RelayUris.isLocal(uri) -> uri
+        else -> null // videoId/online: non servibile dal bridge
     }
 }
 
