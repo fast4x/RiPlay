@@ -428,7 +428,9 @@ fun UiSettings(
                     )
 
                 AnimatedVisibility(visible = colorPaletteName == ColorPaletteName.CustomColor) {
-                    Column {
+                    Column(
+                        modifier = Modifier.padding(start = 12.dp)
+                    ) {
                         ColorSettingEntry(
                             title = stringResource(R.string.customcolor),
                             text = "",
@@ -439,18 +441,17 @@ fun UiSettings(
                                     appearanceSettingsManager.updatePreset(new)
                                 }
                             },
-                            modifier = Modifier
-                                .padding(start = 12.dp), icon = R.drawable.color_palette,
+                            icon = R.drawable.color_palette,
                         )
                         ImportantSettingsDescription(
-                            text = stringResource(R.string.restarting_riplay_is_required),
-                            modifier = Modifier
-                                .padding(start = 12.dp)
+                            text = stringResource(R.string.restarting_riplay_is_required)
                         )
                     }
                 }
                 AnimatedVisibility(visible = colorPaletteName == ColorPaletteName.Customized) {
-                    Column {
+                    Column(
+                        modifier = Modifier.padding(start = 12.dp)
+                    ) {
                         SettingsEntryGroupText(stringResource(R.string.title_customized_light_theme_colors))
                         ButtonBarSettingEntry(
                             title = stringResource(R.string.title_reset_customized_light_colors),
@@ -1049,91 +1050,99 @@ fun UiSettings(
                         icon = R.drawable.sparkles
                     )
 
-                if (seasonEffect.enabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
-                    SettingsGroupDivider()
+                AnimatedVisibility(visible = seasonEffect.enabled) {
+                    Column(
+                        modifier = Modifier.padding(start = 12.dp)
+                    ) {
+                        if (search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
+                            EnumValueSelectorSettingsEntry(
+                                title = stringResource(R.string.season_effect_mode),
+                                text = if (seasonEffect.mode == SeasonEffectMode.Auto) {
+                                    val activeAutoSeason = currentSeason(hemisphere = seasonEffect.hemisphere)
+                                    stringResource(R.string.season_auto_current, activeAutoSeason.displayName)
+                                } else {
+                                    null
+                                },
+                                selectedValue = seasonEffect.mode,
+                                onValueSelected = { mode ->
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings { current ->
+                                            current.copy(
+                                                seasonEffect = current.seasonEffect.copy(mode = mode)
+                                            )
+                                        }
+                                    }
+                                },
+                                valueText = { it.displayName },
+                                icon = R.drawable.shapes
+                            )
 
-                if (seasonEffect.enabled && search.matchesAny(R.string.season_effect_mode, R.string.season_effect))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.season_effect_mode),
-                        text = if (seasonEffect.mode == SeasonEffectMode.Auto) {
-                            val activeAutoSeason = currentSeason(hemisphere = seasonEffect.hemisphere)
-                            stringResource(R.string.season_auto_current, activeAutoSeason.displayName)
-                        } else {
-                            null
-                        },
-                        selectedValue = seasonEffect.mode,
-                        onValueSelected = { mode ->
-                            coroutineScope.launch {
-                                appSettingsManager.updateSettings { current ->
-                                    current.copy(
-                                        seasonEffect = current.seasonEffect.copy(mode = mode)
+                        AnimatedVisibility(visible = seasonEffect.mode == SeasonEffectMode.Auto) {
+                            if (search.matchesAny(R.string.season_hemisphere, R.string.season_effect)) {
+                                Column(
+                                    modifier = Modifier.padding(start = 12.dp)
+                                ) {
+                                    EnumValueSelectorSettingsEntry(
+                                        title = stringResource(R.string.season_hemisphere),
+                                        selectedValue = seasonEffect.hemisphere,
+                                        onValueSelected = { hemisphere ->
+                                            coroutineScope.launch {
+                                                appSettingsManager.updateSettings { current ->
+                                                    current.copy(
+                                                        seasonEffect = current.seasonEffect.copy(hemisphere = hemisphere)
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        valueText = { it.displayName },
+                                        icon = R.drawable.globe
                                     )
                                 }
                             }
-                        },
-                        valueText = { it.displayName },
-                        icon = R.drawable.shapes
-                    )
+                        }
 
-                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Auto && search.matchesAny(R.string.season_hemisphere, R.string.season_effect))
-                    SettingsGroupDivider()
-
-                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Auto && search.matchesAny(R.string.season_hemisphere, R.string.season_effect))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.season_hemisphere),
-                        selectedValue = seasonEffect.hemisphere,
-                        onValueSelected = { hemisphere ->
-                            coroutineScope.launch {
-                                appSettingsManager.updateSettings { current ->
-                                    current.copy(
-                                        seasonEffect = current.seasonEffect.copy(hemisphere = hemisphere)
+                        AnimatedVisibility(visible = seasonEffect.mode == SeasonEffectMode.Manual) {
+                            if (search.matchesAny(R.string.season_select, R.string.season_effect)) {
+                                Column(
+                                    modifier = Modifier.padding(start = 12.dp)
+                                ) {
+                                    EnumValueSelectorSettingsEntry(
+                                        title = stringResource(R.string.season_select),
+                                        selectedValue = seasonEffect.manualSeason,
+                                        onValueSelected = { season ->
+                                            coroutineScope.launch {
+                                                appSettingsManager.updateSettings { current ->
+                                                    current.copy(
+                                                        seasonEffect = current.seasonEffect.copy(manualSeason = season)
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        valueText = { it.displayName },
+                                        icon = R.drawable.droplet
                                     )
                                 }
                             }
-                        },
-                        valueText = { it.displayName },
-                        icon = R.drawable.globe
-                    )
+                        }
 
-                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
-                    SettingsGroupDivider()
-
-                if (seasonEffect.enabled && seasonEffect.mode == SeasonEffectMode.Manual && search.matchesAny(R.string.season_select, R.string.season_effect))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.season_select),
-                        selectedValue = seasonEffect.manualSeason,
-                        onValueSelected = { season ->
-                            coroutineScope.launch {
-                                appSettingsManager.updateSettings { current ->
-                                    current.copy(
-                                        seasonEffect = current.seasonEffect.copy(manualSeason = season)
-                                    )
-                                }
-                            }
-                        },
-                        valueText = { it.displayName },
-                        icon = R.drawable.droplet
-                    )
-
-                if (seasonEffect.enabled && search.matchesAny(R.string.season_intensity, R.string.season_effect))
-                    SettingsGroupDivider()
-
-                if (seasonEffect.enabled && search.matchesAny(R.string.season_intensity, R.string.season_effect))
-                    EnumValueSelectorSettingsEntry(
-                        title = stringResource(R.string.season_intensity),
-                        selectedValue = seasonEffect.intensity,
-                        onValueSelected = { intensity ->
-                            coroutineScope.launch {
-                                appSettingsManager.updateSettings { current ->
-                                    current.copy(
-                                        seasonEffect = current.seasonEffect.copy(intensity = intensity)
-                                    )
-                                }
-                            }
-                        },
-                        valueText = { it.displayName },
-                        icon = R.drawable.eye
-                    )
+                        if (search.matchesAny(R.string.season_intensity, R.string.season_effect))
+                            EnumValueSelectorSettingsEntry(
+                                title = stringResource(R.string.season_intensity),
+                                selectedValue = seasonEffect.intensity,
+                                onValueSelected = { intensity ->
+                                    coroutineScope.launch {
+                                        appSettingsManager.updateSettings { current ->
+                                            current.copy(
+                                                seasonEffect = current.seasonEffect.copy(intensity = intensity)
+                                            )
+                                        }
+                                    }
+                                },
+                                valueText = { it.displayName },
+                                icon = R.drawable.eye
+                            )
+                    }
+                }
 
                 if (search.matchesAny(R.string.use_placeholder_in_imageloader))
                     SettingsGroupDivider()
