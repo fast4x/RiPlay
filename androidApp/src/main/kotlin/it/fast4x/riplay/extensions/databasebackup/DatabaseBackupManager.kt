@@ -18,6 +18,7 @@ import it.fast4x.riplay.data.DatabaseInitializer
 import it.fast4x.riplay.data.getDatabaseInitializer
 import it.fast4x.riplay.enums.RestoreMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -42,24 +43,37 @@ class DatabaseBackupManager(
     suspend fun backupDatabase(backupUri: Uri): Long = withContext(Dispatchers.IO) {
         val temp = File(context.cacheDir, "riplay-backup-${System.currentTimeMillis()}.db")
         temp.delete()
+        deleteSidecars(temp)
 
         try {
-            // 1. Checkpoint WAL: consolida i dati nel file .db principale
-            runCatching {
+            // 1. Snapshot CONSISTENTE del database vivo.
+            //    Copiare direttamente il file .db dopo un checkpoint best-effort non è sicuro:
+            //    se il checkpoint è occupato (lettori attivi) o un auto-checkpoint parte
+            //    durante la copia, il file risultante può essere un mix di pagine di
+            //    transazioni diverse -> "database disk image is malformed" al restore.
+            //    VACUUM INTO crea invece uno snapshot atomico e autonomo (journal DELETE,
+            //    nessuna dipendenza da -wal/-shm). La sintassi con path letterale funziona
+            //    anche sulle versioni di SQLite Android più vecchie dove il bind ? non è
+            //    accettato in VACUUM INTO.
+            val createdWithVacuumInto = try {
                 getDatabaseInitializer().useWriterConnection { conn ->
-                    conn.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() }
+                    val literalPath = temp.absolutePath.replace("'", "''")
+                    conn.execSQL("VACUUM INTO '$literalPath'")
                 }
-            }.onFailure {
-                Timber.w("backupDatabase: wal_checkpoint saltato: ${it.message}")
+                true
+            } catch (e: Exception) {
+                Timber.w(e, "backupDatabase: VACUUM INTO fallito, provo la copia consistente")
+                temp.delete()
+                deleteSidecars(temp)
+                false
             }
 
-            // 2. Copia il file .db direttamente (niente VACUUM INTO)
-            val dbFile = context.getDatabasePath(DatabaseInitializer.DB_NAME)
-            dbFile.inputStream().use { input ->
-                temp.outputStream().use { output ->
-                    input.copyTo(output)
-                }
+            if (!createdWithVacuumInto) {
+                createConsistentFileCopy(temp)
             }
+
+            // 2. Controlla che lo snapshot sia leggibile e integro prima di consegnarlo.
+            verifySnapshot(temp)
 
             // 3. Copia verso la destinazione scelta dall'utente (SAF)
             context.contentResolver.openOutputStream(backupUri)?.use { out ->
@@ -70,7 +84,71 @@ class DatabaseBackupManager(
 
         } finally {
             temp.delete()
+            deleteSidecars(temp)
         }
+    }
+
+    /**
+     * Fallback per dispositivi con SQLite < 3.27 (senza VACUUM INTO).
+     *
+     * Esegue un checkpoint WAL completo e verificato (busy == 0) e poi copia il file
+     * principale tenendo aperta una transazione IMMEDIATE sul writer di Room: in questo
+     * modo nessun altro writer può modificare/checkpointare il file durante la copia.
+     */
+    private suspend fun createConsistentFileCopy(destination: File) {
+        val dbFile = context.getDatabasePath(DatabaseInitializer.DB_NAME)
+        getDatabaseInitializer().useWriterConnection { conn ->
+            var busy = -1L
+            for (attempt in 0 until 10) {
+                conn.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { stmt ->
+                    busy = if (stmt.step()) stmt.getLong(0) else 0L
+                }
+                if (busy == 0L) break
+                delay(100)
+            }
+            check(busy == 0L) {
+                "Impossibile completare il checkpoint WAL (busy=$busy)"
+            }
+
+            conn.immediateTransaction {
+                dbFile.inputStream().use { input ->
+                    destination.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Normalizza lo snapshot in modalità journal DELETE e verifica l'integrità.
+     * Apre una copia temporanea in cache, quindi non tocca mai il database vivo.
+     */
+    private fun verifySnapshot(file: File) {
+        check(file.isFile && file.length() > 0L) { "Snapshot del database vuoto" }
+        var snapshotDb: SQLiteDatabase? = null
+        try {
+            val db = SQLiteDatabase.openDatabase(
+                file.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+            )
+            snapshotDb = db
+            // Un backup autonomo non deve dichiarare WAL: al restore verrebbe aperto
+            // senza i suoi sidecar e su alcuni dispositivi questo dà errore.
+            runCatching { db.execSQL("PRAGMA journal_mode=DELETE") }
+            val ok = db.readStringOrNull("PRAGMA integrity_check") == "ok"
+            if (!ok) throw IllegalStateException("Snapshot del database corrotto")
+        } finally {
+            snapshotDb?.close()
+            deleteSidecars(file)
+        }
+    }
+
+    private fun deleteSidecars(dbFile: File) {
+        File(dbFile.absolutePath + "-wal").delete()
+        File(dbFile.absolutePath + "-shm").delete()
+        File(dbFile.absolutePath + "-journal").delete()
     }
 
     /*
@@ -119,29 +197,39 @@ class DatabaseBackupManager(
     // classic restore
     suspend fun restoreDatabase(restoreUri: Uri) {
         withContext(Dispatchers.IO) {
-            val dbFile = context.getDatabasePath(DatabaseInitializer.DB_NAME)
-            // 1. Checkpoint e chiusura controllata del DB prima della sovrascrittura
-            runCatching {
-                getDatabaseInitializer().useWriterConnection { conn ->
-                    conn.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() }
-                }
-            }.onFailure {
-                Timber.w("restoreDatabase: wal_checkpoint saltato: ${it.message}")
-            }
-            getDatabaseInitializer().close()
+            val temp = File(context.cacheDir, "riplay-restore-${System.currentTimeMillis()}.db")
+            temp.delete()
+            deleteSidecars(temp)
+            try {
+                // 1. Copia e VALIDA il backup in cache PRIMA di toccare il db corrente.
+                context.applicationContext.contentResolver.openInputStream(restoreUri)
+                    ?.use { inputStream ->
+                        FileOutputStream(temp).use { outputStream ->
+                            inputStream.copyTo(outputStream)
+                        }
+                    } ?: error("Impossibile leggere il file di backup")
+                verifySnapshot(temp)
 
-            // 2. Copia il backup sul file del database
-            context.applicationContext.contentResolver.openInputStream(restoreUri)
-                ?.use { inputStream ->
-                    FileOutputStream(dbFile).use { outputStream ->
-                        inputStream.copyTo(outputStream)
+                val dbFile = context.getDatabasePath(DatabaseInitializer.DB_NAME)
+                // 2. Checkpoint e chiusura controllata del DB prima della sovrascrittura
+                runCatching {
+                    getDatabaseInitializer().useWriterConnection { conn ->
+                        conn.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() }
                     }
-                } ?: error("Impossibile leggere il file di backup")
+                }.onFailure {
+                    Timber.w("restoreDatabase: wal_checkpoint saltato: ${it.message}")
+                }
+                getDatabaseInitializer().close()
 
-            // 3. Pulizia dei file ausiliari del vecchio database.
-            File(dbFile.absolutePath + "-wal").delete()
-            File(dbFile.absolutePath + "-shm").delete()
-            File(dbFile.absolutePath + "-journal").delete()
+                // 3. Sostituisce il database e rimuove i sidecar del vecchio DB.
+                //    Lasciare -wal/-shm del db precedente accanto al nuovo file fa
+                //    riapplicare vecchie pagine e corrompe il db alla prima apertura.
+                temp.copyTo(dbFile, overwrite = true)
+                deleteSidecars(dbFile)
+            } finally {
+                temp.delete()
+                deleteSidecars(temp)
+            }
         }
     }
 
@@ -156,6 +244,7 @@ class DatabaseBackupManager(
             } catch (e: Exception) {
                 Timber.e("smartRestore: copia fallita: ${e.message}")
                 internalBackupFile.delete()
+                deleteSidecars(internalBackupFile)
                 // Propaga l'errore invece di tornare in silenzio: altrimenti il chiamante
                 // vede un restore "riuscito" e riavvia l'app senza aver ripristinato nulla.
                 throw IllegalStateException("smartRestore: copia del backup non riuscita", e)
@@ -166,16 +255,19 @@ class DatabaseBackupManager(
             //     e il restore terminerebbe "con successo" senza importare nulla.
             if (internalBackupFile.length() == 0L) {
                 internalBackupFile.delete()
+                deleteSidecars(internalBackupFile)
                 throw IllegalStateException("Il file di backup è vuoto o la copia non è completa")
             }
 
             var backupDb: SQLiteDatabase? = null
             try {
-                // 2. Apre il backup con una connessione DEDICATA read-only.
+                // 2. Apre la copia temporanea del backup in lettura/scrittura: è un file
+                //    nostro in cache e anche se il backup dichiara journal_mode=WAL
+                //    SQLite può creare/gestire i sidecar senza i limiti della read-only.
                 backupDb = SQLiteDatabase.openDatabase(
                     internalBackupFile.absolutePath,
                     null,
-                    SQLiteDatabase.OPEN_READONLY
+                    SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
                 )
                 val backup = checkNotNull(backupDb)
 
@@ -200,6 +292,17 @@ class DatabaseBackupManager(
                     } finally {
                         db.execSQL("PRAGMA foreign_keys = ON")
                     }
+
+                    // 6. Consolida subito il WAL nel file principale. L'app viene
+                    //    riavviata con Runtime.exit(0) subito dopo il restore: senza
+                    //    questo checkpoint il db ripristinato resta solo nel -wal e
+                    //    l'arresto brusco può lasciarlo in uno stato non recuperabile
+                    //    su alcuni dispositivi.
+                    runCatching {
+                        db.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() }
+                    }.onFailure {
+                        Timber.w("smartRestore: wal_checkpoint finale saltato: ${it.message}")
+                    }
                 }
                 Timber.d("smartRestore: travaso completato")
             } catch (e: Exception) {
@@ -208,6 +311,7 @@ class DatabaseBackupManager(
             } finally {
                 backupDb?.close()
                 internalBackupFile.delete()
+                deleteSidecars(internalBackupFile)
             }
 
         }
