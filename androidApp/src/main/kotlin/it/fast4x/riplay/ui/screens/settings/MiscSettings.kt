@@ -235,76 +235,8 @@ fun MiscSettings(
                             }, icon = R.drawable.qr_code_reader,
                         )
                     }
-
                 }
             }
-
-            if (search.matchesAny(R.string.debug, R.string.enable_log_debug, R.string.if_enabled_create_a_log_file_to_highlight_errors, R.string.done, R.string.restart_is_not_required, R.string.export_log, R.string.export_crash_log, R.string.is_always_enabled)) {
-                settingsGroupHeader(title = context.resources.getString(R.string.debug))
-
-
-                settingsGroupCard {
-
-                    SwitchSettingEntry(
-                        title = stringResource(R.string.enable_log_debug),
-                        text = stringResource(R.string.if_enabled_create_a_log_file_to_highlight_errors),
-                        isChecked = logDebugEnabled,
-                        onCheckedChange = {
-                            Dependencies.application.initializeLog(it)
-
-                            coroutineScope.launch {
-                                val new = appSettingsManager.activeSettings.value.copy(logDebugEnabled = it)
-                                appSettingsManager.updateSettings(new)
-                            }
-
-                            if (!it) {
-                                val file = File(context.filesDir.resolve("logs"), "RiPlay_log.txt")
-                                if (file.exists())
-                                    file.delete()
-
-                                val filec =
-                                    File(context.filesDir.resolve("logs"), "RiPlay_crash_log.txt")
-                                if (filec.exists())
-                                    filec.delete()
-
-
-                            } else {
-                                SmartMessage(
-                                    context.resources.getString(R.string.done),
-                                    type = PopupType.Info, context = context
-                                )
-                            }
-                        }, icon = R.drawable.text,
-                    )
-                    ImportantSettingsDescription(text = stringResource(R.string.restart_is_not_required))
-                    SettingsGroupDivider()
-
-                    ButtonBarSettingEntry(
-                        isEnabled = logDebugEnabled,
-                        title = stringResource(R.string.export_log),
-                        text = "",
-                        icon = R.drawable.export,
-                        onClick = {
-                            exportCrashlog = false
-                            isExporting = true
-                        }
-                    )
-                    SettingsGroupDivider()
-
-                    ButtonBarSettingEntry(
-                        title = stringResource(R.string.export_crash_log),
-                        text = stringResource(R.string.is_always_enabled),
-                        icon = R.drawable.export,
-                        onClick = {
-                            exportCrashlog = true
-                            isExporting = true
-                        }
-                    )
-            
-
-            }
-            }
-
-    }
         }
+    }
 }
