@@ -1,0 +1,39 @@
+name: Validate brand terms
+
+on:
+  pull_request:
+    paths:
+      - "androidApp/src/main/res/values*/strings.xml"
+      - "composeApp/src/jvmMain/resources/i18n/values*/strings.xml"
+      - "composeApp/src/commonMain/composeResources/values*/strings.xml"
+      - "tools/check_brand_terms.py"
+      - "tools/brand_terms_baseline.json"
+      - ".github/workflows/validate-brand-terms.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "androidApp/src/main/res/values*/strings.xml"
+      - "composeApp/src/jvmMain/resources/i18n/values*/strings.xml"
+      - "composeApp/src/commonMain/composeResources/values*/strings.xml"
+      - "tools/check_brand_terms.py"
+      - "tools/brand_terms_baseline.json"
+      - ".github/workflows/validate-brand-terms.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check forbidden brand terms in translations
+        run: python tools/check_brand_terms.py
