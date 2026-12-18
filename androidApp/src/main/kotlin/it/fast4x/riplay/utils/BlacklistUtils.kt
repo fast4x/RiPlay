@@ -15,6 +15,7 @@ import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongEntity
 import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.PlaylistType
+import it.fast4x.riplay.extensions.ondevice.Folder
 import it.fast4x.riplay.ui.components.themed.SmartMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -221,6 +222,28 @@ fun insertOrUpdateBlacklist(
     val type = if (song.isVideo) BlacklistType.Video.name else BlacklistType.Song.name
     val name = song.title
     val path = song.id
+
+    CoroutineScope(Dispatchers.IO).launch {
+        path.let {
+            Database.upsert(
+                Blacklist(
+                    id = Database.blacklist(type, it),
+                    type = type,
+                    name = name,
+                    path = it
+                )
+            )
+            SmartMessage(appContext().getString(R.string.blacklisted, name), context = appContext())
+        }
+    }
+}
+
+fun insertOrUpdateBlacklist(
+    folder: Folder
+) {
+    val type = BlacklistType.Folder.name
+    val name = folder.name
+    val path = folder.fullPath
 
     CoroutineScope(Dispatchers.IO).launch {
         path.let {

@@ -26,8 +26,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -120,6 +123,7 @@ import it.fast4x.riplay.data.models.SongPlaylistMap
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.extensions.ondevice.OnDeviceViewModel
 import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
+import it.fast4x.riplay.utils.OnDeviceOrganize
 import it.fast4x.riplay.utils.SongOrigin
 import it.fast4x.riplay.utils.origin
 import it.fast4x.riplay.utils.thumbnailShape
@@ -128,6 +132,7 @@ import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
 import it.fast4x.riplay.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import it.fast4x.riplay.ui.components.themed.FolderItemMenu
 import it.fast4x.riplay.ui.components.themed.HeaderAction
 import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 import it.fast4x.riplay.ui.components.themed.HeaderIconButton
@@ -139,6 +144,7 @@ import it.fast4x.riplay.ui.components.themed.MultiFloatingActionsContainer
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
 import it.fast4x.riplay.ui.components.themed.PlaylistsItemMenu
 import it.fast4x.riplay.ui.components.themed.SmartMessage
+import it.fast4x.riplay.ui.items.FolderItem
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.favoritesIcon
@@ -164,6 +170,7 @@ import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -258,6 +265,17 @@ private fun SongOrigin.allows(filter: SongsOriginFilter): Boolean = when (filter
     SongsOriginFilter.Favorites, SongsOriginFilter.Disliked, SongsOriginFilter.Top -> true
 }
 
+/** `true` se il brano corrisponde alla ricerca testuale [q] (titolo/artisti/album). */
+private fun SongEntity.matchesSearchQuery(q: String): Boolean =
+    song.title.contains(q, true) ||
+            song.artistsText?.contains(q, true) == true ||
+            albumTitle?.contains(q, true) == true
+
+/** `true` se la cartella (o una sua sottocartella) contiene un brano che matcha [q]. */
+private fun Folder.containsMatchingSong(q: String, songsById: Map<String, SongEntity>): Boolean =
+    songs.any { songsById[it.id]?.matchesSearchQuery(q) == true } ||
+            subFolders.any { it.containsMatchingSong(q, songsById) }
+
 
 @ExperimentalSerializationApi
 @OptIn(ExperimentalMaterial3Api::class)
@@ -350,11 +368,7 @@ fun HomeSongs(
     // stato applicato a monte sul dato caricato; parental control è applicato al render.
     val visibleItems = remember(items, q) {
         if (q.isBlank()) items
-        else items.filter {
-            it.song.title.contains(q, true) ||
-                    it.song.artistsText?.contains(q, true) == true ||
-                    it.albumTitle?.contains(q, true) == true
-        }
+        else items.filter { it.matchesSearchQuery(q) }
     }
 
     // Filtro per origine applicato sopra la ricerca: "Tutto" non filtra nulla.
@@ -373,6 +387,50 @@ fun HomeSongs(
                 .take(maxTopPlaylistItems.number.toInt())
         }
     }
+
+    // Visualizzazione per cartella dei brani on-device: resta attiva solo quando
+    // il filtro unico per tipo/origine seleziona "On device" ed è abilitata
+    // l'opzione "Mostra cartelle" (toggle nella barra azioni).
+    val showFoldersOnDevice = appSettings.showFoldersOnDevice
+    val defaultFolder = appSettings.defaultFolder
+    var currentFolderPath by rememberSaveable { mutableStateOf(defaultFolder) }
+    val showOnDeviceFolders =
+        originFilter == SongsOriginFilter.OnDevice && showFoldersOnDevice
+
+    val onDeviceItems = remember(items) { items.filter { it.origin == SongOrigin.OnDevice } }
+    val onDeviceItemsById = remember(onDeviceItems) { onDeviceItems.associateBy { it.song.id } }
+    val onDeviceRootFolder by produceState(
+        initialValue = Folder("/", fullPath = "/"),
+        onDeviceItems, showOnDeviceFolders
+    ) {
+        value = withContext(Dispatchers.Default) {
+            if (showOnDeviceFolders) {
+                OnDeviceOrganize.organizeSongsIntoFolders(onDeviceItems.map { it.song })
+            } else Folder("/", fullPath = "/")
+        }
+    }
+    val resolvedFolderPath = remember(onDeviceRootFolder, currentFolderPath) {
+        if (OnDeviceOrganize.getFolderByPath(onDeviceRootFolder, currentFolderPath) != null) currentFolderPath
+        else "/"
+    }
+    val currentFolder = remember(onDeviceRootFolder, resolvedFolderPath) {
+        OnDeviceOrganize.getFolderByPath(onDeviceRootFolder, resolvedFolderPath)
+    }
+    val currentFolderSongs = remember(currentFolder, onDeviceItemsById, q) {
+        currentFolder?.songs
+            ?.mapNotNull { onDeviceItemsById[it.id] }
+            ?.let { songs -> if (q.isBlank()) songs else songs.filter { it.matchesSearchQuery(q) } }
+            .orEmpty()
+    }
+    val currentSubFolders = remember(currentFolder, q, onDeviceItemsById) {
+        val subFolders = currentFolder?.subFolders.orEmpty()
+        val filtered = if (q.isBlank()) subFolders
+        else subFolders.filter { it.name.contains(q, true) || it.containsMatchingSong(q, onDeviceItemsById) }
+        filtered.sortedBy { it.name.lowercase() }
+    }
+    val headerCount = if (showOnDeviceFolders) currentFolderSongs.size else originFilteredItems.size
+    val playableItems = if (showOnDeviceFolders) currentFolderSongs else visibleItems
+    val activeItems = if (showOnDeviceFolders) currentFolderSongs else items
 
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -427,10 +485,13 @@ fun HomeSongs(
         sortOrder,
         showHiddenSongs,
         showOnDevicePlaylist,
+        onDeviceFolderPath,
         zoundHubAiHidden,
         blacklisted.value
     ) {
         val blacklistEntries = blacklisted.value.orEmpty()
+        val relativeOnDeviceFolder =
+            OnDeviceOrganize.relativeFolderFromConfiguredPath(onDeviceFolderPath)
 
         combine(
             Database.songs(sortBy, sortOrder, showHiddenSongs),
@@ -445,8 +506,13 @@ fun HomeSongs(
                             !zoundHubAiHidden(e.song.zoundHubArtistNames())
 
                 val dbFiltered = db.filter(::isVisible)
+                val onDeviceInConfiguredFolder =
+                    if (relativeOnDeviceFolder.isEmpty()) onDevice
+                    else onDevice.filter {
+                        OnDeviceOrganize.matchesRelativeFolder(it.song.folder, relativeOnDeviceFolder)
+                    }
                 val onDeviceFiltered =
-                    if (showOnDevicePlaylist) onDevice.filter(::isVisible) else emptyList()
+                    if (showOnDevicePlaylist) onDeviceInConfiguredFolder.filter(::isVisible) else emptyList()
 
                 // Date added/played: rank uniforme per ROWID (ordine di inserimento DB),
                 // valido per online, MusicVault, WebDav e on-device (tutti in Song).
@@ -490,7 +556,7 @@ fun HomeSongs(
                 ExportType.CSV,
                 context,
                 uri,
-                if(listMediaItems.isEmpty()) items.map { it.song } else listMediaItems.map { it.asSong },
+                if(listMediaItems.isEmpty()) activeItems.map { it.song } else listMediaItems.map { it.asSong },
                 "",
                 plistName
             )
@@ -612,6 +678,35 @@ fun HomeSongs(
         )
     }
 
+    val searchLabel = stringResource(R.string.search)
+    val viewTypeLabel = stringResource(R.string.viewType)
+    val backButtonFolder = Folder(name = "..", note = stringResource(R.string.back))
+    val headerSecondaryActions = listOfNotNull(
+        HeaderAction(
+            icon = R.drawable.search_circle,
+            label = searchLabel,
+            active = searching,
+            onClick = { searching = !searching }
+        ),
+        if (originFilter == SongsOriginFilter.OnDevice && showOnDevicePlaylist) {
+            HeaderAction(
+                icon = if (showFoldersOnDevice) R.drawable.list_view else R.drawable.grid_view,
+                label = viewTypeLabel,
+                active = showFoldersOnDevice,
+                hint = viewTypeLabel,
+                onClick = {
+                    coroutineScope.launch {
+                        appSettingsManager.updateSettings(
+                            appSettingsManager.activeSettings.value.copy(
+                                showFoldersOnDevice = !showFoldersOnDevice
+                            )
+                        )
+                    }
+                }
+            )
+        } else null
+    )
+
     Box(
         modifier = Modifier
             .background(colorPalette().background0)
@@ -628,7 +723,7 @@ fun HomeSongs(
                     // 1. Modern Header (Clean)
                     TabHeader(R.string.songs) {
                         HeaderInfo(
-                            title = "${originFilteredItems.size}",
+                            title = "$headerCount",
                             iconId = R.drawable.musical_notes
                         )
                         Spacer(modifier = Modifier.weight(1f))
@@ -682,7 +777,7 @@ fun HomeSongs(
             },
             onPlayNext = {
                 if (listMediaItems.isEmpty()) {
-                    binder?.hybridPlayer?.addNext(items.map(SongEntity::asMediaItem), context, selectedQueue ?: defaultQueue())
+                    binder?.hybridPlayer?.addNext(activeItems.map(SongEntity::asMediaItem), context, selectedQueue ?: defaultQueue())
                 } else {
                     binder?.hybridPlayer?.addNext(listMediaItems, context, selectedQueue ?: defaultQueue())
                     listMediaItems.clear(); selectItems = false
@@ -690,7 +785,7 @@ fun HomeSongs(
             },
             onEnqueue = {
                 if (listMediaItems.isEmpty()) {
-                    binder?.hybridPlayer?.enqueue(items.map(SongEntity::asMediaItem), context)
+                    binder?.hybridPlayer?.enqueue(activeItems.map(SongEntity::asMediaItem), context)
                 } else {
                     binder?.hybridPlayer?.enqueue(listMediaItems, context)
                     listMediaItems.clear(); selectItems = false
@@ -704,7 +799,7 @@ fun HomeSongs(
                         }
                     } else {
                         Database.asyncTransaction {
-                            items.filter { getLikedAt(it.asMediaItem.mediaId) in listOf(-1L, null) }.map { Database.like(it.asMediaItem.mediaId, System.currentTimeMillis()) }
+                            activeItems.filter { getLikedAt(it.asMediaItem.mediaId) in listOf(-1L, null) }.map { Database.like(it.asMediaItem.mediaId, System.currentTimeMillis()) }
                         }
                     }
                 } else {
@@ -719,11 +814,11 @@ fun HomeSongs(
             onAddToPlaylist = { playlistPreview ->
                 position = playlistPreview.songCount.minus(1) ?: 0
                 if (position > 0) position++ else position = 0
-                val filteredItems = items.filterNot { it.asMediaItem.mediaId.startsWith(LOCAL_KEY_PREFIX) || it.song.thumbnailUrl == "" }
+                val filteredItems = activeItems.filterNot { it.asMediaItem.mediaId.startsWith(LOCAL_KEY_PREFIX) || it.song.thumbnailUrl == "" }
                 if ((filteredItems.size + playlistPreview.songCount) > 5000 && playlistPreview.playlist.isYoutubePlaylist && isYtSyncEnabled()) {
                     SmartMessage(context.resources.getString(R.string.yt_playlist_limited), context = context, type = PopupType.Error)
                 } else if (!isYtSyncEnabled() || !playlistPreview.playlist.isYoutubePlaylist) {
-                    items.forEachIndexed { index, song ->
+                    activeItems.forEachIndexed { index, song ->
                         runCatching {
                             CoroutineScope(Dispatchers.IO).launch {
                                 Database.insertMediaItem(song.song.asMediaItem)
@@ -739,13 +834,13 @@ fun HomeSongs(
                 }
             },
             onShufflePlay = {
-                val itemsLimited = if (visibleItems.size > maxSongsInQueue.number) visibleItems.shuffled().take(maxSongsInQueue.number.toInt()) else visibleItems
+                val itemsLimited = if (playableItems.size > maxSongsInQueue.number) playableItems.shuffled().take(maxSongsInQueue.number.toInt()) else playableItems
                 binder?.stopRadio()
                 binder?.hybridPlayer?.forcePlayFromBeginning(itemsLimited.shuffled().map(SongEntity::asMediaItem))
             },
             onLocate = {
                 nowPlayingItem = -1; scrollToNowPlaying = false
-                items.forEachIndexed { index, song ->
+                activeItems.forEachIndexed { index, song ->
                     if (song.song.asMediaItem.mediaId == binder?.hybridPlayer?.currentMediaItem?.mediaId) nowPlayingItem = index
                 }
                 if (nowPlayingItem > -1) scrollToNowPlaying = true
@@ -769,26 +864,19 @@ fun HomeSongs(
                         primary = HeaderAction(
                             icon = R.drawable.play_now,
                             label = stringResource(R.string.play_now),
-                            enabled = visibleItems.isNotEmpty(),
+                            enabled = playableItems.isNotEmpty(),
                             onClick = {
                                 val itemsLimited =
-                                    if (visibleItems.size > maxSongsInQueue.number)
-                                        visibleItems.take(maxSongsInQueue.number.toInt())
-                                    else visibleItems
+                                    if (playableItems.size > maxSongsInQueue.number)
+                                        playableItems.take(maxSongsInQueue.number.toInt())
+                                    else playableItems
                                 binder?.stopRadio()
                                 binder?.hybridPlayer?.forcePlayFromBeginning(
                                     itemsLimited.map(SongEntity::asMediaItem)
                                 )
                             }
                         ),
-                        secondary = listOf(
-                            HeaderAction(
-                                icon = R.drawable.search_circle,
-                                label = stringResource(R.string.search),
-                                active = searching,
-                                onClick = { searching = !searching }
-                            )
-                        ),
+                        secondary = headerSecondaryActions,
                         overflowContent = songsOverflowMenu
                     )
 
@@ -796,7 +884,7 @@ fun HomeSongs(
 
                         // Confirmations for Likes
                         if (showRiPlayLikeYoutubeLikeConfirmDialog) {
-                            Database.asyncTransaction { totalMinutesToLike = formatAsDuration((if (listMediaItems.isNotEmpty()) listMediaItems.size else items.size) * 1000.toLong()) }
+                            Database.asyncTransaction { totalMinutesToLike = formatAsDuration((if (listMediaItems.isNotEmpty()) listMediaItems.size else activeItems.size) * 1000.toLong()) }
                             ConfirmationDialog(
                                 text = "$totalMinutesToLike " + stringResource(R.string.do_you_really_want_to_like_all),
                                 onDismiss = { showRiPlayLikeYoutubeLikeConfirmDialog = false },
@@ -805,7 +893,7 @@ fun HomeSongs(
                                     if (listMediaItems.isNotEmpty()) {
                                         CoroutineScope(Dispatchers.IO).launch { addToYtLikedSongs(listMediaItems.map { it }) }
                                     } else {
-                                        CoroutineScope(Dispatchers.IO).launch { addToYtLikedSongs(items.map { it.asMediaItem }) }
+                                        CoroutineScope(Dispatchers.IO).launch { addToYtLikedSongs(activeItems.map { it.asMediaItem }) }
                                     }
                                 }
                             )
@@ -813,7 +901,7 @@ fun HomeSongs(
                         if (showYoutubeLikeConfirmDialog) {
                             songItemsToLike.clear()
                             if (listMediaItems.isEmpty()) {
-                                items.forEachIndexed { _, song ->
+                                activeItems.forEachIndexed { _, song ->
                                    songItemsToLike.add(song.asMediaItem)
                                 }
                             } else {
@@ -900,7 +988,110 @@ fun HomeSongs(
             // === Lista UNIFICATA: online + MusicVault + OnDevice + WebDav ===
             // Le sorgenti online/WebDav restano visibili ma disattivate (alpha ridotta,
             // click bloccato) quando manca la rete o è attiva la modalità offline.
-            if (originFilteredItems.isEmpty()) {
+            val baseDisplayedItems = if (showOnDeviceFolders) currentFolderSongs else originFilteredItems
+            val displayedItems =
+                (if (parentalControlEnabled) baseDisplayedItems.filter { !it.song.title.startsWith(EXPLICIT_PREFIX) } else baseDisplayedItems)
+                    .distinctBy { it.song.id }
+
+            if (showOnDeviceFolders) {
+                if (currentFolder != null) {
+                    stickyHeader {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 24.dp)
+                                .background(colorPalette().background0)
+                        ) {
+                            Box(
+                                modifier = Modifier.border(
+                                    BorderStroke(1.dp, colorPalette().textSecondary),
+                                    thumbnailShape()
+                                )
+                            ) {
+                                FolderItem(
+                                    folder = currentFolder,
+                                    thumbnailSizeDp = thumbnailSizeDp,
+                                    modifier = Modifier,
+                                    disableScrollingText = disableScrollingText
+                                )
+                            }
+                        }
+                    }
+                }
+                if (resolvedFolderPath != "/") {
+                    item(key = "OnDeviceFolderBack") {
+                        FolderItem(
+                            folder = backButtonFolder,
+                            thumbnailSizeDp = thumbnailSizeDp,
+                            modifier = Modifier
+                                .tvFocusRing(focusedScale = 1f)
+                                .combinedClickable(onClick = {
+                                    currentFolderPath =
+                                        resolvedFolderPath.removeSuffix("/")
+                                            .substringBeforeLast("/") + "/"
+                                })
+                                .animateItem(
+                                    fadeInSpec = tween(200),
+                                    fadeOutSpec = tween(200),
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow,
+                                        dampingRatio = Spring.DampingRatioMediumBouncy
+                                    )
+                                ),
+                            disableScrollingText = disableScrollingText
+                        )
+                    }
+                }
+                itemsIndexed(
+                    items = currentSubFolders,
+                    key = { _, folder -> "folder:${folder.fullPath}" },
+                    contentType = { _, _ -> "folder" }
+                ) { _, folder ->
+                    FolderItem(
+                        folder = folder,
+                        thumbnailSizeDp = thumbnailSizeDp,
+                        modifier = Modifier
+                            .tvFocusRing(focusedScale = 1f)
+                            .combinedClickable(
+                                onLongClick = {
+                                    menuState.display {
+                                        FolderItemMenu(
+                                            folder = folder,
+                                            onDismiss = menuState::hide,
+                                            onEnqueue = {
+                                                binder?.hybridPlayer?.enqueue(
+                                                    folder.getAllSongs().map { it.asMediaItem },
+                                                    context
+                                                )
+                                            },
+                                            onBlacklist = { insertOrUpdateBlacklist(folder) },
+                                            thumbnailSizeDp = thumbnailSizeDp,
+                                            disableScrollingText = disableScrollingText
+                                        )
+                                    }
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onClick = { currentFolderPath = resolvedFolderPath + folder.name + "/" }
+                            )
+                            .animateItem(
+                                fadeInSpec = tween(200),
+                                fadeOutSpec = tween(200),
+                                placementSpec = spring(
+                                    stiffness = Spring.StiffnessMediumLow,
+                                    dampingRatio = Spring.DampingRatioMediumBouncy
+                                )
+                            ),
+                        disableScrollingText = disableScrollingText
+                    )
+                }
+            }
+
+            val isEmptySongList = if (showOnDeviceFolders) {
+                currentSubFolders.isEmpty() && displayedItems.isEmpty()
+            } else {
+                originFilteredItems.isEmpty()
+            }
+            if (isEmptySongList) {
                 item(key = "EmptySongs") {
                     Box(
                         modifier = Modifier
@@ -925,10 +1116,6 @@ fun HomeSongs(
                     }
                 }
             }
-
-            val displayedItems =
-                (if (parentalControlEnabled) originFilteredItems.filter { !it.song.title.startsWith(EXPLICIT_PREFIX) } else originFilteredItems)
-                    .distinctBy { it.song.id }
 
             itemsIndexed(items = displayedItems, key = { _, song -> song.song.id }) { index, song ->
                 var isHiding by remember { mutableStateOf(false) }
