@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
@@ -560,6 +564,9 @@ fun ShowVideoOrSongInfo(
 ) {
     if (videoId.isBlank()) return
 
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
     // Stato per gestire caricamento e dati
     var info by remember { mutableStateOf<VideoInfo?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -570,6 +577,23 @@ fun ShowVideoOrSongInfo(
         isLoading = false
         Timber.d("ShowVideoOrSongInfo: ${info?.authorThumbnail}")
     }
+
+    val subscribers = info?.subscribers ?: "-"
+    val views = info?.viewCount?.toInt()?.let { numberFormatter(it) } ?: "-"
+    val likes = info?.like?.toInt()?.let { numberFormatter(it) } ?: "-"
+    val dislikes = info?.dislike?.toInt()?.let { numberFormatter(it) } ?: "-"
+    val statsText = listOf(
+        "${stringResource(R.string.subscribers)}: $subscribers",
+        "${stringResource(R.string.views)}: $views",
+        "${stringResource(R.string.likes)}: $likes",
+        "${stringResource(R.string.dislikes)}: $dislikes"
+    ).joinToString("\n")
+    val allInfoText = listOf(
+        "${stringResource(R.string.title)}: ${info?.title ?: ""}",
+        "${stringResource(R.string.artists)}: ${info?.author ?: ""}",
+        statsText,
+        "${stringResource(R.string.description)}:\n${info?.description ?: ""}"
+    ).joinToString("\n")
 
     LazyColumn(
         state = rememberLazyListState(),
@@ -598,6 +622,24 @@ fun ShowVideoOrSongInfo(
                     modifier = Modifier.weight(1f)
                 )
 
+                if (!isLoading && info != null) {
+                    IconButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(allInfoText))
+                            SmartMessage(
+                                message = context.getString(R.string.value_copied),
+                                context = context
+                            )
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.copy),
+                            contentDescription = stringResource(R.string.copy_all),
+                            tint = colorPalette().text
+                        )
+                    }
+                }
+
                 IconButton(onClick = {}) {
                     Icon(
                         painter = painterResource(R.drawable.chevron_down),
@@ -622,7 +664,10 @@ fun ShowVideoOrSongInfo(
         } else if (info != null) {
 
             item {
-                InfoSection(title = stringResource(R.string.title)) {
+                InfoSection(
+                    title = stringResource(R.string.title),
+                    copyText = info?.title
+                ) {
                     Text(
                         text = info?.title ?: "",
                         style = typography().xs,
@@ -633,7 +678,10 @@ fun ShowVideoOrSongInfo(
 
 
             item {
-                InfoSection(title = stringResource(R.string.artists)) {
+                InfoSection(
+                    title = stringResource(R.string.artists),
+                    copyText = info?.author
+                ) {
                     Text(
                         text = info?.author ?: "",
                         style = typography().xs,
@@ -653,35 +701,64 @@ fun ShowVideoOrSongInfo(
                         containerColor = colorPalette().accent.copy(alpha = 0.2f)
                     )
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     ) {
-                        StatItem(
-                            label = stringResource(R.string.subscribers),
-                            value = info?.subscribers ?: "-"
-                        )
-                        StatItem(
-                            label = stringResource(R.string.views),
-                            value = info?.viewCount?.toInt()?.let { numberFormatter(it) } ?: "-"
-                        )
-                        StatItem(
-                            label = stringResource(R.string.likes),
-                            value = info?.like?.toInt()?.let { numberFormatter(it) } ?: "-"
-                        )
-                        StatItem(
-                            label = stringResource(R.string.dislikes),
-                            value = info?.dislike?.toInt()?.let { numberFormatter(it) } ?: "-"
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(statsText))
+                                    SmartMessage(
+                                        message = context.getString(R.string.value_copied),
+                                        context = context
+                                    )
+                                }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.copy),
+                                    contentDescription = stringResource(R.string.copy),
+                                    tint = colorPalette().accent
+                                )
+                            }
+                        }
+                        SelectionContainer {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                StatItem(
+                                    label = stringResource(R.string.subscribers),
+                                    value = subscribers
+                                )
+                                StatItem(
+                                    label = stringResource(R.string.views),
+                                    value = views
+                                )
+                                StatItem(
+                                    label = stringResource(R.string.likes),
+                                    value = likes
+                                )
+                                StatItem(
+                                    label = stringResource(R.string.dislikes),
+                                    value = dislikes
+                                )
+                            }
+                        }
                     }
                 }
             }
 
 
             item {
-                InfoSection(title = stringResource(R.string.description)) {
+                InfoSection(
+                    title = stringResource(R.string.description),
+                    copyText = info?.description
+                ) {
                     Text(
                         text = info?.description ?: "",
                         style = typography().xs,
@@ -714,18 +791,48 @@ fun ShowVideoOrSongInfo(
 private fun InfoSection(
     title: String,
     modifier: Modifier = Modifier,
+    copyText: String? = null,
     content: @Composable () -> Unit
 ) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
     Column(
         modifier = modifier.padding(vertical = 8.dp)
     ) {
-        Text(
-            text = title,
-            style = typography().m,
-            color = colorPalette().accent,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        content()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp)
+        ) {
+            Text(
+                text = title,
+                style = typography().m,
+                color = colorPalette().accent,
+                modifier = Modifier.weight(1f)
+            )
+            if (!copyText.isNullOrBlank()) {
+                IconButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(copyText))
+                        SmartMessage(
+                            message = context.getString(R.string.value_copied),
+                            context = context
+                        )
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.copy),
+                        contentDescription = stringResource(R.string.copy),
+                        tint = colorPalette().accent
+                    )
+                }
+            }
+        }
+        SelectionContainer {
+            content()
+        }
         HorizontalDivider(
             modifier = Modifier.padding(top = 12.dp),
             color = colorPalette().accent.copy(alpha = 0.2f)

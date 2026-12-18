@@ -432,6 +432,8 @@
     <string name="navigation_bar_position">Navigation bar position</string>
     <string name="direction_left">Left</string>
     <string name="direction_right">Right</string>
+    <string name="copy">Copy</string>
+    <string name="copy_all">Copy all</string>
     <string name="copy_lyrics">Copy lyrics</string>
     <string name="value_copied">Copied</string>
     <string name="do_you_really_want_to_delete_cache">Do you really want to delete cache?</string>
