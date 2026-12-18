@@ -2861,24 +2861,20 @@ object KcefEngine {
 
     /**
      * STEP 2r: politica del CONTESTO EMBED. YouTube valida l'embed SOLO dal
-     * Referer HTTP della richiesta della pagina embed (verifica empirica
-     * step2r): accetta apex youtube.com (il valore che Android produce con
-     * loadDataWithBaseURL) e rifiuta www.youtube.com e l'IP 127.0.0.1.
-     * Su OGNI richiesta a https://www.youtube.com/embed/ impostiamo il
-     * Referer ad apex via CefRequest.setReferrer (hook onBeforeResourceLoad,
-     * prima dell'invio): il contesto dichiarato a YouTube diventa lo stesso
-     * di Android. Combinazione Referer apex + parametri widget localhost
-     * verificata ACCETTATA (previewPlayabilityStatus OK). getResource
-     * Handler restituisce SEMPRE null: nessun CefResourceHandler custom,
-     * quindi il glue nativo non chiama mai open/read (nessun rischio
-     * NoSuchMethodError, lezione step2o/2p). Se l'hook non venisse mai
-     * chiamato, il fallback e' naturale: il Referer localhost onesto della
-     * pagina e' comunque accettato dalla politica embed.
+     * Referer HTTP della richiesta della pagina embed. Su OGNI richiesta a
+     * https://www.youtube.com/embed/ impostiamo il Referer a
+     * https://it.fast4x.riplay via CefRequest.setReferrer (hook
+     * onBeforeResourceLoad, prima dell'invio): il contesto dichiarato a
+     * YouTube diventa lo stesso di Android. getResource Handler restituisce
+     * SEMPRE null: nessun CefResourceHandler custom, quindi il glue nativo
+     * non chiama mai open/read (nessun rischio NoSuchMethodError).
+     * Se l'hook non venisse mai chiamato, il fallback e' naturale: il Referer
+     * della pagina e' comunque usato dalla politica embed.
      */
     private const val EMBED_URL_PREFIX = "https://www.youtube.com/embed/"
 
-    /** Referer impostato sulle richieste embed: apex, identico ad Android. */
-    private const val EMBED_REFERER = "https://youtube.com/"
+    /** Referer impostato sulle richieste embed: https://it.fast4x.riplay, identico ad Android. */
+    private const val EMBED_REFERER = "https://it.fast4x.riplay"
 
     @Volatile
     private var embedRefererLogged = false
@@ -2904,7 +2900,7 @@ object KcefEngine {
                             if (!embedRefererLogged) {
                                 embedRefererLogged = true
                                 log("contesto embed: Referer impostato a '$EMBED_REFERER' " +
-                                        "(contesto Android loadDataWithBaseURL) per ${request.url.take(120)}")
+                                        "(contesto Android https://it.fast4x.riplay) per ${request.url.take(120)}")
                             }
                         }
                     }.onFailure {
@@ -2930,7 +2926,7 @@ object KcefEngine {
                 }
             })
             log("politica contesto embed installata: Referer '$EMBED_REFERER' sulle richieste " +
-                    "$EMBED_URL_PREFIX* (accettata da YouTube; www.youtube.com e 127.0.0.1 rifiutati)")
+                    "$EMBED_URL_PREFIX* (identico ad Android)")
         }.onFailure {
             log("installazione politica contesto embed FALLITA: ${it.javaClass.simpleName}: ${it.message}")
         }

@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -131,6 +132,8 @@ internal class WebViewYouTubePlayer (
     const val SEED_ORIGIN = "https://www.youtube.com"
     const val SEED_HTML = "<!doctype html><html><body></body></html>"
     const val SEED_TIMEOUT_MS = 1500L
+    /** Header Referer inviato manualmente sulle navigazioni della WebView. */
+    const val REFERER = "https://it.fast4x.riplay"
   }
 
   private val youTubePlayerCallbacks = YouTubePlayerCallbacks()
@@ -400,6 +403,18 @@ internal class WebViewYouTubePlayer (
     }
 
     webViewClient = object : WebViewClient() {
+      @Deprecated("Usa shouldOverrideUrlLoading(WebView, WebResourceRequest) invece.", level = DeprecationLevel.HIDDEN)
+      @SuppressLint("Deprecated")
+      override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+        view.loadUrl(url, mapOf("Referer" to REFERER))
+        return true
+      }
+
+      override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        view.loadUrl(request.url.toString(), mapOf("Referer" to REFERER))
+        return true
+      }
+
       override fun onPageFinished(view: WebView, url: String) {
         if (done) return
         evaluateJavascript(js) { result ->
