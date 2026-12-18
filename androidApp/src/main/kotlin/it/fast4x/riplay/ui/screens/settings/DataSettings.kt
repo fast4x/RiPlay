@@ -65,6 +65,7 @@ import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.RestartPlayerService
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.PopupType
+import it.fast4x.riplay.extensions.databasebackup.BackupFormat
 import it.fast4x.riplay.extensions.databasebackup.BackupUiState
 import it.fast4x.riplay.ui.components.themed.DefaultDialog
 import it.fast4x.riplay.ui.components.themed.SmartMessage
@@ -119,7 +120,7 @@ fun DataSettings(
     }
 
     val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+        contract = ActivityResultContracts.CreateDocument(BackupFormat.MIME_TYPE)
     ) { uri ->
         backupViewModel.performBackup(uri)
     }
@@ -179,7 +180,9 @@ fun DataSettings(
             onConfirm = {
                 @SuppressLint("SimpleDateFormat")
                 val dateFormat = SimpleDateFormat("yyyyMMddHHmmss")
-                backupLauncher.launch("riplay_${dateFormat.format(Date())}.db")
+                backupLauncher.launch(
+                    "riplay_${dateFormat.format(Date())}${BackupFormat.FILE_EXTENSION}"
+                )
             }
         )
     }
@@ -188,7 +191,9 @@ fun DataSettings(
             text = stringResource(R.string.import_the_database),
             onDismiss = { isImporting = false },
             onConfirm = {
-                restoreLauncher.launch(arrayOf("application/octet-stream"))
+                // Accetta sia il nuovo .riplaybak (ZIP) sia i vecchi .db:
+                // il riconoscimento avviene sul contenuto (magic bytes).
+                restoreLauncher.launch(arrayOf("*/*"))
             }
         )
     }

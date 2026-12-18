@@ -121,9 +121,14 @@ suspend fun Environment.SongItem.toMediaItem(): MediaItem {
     val isLocal = localSong?.isLocal ?: false
     val musicVaultFileName = localSong?.musicVaultFileName
 
+    val vaultUri = if (musicVaultState == MusicVaultState.COMPLETED) {
+        MusicVaultRepository.resolveMusicVaultUri(musicVaultFileName)
+    } else {
+        null
+    }
+
     val finalUri = when {
-        musicVaultState == MusicVaultState.COMPLETED ->
-            MusicVaultRepository.resolveMusicVaultUri(musicVaultFileName) ?: key.toUri()
+        musicVaultState == MusicVaultState.COMPLETED -> vaultUri ?: key.toUri()
         isLocal -> ContentUris.withAppendedId(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             key.substringAfter(LOCAL_KEY_PREFIX).toLong()
@@ -131,10 +136,16 @@ suspend fun Environment.SongItem.toMediaItem(): MediaItem {
         else -> key.toUri()
     }
 
+    val cacheKey = if (musicVaultState == MusicVaultState.COMPLETED) {
+        musicVaultCacheKey(key)
+    } else {
+        key
+    }
+
     return MediaItem.Builder()
         .setMediaId(key)
         .setUri(finalUri)
-        .setCustomCacheKey(key)
+        .setCustomCacheKey(cacheKey)
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(info?.name)
@@ -143,7 +154,10 @@ suspend fun Environment.SongItem.toMediaItem(): MediaItem {
                         ?.joinToString(", ") { it.name ?: "" }
                 )
                 .setAlbumTitle(album?.name)
-                .setArtworkUri(thumbnail?.url?.toUri())
+                .setArtworkUri(
+                    localSong?.let { MusicVaultRepository.resolveThumbnailUri(it) }
+                        ?: thumbnail?.url?.toUri()
+                )
                 .setExtras(
                     bundleOf(
                         "albumId" to album?.endpoint?.browseId,
@@ -172,67 +186,102 @@ suspend fun Environment.SongItem.toMediaItem(): MediaItem {
 
 val Environment.SongItem.asMediaItem: MediaItem
     @UnstableApi
-    get() = MediaItem.Builder()
-        .setMediaId(key)
-        .setUri(key)
-        .setCustomCacheKey(key)
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(info?.name)
-                .setArtist(authors?.filter {it.name?.matches(Regex("\\s*([,&])\\s*")) == false }?.joinToString(", ") { it.name ?: "" })
-                .setAlbumTitle(album?.name)
-                .setArtworkUri(thumbnail?.url?.toUri())
-                .setExtras(
-                    bundleOf(
-                        "albumId" to album?.endpoint?.browseId,
-                        "durationText" to durationText,
-                        "artistNames" to authors?.filter { it.endpoint != null }
-                            ?.mapNotNull { it.name },
-                        "artistIds" to authors?.mapNotNull { it.endpoint?.browseId },
-                        EXPLICIT_BUNDLE_TAG to explicit,
-                        "setVideoId" to setVideoId,
-                        "isOfficialMusicVideo" to isOfficialMusicVideo,
-                        "isOfficialUploadByArtistContent" to isOfficialUploadByArtistContent,
-                        "isUserGeneratedContent" to isUserGeneratedContent,
-                        "isVideo" to !isAudioOnly,
+    get() {
+        // Se il brano è già stato scaricato in Music Vault, anche le liste
+        // online (ricerca, home, playlist remote...) devono costruire un
+        // MediaItem locale: altrimenti la riproduzione passa dal player
+        // YouTube e offline (o se il video non è più disponibile) fallisce
+        // pur avendo il file sul dispositivo.
+        val vaultSong = MusicVaultRepository.completedSong(key)
+        val vaultUri = vaultSong?.let { MusicVaultRepository.resolveMusicVaultUri(it) }
+        val isVault = vaultSong != null && vaultUri != null
+        val artworkUri = vaultSong?.let { MusicVaultRepository.resolveThumbnailUri(it) }
+            ?: thumbnail?.url?.toUri()
+
+        return MediaItem.Builder()
+            .setMediaId(key)
+            .setUri(if (isVault) vaultUri else key.toUri())
+            .setCustomCacheKey(if (isVault) musicVaultCacheKey(key) else key)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(info?.name)
+                    .setArtist(authors?.filter {it.name?.matches(Regex("\\s*([,&])\\s*")) == false }?.joinToString(", ") { it.name ?: "" })
+                    .setAlbumTitle(album?.name)
+                    .setArtworkUri(artworkUri)
+                    .setExtras(
+                        bundleOf(
+                            "albumId" to album?.endpoint?.browseId,
+                            "durationText" to durationText,
+                            "artistNames" to authors?.filter { it.endpoint != null }
+                                ?.mapNotNull { it.name },
+                            "artistIds" to authors?.mapNotNull { it.endpoint?.browseId },
+                            EXPLICIT_BUNDLE_TAG to explicit,
+                            "setVideoId" to setVideoId,
+                            "isOfficialMusicVideo" to isOfficialMusicVideo,
+                            "isOfficialUploadByArtistContent" to isOfficialUploadByArtistContent,
+                            "isUserGeneratedContent" to isUserGeneratedContent,
+                            "isVideo" to !isAudioOnly,
+                        ).apply {
+                            if (isVault) {
+                                putString("musicVaultState", MusicVaultState.COMPLETED.name)
+                                putString("musicVaultFileName", vaultSong.musicVaultFileName)
+                                putString("musicVaultThumbnailFileName", vaultSong.musicVaultThumbnailFileName)
+                                putBoolean("isLocal", true)
+                            }
+                        }
                     )
-                )
-                .build()
-        )
-        .build()
+                    .build()
+            )
+            .build()
+    }
 
 
 
 val Environment.SongItem.asVideoMediaItem: MediaItem
     @UnstableApi
-    get() = MediaItem.Builder()
-        .setMediaId(key)
-        .setUri(key)
-        .setCustomCacheKey(key)
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(info?.name)
-                .setArtist(authors?.filter {it.name?.matches(Regex("\\s*([,&])\\s*")) == false }?.joinToString(", ") { it.name ?: "" })
-                .setAlbumTitle(album?.name)
-                .setArtworkUri(thumbnail?.url?.toUri())
-                .setExtras(
-                    bundleOf(
-                        "albumId" to album?.endpoint?.browseId,
-                        "durationText" to durationText,
-                        "artistNames" to authors?.filter { it.endpoint != null }
-                            ?.mapNotNull { it.name },
-                        "artistIds" to authors?.mapNotNull { it.endpoint?.browseId },
-                        EXPLICIT_BUNDLE_TAG to explicit,
-                        "setVideoId" to setVideoId,
-                        "isOfficialMusicVideo" to isOfficialMusicVideo,
-                        "isOfficialUploadByArtistContent" to isOfficialUploadByArtistContent,
-                        "isUserGeneratedContent" to isUserGeneratedContent,
-                        "isVideo" to true,
+    get() {
+        val vaultSong = MusicVaultRepository.completedSong(key)
+        val vaultUri = vaultSong?.let { MusicVaultRepository.resolveMusicVaultUri(it) }
+        val isVault = vaultSong != null && vaultUri != null
+        val artworkUri = vaultSong?.let { MusicVaultRepository.resolveThumbnailUri(it) }
+            ?: thumbnail?.url?.toUri()
+
+        return MediaItem.Builder()
+            .setMediaId(key)
+            .setUri(if (isVault) vaultUri else key.toUri())
+            .setCustomCacheKey(if (isVault) musicVaultCacheKey(key) else key)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(info?.name)
+                    .setArtist(authors?.filter {it.name?.matches(Regex("\\s*([,&])\\s*")) == false }?.joinToString(", ") { it.name ?: "" })
+                    .setAlbumTitle(album?.name)
+                    .setArtworkUri(artworkUri)
+                    .setExtras(
+                        bundleOf(
+                            "albumId" to album?.endpoint?.browseId,
+                            "durationText" to durationText,
+                            "artistNames" to authors?.filter { it.endpoint != null }
+                                ?.mapNotNull { it.name },
+                            "artistIds" to authors?.mapNotNull { it.endpoint?.browseId },
+                            EXPLICIT_BUNDLE_TAG to explicit,
+                            "setVideoId" to setVideoId,
+                            "isOfficialMusicVideo" to isOfficialMusicVideo,
+                            "isOfficialUploadByArtistContent" to isOfficialUploadByArtistContent,
+                            "isUserGeneratedContent" to isUserGeneratedContent,
+                            "isVideo" to true,
+                        ).apply {
+                            if (isVault) {
+                                putString("musicVaultState", MusicVaultState.COMPLETED.name)
+                                putString("musicVaultFileName", vaultSong.musicVaultFileName)
+                                putString("musicVaultThumbnailFileName", vaultSong.musicVaultThumbnailFileName)
+                                putBoolean("isLocal", true)
+                            }
+                        }
                     )
-                )
-                .build()
-        )
-        .build()
+                    .build()
+            )
+            .build()
+    }
 
 val Environment.SongItem.asSong: Song
     @UnstableApi

@@ -3,28 +3,36 @@ package it.fast4x.riplay.extensions.experimental.globalqueue
 import it.fast4x.riplay.data.mediaItemCompat
 import it.fast4x.riplay.data.toMediaItemBytes
 import android.content.Context
+import android.os.Bundle
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.R
+import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.commonutils.durationTextToMillis
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.QueuedMediaItem
 import it.fast4x.riplay.data.models.Queues
 import it.fast4x.riplay.data.models.defaultQueueId
 import it.fast4x.riplay.enums.DurationInMinutes
+import it.fast4x.riplay.enums.MusicVaultState
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.VideoContentMode
+import it.fast4x.riplay.musicvault.MusicVaultRepository
 import it.fast4x.riplay.services.playback.PlayerService
 import it.fast4x.riplay.ui.components.themed.SmartMessage
+import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.globalContext
 import it.fast4x.riplay.utils.isPersistentQueueEnabled
 import it.fast4x.riplay.utils.isPodcast
 import it.fast4x.riplay.utils.isVideo
+import it.fast4x.riplay.utils.localMediaStoreUriOrNull
+import it.fast4x.riplay.utils.musicVaultCacheKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -220,17 +228,66 @@ class GlobalQueueViewModel() : ViewModel(), ViewModelProvider.Factory {
             if (queuedSong.isEmpty()) return@asyncQuery
 
             val index = queuedSong.indexOfFirst { (it.position ?: -1) >= 0L }.coerceAtLeast(0)
+
+            // Ricostruisce gli URI dai dati reali: i brani Music Vault vanno
+            // risolti sul file locale (con chiave cache dedicata), non con la
+            // pseudo-URI del mediaId che romperebbe la riproduzione offline.
+            val restored = queuedSong.map { queued ->
+                val original = queued.mediaItemCompat ?: MediaItem.EMPTY
+                val mediaId = original.mediaId
+                val storedExtras = original.mediaMetadata.extras
+                val dbSong = runCatching { getSong(cleanPrefix(mediaId)) }.getOrNull()
+                val dbVaultSong = dbSong?.takeIf {
+                    it.musicVaultState == MusicVaultState.COMPLETED &&
+                        MusicVaultRepository.resolveMusicVaultUri(it) != null
+                }
+                val storedIsVault = storedExtras
+                    ?.getString("musicVaultState") == MusicVaultState.COMPLETED.name
+                val vaultFileName = dbVaultSong?.musicVaultFileName
+                    ?: storedExtras?.getString("musicVaultFileName")
+                val isVault = dbVaultSong != null || storedIsVault
+                val vaultUri = if (isVault) {
+                    MusicVaultRepository.resolveMusicVaultUri(vaultFileName)
+                } else {
+                    null
+                }
+                val uri = when {
+                    isVault -> vaultUri ?: mediaId.toUri()
+                    mediaId.startsWith(LOCAL_KEY_PREFIX) ->
+                        localMediaStoreUriOrNull(mediaId) ?: mediaId.toUri()
+                    else -> mediaId.toUri()
+                }
+                val cacheKey = if (isVault) musicVaultCacheKey(mediaId) else mediaId
+                val builder = original.buildUpon()
+                    .setUri(uri)
+                    .setCustomCacheKey(cacheKey)
+                if (dbVaultSong != null) {
+                    val updatedExtras = Bundle(storedExtras ?: Bundle()).apply {
+                        putString("musicVaultState", MusicVaultState.COMPLETED.name)
+                        putString("musicVaultFileName", dbVaultSong.musicVaultFileName)
+                        putString("musicVaultThumbnailFileName", dbVaultSong.musicVaultThumbnailFileName)
+                    }
+                    builder.setMediaMetadata(
+                        original.mediaMetadata.buildUpon()
+                            .setExtras(updatedExtras)
+                            .setArtworkUri(
+                                MusicVaultRepository.resolveMusicVaultUri(dbVaultSong.musicVaultThumbnailFileName)
+                                    ?: original.mediaMetadata.artworkUri
+                            )
+                            .build()
+                    )
+                }
+                builder.build() to queued.idQueue
+            }
+
             queue.clear()
             runBlocking(Dispatchers.Main) {
                 add(
-                    queuedSong.map { mediaItem ->
-                        (mediaItem.mediaItemCompat ?: androidx.media3.common.MediaItem.EMPTY).buildUpon()
-                            .setUri(mediaItem.mediaItemCompat?.mediaId ?: "")
-                            .setCustomCacheKey(mediaItem.mediaItemCompat?.mediaId ?: "")
-                            .build().apply {
-                                mediaMetadata.extras?.putBoolean("isFromPersistentQueue", true)
-                                mediaMetadata.extras?.putLong("idQueue", mediaItem.idQueue ?: defaultQueueId())
-                            }
+                    restored.map { (mediaItem, idQueue) ->
+                        mediaItem.apply {
+                            mediaMetadata.extras?.putBoolean("isFromPersistentQueue", true)
+                            mediaMetadata.extras?.putLong("idQueue", idQueue ?: defaultQueueId())
+                        }
                     },
                     index
                 )
