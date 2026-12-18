@@ -380,7 +380,39 @@
       w0.className = 'yt-deck yt-deck-standby';
       w1.className = 'yt-deck yt-deck-active';
     }
+    notifyDeckActivity();
   }
+
+  // Comunica a ciascun iframe (origine www.youtube.com) se il proprio deck e' quello attivo:
+  // il tracker iniettato nell'iframe riporta i controlli Impostazioni solo dal deck attivo.
+  function postDeckActivityToIframe(iframe, deckIdx, isActive) {
+    if (!iframe || !iframe.contentWindow) return;
+    try {
+      iframe.contentWindow.postMessage(
+        JSON.stringify({ aypSettingsDeck: deckIdx, aypSettingsActive: !!isActive }),
+        'https://www.youtube.com'
+      );
+    } catch (e) {}
+  }
+
+  function notifyDeckActivity() {
+    var w0 = document.getElementById('deckWrapper0');
+    var w1 = document.getElementById('deckWrapper1');
+    postDeckActivityToIframe(w0 ? w0.querySelector('iframe') : null, 0, activeDeckIndex === 0);
+    postDeckActivityToIframe(w1 ? w1.querySelector('iframe') : null, 1, activeDeckIndex === 1);
+  }
+
+  // Chiamata da nativo al tocco sulla superficie del player: mostra temporaneamente il gear
+  // Impostazioni dell'iframe attivo (il tracker lo nasconde di nuovo dopo qualche secondo).
+  window.aypRevealSettingsGear = function() {
+    var message = JSON.stringify({ aypSettingsShowGear: true });
+    var w0 = document.getElementById('deckWrapper0');
+    var w1 = document.getElementById('deckWrapper1');
+    var i0 = w0 ? w0.querySelector('iframe') : null;
+    var i1 = w1 ? w1.querySelector('iframe') : null;
+    try { if (i0 && i0.contentWindow) i0.contentWindow.postMessage(message, 'https://www.youtube.com'); } catch (e) {}
+    try { if (i1 && i1.contentWindow) i1.contentWindow.postMessage(message, 'https://www.youtube.com'); } catch (e) {}
+  };
 
   // Funzione AdBlock protetta da eccezioni Cross-Origin
   function initializeAdBlock() {
@@ -531,6 +563,7 @@
           deckReady[deckIdx] = true;
           var isStandby = (deckIdx !== activeDeckIndex);
           configureDeckAudioAndIframe(decks[deckIdx], isStandby);
+          notifyDeckActivity();
 
           if (!isStandby && !primaryReadySent) {
             primaryReadySent = true;

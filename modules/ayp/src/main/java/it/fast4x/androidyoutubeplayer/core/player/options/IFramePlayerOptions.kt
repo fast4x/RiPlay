@@ -33,6 +33,12 @@ class IFramePlayerOptions private constructor(private val playerOptions: JSONObj
     return playerOptions.toString()
   }
 
+  internal fun withControls(controls: Int): IFramePlayerOptions {
+    val copy = JSONObject(playerOptions.toString())
+    copy.put(Builder.CONTROLS, controls)
+    return IFramePlayerOptions(copy)
+  }
+
   // Fallback sicuro e centralizzato per l'Origin
   internal fun getOrigin(): String {
     return try {

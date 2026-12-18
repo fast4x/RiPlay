@@ -3,8 +3,11 @@ package it.fast4x.androidyoutubeplayer.core.player.views
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.RectF
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
@@ -16,6 +19,10 @@ import android.webkit.WebViewClient
 import androidx.annotation.GuardedBy
 import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.createBitmap
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import it.fast4x.androidyoutubeplayer.R
 import it.fast4x.androidyoutubeplayer.core.player.BooleanProvider
 import it.fast4x.androidyoutubeplayer.core.player.PlayerConstants
@@ -27,6 +34,8 @@ import it.fast4x.androidyoutubeplayer.core.player.YouTubePlayerVideoQuality
 import it.fast4x.androidyoutubeplayer.core.player.listeners.YouTubePlayerListener
 import it.fast4x.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import it.fast4x.androidyoutubeplayer.core.player.toFloat
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
@@ -136,6 +145,18 @@ internal class WebViewYouTubePlayer (
 
   private var base64Logo: String? = null
 
+  private data class SettingsHitState(
+    val width: Float,
+    val height: Float,
+    val gear: RectF?,
+    val overlays: List<RectF>,
+    val active: Boolean,
+    var updatedAt: Long
+  )
+
+  /** Latest settings geometry reported by each matching frame, keyed by the tracker's frame id. */
+  private val settingsHitStates = HashMap<String, SettingsHitState>()
+
   internal fun initialize(initListener: (YouTubePlayer) -> Unit, playerOptions: IFramePlayerOptions?, videoId: String?) {
     youTubePlayerInitListener = initListener
     initWebView(playerOptions ?: IFramePlayerOptions.getDefault(context), videoId)
@@ -153,6 +174,7 @@ internal class WebViewYouTubePlayer (
   fun removeListener(listener: YouTubePlayerListener) = _youTubePlayer.removeListener(listener)
 
   override fun destroy() {
+    settingsHitStates.clear()
     _youTubePlayer.release()
     super.destroy()
   }
@@ -185,6 +207,9 @@ internal class WebViewYouTubePlayer (
     addJavascriptInterface(youTubePlayerBridge, "YouTubePlayerBridge")
     addJavascriptInterface(youTubePlayerCallbacks, "YouTubePlayerCallbacks")
 
+    // Tracker dei controlli Impostazioni dell'iframe (gear + menu aperti): riporta i rect via WebMessage.
+    val settingsBridgeSupported = installSettingsBridge()
+
     // Configurazione snella del client grafico
     webChromeClient = object : WebChromeClient() {
       override fun getDefaultVideoPoster(): Bitmap? {
@@ -210,7 +235,10 @@ internal class WebViewYouTubePlayer (
 
     // videoId: quando c'è, va QUOTATO come stringa JS; quando manca, è undefined JS vero
     val injectedVideoId = if (videoId != null) { "'$videoId'" } else { "undefined" } //videoId?.takeIf { it.isNotBlank() }?.let { "'$it'" } ?: "undefined"
-    val injectedPlayerVars = playerOptions.toString()
+    // I controlli nativi servono solo per il gear Impostazioni: senza il bridge (WebView troppo vecchie)
+    // si torna a controls=0 per non mostrare controlli nativi non cliccabili.
+    val effectivePlayerOptions = if (settingsBridgeSupported) playerOptions else playerOptions.withControls(0)
+    val injectedPlayerVars = effectivePlayerOptions.toString()
 
     //println("AYPFORK-initWebView videoId originale=$videoId videoId=$injectedVideoId playerVars=$injectedPlayerVars")
 
@@ -233,6 +261,115 @@ internal class WebViewYouTubePlayer (
     // temporaneo con quel base URL (stessa WebView, stesso profilo) e SOLO DOPO si carica la pagina
     // del player sull'origine storica youtube.com.
     seedEmbedQualityMemory(baseUrl, htmlPage)
+  }
+
+  private fun installSettingsBridge(): Boolean {
+    try {
+      if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) ||
+        !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+      ) {
+        Log.i("AYP-SETTINGS", "iframe settings bridge unsupported by WebView provider")
+        return false
+      }
+      val originRules = setOf(WebViewSettingsBridge.EMBED_ORIGIN)
+      WebViewCompat.addDocumentStartJavaScript(this, WebViewSettingsBridge.TRACKER_JS, originRules)
+      WebViewCompat.addWebMessageListener(
+        this,
+        WebViewSettingsBridge.JS_OBJECT_NAME,
+        originRules,
+        object : WebViewCompat.WebMessageListener {
+          override fun onPostMessage(
+            view: WebView,
+            message: WebMessageCompat,
+            sourceOrigin: Uri,
+            isMainFrame: Boolean,
+            replyProxy: JavaScriptReplyProxy
+          ) {
+            if (message.type == WebMessageCompat.TYPE_STRING) {
+              handleSettingsTrackerMessage(message.data ?: return)
+            }
+          }
+        }
+      )
+      return true
+    } catch (t: Throwable) {
+      Log.w("AYP-SETTINGS", "iframe settings bridge unavailable: ${t.message}")
+      return false
+    }
+  }
+
+  private fun handleSettingsTrackerMessage(json: String) {
+    try {
+      val obj = JSONObject(json)
+      val frameId = obj.optString("f")
+      val width = obj.optDouble("w", 0.0).toFloat()
+      val height = obj.optDouble("h", 0.0).toFloat()
+      if (frameId.isEmpty() || width <= 0f || height <= 0f) return
+
+      val gear = obj.optJSONArray("g")?.let { toRectF(it) }
+      val overlayArray = obj.optJSONArray("m")
+      val overlays = ArrayList<RectF>(overlayArray?.length() ?: 0)
+      if (overlayArray != null) {
+        for (i in 0 until overlayArray.length()) {
+          overlayArray.optJSONArray(i)?.let { array -> toRectF(array)?.let { overlays.add(it) } }
+        }
+      }
+
+      val active = obj.optBoolean("a", true)
+      val now = SystemClock.uptimeMillis()
+      settingsHitStates[frameId] = SettingsHitState(width, height, gear, overlays, active, now)
+      val staleBefore = now - WebViewSettingsBridge.STALE_AFTER_MS
+      val iterator = settingsHitStates.entries.iterator()
+      while (iterator.hasNext()) {
+        if (iterator.next().value.updatedAt < staleBefore) iterator.remove()
+      }
+    } catch (t: Throwable) {
+      // Ignore malformed reports.
+    }
+  }
+
+  private fun toRectF(array: JSONArray): RectF? {
+    if (array.length() < 4) return null
+    val x = array.optDouble(0, Double.NaN).toFloat()
+    val y = array.optDouble(1, Double.NaN).toFloat()
+    val width = array.optDouble(2, Double.NaN).toFloat()
+    val height = array.optDouble(3, Double.NaN).toFloat()
+    if (x.isNaN() || y.isNaN() || width.isNaN() || height.isNaN()) return null
+    if (width <= 0f || height <= 0f) return null
+    return RectF(x, y, x + width, y + height)
+  }
+
+  /**
+   * Rects, as fractions (0..1) of the iframe viewport, of the native settings gear and of any
+   * visible settings overlay. The consumer maps them onto its own size to hit-test touches.
+   */
+  internal fun settingsHitRects(): List<RectF> {
+    if (settingsHitStates.isEmpty()) return emptyList()
+    val now = SystemClock.uptimeMillis()
+    val staleBefore = now - WebViewSettingsBridge.STALE_AFTER_MS
+    val result = ArrayList<RectF>(4)
+    val iterator = settingsHitStates.entries.iterator()
+    while (iterator.hasNext()) {
+      val state = iterator.next().value
+      if (state.updatedAt < staleBefore) {
+        iterator.remove()
+        continue
+      }
+      if (!state.active) continue
+      state.gear?.let { result.add(it.toFractionRect(state.width, state.height)) }
+      for (overlay in state.overlays) {
+        result.add(overlay.toFractionRect(state.width, state.height))
+      }
+    }
+    return result
+  }
+
+  private fun RectF.toFractionRect(frameWidth: Float, frameHeight: Float) =
+    RectF(left / frameWidth, top / frameHeight, right / frameWidth, bottom / frameHeight)
+
+  /** Chiede alla pagina wrapper di mostrare temporaneamente il gear Impostazioni dell'iframe attivo. */
+  internal fun revealSettingsGear() {
+    evaluateJavascript("window.aypRevealSettingsGear && window.aypRevealSettingsGear();", null)
   }
 
   /**
