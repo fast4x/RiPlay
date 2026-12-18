@@ -181,7 +181,7 @@ object SpotifyPlaylistImporter {
                 imported = 0,
                 skipped = skipped,
                 total = playlist.tracks.size,
-                error = "Nessun brano della playlist e' stato trovato su YouTube Music"
+                error = "Nessun brano della playlist è stato trovato nel catalogo online"
             )
         }
 

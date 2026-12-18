@@ -354,7 +354,7 @@ class DiscordPresenceManager(
                         largeText = largeTextValue,
                         smallText = "v${getVersionName(context)}",
                     ),
-                    buttons = listOf("Get RiPlay", "Listen to YTMusic"),
+                    buttons = listOf("Get RiPlay", "Listen online"),
                     metadata = Metadata(
                         listOf(
                             "https://github.com/fast4x/RiPlay",

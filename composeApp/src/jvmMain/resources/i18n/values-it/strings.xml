@@ -121,7 +121,7 @@
     <string name="local.scanning">Ricerca file audio in corso...</string>
     <string name="local.empty_hint">Nessun file locale importato.\n\nUsa \"Aggiungi cartella\" per scansionare una cartella del computer (cerca anche nelle sottocartelle) oppure \"Aggiungi file\" per scegliere i singoli brani. I file importati vengono riprodotti dal motore Locale (VLCJ) e restano nella libreria.</string>
     <string name="local.removed_missing">Rimossi {n} brani locali il cui file non esiste più</string>
-    <string name="local.input_hint">URL YouTube oppure file / URL locale (VLCJ)</string>
+    <string name="local.input_hint">URL di un video online oppure file / URL locale (VLCJ)</string>
     <string name="local.clear_url">cancella l\'URL</string>
     <string name="local.open_file">apri file locale</string>
     <string name="detail.album_shuffle">riproduci l\'album in ordine casuale</string>
@@ -144,13 +144,13 @@
     <string name="kcef.starting">Avvio del browser integrato…</string>
     <string name="kcef.preparing_short">Preparazione…</string>
     <string name="kcef.jdk_conflict">Il JDK in uso contiene un motore browser integrato di versione incompatibile con quello di RiPlay. Al termine del download l\'applicazione si chiudera\': riaprila per completare l\'installazione.</string>
-    <string name="error.yt_with_code">Errore YouTube (codice {code}: {meaning}). Dettagli nel log: righe [RiPlay-KCEF] / [RiPlay-YT].</string>
-    <string name="error.yt_2">parametro non valido oppure video con restrizioni di accesso/eta\' o verifica anti-bot/consenso di YouTube (login richiesto)</string>
+    <string name="error.yt_with_code">Errore di riproduzione online (codice {code}: {meaning}). Dettagli nel log: righe [RiPlay-KCEF] / [RiPlay-YT].</string>
+    <string name="error.yt_2">parametro non valido oppure video con restrizioni di accesso/età o verifica anti-bot/consenso del servizio online (login richiesto)</string>
     <string name="error.yt_5">errore del player HTML5 (contenuto/codec/rete)</string>
     <string name="error.yt_100">video non trovato o privato</string>
     <string name="error.yt_101_150">il proprietario non consente la riproduzione incorporata</string>
-    <string name="error.yt_152">contesto embed rifiutato da YouTube: il Referer della pagina incorporante non e\' accettato</string>
-    <string name="error.yt_153">richiesta embed rifiutata da YouTube (configurazione player/referrer mancante)</string>
+    <string name="error.yt_152">contesto embed rifiutato dal player online: il Referer della pagina incorporante non è accettato</string>
+    <string name="error.yt_153">richiesta embed rifiutata dal player online (configurazione player/referrer mancante)</string>
     <string name="error.yt_unknown">codice sconosciuto</string>
     <string name="error.local_unavailable">Brano locale non riproducibile su desktop: il percorso del file non e\' accessibile (origine Android MediaStore o file spostato). Puoi riprodurlo scegliendo il file dal computer con il pulsante cartella nel campo qui sotto.</string>
     <string name="error.manual_unsupported">Percorso non trovato o URL non supportato: \'{value}\'</string>
@@ -200,7 +200,7 @@
     <string name="settings.data.import_done">Backup caricato: riavvia RiPlay per completare il ripristino</string>
     <string name="settings.data.import_invalid">File di backup non valido</string>
     <string name="settings.data.import_failed">Ripristino non riuscito: {error}</string>
-    <string name="settings.accounts.info">Accedi al tuo account YouTube Music per sincronizzare la libreria: playlist, brani preferiti e cronologia.</string>
+    <string name="settings.accounts.info">Accedi al tuo account online per sincronizzare la libreria: playlist, brani preferiti e cronologia.</string>
     <string name="settings.accounts.not_logged">Non connesso</string>
     <string name="settings.accounts.logged_as">Connesso come {name}</string>
     <string name="settings.accounts.verifying">Verifica account in corso...</string>
@@ -210,14 +210,14 @@
     <string name="settings.accounts.poll_attempts">Tentativo {n}: {detail}</string>
     <string name="settings.accounts.poll_nomanager">gestore cookie del browser integrato non disponibile</string>
     <string name="settings.accounts.poll_none">nessun cookie trovato</string>
-    <string name="settings.accounts.poll_noyt">cookie trovati ma nessuno di YouTube</string>
-    <string name="settings.accounts.poll_noauth">cookie YouTube presenti ma senza credenziali SAPISID</string>
+    <string name="settings.accounts.poll_noyt">cookie trovati ma nessuno del servizio online</string>
+    <string name="settings.accounts.poll_noauth">cookie del servizio online presenti ma senza credenziali SAPISID</string>
     <string name="settings.accounts.poll_found">cookie raccolto, verifica in corso...</string>
     <string name="settings.accounts.poll_visitrefused">il gestore cookie CEF ha rifiutato la lettura cookie (controlla il log console)</string>
     <string name="settings.accounts.verify_now">Verifica adesso</string>
-    <string name="settings.accounts.login">Accedi al tuo account YouTube Music</string>
+    <string name="settings.accounts.login">Accedi al tuo account online</string>
     <string name="settings.accounts.logout">Esci</string>
-    <string name="settings.accounts.login_instructions">Completa l\'accesso nella finestra qui sotto. Quando YouTube Music si apre con il tuo account, la connessione viene salvata automaticamente.</string>
+    <string name="settings.accounts.login_instructions">Completa l\'accesso nella finestra qui sotto. Al termine dell\'accesso, la connessione viene salvata automaticamente.</string>
     <string name="settings.accounts.kcef_not_ready">Il browser integrato non è ancora pronto ({state})</string>
     <string name="settings.accounts.waiting_login">In attesa del completamento dell\'accesso...</string>
     <string name="settings.about.tagline">RiPlay {version} (Desktop) di fast4x</string>
@@ -394,7 +394,7 @@
     <!-- Fase 1 desktop: ricerca impostazioni, temi, menu contestuali -->
     <string name="queue.badge">Coda</string>
     <string name="action.copy_title">Copia titolo</string>
-    <string name="action.copy_link">Copia link YouTube Music</string>
+    <string name="action.copy_link">Copia link online</string>
     <string name="settings.search.hint">Cerca nelle impostazioni...</string>
     <string name="settings.search.results">{n} risultati</string>
     <string name="settings.search.no_results">Nessuna impostazione trovata per &quot;{query}&quot;</string>
@@ -466,14 +466,14 @@
     <string name="settings.player.maxqueue.desc">Numero massimo di brani accodati quando riproduci una raccolta (album, playlist, ricerca).</string>
     <string name="settings.about.replay_onboarding">Rivedi il benvenuto</string>
     <string name="onboarding.tagline">La tua musica, ovunque — v{version} per desktop</string>
-    <string name="onboarding.feature.online">Cerca e riproduci da YouTube Music, oppure ascolta offline</string>
+    <string name="onboarding.feature.online">Cerca e riproduci dal catalogo online, oppure ascolta offline</string>
     <string name="onboarding.feature.queue">Coda intelligente con auto-radio, shuffle e repeat</string>
     <string name="onboarding.feature.lyrics">Testi sincronizzati e overlay karaoke</string>
     <string name="onboarding.feature.local">File locali con motore VLC, più WebDAV e server di streaming</string>
     <string name="onboarding.start">Inizia</string>
     <string name="onboarding.setup.title">Prepara RiPlay</string>
     <string name="onboarding.setup.desc">Qualche scelta veloce per iniziare al meglio. Potrai cambiare tutto più tardi nelle Impostazioni.</string>
-    <string name="onboarding.setup.accounts.title">Accedi a YouTube Music</string>
+    <string name="onboarding.setup.accounts.title">Accedi al tuo account online</string>
     <string name="onboarding.setup.accounts.desc">Libreria, playlist e account sincronizzato (facoltativo).</string>
     <string name="onboarding.setup.local.title">Importa la tua musica locale</string>
     <string name="onboarding.setup.local.desc">Aggiungi cartelle o file dal computer.</string>
@@ -514,7 +514,7 @@
     <string name="nav.new_releases">Nuove uscite</string>
     <string name="palette.hint">Scrivi un comando o cerca…</string>
     <string name="palette.search">Cerca &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">Cerca questo testo su YouTube Music</string>
+    <string name="palette.search.subtitle">Cerca questo testo nel catalogo online</string>
     <string name="palette.empty">Nessun comando corrispondente</string>
     <string name="palette.footer">↑ ↓ naviga · Invio esegui · Esc chiudi · Ctrl+K apri/chiudi</string>
     <string name="palette.group.navigation">Vai a</string>
@@ -544,7 +544,7 @@
     <string name="newreleases.empty.desc">Impossibile caricare i nuovi album in questo momento. Controlla la connessione o riprova.</string>
     <string name="newreleases.retry">Riprova</string>
     <string name="settings.player.equalizer.title">Equalizer (motore locale)</string>
-    <string name="settings.player.equalizer.desc">Applica l\'equalizzatore VLC a 10 bande ai brani locali e WebDAV riprodotti dal motore locale. La riproduzione di YouTube Music non è equalizzabile.</string>
+    <string name="settings.player.equalizer.desc">Applica l\'equalizzatore VLC a 10 bande ai brani locali e WebDAV riprodotti dal motore locale. La riproduzione online non è equalizzabile.</string>
     <string name="settings.player.equalizer.presets_title">Preset equalizzatore</string>
     <string name="settings.player.equalizer.presets_desc">Scegli un preset: attiva anche l\'equalizzatore.</string>
     <string name="settings.player.equalizer.flat">Flat</string>
@@ -557,7 +557,7 @@
     <string name="settings.player.equalizer.vocal">Voce</string>
     <string name="player.open_media">Apri media</string>
     <string name="player.open_media.title">Apri media</string>
-    <string name="player.open_media.desc">Incolla un URL o ID YouTube, il percorso di un file locale o l\'URL di uno stream: il motore giusto viene scelto in automatico. Puoi anche sfogliare e scegliere un file dal computer.</string>
+    <string name="player.open_media.desc">Incolla l\'URL o l\'ID di un video online, il percorso di un file locale o l\'URL di uno stream: il motore giusto viene scelto in automatico. Puoi anche sfogliare e scegliere un file dal computer.</string>
     <string name="player.open_media.play">Riproduci</string>
     <string name="player.open_media.browse">Sfoglia file…</string>
     <string name="player.open_media.clear_manual">Rimuovi input manuale</string>

@@ -160,7 +160,7 @@ suspend fun convertPlaylistToLocal(playlist: Playlist) {
  */
 suspend fun relinkPlaylistToYouTube(playlist: Playlist): Result<Unit> {
     if (!isYtSyncEnabled())
-        return Result.failure(IllegalStateException("YouTube Music sync is not enabled"))
+        return Result.failure(IllegalStateException("Online catalog sync is not enabled"))
     if (!isNetworkConnected())
         return Result.failure(IllegalStateException("No network connection"))
 
@@ -175,7 +175,7 @@ suspend fun relinkPlaylistToYouTube(playlist: Playlist): Result<Unit> {
 
     if (remoteId != null && remotePage == null) {
         // Errore di rete/API: non creiamo una copia per non duplicare la playlist.
-        return Result.failure(IllegalStateException("Unable to reach YouTube Music"))
+        return Result.failure(IllegalStateException("Unable to reach the online catalog"))
     }
 
     if (remotePage != null && remotePage.playlist.info?.name.isNullOrBlank()) {
@@ -191,7 +191,7 @@ suspend fun relinkPlaylistToYouTube(playlist: Playlist): Result<Unit> {
             ?.removePrefix("VL")
             ?.takeIf { it.isNotBlank() }
             ?: return Result.failure(
-                IllegalStateException("Unable to create the playlist on YouTube Music")
+                IllegalStateException("Unable to create the playlist in the online catalog")
             )
 
         // Salviamo subito il nuovo browseId: se i passi successivi falliscono,
@@ -203,12 +203,12 @@ suspend fun relinkPlaylistToYouTube(playlist: Playlist): Result<Unit> {
 
     val remotePlaylistId = remoteId
         ?: return Result.failure(
-            IllegalStateException("Unable to create the playlist on YouTube Music")
+            IllegalStateException("Unable to create the playlist in the online catalog")
         )
 
     if (remotePage?.isEditable == false) {
         return Result.failure(
-            IllegalStateException("The YouTube Music playlist is not editable")
+            IllegalStateException("The online catalog playlist is not editable")
         )
     }
 
@@ -226,7 +226,7 @@ suspend fun relinkPlaylistToYouTube(playlist: Playlist): Result<Unit> {
             if (result.isFailure) {
                 return Result.failure(
                     result.exceptionOrNull()
-                        ?: IllegalStateException("Unable to upload songs to YouTube Music")
+                        ?: IllegalStateException("Unable to upload songs to the online catalog")
                 )
             }
         }

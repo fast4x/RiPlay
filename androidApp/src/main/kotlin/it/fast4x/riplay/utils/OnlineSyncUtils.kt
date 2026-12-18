@@ -124,7 +124,7 @@ suspend fun importYTMPrivatePlaylists(): Boolean {
             if (ytmLikedSongsPlaylist == null) {
                 Database.insert(
                     Playlist(
-                        name = "YTM Liked Music",
+                        name = "Online liked music",
                         browseId = "LM",
                         isYoutubePlaylist = true,
                         isEditable = true

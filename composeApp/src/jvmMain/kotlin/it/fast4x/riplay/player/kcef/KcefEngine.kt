@@ -2413,8 +2413,8 @@ object KcefEngine {
             // motore CEF da fuori (flag file / system property).
             if (isCefDisabledByUser()) {
                 val flag = cefDisabledFlagFile()
-                val msg = "Browser integrato (CEF/YouTube) disattivato con il kill-switch di RiPlay " +
-                        "(v48): musica e file locali funzionano normalmente (VLCJ), il player YouTube " +
+                val msg = "Browser integrato (CEF) disattivato con il kill-switch di RiPlay " +
+                        "(v48): musica e file locali funzionano normalmente (VLCJ), il player online " +
                         "resta spento. Per riattivare il browser rimuovi " +
                         (flag?.absolutePath ?: "il file kcef-disabled.flag nella directory dati di RiPlay") +
                         " o la proprieta' di sistema riplay.kcef.disabled e riavvia."
@@ -2445,7 +2445,7 @@ object KcefEngine {
                             withLogHint(
                                 "La JVM che esegue RiPlay non ha i permessi JPMS richiesti dal browser " +
                                         "integrato su macOS (java.desktop/sun.awt non esportato all'app): il player " +
-                                        "YouTube non puo' partire. Musica e file locali funzionano normalmente " +
+                                        "online non puo' partire. Musica e file locali funzionano normalmente " +
                                         "(VLCJ). Serve avviare l'app con i flag JVM mostrati nel log " +
                                         "(gate JPMS): il launcher di RiPlay v50 li imposta da solo " +
                                         "(build.gradle.kts, application.jvmArgs) - aggiorna la build."

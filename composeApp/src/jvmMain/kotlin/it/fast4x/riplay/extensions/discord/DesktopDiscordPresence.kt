@@ -311,7 +311,7 @@ class DesktopDiscordPresenceManager(
             if (APPLICATION_ID.isNotBlank()) {
                 putJsonArray("buttons") {
                     add("Get RiPlay")
-                    if (watchUrl != null) add("Listen to YTMusic")
+                    if (watchUrl != null) add("Listen online")
                 }
                 putJsonObject("metadata") {
                     val urls = buildList {

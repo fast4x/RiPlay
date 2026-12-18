@@ -672,7 +672,7 @@ fun SelectorArtistsDialog(
                             if (artist?.isYoutubeArtist == true) {
                                 Image(
                                     painter = painterResource(R.drawable.internet),
-                                    contentDescription = "Youtube Artist",
+                                    contentDescription = "Online artist",
                                     colorFilter = ColorFilter.tint(
                                         Color.Red.copy(alpha = 0.75f).compositeOver(Color.White)
                                     ),

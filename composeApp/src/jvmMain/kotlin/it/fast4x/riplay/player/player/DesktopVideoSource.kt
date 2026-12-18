@@ -67,7 +67,7 @@ private const val THEATER_CONTROLS_HIDE_DELAY_MS = 3_000L
  * else switchToYoutube()").
  */
 enum class DesktopPlayerEngine(val label: String) {
-    YOUTUBE("YouTube (KCEF)"),
+    YOUTUBE("Online (KCEF)"),
     LOCAL("Locale (VLCJ)")
 }
 
