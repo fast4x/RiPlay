@@ -242,8 +242,8 @@
     <string name="search">Rechercher</string>
     <string name="no">Non</string>
     <string name="stop">Arrêter</string>
-    <string name="listen_on_youtube">Listen online</string>
-    <string name="listen_on_youtube_music">Open in the online catalog</string>
+    <string name="listen_on_youtube">Écouter en ligne</string>
+    <string name="listen_on_youtube_music">Ouvrir dans le catalogue en ligne</string>
     <string name="on_device">Sur l\'appareil</string>
     <string name="wavy_timeline">Ondulée</string>
     <string name="play_next">Suivant</string>
@@ -341,7 +341,7 @@
     <string name="cover">Pochette</string>
     <string name="lang_japanese">Japonais (日本語)</string>
     <string name="paste_or_type_a_valid_url">Collez ou saisissez une URL valide</string>
-    <string name="you_can_put_a_complete_link">You can paste a complete link to a playlist, album, channel or single song from the online catalog</string>
+    <string name="you_can_put_a_complete_link">Vous pouvez coller un lien complet vers une playlist, un album, une chaîne ou un morceau du catalogue en ligne</string>
     <string name="go_to_link">Accéder au lien</string>
     <string name="action_bar_show_add_to_playlist_button">Afficher le bouton « Ajouter à la playlist »</string>
     <string name="action_bar_show_loop_button">Afficher le bouton « Lecture en boucle »</string>
@@ -624,7 +624,7 @@
     <string name="info_prevent_play_songs_with_age_limitation">Empêcher la lecture des titres soumis à une restriction d\'âge</string>
     <string name="cache_location_private">Privé</string>
     <string name="cache_location_system">Système</string>
-    <string name="info_cannot_rename_a_monthly_or_piped_playlist">Cannot rename a monthly, online, liked or piped playlist</string>
+    <string name="info_cannot_rename_a_monthly_or_piped_playlist">Impossible de renommer une playlist mensuelle, en ligne, favorisée ou redirigée</string>
     <string name="debug">DÉBOGAGE</string>
     <string name="enable_log_debug">Activer le journal de débogage</string>
     <string name="if_enabled_create_a_log_file_to_highlight_errors">Si cette option est activée, créez un fichier journal pour signaler les erreurs</string>
@@ -856,7 +856,7 @@ Volume BAS : titre précédent</string>
     <string name="skip_media_on_error">Ignorer automatiquement en cas d\'erreur</string>
     <string name="skip_media_on_error_description">Si une erreur survient, le média est changé</string>
     <string name="skip_media_on_error_message">Le média %1$s a mal fonctionné</string>
-    <string name="youtube_stream_blocked">Online playback stopped for this session. Your position is kept.</string>
+    <string name="youtube_stream_blocked">La lecture en ligne s\'est arrêtée pour cette session. Votre position est enregistrée.</string>
     <string name="youtube_stream_blocked_retry">Réessayer</string>
     <string name="youtube_native_user_agent">Android user agent for the online player</string>
     <string name="youtube_native_user_agent_description">Activé par défaut : le lecteur utilise l\'identité Android WebView standard, ce qui évite que les morceaux en ligne ne s\'arrêtent au bout d\'environ une minute. Désactivez cette option pour que le lecteur s\'identifie comme un navigateur de bureau. Si l\'intégration d\'une vidéo échoue, une nouvelle tentative est effectuée une fois avec l\'identité de navigateur de bureau. Redémarre le lecteur</string>
@@ -1028,7 +1028,7 @@ Volume BAS : titre précédent</string>
     <string name="songs_liked_yt">Song(s) liked online</string>
     <string name="song_unliked_yt">Song(s) unliked online</string>
     <string name="do_you_really_want_to_like_all">(temps estimé) est nécessaire pour aimer tous les titres. Vous devez fermer l\'application pour annuler ce processus. Voulez-vous continuer ?</string>
-    <string name="songs_liked_yt_failed">Failed to like the song online</string>
+    <string name="songs_liked_yt_failed">Impossible de mettre « J\'aime » au titre en ligne</string>
     <string name="songs_unliked_yt_failed">Failed to unlike the song online</string>
     <string name="adding_yt_to_pl_failed">Une erreur s\'est produite pour les 50 titres suivants. Ajout des titres à la playlist un par un.</string>
     <string name="songs_add_yt_success">Added the song to the online playlist</string>
