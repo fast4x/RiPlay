@@ -834,12 +834,18 @@ class MediaLibraryServiceCallback(
             }
 
             // Calcoliamo l'indice di partenza iniziale basato sul contesto attuale dei brani
-            var safeStartIndex = currentSongsListContext.indexOfFirst { it.id == idToPlay }.takeIf { it != -1 } ?: 0
+            val songs = currentSongsListContext
+            var safeStartIndex = songs.indexOfFirst { it.id == idToPlay }
+            if (safeStartIndex < 0) {
+                val song = Database.songDao().getById(idToPlay)
+                    ?: throw IllegalArgumentException("Requested song unavailable")
+                return@future MediaItemsWithStartPosition(listOf(song.asMediaItem), 0, startPositionMs)
+            }
 
-            Timber.d("MediaLibraryCallback onSetMediaItems data = $data idToPlay = $idToPlay currentBrowseContext ${currentSongsListContext.map { it.id }} safeStartIndex = $safeStartIndex startIndex = $startIndex startPositionMs = $startPositionMs")
+            Timber.d("MediaLibraryCallback onSetMediaItems data = $data idToPlay = $idToPlay currentBrowseContext ${songs.map { it.id }} safeStartIndex = $safeStartIndex startIndex = $startIndex startPositionMs = $startPositionMs")
 
             // Mappiamo l'intera lista iniziale in oggetti MediaItem
-            var finalMediaItems = currentSongsListContext.map { it.asMediaItem }
+            var finalMediaItems = songs.map { it.asMediaItem }
 
             // --- INIZIO INTEGRAZIONE GESTIONE CODA ANDROID AUTO DA MEDIA3 1.11.1 ---
             if (controller.isTrusted) {
