@@ -1388,7 +1388,7 @@ private fun AccountsTab() {
         val logged = account != null
         Text(
             text = if (logged)
-                ds("settings.accounts.logged_as", "name" to (account?.name ?: "YouTube Music"))
+                ds("settings.accounts.logged_as", "name" to (account?.name ?: "Account online"))
             else
                 ds("settings.accounts.not_logged"),
             color = if (logged) RiPlayAccent else RiPlayText.copy(alpha = 0.7f),
@@ -1416,7 +1416,7 @@ private fun AccountsTab() {
                 }
                 Column {
                     Text(
-                        text = account?.name ?: "YouTube Music",
+                        text = account?.name ?: "Account online",
                         color = RiPlayText,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1548,7 +1548,7 @@ private fun AccountsTab() {
                         }
                         Column {
                             Text(
-                                text = profile.name ?: profile.channelHandle ?: "YouTube Music",
+                                text = profile.name ?: profile.channelHandle ?: "Account online",
                                 color = RiPlayText,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold

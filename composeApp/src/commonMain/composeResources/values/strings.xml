@@ -196,8 +196,8 @@
     <string name="search">Search</string>
     <string name="no" >No</string>
     <string name="stop" >Stop</string>
-    <string name="listen_on_youtube">Listen on YouTube</string>
-    <string name="listen_on_youtube_music">Listen on YouTube Music</string>
+    <string name="listen_on_youtube">Listen online</string>
+    <string name="listen_on_youtube_music">Open in the online catalog</string>
     <string name="on_device">On device</string>
     <string name="wavy_timeline">Wavy timeline</string>
     <string name="play_next">Play next</string>
@@ -298,7 +298,7 @@
     <string name="cover">Cover</string>
     <string name="lang_japanese">Japanese</string>
     <string name="paste_or_type_a_valid_url">Paste or type a valid url</string>
-    <string name="you_can_put_a_complete_link">You can put a complete link of a playlist, an album, a channel or a single song on YouTube or YouTube Music</string>
+    <string name="you_can_put_a_complete_link">You can paste a complete link to a playlist, album, channel or single song from the online catalog</string>
     <string name="go_to_link">Go to link</string>
     <string name="action_bar_show_download_button">Show Download button</string>
     <string name="action_bar_show_add_to_playlist_button">Show Add to playlist button</string>

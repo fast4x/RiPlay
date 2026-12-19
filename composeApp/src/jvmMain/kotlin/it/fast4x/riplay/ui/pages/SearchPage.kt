@@ -562,7 +562,7 @@ fun SearchPage(
                 if (history.isEmpty() && suggestions.isEmpty()) {
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        "Digita per cercare brani, video, album, artisti, playlist e podcast su YouTube Music.\n\nLa cronologia delle ricerche viene salvata qui (come sull'app Android).",
+                        "Digita per cercare brani, video, album, artisti, playlist e podcast nel catalogo online.\n\nLa cronologia delle ricerche viene salvata qui (come sull'app Android).",
                         color = RiPlayText.copy(alpha = 0.4f),
                         fontSize = 13.sp,
                         lineHeight = 19.sp

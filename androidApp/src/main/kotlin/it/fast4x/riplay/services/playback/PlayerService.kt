@@ -3376,6 +3376,9 @@ class PlayerService : MediaLibraryService(),
 
             val iFramePlayerOptions = IFramePlayerOptions.Builder(appContext())
                 //.listType("playlist")
+                // controls=1 crea il gear Impostazioni nativo dell'iframe; il tracker nell'AYP lo rende
+                // l'unico controllo nativo visibile/cliccabile, mantenendo la custom UI per il resto.
+                .controls(1)
                 .build()
 
             initialize(listener, iFramePlayerOptions)

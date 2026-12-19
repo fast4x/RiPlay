@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.AttributeSet
 import android.util.Log
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
@@ -53,6 +54,61 @@ internal class LegacyYouTubePlayerView(
 
   internal var canPlay = true
     private set
+
+  /** True while a gesture that started on the iframe settings controls is being forwarded. */
+  private var forwardingSettingsGesture = false
+
+  /**
+   * When a custom UI is layered above the WebView it normally consumes every touch. The only
+   * exception is the settings gear / open settings menu rendered inside the YouTube iframe: a
+   * gesture starting inside one of those rects is routed straight to the WebView, while every other
+   * iframe control stays blocked behind the custom UI.
+   */
+  override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+    if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+      val insideSettings = childCount > 1 && isInsideSettingsHitRect(ev.x, ev.y)
+      forwardingSettingsGesture = insideSettings
+      if (!insideSettings) {
+        webViewYouTubePlayer.revealSettingsGear()
+      }
+    }
+    if (childCount > 1 && forwardingSettingsGesture) {
+      dispatchToWebView(ev)
+      if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+        forwardingSettingsGesture = false
+      }
+      return true
+    }
+    return super.dispatchTouchEvent(ev)
+  }
+
+  private fun isInsideSettingsHitRect(x: Float, y: Float): Boolean {
+    val viewWidth = width.toFloat()
+    val viewHeight = height.toFloat()
+    if (viewWidth <= 0f || viewHeight <= 0f) return false
+    val rects = webViewYouTubePlayer.settingsHitRects()
+    for (rect in rects) {
+      if (x >= rect.left * viewWidth && x <= rect.right * viewWidth &&
+        y >= rect.top * viewHeight && y <= rect.bottom * viewHeight
+      ) {
+        return true
+      }
+    }
+    return false
+  }
+
+  private fun dispatchToWebView(ev: MotionEvent): Boolean {
+    val copy = MotionEvent.obtain(ev)
+    try {
+      copy.offsetLocation(
+        -webViewYouTubePlayer.left.toFloat(),
+        -webViewYouTubePlayer.top.toFloat()
+      )
+      return webViewYouTubePlayer.dispatchTouchEvent(copy)
+    } finally {
+      copy.recycle()
+    }
+  }
 
   init {
     addView(

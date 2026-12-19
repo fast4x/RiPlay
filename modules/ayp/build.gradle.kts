@@ -29,5 +29,6 @@ android {
 
 dependencies {
     implementation(libs.appcompat)
+    implementation(libs.androidx.webkit)
     testImplementation(kotlin("test-junit"))
 }

@@ -34,7 +34,7 @@ fun zoundHubArtistSuggestionNotes(
 ): List<String> = buildList {
     val name = artist?.name ?: fallbackArtistName
     if (!name.isNullOrBlank()) add("Artist name: $name")
-    artist?.shareYTMUrl?.let { add("YouTube Music: $it") }
+    artist?.shareYTMUrl?.let { add("Online catalog: $it") }
     artist?.mbId?.let { add("MusicBrainz: https://musicbrainz.org/artist/$it") }
     artist?.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { add("Wikipedia: $it") }
     add("Reported from $platformLabel")
