@@ -121,7 +121,7 @@
     <string name="local.scanning">Ses dosyaları aranıyor...</string>
     <string name="local.empty_hint">İçe aktarılmış yerel dosya yok.\n\nBilgisayardaki bir klasörü taramak için \"Klasör ekle\"yi (alt klasörler dahil) ya da tek tek şarkı seçmek için \"Dosya ekle\"yi kullan. İçe aktarılan dosyalar Yerel motorla (VLCJ) çalınır ve kitaplıkta kalır.</string>
     <string name="local.removed_missing">{n} dosyası artık mevcut olmayan yerel giriş kaldırıldı</string>
-    <string name="local.input_hint">YouTube URL veya yerel dosya / URL (VLCJ)</string>
+    <string name="local.input_hint">Online video URL or local file / URL (VLCJ)</string>
     <string name="local.clear_url">URL\'yi temizle</string>
     <string name="local.open_file">Yerel dosya aç</string>
     <string name="detail.album_shuffle">Albümü karıştırarak oynat</string>
@@ -144,13 +144,13 @@
     <string name="kcef.starting">Yerleşik tarayıcı başlatılıyor…</string>
     <string name="kcef.preparing_short">Hazırlanıyor…</string>
     <string name="kcef.jdk_conflict">Kullanılan JDK, RiPlay ile uyumsuz bir sürümde yerleşik tarayıcı motoru içeriyor. İndirme bittiğinde uygulama kapanacak: kurulumu tamamlamak için yeniden aç.</string>
-    <string name="error.yt_with_code">YouTube hatası (kod {code}: {meaning}). Günlükteki ayrıntılar: [RiPlay-KCEF] / [RiPlay-YT] satırları.</string>
-    <string name="error.yt_2">geçersiz parametre ya da video erişim/yaş kısıtlamalı veya YouTube anti-bot/izin kontrolü (giriş gerekli)</string>
+    <string name="error.yt_with_code">Online playback error (code {code}: {meaning}). Details in the log: [RiPlay-KCEF] / [RiPlay-YT] lines.</string>
+    <string name="error.yt_2">invalid parameter or video with access/age restrictions, or online service anti-bot/consent check (login required)</string>
     <string name="error.yt_5">HTML5 oynatıcı hatası (içerik/kodek/ağ)</string>
     <string name="error.yt_100">video bulunamadı veya özel</string>
     <string name="error.yt_101_150">sahibi gömülü oynatmaya izin vermiyor</string>
-    <string name="error.yt_152">gömülü bağlam YouTube tarafından reddedildi: gömme sayfasının Yönlendirici değeri kabul edilmiyor</string>
-    <string name="error.yt_153">gömme isteği YouTube tarafından reddedildi (oynatıcı/yönlendirici yapılandırması eksik)</string>
+    <string name="error.yt_152">embedded context rejected by the online player: the Referer of the embedding page is not accepted</string>
+    <string name="error.yt_153">embed request rejected by the online player (missing player/referrer configuration)</string>
     <string name="error.yt_unknown">bilinmeyen kod</string>
     <string name="error.local_unavailable">Yerel şarkı masaüstünde oynatılamıyor: dosya yolu erişilebilir değil (Android MediaStore kaynağı veya taşınmış dosya). Aşağıdaki alandaki klasör düğmesiyle bilgisayardan dosyayı seçerek çalabilirsin.</string>
     <string name="error.manual_unsupported">Yol bulunamadı veya URL desteklenmiyor: \'{value}\'</string>
@@ -200,7 +200,7 @@
     <string name="settings.data.import_done">Yedekleme yüklendi: Geri yükleme işlemini tamamlamak için RiPlay’i yeniden başlatın</string>
     <string name="settings.data.import_invalid">Geçersiz yedekleme dosyası</string>
     <string name="settings.data.import_failed">Geri yükleme başarısız: {hata}</string>
-    <string name="settings.accounts.info">Müzik kitaplığınızı (çalma listeleri, beğendiğiniz şarkılar ve dinleme geçmişi) senkronize etmek için YouTube Music hesabınıza giriş yapın.</string>
+    <string name="settings.accounts.info">Sign in to your online account to sync your library: playlists, liked songs and history.</string>
     <string name="settings.accounts.not_logged">Oturum açılmadı</string>
     <string name="settings.accounts.logged_as">{name} olarak oturum açıldı</string>
     <string name="settings.accounts.verifying">Hesap doğrulanıyor...</string>
@@ -210,14 +210,14 @@
     <string name="settings.accounts.poll_attempts">Deneme: {n}: {detail}</string>
     <string name="settings.accounts.poll_nomanager">gömülü tarayıcı çerez yöneticisi kullanılamıyor</string>
     <string name="settings.accounts.poll_none">henüz çerez bulunamadı</string>
-    <string name="settings.accounts.poll_noyt">çerezler bulundu ancak henüz YouTube’dan gelen yok</string>
-    <string name="settings.accounts.poll_noauth">YouTube çerezleri bulundu ancak henüz SAPISID kimlik bilgileri yok</string>
+    <string name="settings.accounts.poll_noyt">cookies found but none from the online service yet</string>
+    <string name="settings.accounts.poll_noauth">online service cookies found but without SAPISID credentials yet</string>
     <string name="settings.accounts.poll_found">çerez toplandı, doğrulanıyor...</string>
     <string name="settings.accounts.poll_visitrefused">CEF çerez yöneticisi çerez okuma işlemini reddetti (konsol günlüğünü kontrol edin)</string>
     <string name="settings.accounts.verify_now">Şimdi doğrula</string>
-    <string name="settings.accounts.login">YouTube Music hesabınıza giriş yapın</string>
+    <string name="settings.accounts.login">Sign in to your online account</string>
     <string name="settings.accounts.logout">Çıkış yap</string>
-    <string name="settings.accounts.login_instructions">Aşağıdaki pencerede oturum açma işlemini tamamlayın. YouTube Music hesabınızla açıldığında, bağlantı otomatik olarak kaydedilir.</string>
+    <string name="settings.accounts.login_instructions">Complete the sign-in in the window below. Once you are signed in, the connection is saved automatically.</string>
     <string name="settings.accounts.kcef_not_ready">Gömülü tarayıcı henüz hazır değil ({state})</string>
     <string name="settings.accounts.waiting_login">Giriş işleminin tamamlanmasını bekliyorum...</string>
     <string name="settings.about.tagline">RiPlay {version} (Masaüstü) - fast4x tarafından</string>
@@ -394,7 +394,7 @@
     <!-- Fase 1 desktop: ricerca impostazioni, temi, menu contestuali -->
     <string name="queue.badge">Kuyruk</string>
     <string name="action.copy_title">Başlığı kopyala</string>
-    <string name="action.copy_link">YouTube Music bağlantısını kopyala</string>
+    <string name="action.copy_link">Copy online link</string>
     <string name="settings.search.hint">Ayarlarda ara...</string>
     <string name="settings.search.results">{n} sonuçlar</string>
     <string name="settings.search.no_results">&quot;{query}&quot; için herhangi bir ayar bulunamadı</string>
@@ -466,14 +466,14 @@
     <string name="settings.player.maxqueue.desc">Bir koleksiyon (albüm, çalma listesi, arama) çalınırken kuyruğa eklenebilecek maksimum şarkı sayısı.</string>
     <string name="settings.about.replay_onboarding">Karşılama turunu tekrar izle</string>
     <string name="onboarding.tagline">Müziğiniz, her yerde — v{version} masaüstü sürümü</string>
-    <string name="onboarding.feature.online">YouTube Music\'te arama yapın ve şarkıları dinleyin ya da çevrimdışı olarak dinlemeye devam edin</string>
+    <string name="onboarding.feature.online">Search and play from the online catalog, or keep listening offline</string>
     <string name="onboarding.feature.queue">Otomatik radyo, rastgele çalma ve karıştırma özelliklerine sahip akıllı çalma listesi</string>
     <string name="onboarding.feature.lyrics">Senkronize şarkı sözleri ve karaoke ekranı</string>
     <string name="onboarding.feature.local">VLC motoruna sahip yerel dosyalar, ayrıca WebDAV ve akış sunucusu</string>
     <string name="onboarding.start">Başlayın</string>
     <string name="onboarding.setup.title">RiPlay\'i kurun</string>
     <string name="onboarding.setup.desc">Uygulamadan en iyi şekilde yararlanmak için birkaç hızlı seçim. Her şeyi daha sonra Ayarlar bölümünden değiştirebilirsiniz.</string>
-    <string name="onboarding.setup.accounts.title">YouTube Music\'e giriş yapın</string>
+    <string name="onboarding.setup.accounts.title">Sign in to your online account</string>
     <string name="onboarding.setup.accounts.desc">Kütüphane, çalma listeleri ve senkronize edilmiş hesap (isteğe bağlı).</string>
     <string name="onboarding.setup.local.title">Yerel müziklerinizi içe aktarın</string>
     <string name="onboarding.setup.local.desc">Bilgisayarınızdan klasörler veya dosyalar ekleyin.</string>
@@ -514,7 +514,7 @@
     <string name="nav.new_releases">Yeni çıkanlar</string>
     <string name="palette.hint">Bir komut yaz veya arama yap…</string>
     <string name="palette.search">Arama &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">YouTube Music\'te bu metni ara</string>
+    <string name="palette.search.subtitle">Search the online catalog for this text</string>
     <string name="palette.empty">Eşleşen komut yok</string>
     <string name="palette.footer">↑ ↓ gezin · Enter çalıştır · Esc kapat · Ctrl+K aç/kapat</string>
     <string name="palette.group.navigation">Şuraya git</string>
@@ -544,7 +544,7 @@
     <string name="newreleases.empty.desc">Şu anda yeni albümler yüklenemedi. İnternet bağlantınızı kontrol edin veya lütfen tekrar deneyin.</string>
     <string name="newreleases.retry">Tekrar dene</string>
     <string name="settings.player.equalizer.title">Ekolayzer (yerel motor)</string>
-    <string name="settings.player.equalizer.desc">Yerel motor tarafından çalınan yerel ve WebDAV şarkılarına VLC’nin 10 bantlı ekolayzörü uygulanır. YouTube Music’te çalınan şarkılara ekolayzör uygulanamaz.</string>
+    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. Online playback cannot be equalized.</string>
     <string name="settings.player.equalizer.presets_title">Ekolayzer ön ayarı</string>
     <string name="settings.player.equalizer.presets_desc">Bir ön ayar seçin: bu işlem aynı zamanda ekolayzırı da etkinleştirir.</string>
     <string name="settings.player.equalizer.flat">Flat</string>
@@ -557,7 +557,7 @@
     <string name="settings.player.equalizer.vocal">Vokal</string>
     <string name="player.open_media">Medyayı aç</string>
     <string name="player.open_media.title">Medyayı aç</string>
-    <string name="player.open_media.desc">Bir YouTube URL’si veya video kimliği, yerel bir dosya yolu ya da akış URL’si yapıştırın: uygun motor otomatik olarak seçilir. Ayrıca bilgisayarınızda bir dosya arayabilirsiniz.</string>
+    <string name="player.open_media.desc">Paste an online video URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
     <string name="player.open_media.play">Oynat</string>
     <string name="player.open_media.browse">Dosyalara göz at…</string>
     <string name="player.open_media.clear_manual">Manuel girişi sil</string>

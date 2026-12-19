@@ -121,7 +121,7 @@
     <string name="local.scanning">Hangfájlok keresése...</string>
     <string name="local.empty_hint">Nincs importált helyi fájl.\n\nHasználd a „Mappa hozzáadása” gombot a számítógép egy mappájának átvizsgálásához (almappákkal együtt), vagy a „Fájlok hozzáadása” gombot az egyes dalok kiválasztásához. Az importált fájlokat a Helyi motor (VLCJ) játssza le, és a könyvtárban maradnak.</string>
     <string name="local.removed_missing">{n} helyi bejegyzés eltávolítva, mert a fájlja már nem létezik</string>
-    <string name="local.input_hint">YouTube URL vagy helyi fájl / URL (VLCJ)</string>
+    <string name="local.input_hint">Online video URL or local file / URL (VLCJ)</string>
     <string name="local.clear_url">URL törlése</string>
     <string name="local.open_file">helyi fájl megnyitása</string>
     <string name="detail.album_shuffle">album lejátszása véletlen sorrendben</string>
@@ -144,13 +144,13 @@
     <string name="kcef.starting">Beépített böngésző indítása…</string>
     <string name="kcef.preparing_short">Előkészítés…</string>
     <string name="kcef.jdk_conflict">A használt JDK egy RiPlay-jel összeegyeztethetetlen verziójú beépített böngészőmotort tartalmaz. A letöltés után az alkalmazás bezárul: a telepítés befejezéséhez nyisd meg újra.</string>
-    <string name="error.yt_with_code">YouTube hiba (kód {code}: {meaning}). Részletek a logban: [RiPlay-KCEF] / [RiPlay-YT] sorok.</string>
-    <string name="error.yt_2">érvénytelen paraméter, vagy a videó hozzáférési/korhatár-korlátozású, vagy YouTube anti-bot/hozzájárulás-ellenőrzés (bejelentkezés szükséges)</string>
+    <string name="error.yt_with_code">Online playback error (code {code}: {meaning}). Details in the log: [RiPlay-KCEF] / [RiPlay-YT] lines.</string>
+    <string name="error.yt_2">invalid parameter or video with access/age restrictions, or online service anti-bot/consent check (login required)</string>
     <string name="error.yt_5">HTML5 lejátszó hiba (tartalom/kodek/hálózat)</string>
     <string name="error.yt_100">videó nem található vagy privát</string>
     <string name="error.yt_101_150">a tulajdonos nem engedi a beágyazott lejátszást</string>
-    <string name="error.yt_152">beágyazott kontextust a YouTube elutasított: a gazdaoldal Referere nem elfogadott</string>
-    <string name="error.yt_153">beágyazási kérést a YouTube elutasított (hiányzó player/referrer beállítás)</string>
+    <string name="error.yt_152">embedded context rejected by the online player: the Referer of the embedding page is not accepted</string>
+    <string name="error.yt_153">embed request rejected by the online player (missing player/referrer configuration)</string>
     <string name="error.yt_unknown">ismeretlen kód</string>
     <string name="error.local_unavailable">Helyi dal asztalon nem játszható: a fájl elérési útja nem hozzáférhető (Android MediaStore eredet vagy áthelyezett fájl). Lejátszhatod, ha a fájlt az alábbi mező mappa gombjával választod ki a számítógépről.</string>
     <string name="error.manual_unsupported">Útvonal nem található vagy nem támogatott URL: \'{value}\'</string>
@@ -200,7 +200,7 @@
     <string name="settings.data.import_done">Biztonsági mentés betöltve: a visszaállítás befejezéséhez indítsd újra a RiPlayt</string>
     <string name="settings.data.import_invalid">Érvénytelen biztonsági mentési fájl</string>
     <string name="settings.data.import_failed">A visszaállítás sikertelen: {error}</string>
-    <string name="settings.accounts.info">Jelentkezz be YouTube Music-fiókodba a könyvtárad szinkronizálásához: lejátszási listák, kedvelt dalok és előzmények.</string>
+    <string name="settings.accounts.info">Sign in to your online account to sync your library: playlists, liked songs and history.</string>
     <string name="settings.accounts.not_logged">Nem vagy bejelentkezve</string>
     <string name="settings.accounts.logged_as">Bejelentkezve mint {name}</string>
     <string name="settings.accounts.verifying">Fiók ellenőrzése…</string>
@@ -210,14 +210,14 @@
     <string name="settings.accounts.poll_attempts">{n}. próbálkozás: {detail}</string>
     <string name="settings.accounts.poll_nomanager">a beépített böngésző sütikezelője nem érhető el</string>
     <string name="settings.accounts.poll_none">még nem található süti</string>
-    <string name="settings.accounts.poll_noyt">vannak sütik, de még egyik sem a YouTube-tól származik</string>
-    <string name="settings.accounts.poll_noauth">vannak YouTube-sütik, de még SAPISID hitelesítő adat nélkül</string>
+    <string name="settings.accounts.poll_noyt">cookies found but none from the online service yet</string>
+    <string name="settings.accounts.poll_noauth">online service cookies found but without SAPISID credentials yet</string>
     <string name="settings.accounts.poll_found">süti beolvasva, ellenőrzés…</string>
     <string name="settings.accounts.poll_visitrefused">a CEF sütikezelője megtagadta a sütik olvasását (nézd meg a konzolnaplót)</string>
     <string name="settings.accounts.verify_now">Ellenőrzés most</string>
-    <string name="settings.accounts.login">Bejelentkezés YouTube Music-fiókba</string>
+    <string name="settings.accounts.login">Sign in to your online account</string>
     <string name="settings.accounts.logout">Kijelentkezés</string>
-    <string name="settings.accounts.login_instructions">Fejezd be a bejelentkezést az alábbi ablakban. Amikor a YouTube Music megnyílik a fiókoddal, a kapcsolat automatikusan mentésre kerül.</string>
+    <string name="settings.accounts.login_instructions">Complete the sign-in in the window below. Once you are signed in, the connection is saved automatically.</string>
     <string name="settings.accounts.kcef_not_ready">A beépített böngésző még nem áll készen ({state})</string>
     <string name="settings.accounts.waiting_login">Várakozás a bejelentkezés befejezésére…</string>
     <string name="settings.about.tagline">RiPlay {version} (asztali) – fast4x</string>
@@ -394,7 +394,7 @@
     <!-- Fase 1 desktop: ricerca impostazioni, temi, menu contestuali -->
     <string name="queue.badge">Queue</string>
     <string name="action.copy_title">Copy title</string>
-    <string name="action.copy_link">Copy YouTube Music link</string>
+    <string name="action.copy_link">Copy online link</string>
     <string name="settings.search.hint">Search settings...</string>
     <string name="settings.search.results">{n} results</string>
     <string name="settings.search.no_results">No setting found for &quot;{query}&quot;</string>
@@ -466,14 +466,14 @@
     <string name="settings.player.maxqueue.desc">Maximum number of songs added to the queue when playing a collection (album, playlist, search).</string>
     <string name="settings.about.replay_onboarding">Replay welcome tour</string>
     <string name="onboarding.tagline">Your music, everywhere — v{version} for desktop</string>
-    <string name="onboarding.feature.online">Search and play from YouTube Music, or keep listening offline</string>
+    <string name="onboarding.feature.online">Search and play from the online catalog, or keep listening offline</string>
     <string name="onboarding.feature.queue">Smart queue with auto-radio, shuffle and repeat</string>
     <string name="onboarding.feature.lyrics">Synced lyrics and karaoke overlay</string>
     <string name="onboarding.feature.local">Local files with VLC engine, plus WebDAV and streaming server</string>
     <string name="onboarding.start">Get started</string>
     <string name="onboarding.setup.title">Set up RiPlay</string>
     <string name="onboarding.setup.desc">A few quick choices to get the most out of the app. You can change everything later in Settings.</string>
-    <string name="onboarding.setup.accounts.title">Sign in to YouTube Music</string>
+    <string name="onboarding.setup.accounts.title">Sign in to your online account</string>
     <string name="onboarding.setup.accounts.desc">Library, playlists and synced account (optional).</string>
     <string name="onboarding.setup.local.title">Import your local music</string>
     <string name="onboarding.setup.local.desc">Add folders or files from your computer.</string>
@@ -514,7 +514,7 @@
     <string name="nav.new_releases">New releases</string>
     <string name="palette.hint">Type a command or search…</string>
     <string name="palette.search">Search &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">Search YouTube Music for this text</string>
+    <string name="palette.search.subtitle">Search the online catalog for this text</string>
     <string name="palette.empty">No matching commands</string>
     <string name="palette.footer">↑ ↓ navigate · Enter run · Esc close · Ctrl+K toggle</string>
     <string name="palette.group.navigation">Go to</string>
@@ -544,7 +544,7 @@
     <string name="newreleases.empty.desc">Could not load new albums right now. Check your connection or try again.</string>
     <string name="newreleases.retry">Retry</string>
     <string name="settings.player.equalizer.title">Equalizer (local engine)</string>
-    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. YouTube Music playback cannot be equalized.</string>
+    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. Online playback cannot be equalized.</string>
     <string name="settings.player.equalizer.presets_title">Equalizer preset</string>
     <string name="settings.player.equalizer.presets_desc">Pick a preset: it also switches the equalizer on.</string>
     <string name="settings.player.equalizer.flat">Flat</string>
@@ -557,7 +557,7 @@
     <string name="settings.player.equalizer.vocal">Vocal</string>
     <string name="player.open_media">Open media</string>
     <string name="player.open_media.title">Open media</string>
-    <string name="player.open_media.desc">Paste a YouTube URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
+    <string name="player.open_media.desc">Paste an online video URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
     <string name="player.open_media.play">Play</string>
     <string name="player.open_media.browse">Browse file…</string>
     <string name="player.open_media.clear_manual">Clear manual input</string>

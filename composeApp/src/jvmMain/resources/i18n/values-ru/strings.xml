@@ -121,7 +121,7 @@
     <string name="local.scanning">Идёт поиск аудиофайлов...</string>
     <string name="local.empty_hint">Локальные файлы не импортированы.\n\nИспользуйте «Добавить папку», чтобы просканировать папку на компьютере (включая подпапки), или «Добавить файлы», чтобы выбрать отдельные треки. Импортированные файлы воспроизводятся локальным движком (VLCJ) и остаются в библиотеке.</string>
     <string name="local.removed_missing">Удалено локальных записей: {n}, файл которых больше не существует</string>
-    <string name="local.input_hint">URL YouTube или локальный файл / URL (VLCJ)</string>
+    <string name="local.input_hint">Online video URL or local file / URL (VLCJ)</string>
     <string name="local.clear_url">очистить URL</string>
     <string name="local.open_file">открыть локальный файл</string>
     <string name="detail.album_shuffle">воспроизвести альбом в случайном порядке</string>
@@ -144,13 +144,13 @@
     <string name="kcef.starting">Запуск встроенного браузера…</string>
     <string name="kcef.preparing_short">Подготовка…</string>
     <string name="kcef.jdk_conflict">Используемый JDK содержит встроенный браузерный движок версии, несовместимой с RiPlay. После скачивания приложение закроется: откройте его снова, чтобы завершить установку.</string>
-    <string name="error.yt_with_code">Ошибка YouTube (код {code}: {meaning}). Подробности в логе: строки [RiPlay-KCEF] / [RiPlay-YT].</string>
-    <string name="error.yt_2">неверный параметр или видео с ограничениями доступа/возраста либо проверка YouTube на ботов/согласие (требуется вход)</string>
+    <string name="error.yt_with_code">Online playback error (code {code}: {meaning}). Details in the log: [RiPlay-KCEF] / [RiPlay-YT] lines.</string>
+    <string name="error.yt_2">invalid parameter or video with access/age restrictions, or online service anti-bot/consent check (login required)</string>
     <string name="error.yt_5">ошибка плеера HTML5 (содержимое/кодек/сеть)</string>
     <string name="error.yt_100">видео не найдено или приватное</string>
     <string name="error.yt_101_150">владелец не разрешает встроенное воспроизведение</string>
-    <string name="error.yt_152">встроенный контекст отклонён YouTube: Referer страницы-хоста не принимается</string>
-    <string name="error.yt_153">запрос на встраивание отклонён YouTube (отсутствует конфигурация player/referrer)</string>
+    <string name="error.yt_152">embedded context rejected by the online player: the Referer of the embedding page is not accepted</string>
+    <string name="error.yt_153">embed request rejected by the online player (missing player/referrer configuration)</string>
     <string name="error.yt_unknown">неизвестный код</string>
     <string name="error.local_unavailable">Локальный трек не воспроизводится на десктопе: путь к файлу недоступен (источник Android MediaStore или файл перемещён). Можно воспроизвести, выбрав файл на компьютере кнопкой папки в поле ниже.</string>
     <string name="error.manual_unsupported">Путь не найден или URL не поддерживается: \'{value}\'</string>
@@ -200,7 +200,7 @@
     <string name="settings.data.import_done">Резервная копия загружена: перезапустите RiPlay, чтобы завершить восстановление</string>
     <string name="settings.data.import_invalid">Неверный файл резервной копии</string>
     <string name="settings.data.import_failed">Ошибка восстановления: {error}</string>
-    <string name="settings.accounts.info">Войдите в аккаунт YouTube Music, чтобы синхронизировать библиотеку: плейлисты, понравившиеся песни и историю.</string>
+    <string name="settings.accounts.info">Sign in to your online account to sync your library: playlists, liked songs and history.</string>
     <string name="settings.accounts.not_logged">Вход не выполнен</string>
     <string name="settings.accounts.logged_as">Вы вошли как {name}</string>
     <string name="settings.accounts.verifying">Проверка аккаунта...</string>
@@ -210,14 +210,14 @@
     <string name="settings.accounts.poll_attempts">Попытка {n}: {detail}</string>
     <string name="settings.accounts.poll_nomanager">менеджер cookie встроенного браузера недоступен</string>
     <string name="settings.accounts.poll_none">cookie пока не найдены</string>
-    <string name="settings.accounts.poll_noyt">cookie найдены, но от YouTube пока нет</string>
-    <string name="settings.accounts.poll_noauth">cookie YouTube найдены, но пока без учётных данных SAPISID</string>
+    <string name="settings.accounts.poll_noyt">cookies found but none from the online service yet</string>
+    <string name="settings.accounts.poll_noauth">online service cookies found but without SAPISID credentials yet</string>
     <string name="settings.accounts.poll_found">cookie получены, проверка...</string>
     <string name="settings.accounts.poll_visitrefused">менеджер cookie CEF отклонил чтение cookie (проверьте журнал консоли)</string>
     <string name="settings.accounts.verify_now">Проверить сейчас</string>
-    <string name="settings.accounts.login">Войти в аккаунт YouTube Music</string>
+    <string name="settings.accounts.login">Sign in to your online account</string>
     <string name="settings.accounts.logout">Выйти</string>
-    <string name="settings.accounts.login_instructions">Завершите вход в окне ниже. Когда YouTube Music откроется с вашим аккаунтом, подключение сохранится автоматически.</string>
+    <string name="settings.accounts.login_instructions">Complete the sign-in in the window below. Once you are signed in, the connection is saved automatically.</string>
     <string name="settings.accounts.kcef_not_ready">Встроенный браузер ещё не готов ({state})</string>
     <string name="settings.accounts.waiting_login">Ожидание завершения входа...</string>
     <string name="settings.about.tagline">RiPlay {version} (Desktop), автор: fast4x</string>
@@ -395,7 +395,7 @@
     <!-- Fase 1 desktop: ricerca impostazioni, temi, menu contestuali -->
     <string name="queue.badge">Очередь</string>
     <string name="action.copy_title">Копировать название</string>
-    <string name="action.copy_link">Копировать ссылку на YouTube Music</string>
+    <string name="action.copy_link">Copy online link</string>
     <string name="settings.search.hint">Поиск в настройках…</string>
     <string name="settings.search.results">Результатов: {n}</string>
     <string name="settings.search.no_results">Настройки по запросу \"{query}\" не найдены</string>
@@ -467,14 +467,14 @@
     <string name="settings.player.maxqueue.desc">Максимальное число треков, добавляемых в очередь при запуске подборки (альбома, плейлиста, поиска).</string>
     <string name="settings.about.replay_onboarding">Повторить приветственный тур</string>
     <string name="onboarding.tagline">Ваша музыка везде — v{version} для ПК</string>
-    <string name="onboarding.feature.online">Ищите и слушайте треки из YouTube Music или продолжайте слушать офлайн</string>
+    <string name="onboarding.feature.online">Search and play from the online catalog, or keep listening offline</string>
     <string name="onboarding.feature.queue">Умная очередь с авторадио, перемешиванием и повтором</string>
     <string name="onboarding.feature.lyrics">Синхронизированные тексты песен и режим караоке</string>
     <string name="onboarding.feature.local">Локальные файлы на движке VLC, а также WebDAV и потоковый сервер</string>
     <string name="onboarding.start">Начать</string>
     <string name="onboarding.setup.title">Настройка RiPlay</string>
     <string name="onboarding.setup.desc">Несколько быстрых параметров, чтобы получить максимум от приложения. Всё можно изменить позже в настройках.</string>
-    <string name="onboarding.setup.accounts.title">Войти в YouTube Music</string>
+    <string name="onboarding.setup.accounts.title">Sign in to your online account</string>
     <string name="onboarding.setup.accounts.desc">Библиотека, плейлисты и синхронизация аккаунта (необязательно).</string>
     <string name="onboarding.setup.local.title">Импорт локальной музыки</string>
     <string name="onboarding.setup.local.desc">Добавьте папки или файлы с устройства.</string>
@@ -515,7 +515,7 @@
     <string name="nav.new_releases">Новинки</string>
     <string name="palette.hint">Введите команду или найдите…</string>
     <string name="palette.search">Искать &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">Искать этот текст в YouTube Music</string>
+    <string name="palette.search.subtitle">Search the online catalog for this text</string>
     <string name="palette.empty">Подходящих команд нет</string>
     <string name="palette.footer">↑ ↓ навигация · Enter выполнить · Esc закрыть · Ctrl+K переключить</string>
     <string name="palette.group.navigation">Перейти к</string>
@@ -545,7 +545,7 @@
     <string name="newreleases.empty.desc">Не удалось загрузить новые альбомы. Проверьте подключение или попробуйте снова.</string>
     <string name="newreleases.retry">Повторить</string>
     <string name="settings.player.equalizer.title">Эквалайзер (локальный движок)</string>
-    <string name="settings.player.equalizer.desc">Применяет 10-полосный эквалайзер VLC к локальным и WebDAV-трекам при воспроизведении через локальный движок. Воспроизведение из YouTube Music эквалайзером не обрабатывается.</string>
+    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. Online playback cannot be equalized.</string>
     <string name="settings.player.equalizer.presets_title">Пресет эквалайзера</string>
     <string name="settings.player.equalizer.presets_desc">Выберите пресет: это также включит эквалайзер.</string>
     <string name="settings.player.equalizer.flat">Ровный</string>
@@ -558,7 +558,7 @@
     <string name="settings.player.equalizer.vocal">Вокал</string>
     <string name="player.open_media">Открыть медиа</string>
     <string name="player.open_media.title">Открыть медиа</string>
-    <string name="player.open_media.desc">Вставьте ссылку или ID видео YouTube, путь к локальному файлу или URL потока — подходящий движок выберется автоматически. Также можно выбрать файл на устройстве.</string>
+    <string name="player.open_media.desc">Paste an online video URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
     <string name="player.open_media.play">Воспроизвести</string>
     <string name="player.open_media.browse">Выбрать файл…</string>
     <string name="player.open_media.clear_manual">Очистить ручной ввод</string>
