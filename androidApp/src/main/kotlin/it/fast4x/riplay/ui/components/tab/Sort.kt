@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.tab
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -11,10 +15,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,13 +28,11 @@ import it.fast4x.riplay.ui.components.GlobalSheetState
 import it.fast4x.riplay.ui.components.themed.MenuEntry
 import it.fast4x.riplay.extensions.preferences.PreferenceKey.MENU_STYLE
 import it.fast4x.riplay.extensions.preferences.rememberPreference
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.ui.components.tab.toolbar.Clickable
 import it.fast4x.riplay.ui.components.tab.toolbar.Menu
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
 import it.fast4x.riplay.enums.Drawable
 import it.fast4x.riplay.enums.MenuTitle
-import it.fast4x.riplay.utils.typography
 import org.intellij.lang.annotations.MagicConstant
 import kotlin.enums.EnumEntries
 
@@ -123,7 +123,7 @@ open class Sort<T: Enum<T>> protected constructor(
             ) {
                 BasicText(
                     text = stringResource(R.string.sorting_order),
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier.padding(
                         vertical = 8.dp,
                         horizontal = 24.dp

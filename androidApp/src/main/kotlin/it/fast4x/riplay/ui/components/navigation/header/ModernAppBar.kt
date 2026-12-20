@@ -61,23 +61,15 @@ fun ModernTopAppBar(
         modifier = modifier
             .fillMaxWidth()
             .offset { IntOffset(0, offsetY) }
-            .alpha(alpha)
-            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)),
+            .alpha(alpha),
         color = Color.Transparent,
-        shadowElevation = 8.dp
+        shadowElevation = 0.dp
     ) {
 
         Box(
             modifier = Modifier
                 .fillMaxWidth() // Cambiato da fillMaxSize per gestire l'altezza dinamica
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            colorPalette().background1.copy(alpha = 0.85f),
-                            colorPalette().background1.copy(alpha = 0.95f)
-                        )
-                    )
-                )
+                .background(colorPalette().background0)
                 .padding(insetsPadding) // Il padding ora spinge il contenuto verso il basso correttamente
         ) {
 
@@ -85,7 +77,7 @@ fun ModernTopAppBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -105,6 +97,14 @@ fun ModernTopAppBar(
 
                 ActionBar(navController)
             }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colorPalette().text.copy(alpha = 0.08f)),
+            )
         }
     }
 }

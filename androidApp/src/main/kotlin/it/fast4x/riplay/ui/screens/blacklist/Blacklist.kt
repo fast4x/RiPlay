@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.blacklist
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -50,7 +52,6 @@ import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.numberFormatter
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -259,7 +260,7 @@ fun Blacklist(
                                             R.string.blacklist_items,
                                             visibleEntries.size
                                         ),
-                                        style = typography().xs,
+                                        style = AtelierType.body.copy(color = colorPalette().text),
                                         color = palette.textSecondary
                                     )
                                 }

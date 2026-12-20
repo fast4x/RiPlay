@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.statistics
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,10 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,29 +37,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.InfoMessageCard
 import it.fast4x.riplay.ui.components.SummaryDeltaChip
 import it.fast4x.riplay.ui.components.SummaryMetric
 import it.fast4x.riplay.ui.components.SummaryMetricsCard
 import it.fast4x.riplay.ui.components.listeningDurationLabel
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 /** Durata leggibile (es. "3 h 12 min") localizzata. */
 @Composable
@@ -137,7 +130,7 @@ fun StatisticsChartCard(
             ) {
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     color = palette.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -146,7 +139,7 @@ fun StatisticsChartCard(
                 subtitle?.let {
                     Text(
                         text = it,
-                        style = typography().xs,
+                        style = AtelierType.body.copy(color = colorPalette().text),
                         color = palette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -219,7 +212,7 @@ fun StatisticsChartCard(
                         if (showChartLabel(index, points.size, labelStep)) {
                             Text(
                                 text = point.label,
-                                style = typography().xxs,
+                                style = AtelierType.caption.copy(color = colorPalette().text),
                                 color = palette.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Clip,
@@ -234,7 +227,7 @@ fun StatisticsChartCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = it,
-                    style = typography().xs,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     color = palette.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -276,7 +269,7 @@ fun StatisticsSectionHeader(
     ) {
         Text(
             text = title,
-            style = typography().s.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = palette.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -285,7 +278,7 @@ fun StatisticsSectionHeader(
         subtitle?.let {
             Text(
                 text = it,
-                style = typography().xs,
+                style = AtelierType.body.copy(color = colorPalette().text),
                 color = palette.textSecondary,
                 maxLines = 1,
             )
@@ -323,7 +316,7 @@ fun StatisticsRankRow(
     ) {
         Text(
             text = rank.toString(),
-            style = typography().s.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = rankColor,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -341,7 +334,7 @@ fun StatisticsRankRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = typography().s.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 color = palette.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -350,7 +343,7 @@ fun StatisticsRankRow(
                 Spacer(modifier = Modifier.height(1.dp))
                 Text(
                     text = it,
-                    style = typography().xxs,
+                    style = AtelierType.caption.copy(color = colorPalette().text),
                     color = palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -365,14 +358,14 @@ fun StatisticsRankRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = primaryMetric,
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 color = palette.text,
                 maxLines = 1,
             )
             secondaryMetric?.let {
                 Text(
                     text = it,
-                    style = typography().xxs,
+                    style = AtelierType.caption.copy(color = colorPalette().text),
                     color = palette.textSecondary,
                     maxLines = 1,
                 )
@@ -475,7 +468,7 @@ fun StatisticsShareCard(
             ) {
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     color = palette.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -483,7 +476,7 @@ fun StatisticsShareCard(
                 )
                 Text(
                     text = summary,
-                    style = typography().xs,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     color = palette.textSecondary,
                     maxLines = 1,
                 )
@@ -533,14 +526,14 @@ fun StatisticsShareCard(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = centerValue,
-                            style = typography().m.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             color = palette.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = centerLabel,
-                            style = typography().xxs,
+                            style = AtelierType.caption.copy(color = colorPalette().text),
                             color = palette.textSecondary,
                             maxLines = 1,
                         )
@@ -579,7 +572,7 @@ private fun StatisticsShareLegendRow(color: Color, label: String, percent: Int) 
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = label,
-            style = typography().xs,
+            style = AtelierType.body.copy(color = colorPalette().text),
             color = palette.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -588,7 +581,7 @@ private fun StatisticsShareLegendRow(color: Color, label: String, percent: Int) 
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = "$percent%",
-            style = typography().xs.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = palette.textSecondary,
             maxLines = 1,
         )

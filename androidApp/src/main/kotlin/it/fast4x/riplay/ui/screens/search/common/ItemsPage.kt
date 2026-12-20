@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.search.common
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,13 +32,11 @@ import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.secondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.ContentType
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 
 @ExperimentalAnimationApi
@@ -134,7 +134,7 @@ inline fun <T : Environment.Item> ItemsPage(
                     item(key = "empty") {
                         BasicText(
                             text = emptyItemsText,
-                            style = typography().xs.secondary.center,
+                            style = AtelierType.body.copy(color = colorPalette().textSecondary).center,
                             modifier = Modifier
                                 .padding(horizontal = 16.dp, vertical = 32.dp)
                                 .fillMaxWidth()

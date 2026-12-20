@@ -1,7 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
-import it.fast4x.riplay.data.update
-import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.insertMediaItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -29,7 +29,6 @@ import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.R
-import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.enums.MenuStyle
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.PopupType
@@ -37,7 +36,6 @@ import it.fast4x.riplay.data.models.PlaylistPreview
 import it.fast4x.riplay.data.models.SongPlaylistMap
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.GlobalSheetState
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import it.fast4x.riplay.utils.appContext
@@ -45,7 +43,6 @@ import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.ui.components.tab.toolbar.Descriptive
 import it.fast4x.riplay.ui.components.tab.toolbar.Menu
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
-import it.fast4x.riplay.utils.typography
 
 class PlaylistsMenu private constructor(
     private val navController: NavController,
@@ -231,7 +228,7 @@ class PlaylistsMenu private constructor(
             if (pinnedPlaylists.isNotEmpty()) {
                 BasicText(
                     text = stringResource(R.string.pinned_playlists),
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier.padding(start = 20.dp, top = 5.dp)
                 )
 
@@ -241,7 +238,7 @@ class PlaylistsMenu private constructor(
             if (unpinnedPlaylists.isNotEmpty()) {
                 BasicText(
                     text = stringResource(R.string.playlists),
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier.padding(start = 20.dp, top = 5.dp)
                 )
 

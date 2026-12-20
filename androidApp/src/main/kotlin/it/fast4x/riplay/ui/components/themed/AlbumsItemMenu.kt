@@ -1,6 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
-import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -48,16 +49,13 @@ import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.enums.MenuStyle
 import it.fast4x.riplay.data.models.Album
-import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.PlaylistPreview
 import it.fast4x.riplay.ui.items.AlbumItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
-import it.fast4x.riplay.utils.typography
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -205,7 +203,7 @@ fun AlbumsItemMenu(
                     if (pinnedPlaylists.isNotEmpty()) {
                         BasicText(
                             text = stringResource(R.string.pinned_playlists),
-                            style = typography().m.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             modifier = modifier.padding(start = 20.dp, top = 5.dp)
                         )
 
@@ -268,7 +266,7 @@ fun AlbumsItemMenu(
                     if (youtubePlaylists.isNotEmpty() && rememberIsNetworkConnected()) {
                         BasicText(
                             text = stringResource(R.string.ytm_playlists),
-                            style = typography().m.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             modifier = Modifier.padding(start = 20.dp, top = 5.dp)
                         )
 
@@ -310,7 +308,7 @@ fun AlbumsItemMenu(
                     if (unpinnedPlaylists.isNotEmpty()) {
                         BasicText(
                             text = stringResource(R.string.playlists),
-                            style = typography().m.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             modifier = modifier.padding(start = 20.dp, top = 5.dp)
                         )
 

@@ -1,12 +1,13 @@
 package it.fast4x.riplay.ui.screens.home
 
+import androidx.compose.ui.text.style.TextAlign
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.data.icon
 import it.fast4x.riplay.data.menuItem
-import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
-import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import it.fast4x.riplay.extensions.appsettings.models.isPluginEnabled
 import it.fast4x.riplay.plugins.PluginProtocol
@@ -41,7 +42,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -97,7 +97,6 @@ import androidx.navigation.NavController
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import io.github.oikvpqya.compose.fastscroller.VerticalScrollbar
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
-import it.fast4x.riplay.BuildConfig
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.extensions.persist.persistList
@@ -127,7 +126,6 @@ import it.fast4x.riplay.utils.OnDeviceOrganize
 import it.fast4x.riplay.utils.SongOrigin
 import it.fast4x.riplay.utils.origin
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
 import it.fast4x.riplay.ui.components.themed.ConfirmationDialog
@@ -153,8 +151,6 @@ import it.fast4x.riplay.ui.styling.overlay
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.asMediaItem
-import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.commonutils.durationTextToMillis
 import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.ExportType
@@ -165,8 +161,6 @@ import it.fast4x.riplay.utils.forcePlayAtIndex
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.hasPermission
 import it.fast4x.riplay.utils.isCompositionLaunched
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -179,7 +173,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.time.Duration
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.utils.addToYtLikedSongs
 import it.fast4x.riplay.utils.addToYtPlaylist
@@ -196,7 +189,6 @@ import it.fast4x.riplay.ui.components.themed.zoundHubArtistNames
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.isBlacklistedSong
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlin.sequences.filter
 
 /**
  * Ordinamento UNIFICATO dei brani della lista "Songs" di HomeSongs.
@@ -940,7 +932,7 @@ fun HomeSongs(
 
                             BasicTextField(
                                 value = filter ?: "", onValueChange = { filter = it },
-                                textStyle = typography().xs.semiBold, singleLine = true, maxLines = 1,
+                                textStyle = AtelierType.cardTitle.copy(color = colorPalette().text), singleLine = true, maxLines = 1,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = {
                                     if (filter.isNullOrBlank()) filter = ""; focusManager.clearFocus()
@@ -958,7 +950,7 @@ fun HomeSongs(
                                         .weight(1f)
                                         .padding(horizontal = 30.dp)) {
                                         androidx.compose.animation.AnimatedVisibility(visible = filter?.isEmpty() ?: true, enter = fadeIn(tween(100)), exit = fadeOut(tween(100))) {
-                                            BasicText(text = stringResource(R.string.search), maxLines = 1, overflow = TextOverflow.Ellipsis, style = typography().xs.semiBold.secondary.copy(color = colorPalette().textDisabled))
+                                            BasicText(text = stringResource(R.string.search), maxLines = 1, overflow = TextOverflow.Ellipsis, style = AtelierType.label.copy(color = colorPalette().textDisabled))
                                         }
                                         innerTextField()
                                     }
@@ -1109,7 +1101,7 @@ fun HomeSongs(
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = stringResource(R.string.no_songs),
-                                style = typography().m,
+                                style = AtelierType.section.copy(color = colorPalette().textSecondary),
                                 color = colorPalette().textSecondary
                             )
                         }
@@ -1151,7 +1143,7 @@ fun HomeSongs(
                         song = song.song, thumbnailSizePx = thumbnailSizePx, thumbnailSizeDp = thumbnailSizeDp,
                         onThumbnailContent = {
                             if (sortBy == SongSortBy.PlayTime) {
-                                BasicText(text = song.song.formattedTotalPlayTime, style = typography().xxs.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
+                                BasicText(text = song.song.formattedTotalPlayTime, style = AtelierType.caption.copy(textAlign = TextAlign.Center, color = colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
                                         brush = Brush.verticalGradient(
@@ -1165,7 +1157,7 @@ fun HomeSongs(
                                     .align(Alignment.BottomCenter))
                             }
                             if (sortBy == SongSortBy.RelativePlayTime) {
-                                BasicText(text = "${song.relativePlayTime().toLong()}", style = typography().xxs.semiBold.center.color(colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
+                                BasicText(text = "${song.relativePlayTime().toLong()}", style = AtelierType.caption.copy(textAlign = TextAlign.Center, color = colorPalette().onOverlay), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
                                         brush = Brush.verticalGradient(

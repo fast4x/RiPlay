@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.player.common
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -125,12 +127,9 @@ import it.fast4x.riplay.ui.components.themed.TitleSection
 import it.fast4x.riplay.ui.styling.DefaultDarkColorPalette
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.PureBlackColorPalette
-import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.utils.languageDestination
 import it.fast4x.riplay.utils.needsSpaceBetweenWords
 import it.fast4x.riplay.utils.languageToName
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.copyTextToClipboard
 import it.fast4x.riplay.utils.verticalFadingEdge
 import kotlinx.coroutines.Dispatchers
@@ -148,14 +147,12 @@ import it.fast4x.riplay.extensions.lyricshelper.models.LRCLyricLine
 import it.fast4x.riplay.extensions.lyricshelper.parsers.LRCLyricsKaraokeParser
 import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.themed.LyricsSizeDialog
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.ui.styling.ColorPalette
 import it.fast4x.riplay.utils.LatestValueProvider
 import it.fast4x.riplay.utils.SynchronizedLyricsLines
 import it.fast4x.riplay.utils.toLyricLine
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
 import kotlin.time.Duration.Companion.milliseconds
@@ -550,7 +547,7 @@ fun Lyrics(
 
             // Error Banner
             AnimatedVisibility(visible = (isError && lyricsText.isEmpty()) || (invalidLrc && isShowingSynchronizedLyrics), enter = slideInVertically { -it }, exit = slideOutVertically { -it }, modifier = Modifier.align(Alignment.TopCenter)) {
-                BasicText(text = stringResource(R.string.an_error_has_occurred_while_fetching_the_lyrics), style = typography().xs.center.medium.color(PureBlackColorPalette.text), modifier = Modifier
+                BasicText(text = stringResource(R.string.an_error_has_occurred_while_fetching_the_lyrics), style = AtelierType.label.copy(textAlign = TextAlign.Center, color = PureBlackColorPalette.text, fontWeight = FontWeight.Medium), modifier = Modifier
                     .background(
                         if (!showlyricsthumbnail) Color.Transparent else Color.Black.copy(
                             0.4f
@@ -792,7 +789,7 @@ fun Lyrics(
                     if (checkedLyricsLrc || checkedLyricsKugou || checkedLyricsSimpLrc)
                         Text(
                             text = stringResource(R.string.loading_please_wait),
-                            fontStyle = typography().s.fontStyle,
+                            fontStyle = AtelierType.body.fontStyle,
                             color = colorPalette().text,
                             modifier = Modifier.padding(top = 20.dp)
                         )
@@ -1010,7 +1007,7 @@ fun Lyrics(
                         isShowingSynchronizedLyrics && !isShowingSynchronizedWordByWordLyrics -> stringResource(R.string.lyrics_line_by_line)
                         else -> stringResource(R.string.lyrics_fulltext)
                     },
-                    style = typography().xxs.medium.color(colorPalette().text),
+                    style = AtelierType.caption.copy(color = colorPalette().text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

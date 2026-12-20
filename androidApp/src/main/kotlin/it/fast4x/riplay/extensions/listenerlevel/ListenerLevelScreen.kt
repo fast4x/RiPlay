@@ -59,10 +59,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+import it.fast4x.riplay.ui.components.atelier.AtelierType
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import it.fast4x.riplay.LocalPlayerAwareWindowInsets
@@ -1106,12 +1109,12 @@ fun HomepageListenerLevelBadges(navController: NavController) {
     val monthlyColors = monthly?.level?.colors ?: listOf(palette.accent, palette.accent)
     val annualColors = annual?.level?.colors ?: listOf(palette.accent, palette.accent)
     val shimmer = rememberShimmerProgress()
-    val shape = levelCardShape()
+    val shape = RoundedCornerShape(atelierShapes().card)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp)
             .clip(shape)
             .background(palette.background1)
             .background(
@@ -1123,16 +1126,7 @@ fun HomepageListenerLevelBadges(navController: NavController) {
                     )
                 )
             )
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        monthlyColors.first().copy(alpha = 0.45f),
-                        annualColors.last().copy(alpha = 0.35f)
-                    )
-                ),
-                shape = shape
-            )
+            .border(width = 1.dp, color = palette.text.copy(alpha = 0.08f), shape = shape)
             .levelShimmer(shimmer, strength = 0.07f)
             .clickable { navController.navigate(NavRoutes.listenerLevel.name) }
             .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -1147,7 +1141,7 @@ fun HomepageListenerLevelBadges(navController: NavController) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.listener_levels),
-                style = typography().xs.bold,
+                style = AtelierType.cardTitle.copy(fontWeight = FontWeight.SemiBold),
                 color = palette.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

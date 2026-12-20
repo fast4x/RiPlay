@@ -500,5 +500,51 @@ data class AppearanceSettings(
             customThemeLight_Accent = studioColor(0xFF0B7A52),
         )
 
+
+        /**
+         * Preset di firma "Atelier": layout Modern del prototipo approvato,
+         * forma Heavy (24 dp card, 28 hero) e palette grafite/ambra.
+         */
+        val Atelier = Studio.copy(
+            thumbnailRoundness = ThumbnailRoundness.Heavy,
+            playerPlayButtonType = PlayerPlayButtonType.Circle,
+            playerType = PlayerType.Modern,
+            playerInfoType = PlayerInfoType.Modern,
+            playerControlsType = PlayerControlsType.Essential,
+            playerTimelineType = PlayerTimelineType.ThinBar,
+            playerTimelineSize = PlayerTimelineSize.Biggest,
+            playerBackgroundColors = PlayerBackgroundColors.AtelierAmbient,
+            colorPaletteName = ColorPaletteName.Customized,
+            colorPaletteMode = ColorPaletteMode.Dark,
+            carousel = true,
+            carouselSize = CarouselSize.Big,
+            showButtonPlayerLyrics = true,
+            showButtonPlayerShuffle = true,
+            showButtonPlayerLoop = true,
+            showButtonPlayerAddToPlaylist = true,
+            showButtonPlayerVideo = false,
+            showButtonPlayerDiscover = false,
+
+            customThemeDark_Background0 = studioColor(0xFF0B0D10),
+            customThemeDark_Background1 = studioColor(0xFF12151A),
+            customThemeDark_Background2 = studioColor(0xFF1A1E25),
+            customThemeDark_Background3 = studioColor(0xFF242933),
+            customThemeDark_Background4 = studioColor(0xFF303541),
+            customThemeDark_Text = studioColor(0xFFF3F4F6),
+            customThemeDark_TextSecondary = studioColor(0xFFA1A8B3),
+            customThemeDark_TextDisabled = studioColor(0xFF626A76),
+            customThemeDark_IconButtonPlayer = studioColor(0xFFF3F4F6),
+            customThemeDark_OnAccent = studioColor(0xFF211207),
+            customThemeDark_Accent = studioColor(0xFFF2A65A),
+            customThemeLight_Background0 = studioColor(0xFFF7F7F4),
+            customThemeLight_Background1 = studioColor(0xFFFFFFFF),
+            customThemeLight_Background2 = studioColor(0xFFEFEFEA),
+            customThemeLight_Text = studioColor(0xFF17191C),
+            customThemeLight_TextSecondary = studioColor(0xFF5F6670),
+            customThemeLight_TextDisabled = studioColor(0xFF9BA1A8),
+            customThemeLight_IconButtonPlayer = studioColor(0xFF17191C),
+            customThemeLight_OnAccent = studioColor(0xFFFFFFFF),
+            customThemeLight_Accent = studioColor(0xFF9A4F18),
+        )
     }
 }

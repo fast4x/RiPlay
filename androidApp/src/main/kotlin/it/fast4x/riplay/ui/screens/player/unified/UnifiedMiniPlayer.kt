@@ -1,6 +1,7 @@
 package it.fast4x.riplay.ui.screens.player.unified
 
-import it.fast4x.riplay.data.update
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.insert
 import android.Manifest
 import androidx.compose.animation.AnimatedVisibility
@@ -15,6 +16,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -83,12 +87,10 @@ import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.enums.BackgroundProgress
 import it.fast4x.riplay.enums.MiniPlayerType
 import it.fast4x.riplay.enums.NavRoutes
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.cast.ritune.models.RiTuneRemoteCommand
 import it.fast4x.riplay.cast.upnp.models.UpnpConnectionStatus
 import it.fast4x.riplay.cast.upnp.models.UpnpRemoteCommand
 import it.fast4x.riplay.enums.AudioVisualizerBaseStyle
-import it.fast4x.riplay.enums.AudioVisualizerStyle
 import it.fast4x.riplay.enums.PlayerTransitionAnimation
 import it.fast4x.riplay.enums.SwipeToNext
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
@@ -106,15 +108,12 @@ import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.favoritesIcon
 import it.fast4x.riplay.ui.styling.favoritesOverlay
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.GlobalSharedData
 import it.fast4x.riplay.utils.addToOnlineLikedSong
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.emptyMediaItem
 import it.fast4x.riplay.utils.getLikeState
-import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.intent
 import it.fast4x.riplay.utils.isExplicit
 import it.fast4x.riplay.utils.mediaItemToggleLike
@@ -124,7 +123,6 @@ import it.fast4x.riplay.utils.playerArtworkKey
 import it.fast4x.riplay.utils.rememberPlayerPositionAndDurationState
 import it.fast4x.riplay.utils.removeFromOnlineLikedSong
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -312,8 +310,9 @@ fun UnifiedMiniPlayer(
 
     SwipeToDismissBox(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .clip(getRoundnessShape()),
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 6.dp)
+            .clip(RoundedCornerShape(atelierShapes().card)),
         state = dismissState,
         backgroundContent = {
             Row(
@@ -403,7 +402,8 @@ fun UnifiedMiniPlayer(
                             }
                         )
                     }
-                    .background(colorPalette().background2)
+                    .background(colorPalette().background1)
+                    .border(1.dp, colorPalette().text.copy(alpha = 0.08f), RoundedCornerShape(atelierShapes().card))
                     .fillMaxWidth()
                     .drawBehind {
                         if (backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.MiniPlayer) {
@@ -463,7 +463,7 @@ fun UnifiedMiniPlayer(
                             )
                         BasicText(
                             text = cleanPrefix(mediaItem.mediaMetadata.title?.toString() ?: ""),
-                            style = typography().xxs.semiBold,
+                            style = AtelierType.label.copy(color = colorPalette().text),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -473,7 +473,7 @@ fun UnifiedMiniPlayer(
 
                     BasicText(
                         text = mediaItem.mediaMetadata.artist?.toString() ?: "",
-                        style = typography().xxs.semiBold,
+                        style = AtelierType.label.copy(color = colorPalette().textSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -508,7 +508,7 @@ fun UnifiedMiniPlayer(
                     if (!playerState.loadPending.isPending) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(playPauseRoundness))
+                                .clip(CircleShape)
                                 .clickable {
                                     if (shouldBePlaying) {
                                         when {
@@ -558,13 +558,13 @@ fun UnifiedMiniPlayer(
 
                                     }
                                 }
-                                .background(colorPalette().background2)
+                                .background(colorPalette().accent)
                                 .size(42.dp)
                         ) {
                             Image(
                                 painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
                                 contentDescription = null,
-                                colorFilter = ColorFilter.tint(colorPalette().iconButtonPlayer),
+                                colorFilter = ColorFilter.tint(colorPalette().onAccent),
                                 modifier = Modifier
                                     .rotate(rotationAngle)
                                     .align(Alignment.Center)
@@ -617,6 +617,24 @@ fun UnifiedMiniPlayer(
             }
 
 
+            val atelierProgress = if (positionAndDurationState.value.second > 0L)
+                (positionAndDurationState.value.first.toFloat() / positionAndDurationState.value.second.toFloat()).coerceIn(0f, 1f)
+            else 0f
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(colorPalette().text.copy(alpha = 0.08f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(atelierProgress)
+                        .height(2.dp)
+                        .background(colorPalette().accent),
+                )
+            }
+
             if (appSettings.showUpNextSongInMiniPlayer)
                 Box(
                     modifier = Modifier
@@ -625,7 +643,7 @@ fun UnifiedMiniPlayer(
                 ) {
                     BasicText(
                         text = "${stringResource(R.string.queue_up_next).uppercase()} > ${upNextMediaItem.mediaMetadata.title}",
-                        style = typography().xxs.semiBold.copy(
+                        style = AtelierType.label.copy(
                             color = colorPalette().accent,
                             letterSpacing = 1.5.sp
                         ),

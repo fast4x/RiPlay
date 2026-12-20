@@ -39,6 +39,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import it.fast4x.riplay.ui.components.atelier.AtelierSectionHeading
+import it.fast4x.riplay.ui.components.atelier.AtelierTheme
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierColorsFromApp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -65,7 +70,6 @@ import it.fast4x.riplay.extensions.rewind.utils.getRewindYears
 import it.fast4x.riplay.extensions.rewind.utils.rewindYearBrush
 import it.fast4x.riplay.extensions.visualbitmap.VisualBitmapCreator
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
-import it.fast4x.riplay.ui.components.themed.Title
 import it.fast4x.riplay.ui.items.RewindItem
 import it.fast4x.riplay.utils.colorPalette
 import kotlinx.coroutines.delay
@@ -233,11 +237,12 @@ fun HomepageRewind(
 
     getRewindYears().let { years ->
         if (years.isEmpty()) return@let
-
-        Title(
-            title = if (showIfEndOfYear) stringResource(R.string.rw_watch_your_rewind) else stringResource(R.string.rewinds),
-            onClick = { navController.navigate(NavRoutes.rewind.name) },
-        )
+        AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
+            AtelierSectionHeading(
+                title = if (showIfEndOfYear) stringResource(R.string.rw_watch_your_rewind) else stringResource(R.string.rewinds),
+                onClick = { navController.navigate(NavRoutes.rewind.name) },
+            )
+        }
 
         LazyRow(contentPadding = endPaddingValues) {
             items(
@@ -259,6 +264,7 @@ fun HomepageRewind(
                             Text(
                                 text = year.toString(),
                                 color = colorPalette().text,
+                                fontFamily = AtelierType.display.fontFamily,
                                 fontSize = 40.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center,

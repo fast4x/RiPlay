@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.album
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
 import androidx.compose.ui.focus.FocusRequester
@@ -83,13 +85,11 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.LocalSelectedQueue
 import it.fast4x.riplay.commonutils.MODIFIED_PREFIX
 import it.fast4x.riplay.R
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Info
-import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongPlaylistMap
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
@@ -113,7 +113,6 @@ import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.addNext
-import it.fast4x.riplay.ui.styling.align
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.ui.styling.center
@@ -127,9 +126,6 @@ import it.fast4x.riplay.utils.forcePlayAtIndex
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.formatAsTime
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -145,7 +141,6 @@ import it.fast4x.riplay.extensions.musicbrainz.MBMetadataHelper
 import it.fast4x.riplay.extensions.musicbrainz.MusicBrainz
 import it.fast4x.riplay.extensions.musicbrainz.repository.AlbumRepository
 import it.fast4x.riplay.services.playback.MediaLibraryServiceCallback
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.PullToRefreshBox
 import it.fast4x.riplay.ui.components.themed.ExternalLinksSection
 import it.fast4x.riplay.ui.components.themed.ExpandableQuotedText
@@ -163,7 +158,6 @@ import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.addToYtLikedSongs
 import it.fast4x.riplay.utils.addToYtPlaylist
 import it.fast4x.riplay.utils.cleanWikipediaText
-import it.fast4x.riplay.utils.globalContext
 import it.fast4x.riplay.utils.mediaItemSetLiked
 import it.fast4x.riplay.utils.isPrimaryAction
 import it.fast4x.riplay.utils.YouTubeSyncQueue
@@ -706,11 +700,11 @@ fun AlbumDetails(
 
                                     AutoResizeText(
                                         text = cleanPrefix(album?.title ?: ""),
-                                        style = typography().l.semiBold,
+                                        style = AtelierType.hero,
                                         fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                        fontWeight = typography().l.semiBold.fontWeight,
-                                        fontFamily = typography().l.semiBold.fontFamily,
-                                        color = typography().l.semiBold.color,
+                                        fontWeight = AtelierType.hero.fontWeight,
+                                        fontFamily = AtelierType.hero.fontFamily,
+                                        color = colorPalette().text,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.Center,
@@ -753,7 +747,7 @@ fun AlbumDetails(
                                         Loader()
                                         BasicText(
                                             text = stringResource(R.string.info_wait_it_may_take_a_few_minutes),
-                                            style = typography().xs.medium,
+                                            style = AtelierType.caption.copy(color = colorPalette().text),
                                             maxLines = 1,
                                             modifier = Modifier
 
@@ -765,7 +759,7 @@ fun AlbumDetails(
 //                                            )
 //                                            BasicText(
 //                                                text = stringResource(R.string.info_wait_it_may_take_a_few_minutes),
-//                                                style = typography().xs.medium,
+//                                                style = AtelierType.caption,
 //                                                maxLines = 1,
 //                                                modifier = Modifier
 //
@@ -791,7 +785,7 @@ fun AlbumDetails(
                                         text = "${album?.year} - " + songs.size.toString() + " "
                                                 + stringResource(R.string.songs)
                                                 + " - " + formatAsTime(totalPlayTimes),
-                                        style = typography().xs.medium,
+                                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                                         maxLines = 1
                                     )
                                 }
@@ -1171,7 +1165,7 @@ fun AlbumDetails(
                                                 Text(
                                                     text = stringResource(R.string.title_keywords),
                                                     color = colorPalette().text,
-                                                    style =  typography().xs.semiBold,
+                                                    style = AtelierType.cardTitle,
                                                 )
 
                                                 KeywordChips(keywords)
@@ -1187,7 +1181,7 @@ fun AlbumDetails(
                                             Text(
                                                 text = stringResource(R.string.title_external_links),
                                                 color = colorPalette().text,
-                                                style = typography().xs.semiBold,
+                                                style = AtelierType.cardTitle,
                                             )
                                             ExternalLinksSection(album?.links)
                                         }
@@ -1202,11 +1196,11 @@ fun AlbumDetails(
                                             Text(
                                                 text = stringResource(R.string.information),
                                                 color = colorPalette().text,
-                                                style = typography().xs.semiBold,
+                                                style = AtelierType.cardTitle,
                                             )
                                             ExpandableQuotedText(
                                                 text = albumInfo,
-                                                style = typography().xxs.secondary.align(TextAlign.Justify),
+                                                style = AtelierType.label.copy(textAlign = TextAlign.Justify, color = colorPalette().textSecondary),
                                             )
                                         }
                                     }
@@ -1254,7 +1248,7 @@ fun AlbumDetails(
                                     thumbnailContent = {
                                         BasicText(
                                             text = "${index + 1}",
-                                            style = typography().s.semiBold.center.color(
+                                            style = AtelierType.cardTitle.copy(color = colorPalette().text).center.color(
                                                 colorPalette().textDisabled
                                             ),
                                             maxLines = 1,
@@ -1335,7 +1329,7 @@ fun AlbumDetails(
                             Title(title = stringResource(R.string.album_alternative_versions),)
 //                            BasicText(
 //                                text = stringResource(R.string.album_alternative_versions),
-//                                style = typography().m.semiBold,
+//                                style = AtelierType.section.copy(color = colorPalette().text),
 //                                maxLines = 1,
 //                                modifier = Modifier
 //                                    .padding(all = 16.dp)

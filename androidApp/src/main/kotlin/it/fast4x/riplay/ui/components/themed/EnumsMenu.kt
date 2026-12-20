@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,12 +29,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.enums.GenericMenuItem
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.drawCircle
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun EnumsMenu(
@@ -56,14 +55,14 @@ fun EnumsMenu(
     ) {
         BasicText(
             text = title,
-            style = typography().s.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             modifier = Modifier
                 .padding(vertical = 8.dp, horizontal = 24.dp)
         )
         if (titleSecondary != null) {
             BasicText(
                 text = titleSecondary,
-                style = typography().xxs.semiBold,
+                style = AtelierType.label.copy(color = colorPalette().text),
                 modifier = Modifier
                     .padding(vertical = 8.dp, horizontal = 24.dp)
             )
@@ -130,7 +129,7 @@ fun EnumsMenu(
 
                     BasicText(
                         text = valueText(value),
-                        style = typography().xs.medium
+                        style = AtelierType.body.copy(color = colorPalette().text)
                     )
                 }
             }

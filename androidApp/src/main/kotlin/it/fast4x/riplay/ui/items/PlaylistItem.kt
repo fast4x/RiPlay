@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,14 +18,12 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -46,11 +46,7 @@ import it.fast4x.riplay.ui.styling.shimmer
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.utils.checkFileExists
-import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.ui.styling.youtubeItemTintColor
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +55,6 @@ import kotlinx.coroutines.flow.map
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import timber.log.Timber
 
 private val quadrantAlignments = listOf(
@@ -553,7 +548,7 @@ fun PlaylistItem(
             if (showSongsCount && songCountText != null) {
                 BasicText(
                     text = songCountText,
-                    style = typography().xxs.medium.color(colorPalette.onOverlay),
+                    style = AtelierType.caption.copy(color = colorPalette.onOverlay),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -572,7 +567,7 @@ fun PlaylistItem(
             if (showName && cleanName != null) {
                 BasicText(
                     text = cleanName,
-                    style = typography().xs.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette.text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -583,7 +578,7 @@ fun PlaylistItem(
             channelName?.let {
                 BasicText(
                     text = it,
-                    style = typography().xs.semiBold.secondary,
+                    style = AtelierType.label.copy(color = colorPalette.textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -723,7 +718,7 @@ fun PlaylistItem(
                 songCount?.let {
                     BasicText(
                         text = "$songCount",
-                        style = typography().xxs.medium.color(colorPalette().onOverlay),
+                        style = AtelierType.caption.copy(color = colorPalette().onOverlay),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -747,7 +742,7 @@ fun PlaylistItem(
                     BasicText(
                         //text = name.substringAfter(PINNED_PREFIX) ?: "",
                         text = cleanPrefix(name),
-                        style = typography().xs.semiBold,
+                        style = AtelierType.cardTitle.copy(color = colorPalette.text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -758,7 +753,7 @@ fun PlaylistItem(
             channelName?.let {
                 BasicText(
                     text = channelName,
-                    style = typography().xs.semiBold.secondary,
+                    style = AtelierType.label.copy(color = colorPalette.textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

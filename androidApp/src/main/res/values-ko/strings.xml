@@ -1245,14 +1245,14 @@
     <string name="home_section_home">Home</string>
     <string name="home_section_for_you">For You</string>
     <string name="home_section_other">Other</string>
-    <string name="title_network">NETWORK</string>
+    <string name="title_network">Network</string>
     <string name="dns_none">None</string>
     <string name="dns_google_public_dns">Google Public Dns</string>
     <string name="dns_cloudflare_public_dns">Cloudflare Public Dns</string>
     <string name="dns_opendns_public_dns">OpenDns Public Dns</string>
     <string name="dns_adguard_public_dns">AdGuard Public Dns</string>
     <string name="dns_custom_dns">Custom Dns</string>
-    <string name="title_music_identifier">MUSIC IDENTIFIER</string>
+    <string name="title_music_identifier">Music identifier</string>
     <string name="enable_music_identifier">Enable Music Identifier</string>
     <string name="api_key">Api key</string>
     <string name="if_empty_system_api_key_will_be_used">If empty, system api key will be used</string>

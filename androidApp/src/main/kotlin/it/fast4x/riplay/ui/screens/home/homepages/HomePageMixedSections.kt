@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.screens.home.homepages
 
+import androidx.compose.ui.text.style.TextAlign
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.Image
@@ -51,7 +55,6 @@ import it.fast4x.environment.requests.HomePage
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.EXPLICIT_PREFIX
-import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.data.models.Blacklist
 import it.fast4x.riplay.data.models.PlaylistPreview
@@ -81,11 +84,6 @@ import it.fast4x.riplay.ui.items.PlaylistItem
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.items.VideoItem
 import it.fast4x.riplay.ui.styling.Dimensions
-import it.fast4x.riplay.ui.styling.bold
-import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.asVideoMediaItem
@@ -95,9 +93,7 @@ import it.fast4x.riplay.utils.playOnline
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.isBlacklisted
 import it.fast4x.riplay.enums.BlacklistType
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
@@ -239,7 +235,7 @@ fun HomePageMixedSections(
                     PlayEventsType.LastPlayed -> stringResource(R.string.by_last_played_song)
                     PlayEventsType.CasualPlayed -> stringResource(R.string.by_casual_played_song)
                 },
-                style = typography().xxs.secondary,
+                style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
@@ -247,7 +243,7 @@ fun HomePageMixedSections(
 
 
             val density = LocalDensity.current
-            val fontSize = typography().xs.semiBold.fontSize
+            val fontSize = AtelierType.label.fontSize
             val textHeightDp = with(density) { fontSize.toDp() } * 2.5f
             val singleRowHeight = songThumbnailSizeDp + (Dimensions.itemsVerticalPadding * 2) + (textHeightDp * .2f)
             val totalGridHeight = singleRowHeight * (if (relatedInit != null) 3 else 1)
@@ -419,7 +415,7 @@ fun HomePageMixedSections(
 
                     BasicText(
                         text = stringResource(R.string.new_albums_of_your_artists),
-                        style = typography().l.semiBold,
+                        style = AtelierType.section.copy(color = colorPalette().text),
                         modifier = sectionTextModifier
                     )
 
@@ -477,7 +473,7 @@ fun HomePageMixedSections(
             relatedInit?.albums?.let { albums ->
                 BasicText(
                     text = stringResource(R.string.related_albums),
-                    style = typography().l.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = sectionTextModifier
                 )
 
@@ -504,7 +500,7 @@ fun HomePageMixedSections(
             relatedInit?.artists?.let { artists ->
                 BasicText(
                     text = stringResource(R.string.similar_artists),
-                    style = typography().l.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = sectionTextModifier
                 )
 
@@ -531,7 +527,7 @@ fun HomePageMixedSections(
             relatedInit?.playlists?.let { playlists ->
                 BasicText(
                     text = stringResource(R.string.playlists_you_might_like),
-                    style = typography().l.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .padding(top = 24.dp, bottom = 8.dp)
@@ -735,7 +731,7 @@ fun MoodAndGenresPart(
                 if (playlists.isNotEmpty()) {
                     BasicText(
                         text = stringResource(R.string.monthly_playlists),
-                        style = typography().l.semiBold,
+                        style = AtelierType.section.copy(color = colorPalette().text),
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
                             .padding(top = 24.dp, bottom = 8.dp)
@@ -798,7 +794,7 @@ fun MoodAndGenresPart(
                     /*
                        BasicText(
                            text = stringResource(R.string.playlists),
-                           style = typography().l.semiBold,
+                           style = AtelierType.section.copy(color = colorPalette().text),
                            modifier = Modifier
                                .padding(horizontal = 16.dp)
                                .padding(top = 24.dp, bottom = 8.dp)
@@ -829,7 +825,7 @@ fun MoodAndGenresPart(
                     if (songs.isNotEmpty()) {
                         BasicText(
                             text = stringResource(R.string.chart_top_songs),
-                            style = typography().l.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
                                 .padding(top = 24.dp, bottom = 8.dp)
@@ -861,7 +857,7 @@ fun MoodAndGenresPart(
                                 ) {
                                     BasicText(
                                         text = "${index + 1}",
-                                        style = typography().l.bold.center.color(
+                                        style = AtelierType.section.copy(textAlign = TextAlign.Center, color = 
                                             colorPalette().text
                                         ),
                                         maxLines = 1,
@@ -893,7 +889,7 @@ fun MoodAndGenresPart(
                     if (artists.isNotEmpty()) {
                         BasicText(
                             text = stringResource(R.string.chart_top_artists),
-                            style = typography().l.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
                                 .padding(top = 24.dp, bottom = 8.dp)
@@ -919,7 +915,7 @@ fun MoodAndGenresPart(
                                 ) {
                                     BasicText(
                                         text = "${index + 1}",
-                                        style = typography().l.bold.center.color(
+                                        style = AtelierType.section.copy(textAlign = TextAlign.Center, color = 
                                             colorPalette().text
                                         ),
                                         maxLines = 1,
@@ -983,7 +979,7 @@ fun ForYouPart(
 
                 BasicText(
                     text = it.title,
-                    style = typography().l.semiBold.color(colorPalette().text),
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .padding(vertical = 4.dp)
@@ -1084,7 +1080,7 @@ fun ForYouPart(
 //                if (!isYouTubeLoggedIn())
 //                    BasicText(
 //                        text = "Log in to your YTM account for more content",
-//                        style = typography().xs.center,
+//                        style = AtelierType.body.copy(color = colorPalette().text).center,
 //                        maxLines = 2,
 //                        overflow = TextOverflow.Ellipsis,
 //                        modifier = Modifier
@@ -1133,7 +1129,7 @@ fun ForYouPart(
 //        relatedPageResult?.exceptionOrNull()?.let {
 //            BasicText(
 //                text = stringResource(R.string.page_not_been_loaded),
-//                style = typography().s.secondary.center,
+//                style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary).center,
 //                modifier = Modifier
 //                    .align(Alignment.CenterHorizontally)
 //                    .padding(all = 16.dp)

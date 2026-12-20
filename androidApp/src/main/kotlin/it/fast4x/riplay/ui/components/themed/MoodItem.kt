@@ -1,5 +1,13 @@
 package it.fast4x.riplay.ui.components.themed
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,10 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.environment.Environment
 import it.fast4x.riplay.LocalAppearanceSettingsManager
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.ui.styling.shimmer
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun MoodItemColored(
@@ -40,51 +45,25 @@ fun MoodItemColored(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val appearanceSettingsManager = LocalAppearanceSettingsManager.current
-    val appearanceSettings = appearanceSettingsManager.activeSettings.collectAsStateWithLifecycle().value
-
-    val thumbnailRoundness = appearanceSettings.thumbnailRoundness
-
-    val moodColor by remember { derivedStateOf { Color(mood.stripeColor) } }
-
-    Column (
-        verticalArrangement = Arrangement.SpaceAround,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(5.dp)
-            .clip(thumbnailRoundness.shape())
+    val shape = RoundedCornerShape(atelierShapes().artwork)
+    Box(
+        modifier = modifier
+            .width(160.dp)
+            .height(50.dp)
+            .clip(shape)
+            .background(colorPalette().background1)
+            .border(1.dp, colorPalette().text.copy(alpha = 0.08f), shape)
             .clickable { onClick() }
-
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Row(
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .background(color = moodColor)
-                .padding(start = 10.dp)
-                .fillMaxHeight(0.9f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .requiredWidth(150.dp)
-                    .background(color = colorPalette().background4)
-                    .fillMaxSize()
-            ) {
-
-                BasicText(
-                    text = mood.title,
-                    style = TextStyle(
-                        color = colorPalette().text,
-                        fontStyle = typography().xs.semiBold.fontStyle,
-                        fontWeight = typography().xs.semiBold.fontWeight
-                    ),
-                    modifier = Modifier.padding(horizontal = 10.dp).align(Alignment.CenterStart),
-                    maxLines = 2,
-
-                    )
-            }
-        }
+        BasicText(
+            text = mood.title,
+            style = AtelierType.label.copy(color = colorPalette().text),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -137,8 +116,8 @@ fun MoodGridItemColored(
                         text = mood.title,
                         style = TextStyle(
                             color = colorPalette().text,
-                            fontStyle = typography().xs.semiBold.fontStyle,
-                            fontWeight = typography().xs.semiBold.fontWeight
+                            fontStyle = AtelierType.cardTitle.fontStyle,
+                            fontWeight = AtelierType.cardTitle.fontWeight
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp)
                             .align(Alignment.CenterStart),
@@ -184,9 +163,9 @@ fun MoodItem(
                 text = mood.title,
                 style =  TextStyle(
                     color = colorPalette().text,
-                    fontStyle = typography().xs.semiBold.fontStyle,
-                    fontWeight = typography().xs.semiBold.fontWeight
-                ), //typography().xs.semiBold,
+                    fontStyle = AtelierType.cardTitle.fontStyle,
+                    fontWeight = AtelierType.cardTitle.fontWeight
+                ), //AtelierType.cardTitle.copy(color = colorPalette().text),
                 modifier = Modifier.padding(start = 4.dp),
                 maxLines = 1,
 
@@ -230,9 +209,9 @@ fun MoodGridItem(
                 text = mood.title,
                 style = TextStyle(
                     color = colorPalette().text,
-                    fontStyle = typography().xxl.semiBold.fontStyle,
-                    fontWeight = typography().xxl.semiBold.fontWeight,
-                    fontFamily = typography().xxl.fontFamily,
+                    fontStyle = AtelierType.hero.fontStyle,
+                    fontWeight = AtelierType.hero.fontWeight,
+                    fontFamily = AtelierType.hero.fontFamily,
                     textAlign = TextAlign.Start
                 ),
                 modifier = modifier.padding(start = 4.dp),

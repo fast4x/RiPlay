@@ -172,7 +172,7 @@ abstract class DatabaseInitializer : RoomDatabase() {
         val DbCallback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SQLiteConnection) {
                 super.onCreate(db)
-                db.execSQL("INSERT OR IGNORE INTO `app_settings` (`id`, `activePresetId`, `settingsJson`) VALUES (1, 'aura', '{}')")
+                db.execSQL("INSERT OR IGNORE INTO `app_settings` (`id`, `activePresetId`, `settingsJson`) VALUES (1, 'atelier', '{}')")
             }
 
             override fun onOpen(db: SQLiteConnection) {
@@ -722,12 +722,12 @@ abstract class DatabaseInitializer : RoomDatabase() {
                     """
                     CREATE TABLE IF NOT EXISTS `app_settings` (
                         `id` INTEGER NOT NULL PRIMARY KEY,
-                        `activePresetId` TEXT NOT NULL DEFAULT 'aura'
+                        `activePresetId` TEXT NOT NULL DEFAULT 'atelier'
                     )
                     """.trimIndent()
                 )
 
-                db.execSQL("INSERT OR REPLACE INTO app_settings (id, activePresetId) VALUES (1, 'aura')")
+                db.execSQL("INSERT OR REPLACE INTO app_settings (id, activePresetId) VALUES (1, 'atelier')")
 
             } catch (e: Exception) {
                 println("Database From60To61Migration error ${e.stackTraceToString()}")

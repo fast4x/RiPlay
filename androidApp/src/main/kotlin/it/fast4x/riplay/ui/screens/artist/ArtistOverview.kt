@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.artist
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -84,7 +86,6 @@ import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.NavigationBarPosition
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.extensions.fastshare.FastShare
 import it.fast4x.riplay.data.models.Album
@@ -102,7 +103,6 @@ import it.fast4x.riplay.extensions.musicbrainz.MusicBrainz
 import it.fast4x.riplay.extensions.musicbrainz.repository.ArtistRepository
 import it.fast4x.riplay.services.playback.MediaLibraryServiceCallback
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
@@ -126,14 +126,11 @@ import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.addNext
-import it.fast4x.riplay.ui.styling.align
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.utils.enqueue
 import it.fast4x.riplay.utils.fadingEdge
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.ui.components.themed.ExternalLinksSection
 import it.fast4x.riplay.ui.components.themed.ExpandableQuotedText
 import it.fast4x.riplay.ui.components.themed.HeaderAction
@@ -492,11 +489,11 @@ fun ArtistOverview(
 
                         AutoResizeText(
                             text = artistPage?.artist?.info?.name ?: "",
-                            style = typography().l.semiBold,
+                            style = AtelierType.hero,
                             fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                            fontWeight = typography().l.semiBold.fontWeight,
-                            fontFamily = typography().l.semiBold.fontFamily,
-                            color = typography().l.semiBold.color,
+                            fontWeight = AtelierType.hero.fontWeight,
+                            fontFamily = AtelierType.hero.fontFamily,
+                            color = colorPalette().text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
@@ -543,7 +540,7 @@ fun ArtistOverview(
                                     stringResource(R.string.artist_subscribers),
                                     it
                                 ),
-                                style = typography().xs.semiBold,
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                 maxLines = 1
                             )
                         }
@@ -790,7 +787,7 @@ fun ArtistOverview(
                                         Text(
                                             text = stringResource(R.string.title_keywords),
                                             color = colorPalette().text,
-                                            style =  typography().xs.semiBold,
+                                            style = AtelierType.cardTitle,
                                         )
 
                                         KeywordChips(keywords)
@@ -806,7 +803,7 @@ fun ArtistOverview(
                                     Text(
                                         text = stringResource(R.string.title_external_links),
                                         color = colorPalette().text,
-                                        style = typography().xs.semiBold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                     )
                                     ExternalLinksSection(artist?.links)
                                 }
@@ -821,11 +818,11 @@ fun ArtistOverview(
                                     Text(
                                         text = stringResource(R.string.title_bio),
                                         color = colorPalette().text,
-                                        style = typography().xs.semiBold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                     )
                                     ExpandableQuotedText(
                                         text = artistBio,
-                                        style = typography().xxs.secondary.align(TextAlign.Justify),
+                                        style = AtelierType.label.copy(textAlign = TextAlign.Justify, color = colorPalette().textSecondary),
                                     )
                                 }
                             }

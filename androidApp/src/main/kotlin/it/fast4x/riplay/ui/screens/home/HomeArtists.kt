@@ -1,8 +1,8 @@
 package it.fast4x.riplay.ui.screens.home
 
-import it.fast4x.riplay.data.icon
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.menuItem
-import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -14,11 +14,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -55,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import it.fast4x.riplay.extensions.persist.persistList
 import it.fast4x.environment.EnvironmentExt
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
@@ -69,7 +65,6 @@ import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.enums.SortOrder
-import it.fast4x.riplay.ui.components.ButtonsRow
 import it.fast4x.riplay.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import it.fast4x.riplay.ui.components.themed.HeaderInfo
 import it.fast4x.riplay.ui.components.themed.MultiFloatingActionsContainer
@@ -106,7 +101,6 @@ import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.importYTMSubscribedChannels
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.viewTypeToolbutton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -371,7 +365,7 @@ fun HomeArtists(
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = stringResource(R.string.no_artists),
-                                style = typography().m,
+                                style = AtelierType.section.copy(color = colorPalette().textSecondary),
                                 color = colorPalette().textSecondary
                             )
                         }

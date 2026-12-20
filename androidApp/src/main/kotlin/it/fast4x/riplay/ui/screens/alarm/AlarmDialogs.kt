@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.alarm
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.text.format.DateFormat
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -60,15 +62,10 @@ import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.components.themed.Switch
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
-import it.fast4x.riplay.ui.styling.align
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.delay
 
 // ------------------------------------------------------------------
@@ -143,7 +140,7 @@ fun AlarmEditorDialog(
     ) {
         BasicText(
             text = stringResource(if (isNew) R.string.alarm_add else R.string.alarm_edit),
-            style = typography().m.semiBold,
+            style = AtelierType.section.copy(color = colorPalette().text),
         )
 
         Spacer(Modifier.height(8.dp))
@@ -262,11 +259,11 @@ fun AlarmEditorDialog(
             ) {
                 BasicText(
                     text = stringResource(R.string.alarm_music),
-                    style = typography().s.medium
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text)
                 )
                 BasicText(
                     text = sourceName.ifBlank { stringResource(R.string.alarm_no_music) },
-                    style = typography().xxs.secondary,
+                    style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -289,7 +286,7 @@ fun AlarmEditorDialog(
             ) {
                 BasicText(
                     text = stringResource(R.string.shuffle),
-                    style = typography().s.medium,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier.weight(1f)
                 )
                 Box(
@@ -385,7 +382,7 @@ private fun AlarmChip(
 ) {
     BasicText(
         text = text,
-        style = typography().xxs.medium.copy(
+        style = AtelierType.caption.copy(
             color = if (selected) colorPalette().onAccent else colorPalette().text,
             textAlign = TextAlign.Center
         ),
@@ -471,7 +468,7 @@ fun AlarmSourcePickerDialog(
     ) {
         BasicText(
             text = stringResource(R.string.alarm_pick_title),
-            style = typography().m.semiBold
+            style = AtelierType.section.copy(color = colorPalette().text)
         )
 
         Spacer(Modifier.height(10.dp))
@@ -481,7 +478,7 @@ fun AlarmSourcePickerDialog(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
-            textStyle = typography().m.align(TextAlign.Start),
+            textStyle = AtelierType.body.copy(color = colorPalette().text, textAlign = TextAlign.Start),
             cursorBrush = SolidColor(colorPalette().text),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             decorationBox = { innerTextField ->
@@ -503,7 +500,7 @@ fun AlarmSourcePickerDialog(
                         if (query.isEmpty())
                             BasicText(
                                 text = stringResource(R.string.alarm_search_hint),
-                                style = typography().m.secondary,
+                                style = AtelierType.body.copy(color = colorPalette().textSecondary),
                                 maxLines = 1
                             )
                         innerTextField()
@@ -592,7 +589,7 @@ private fun SongPickerList(
     if (query.length < 2) {
         BasicText(
             text = stringResource(R.string.alarm_search_hint),
-            style = typography().m.secondary,
+            style = AtelierType.body.copy(color = colorPalette().textSecondary),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 32.dp)
@@ -605,7 +602,7 @@ private fun SongPickerList(
             item {
                 BasicText(
                     text = stringResource(R.string.library),
-                    style = typography().xs.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                 )
             }
@@ -636,7 +633,7 @@ private fun SongPickerList(
                 ) {
                     BasicText(
                         text = stringResource(R.string.online),
-                        style = typography().xs.semiBold
+                        style = AtelierType.cardTitle.copy(color = colorPalette().text)
                     )
                 }
             }
@@ -663,7 +660,7 @@ private fun SongPickerList(
             item {
                 BasicText(
                     text = stringResource(R.string.no_results_found),
-                    style = typography().m.secondary,
+                    style = AtelierType.body.copy(color = colorPalette().textSecondary),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 32.dp)
@@ -682,7 +679,7 @@ private fun PlaylistPickerList(
     if (playlists.isEmpty()) {
         BasicText(
             text = stringResource(R.string.alarm_no_playlists),
-            style = typography().m.secondary,
+            style = AtelierType.body.copy(color = colorPalette().textSecondary),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 32.dp)
@@ -722,14 +719,14 @@ private fun PlaylistPickerList(
                 ) {
                     BasicText(
                         text = cleanPrefix(preview.playlist.name),
-                        style = typography().m.medium,
+                        style = AtelierType.body.copy(color = colorPalette().text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     val songCountText = stringResource(R.string.songs)
                     BasicText(
                         text = "${preview.songCount} $songCountText",
-                        style = typography().xxs.secondary
+                        style = AtelierType.caption.copy(color = colorPalette().textSecondary)
                     )
                 }
             }
@@ -746,7 +743,7 @@ private fun AlbumPickerList(
     if (albums.isEmpty()) {
         BasicText(
             text = stringResource(R.string.alarm_no_albums),
-            style = typography().m.secondary,
+            style = AtelierType.body.copy(color = colorPalette().textSecondary),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 32.dp)
@@ -790,13 +787,13 @@ private fun AlbumPickerList(
                 ) {
                     BasicText(
                         text = cleanPrefix(album.title.orEmpty()),
-                        style = typography().m.medium,
+                        style = AtelierType.body.copy(color = colorPalette().text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     BasicText(
                         text = album.authorsText.orEmpty(),
-                        style = typography().xxs.secondary,
+                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

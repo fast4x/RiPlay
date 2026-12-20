@@ -105,7 +105,7 @@
     <string name="use_font_by_the_system">Käytä järjestelmän käyttämää fonttia</string>
     <string name="apply_font_padding">Lisää fontteihin täytettä</string>
     <string name="add_spacing_around_texts">Lisää tilaa tekstin ympärillä</string>
-    <string name="lockscreen">LUKITUSNÄYTTÖ</string>
+    <string name="lockscreen">Lukitusnäyttö</string>
     <string name="show_song_cover">Näytä kappaleen kansi</string>
     <string name="use_song_cover_on_lockscreen">Käytä soivan kappaleen kantta lukitusnäytön taustakuvana</string>
     <string name="cache">Välimuisti</string>
@@ -122,11 +122,11 @@
     <string name="restore">PALAUTA</string>
     <string name="restore_1">Palauta</string>
     <string name="import_the_database">Tuo tietokanta ulkoisesta tallennustilasta</string>
-    <string name="android_auto">ANDROID AUTO</string>
+    <string name="android_auto">Android auto</string>
     <string name="enable_unknown_sources">Muista ottaa käyttöön \"Tuntemattomat lähteet\" Android Auto:n kehittäjäasetuksista.</string>
     <string name="android_auto_1">Android Auto</string>
     <string name="enable_android_auto_support">Ota Android Auto -tuki käyttöön</string>
-    <string name="search_history">HAKUHISTORIA</string>
+    <string name="search_history">Hakuhistoria</string>
     <string name="pause_search_history">Keskeytä hakuhistoria</string>
     <string name="neither_save_new_searched_query">Ei tallenna uusia hakuja eikä näytä hakuhistoriaa</string>
     <string name="clear_search_history">Tyhjennä hakuhistoria</string>
@@ -214,8 +214,8 @@
     <string name="app_language">Sovelluksen kieli</string>
     <string name="in_alphabetical_order">Aakkosjärjestyksessä:</string>
     <string name="contributors">OSALLISTUJAT</string>
-    <string name="troubleshooting">ONGELMIEN SELVITTÄMINEN</string>
-    <string name="social">SOSIAALINEN</string>
+    <string name="troubleshooting">Ongelmien selvittäminen</string>
+    <string name="social">Sosiaalinen</string>
     <string name="english">englanti</string>
     <string name="italian">italia</string>
     <string name="czech">tšekki</string>
@@ -409,7 +409,7 @@
     <string name="this_folder_already_exists">Tämä kansio on jo olemassa.</string>
     <string name="are_you_sure_you_want_to_remove_this_folder_from_the_blacklist">Oletko varma, että haluat poistaa tämän kansion mustalta listalta?</string>
     <string name="player_appearance">Soittimen ulkonäkö</string>
-    <string name="player_action_bar">SOITTIMEN TOIMINTOPALKKI</string>
+    <string name="player_action_bar">Soittimen toimintopalkki</string>
     <string name="tab_data">Tiedot</string>
     <string name="tab_network">Local network</string>
     <string name="image_cache_max_size">Kuvien välimuistin enimmäiskoko</string>
@@ -419,7 +419,7 @@
     <string name="tab_miscellaneous">Sekalaiset</string>
     <string name="swipe_to_action">Pyyhkäisytoiminto</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Suorita toimintoja pyyhkäisemällä kappaletta vasemmalle tai oikealle</string>
-    <string name="smart_recommendations">ÄLYKKÄÄT SUOSITUKSET</string>
+    <string name="smart_recommendations">Älykkäät suositukset</string>
     <string name="smart_recommendations_number">Number of smart recommendations</string>
     <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">Poista pyyhkäisy alas -toiminto</string>
@@ -625,7 +625,7 @@
     <string name="cache_location_private">Yksityinen</string>
     <string name="cache_location_system">Järjestelmä</string>
     <string name="info_cannot_rename_a_monthly_or_piped_playlist">Cannot rename a monthly, online, YTM Liked or piped playlist</string>
-    <string name="debug">DEBUG</string>
+    <string name="debug">Debug</string>
     <string name="enable_log_debug">Ota vianetsintäloki käyttöön</string>
     <string name="if_enabled_create_a_log_file_to_highlight_errors">Jos käytössä, luo lokitiedoston virheiden löytämiseksi</string>
     <string name="copy_log_to_clipboard">Kopioi loki leikepöydälle</string>
@@ -639,7 +639,7 @@
     <string name="piped_connected_to_s">Yhdistetty kohteeseen %s</string>
     <string name="fake_audio_bar">Väärennetty aaltomuoto</string>
     <string name="copy_crash_log_to_clipboard">Kopioi kaatumisloki leikepöydälle</string>
-    <string name="title_backup_and_restore">VARMUUSKOPIOI JA PALAUTA</string>
+    <string name="title_backup_and_restore">Varmuuskopioi ja palauta</string>
     <string name="message_excluded_s_songs">Poisjätetty %s kappale(tta)</string>
     <string name="show_thumbnail">Näytä pienoiskuva</string>
     <string name="show_lyrics_thumbnail">Näytä pienoiskuva sanoituksille</string>
@@ -908,7 +908,7 @@
     <string name="resume_automatically_when_app_opens">Jatkaa toistoa automaattisesti, kun sovellus avataan</string>
     <string name="notificationPlayerFirstIcon">Ensimmäinen painike</string>
     <string name="notificationPlayerSecondIcon">Toinen painike</string>
-    <string name="notification_player">SOITIN ILMOITUSNÄYTÖSSÄ</string>
+    <string name="notification_player">Soitin ilmoitusnäytössä</string>
     <string name="repeat">Uudelleentoisto</string>
     <string name="original_lyrics">Alkuperäiset sanoitukset</string>
     <string name="translated_lyrics">Käännetyt sanoitukset</string>
@@ -926,7 +926,7 @@
     <string name="colored_bar">Väripalkki</string>
     <string name="about_developers_designers">Kehittäjät / Suunnittelijat</string>
     <string name="set_custom_value">Oma arvo</string>
-    <string name="title_youtube_music">YOUTUBE MUSIC</string>
+    <string name="title_youtube_music">Youtube music</string>
     <string name="enable_youtube_music_login">Ota You Tube Music -kirjautuminen käyttöön</string>
     <string name="show_cover_thumbnail_animation">Näytä kannen pienoiskuvan animaatio</string>
     <string name="cover_thumbnail_animation_type">Kansianimaation tyyli</string>
@@ -1245,14 +1245,14 @@
     <string name="home_section_home">Home</string>
     <string name="home_section_for_you">For You</string>
     <string name="home_section_other">Other</string>
-    <string name="title_network">NETWORK</string>
+    <string name="title_network">Network</string>
     <string name="dns_none">None</string>
     <string name="dns_google_public_dns">Google Public Dns</string>
     <string name="dns_cloudflare_public_dns">Cloudflare Public Dns</string>
     <string name="dns_opendns_public_dns">OpenDns Public Dns</string>
     <string name="dns_adguard_public_dns">AdGuard Public Dns</string>
     <string name="dns_custom_dns">Custom Dns</string>
-    <string name="title_music_identifier">MUSIC IDENTIFIER</string>
+    <string name="title_music_identifier">Music identifier</string>
     <string name="enable_music_identifier">Enable Music Identifier</string>
     <string name="api_key">Api key</string>
     <string name="if_empty_system_api_key_will_be_used">If empty, system api key will be used</string>

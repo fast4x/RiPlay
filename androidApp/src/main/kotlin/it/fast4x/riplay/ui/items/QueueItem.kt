@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,13 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.R
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.LocalAppearance
 import it.fast4x.riplay.ui.styling.favoritesOverlay
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.capitalized
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
@@ -76,7 +75,7 @@ fun QueueItem(
         ItemInfoContainer {
             Text(
                 text = title.capitalized(),
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle,
                 color = colorPalette().text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -156,7 +155,7 @@ fun QueueItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(
                     text = title,
-                    style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

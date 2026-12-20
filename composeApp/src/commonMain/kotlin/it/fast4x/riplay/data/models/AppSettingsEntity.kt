@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "app_settings")
 data class AppSettingsEntity(
     @PrimaryKey val id: Int = 1,
-    val activePresetId: String = "aura", // Il default
+    val activePresetId: String = "atelier", // Il default
     val settingsJson: String,
     val activeAppearanceJson: String
 )

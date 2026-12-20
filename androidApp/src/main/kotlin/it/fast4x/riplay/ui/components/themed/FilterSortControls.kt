@@ -1,5 +1,8 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,11 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 
 /** Voce del menu [ChoiceMenu]: valore + etichetta + icona. */
 data class ChoiceOption<T>(val value: T, val label: String, val iconId: Int)
@@ -56,9 +55,9 @@ fun ControlBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clip(getRoundnessShape())
-            .background(colorPalette().background1.copy(alpha = 0.5f))
-            .border(0.5.dp, colorPalette().textDisabled.copy(alpha = 0.5f), getRoundnessShape())
+            .clip(RoundedCornerShape(atelierShapes().card))
+            .background(colorPalette().background1)
+            .border(1.dp, colorPalette().text.copy(alpha = 0.08f), RoundedCornerShape(atelierShapes().card))
             .padding(horizontal = 8.dp, vertical = 6.dp),
         content = content
     )
@@ -84,7 +83,7 @@ fun ControlChip(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .height(36.dp)
-            .clip(getRoundnessShape())
+            .clip(RoundedCornerShape(atelierShapes().artworkSmall))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp)
     ) {
@@ -98,7 +97,7 @@ fun ControlChip(
         )
         Text(
             text = label,
-            style = typography().xs,
+            style = AtelierType.label,
             color = colorPalette().textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -130,7 +129,7 @@ fun <T> ChoiceMenu(
     ) {
         BasicText(
             text = title,
-            style = typography().s.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             modifier = Modifier.padding(vertical = 8.dp, horizontal = 24.dp)
         )
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -180,7 +179,7 @@ fun <T> ChoiceMenu(
                     )
                     BasicText(
                         text = option.label,
-                        style = typography().xs.medium.copy(
+                        style = AtelierType.body.copy(color = colorPalette().text).copy(
                             color = if (isSelected) colorPalette.accent else colorPalette.text
                         )
                     )

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -15,9 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,13 +33,10 @@ import it.fast4x.riplay.ui.components.themed.TextPlaceholder
 import it.fast4x.riplay.ui.components.themed.AiArtistBadge
 import it.fast4x.riplay.ui.styling.shimmer
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.ui.styling.youtubeItemTintColor
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun AlbumItem(
@@ -165,7 +162,7 @@ fun AlbumItem(
         ItemInfoContainer {
             BasicText(
                 text = cleanTitle,
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -182,7 +179,7 @@ fun AlbumItem(
                     ) {
                         BasicText(
                             text = it,
-                            style = typography().xs.semiBold.secondary,
+                            style = AtelierType.label.copy(color = colorPalette().textSecondary),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -197,7 +194,7 @@ fun AlbumItem(
 
             BasicText(
                 text = year ?: "",
-                style = typography().xxs.semiBold.secondary,
+                style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -256,7 +253,7 @@ fun AlbumItem(
         ItemInfoContainer {
             BasicText(
                 text = cleanPrefix(title ?: ""),
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 maxLines = 1, //if (alternative) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -269,7 +266,7 @@ fun AlbumItem(
                 authors?.let {
                     BasicText(
                         text = cleanPrefix(authors),
-                        style = typography().xs.semiBold.secondary,
+                        style = AtelierType.label.copy(color = colorPalette().textSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -282,7 +279,7 @@ fun AlbumItem(
 
             BasicText(
                 text = year ?: "",
-                style = typography().xxs.semiBold.secondary,
+                style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier

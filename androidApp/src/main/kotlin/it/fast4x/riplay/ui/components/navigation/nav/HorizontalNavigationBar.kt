@@ -1,10 +1,17 @@
 package it.fast4x.riplay.ui.components.navigation.nav
 
+import androidx.compose.ui.platform.LocalConfiguration
+
+import androidx.compose.runtime.key
+
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -48,7 +56,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +74,6 @@ import it.fast4x.riplay.ui.components.tv.tvStartupFocusDone
 import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.R
 import kotlinx.coroutines.android.awaitFrame
-import timber.log.Timber
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -91,14 +98,14 @@ class HorizontalNavigationBar(
     @Composable
     private fun addButton(button: Button, modifier: Modifier = Modifier) =
         buttonList.add {
-            Box(modifier) { button.Draw() }
+            Box(modifier = modifier, contentAlignment = Alignment.Center) { button.Draw() }
         }
 
     @SuppressLint("ComposableNaming")
     @Composable
     private fun addButton(index: Int, button: Button, modifier: Modifier = Modifier) =
         buttonList.add(index) {
-            Box(modifier) { button.Draw() }
+            Box(modifier = modifier, contentAlignment = Alignment.Center) { button.Draw() }
         }
 
     @Composable
@@ -139,7 +146,10 @@ class HorizontalNavigationBar(
             if (!visible) return@buttons
 
             val color by transition.animateColor(label = "") {
-                if (it == index) colorPalette().text else colorPalette().textDisabled
+                if (it == index) colorPalette().accent else colorPalette().textDisabled
+            }
+            val indicatorBackground by transition.animateColor(label = "") {
+                if (it == index) colorPalette().accent.copy(alpha = 0.16f) else Color.Transparent
             }
 
             val button: Button =
@@ -149,7 +159,9 @@ class HorizontalNavigationBar(
                     TextIconButton(text, iconId, color, 0.dp, Dimensions.navigationRailIconOffset * 3)
 
             var contentModifier = Modifier
-                .clip(getRoundnessShape())
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(atelierShapes().artworkSmall))
+                .background(indicatorBackground, RoundedCornerShape(atelierShapes().artworkSmall))
                 .tvFocusRing(shape = getRoundnessShape(), focusedScale = 1.06f)
             if (isTv && !tvFirstAttached) {
                 tvFirstAttached = true
@@ -204,9 +216,20 @@ class HorizontalNavigationBar(
         }
 
         val isNavbarBottom = NavigationBarPosition.Bottom.isCurrent()
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val scrollableTabs = screenWidth < 54.dp * buttonList.size
+    val tabScrollState = rememberScrollState()
+    val scrollStep = with(LocalDensity.current) { 84.dp.toPx() }
+        val navButtons = remember(tabIndex) { buttonList }
         val density = LocalDensity.current
         val bottomInset = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
         val topInset = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+        val atelierScale = atelierShapes()
+        val atelierBarShape = if (isNavbarBottom) {
+            RoundedCornerShape(topStart = atelierScale.card, topEnd = atelierScale.card)
+        } else {
+            RoundedCornerShape(bottomStart = atelierScale.card, bottomEnd = atelierScale.card)
+        }
 
         val contentPadding = if (isNavbarBottom) {
             PaddingValues(bottom = bottomInset)
@@ -219,7 +242,7 @@ class HorizontalNavigationBar(
             verticalArrangement = if (NavigationBarPosition.Bottom.isCurrent()) Arrangement.Bottom else Arrangement.Top,
             modifier = modifier
                 .fillMaxWidth()
-                .background(colorPalette().background1)
+                .background(colorPalette().background0)
         ) {
 
             // Definizione delle transizioni
@@ -249,10 +272,9 @@ class HorizontalNavigationBar(
                         .applyIf(isNavbarBottom) {
                             padding(contentPadding)
                         }
-                        .clip(getRoundnessShape())
-                        .background(colorPalette().background1)
+                        .clip(atelierBarShape)
+                        .background(colorPalette().background0).border(1.dp, colorPalette().text.copy(alpha = 0.08f), atelierBarShape)
                 ) {
-                    val scrollState = rememberScrollState()
 
                     if (UiType.ViMusic.isCurrent() && NavRoutes.home.isNotHere(navController))
                         BackButton().Draw()
@@ -268,50 +290,54 @@ class HorizontalNavigationBar(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxSize()
-                                .horizontalScroll(scrollState),
-                            content = { buttonList().forEach { it() } }
+                                .then(if (scrollableTabs) Modifier.horizontalScroll(tabScrollState) else Modifier)
+                                .then(if (scrollableTabs) Modifier.requiredWidth(84.dp * buttonList.size) else Modifier),
+                            content = { buttonList.forEachIndexed { idx, button -> key(idx) { Box(Modifier.weight(1f)) { button() } } } }
                         )
 
-                        // Sfumatura Sinistra
-                        if (scrollState.canScrollBackward) {
+                        // Affordance di scroll: sfumatura + chevron cliccabile
+                        if (scrollableTabs && tabScrollState.canScrollBackward) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterStart)
                                     .fillMaxHeight()
-                                    .width(24.dp)
+                                    .width(32.dp)
                                     .background(
                                         Brush.horizontalGradient(
-                                            colors = listOf(colorPalette().background1, Color.Transparent)
+                                            colors = listOf(colorPalette().background0, Color.Transparent)
                                         )
                                     )
+                                    .clickable { tabScrollState.dispatchRawDelta(-scrollStep) },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.chevron_back),
                                     contentDescription = "Scorri a sinistra",
                                     colorFilter = ColorFilter.tint(colorPalette().text),
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                         }
 
-                        // Sfumatura Destra
-                        if (scrollState.canScrollForward) {
+                        if (scrollableTabs && tabScrollState.canScrollForward) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
                                     .fillMaxHeight()
-                                    .width(24.dp)
+                                    .width(32.dp)
                                     .background(
                                         Brush.horizontalGradient(
-                                            colors = listOf(Color.Transparent, colorPalette().background1)
+                                            colors = listOf(Color.Transparent, colorPalette().background0)
                                         )
                                     )
+                                    .clickable { tabScrollState.dispatchRawDelta(scrollStep) },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.chevron_forward),
                                     contentDescription = "Scorri a destra",
                                     colorFilter = ColorFilter.tint(colorPalette().text),
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                         }

@@ -1288,7 +1288,7 @@ fun UiSettings(
                 }
 
             if (search.matchesAny(R.string.show, R.string.songs, R.string.favorites, R.string.my_playlist_top, R.string.on_device, R.string.disliked)) {
-            settingsGroupHeader(title = context.resources.getString(R.string.songs).uppercase())
+            settingsGroupHeader(title = context.resources.getString(R.string.songs))
 
 
             settingsGroupCard {
@@ -1356,7 +1356,7 @@ fun UiSettings(
             }
 
             if (search.matchesAny(R.string.show, R.string.playlists, R.string.pinned_playlists, R.string.monthly_playlists)) {
-            settingsGroupHeader(title = context.resources.getString(R.string.playlists).uppercase())
+            settingsGroupHeader(title = context.resources.getString(R.string.playlists))
 
 
             settingsGroupCard {
@@ -1395,7 +1395,7 @@ fun UiSettings(
             }
 
             if (search.matchesAny(R.string.monthly_playlists, R.string.enable_monthly_playlists_creation)) {
-            settingsGroupHeader(context.resources.getString(R.string.monthly_playlists).uppercase())
+            settingsGroupHeader(context.resources.getString(R.string.monthly_playlists))
 
 
             settingsGroupCard {

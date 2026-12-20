@@ -1,20 +1,19 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -37,7 +36,7 @@ fun KeywordChips(
                         text = keyword.split(" ").joinToString(" ") { word ->
                             word.replaceFirstChar { it.uppercase() }
                         },
-                        style = typography().xxs.semiBold
+                        style = AtelierType.label.copy(color = colorPalette().text)
                     )
                 },
                 colors = SuggestionChipDefaults.suggestionChipColors(

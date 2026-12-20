@@ -1,16 +1,22 @@
 package it.fast4x.riplay.ui.components.themed
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -27,9 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.environment.Environment
 import it.fast4x.riplay.LocalAppearanceSettingsManager
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import kotlin.random.Random
 
 @Composable
@@ -38,53 +42,25 @@ fun ChipItemColored(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val appearanceSettingsVieModel = LocalAppearanceSettingsManager.current
-    val appearanceSettings = appearanceSettingsVieModel.activeSettings.collectAsStateWithLifecycle().value
-
-    val thumbnailRoundness = appearanceSettings.thumbnailRoundness
-
-    val stripeColor = Color(255, Random.nextInt(256), Random.nextInt(256), Random.nextInt(256))
-
-    val chipColor by remember { derivedStateOf { stripeColor } }
-
-    Column (
-        verticalArrangement = Arrangement.SpaceAround,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(5.dp)
-            .clip(thumbnailRoundness.shape())
+    val shape = RoundedCornerShape(atelierShapes().artwork)
+    Box(
+        modifier = modifier
+            .width(160.dp)
+            .height(50.dp)
+            .clip(shape)
+            .background(colorPalette().background1)
+            .border(1.dp, colorPalette().text.copy(alpha = 0.08f), shape)
             .clickable { onClick() }
-
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Row(
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .background(color = chipColor)
-                .padding(start = 10.dp)
-                .fillMaxHeight(0.9f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .requiredWidth(150.dp)
-                    .background(color = colorPalette().background4)
-                    .fillMaxSize()
-            ) {
-
-                BasicText(
-                    text = chip.title,
-                    style = TextStyle(
-                        color = colorPalette().text,
-                        fontStyle = typography().xs.semiBold.fontStyle,
-                        fontWeight = typography().xs.semiBold.fontWeight
-                    ),
-                    modifier = Modifier.padding(horizontal = 10.dp).align(Alignment.CenterStart),
-                    maxLines = 2,
-
-                    )
-            }
-        }
+        BasicText(
+            text = chip.title,
+            style = AtelierType.label.copy(color = colorPalette().text),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -139,8 +115,8 @@ fun ChipGridItemColored(
                         text = chip.title,
                         style = TextStyle(
                             color = colorPalette().text,
-                            fontStyle = typography().xs.semiBold.fontStyle,
-                            fontWeight = typography().xs.semiBold.fontWeight
+                            fontStyle = AtelierType.cardTitle.copy(color = colorPalette().text).fontStyle,
+                            fontWeight = AtelierType.cardTitle.copy(color = colorPalette().text).fontWeight
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp)
                             .align(Alignment.CenterStart),

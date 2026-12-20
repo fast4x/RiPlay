@@ -122,7 +122,7 @@
     <string name="restore">恢复</string>
     <string name="restore_1">还原</string>
     <string name="import_the_database">从外部存储导入数据库</string>
-    <string name="android_auto">ANDROID AUTO</string>
+    <string name="android_auto">Android auto</string>
     <string name="enable_unknown_sources">记得在Android Auto的开发者设置中启用“未知来源”。</string>
     <string name="android_auto_1">Android Auto</string>
     <string name="enable_android_auto_support">启用Android Auto支持</string>
@@ -926,7 +926,7 @@
     <string name="colored_bar">彩色条</string>
     <string name="about_developers_designers">开发者 / 设计师</string>
     <string name="set_custom_value">自定义值</string>
-    <string name="title_youtube_music">YOUTUBE音乐</string>
+    <string name="title_youtube_music">Youtube音乐</string>
     <string name="enable_youtube_music_login">启用YouTube音乐登录</string>
     <string name="show_cover_thumbnail_animation">显示封面缩略图动画</string>
     <string name="cover_thumbnail_animation_type">封面动画类型</string>
@@ -1245,14 +1245,14 @@
     <string name="home_section_home">Home</string>
     <string name="home_section_for_you">For You</string>
     <string name="home_section_other">Other</string>
-    <string name="title_network">NETWORK</string>
+    <string name="title_network">Network</string>
     <string name="dns_none">None</string>
     <string name="dns_google_public_dns">Google Public Dns</string>
     <string name="dns_cloudflare_public_dns">Cloudflare Public Dns</string>
     <string name="dns_opendns_public_dns">OpenDns Public Dns</string>
     <string name="dns_adguard_public_dns">AdGuard Public Dns</string>
     <string name="dns_custom_dns">Custom Dns</string>
-    <string name="title_music_identifier">MUSIC IDENTIFIER</string>
+    <string name="title_music_identifier">Music identifier</string>
     <string name="enable_music_identifier">Enable Music Identifier</string>
     <string name="api_key">Api key</string>
     <string name="if_empty_system_api_key_will_be_used">If empty, system api key will be used</string>

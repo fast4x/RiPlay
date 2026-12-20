@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,9 +23,7 @@ import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 /**
  * Testo "citato" (tipicamente la bio Wikipedia dell'artista o la descrizione
@@ -53,7 +53,7 @@ fun ExpandableQuotedText(
         ) {
             BasicText(
                 text = "“",
-                style = typography().xxs.semiBold,
+                style = AtelierType.label.copy(color = colorPalette().text),
                 modifier = Modifier
                     .offset(y = (-8).dp)
                     .align(Alignment.Top)
@@ -75,7 +75,7 @@ fun ExpandableQuotedText(
 
             BasicText(
                 text = "„",
-                style = typography().xxs.semiBold,
+                style = AtelierType.label.copy(color = colorPalette().text),
                 modifier = Modifier
                     .offset(y = 4.dp)
                     .align(Alignment.Bottom)
@@ -89,7 +89,7 @@ fun ExpandableQuotedText(
                 text = stringResource(
                     if (expanded) R.string.read_less else R.string.read_more
                 ),
-                style = typography().xxs.semiBold.color(colorPalette().accent),
+                style = AtelierType.label.copy(color = colorPalette().text).color(colorPalette().accent),
                 modifier = Modifier
                     .padding(start = 24.dp)
                     .tvFocusRing(focusedScale = 1f)

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +18,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun IconInfo (
@@ -40,7 +41,7 @@ fun IconInfo (
             text = title,
             style = TextStyle(
                 color = colorPalette().text,
-                fontStyle = typography().l.fontStyle
+                fontStyle = AtelierType.hero.fontStyle
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

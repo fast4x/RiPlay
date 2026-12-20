@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,10 +25,8 @@ import it.fast4x.environment.utils.plus
 import it.fast4x.riplay.extensions.persist.persist
 import it.fast4x.riplay.ui.components.ShimmerHost
 import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.secondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import it.fast4x.riplay.utils.typography
 
 @ExperimentalAnimationApi
 @Composable
@@ -93,7 +95,7 @@ inline fun <T : Environment.Item> ItemsList(
                 item(key = "empty") {
                     BasicText(
                         text = emptyItemsText,
-                        style = typography().xs.secondary.center,
+                        style = AtelierType.body.copy(color = colorPalette().textSecondary).center,
                         modifier = Modifier
                             .padding(horizontal = 16.dp, vertical = 32.dp)
                             .fillMaxWidth()

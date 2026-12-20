@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.newreleases
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -46,10 +48,8 @@ import it.fast4x.riplay.ui.items.AlbumItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 
 @ExperimentalTextApi
@@ -180,7 +180,7 @@ fun NewAlbumsFromArtists(
                         ) {
                             BasicText(
                                 text = stringResource(R.string.there_are_no_new_releases_for_your_favorite_artists),
-                                style = typography().s.secondary.center,
+                                style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary).center,
                                 modifier = Modifier
                                     .align(Alignment.CenterHorizontally)
                                     .padding(all = 16.dp)

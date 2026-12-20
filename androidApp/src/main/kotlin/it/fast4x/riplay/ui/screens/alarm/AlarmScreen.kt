@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.alarm
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -56,11 +58,7 @@ import it.fast4x.riplay.ui.components.themed.SecondaryTextButton
 import it.fast4x.riplay.ui.components.themed.Switch
 import it.fast4x.riplay.ui.components.themed.ValueSelectorDialog
 import it.fast4x.riplay.ui.styling.Dimensions
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -162,7 +160,7 @@ private fun AlarmContent(
 
                         BasicText(
                             text = stringResource(R.string.alarm_subtitle),
-                            style = typography().xxs.secondary,
+                            style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -288,20 +286,20 @@ private fun AlarmRow(
         ) {
             BasicText(
                 text = alarm.timeLabel,
-                style = typography().l.semiBold.copy(
+                style = AtelierType.section.copy(
                     color = if (alarm.enabled) colorPalette().text else colorPalette().textDisabled
                 )
             )
             BasicText(
                 text = alarm.repeatDescription(),
-                style = typography().xxs.secondary,
+                style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (alarm.sourceName.isNotBlank()) {
                 BasicText(
                     text = alarm.sourceName,
-                    style = typography().xxs.secondary,
+                    style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -358,11 +356,11 @@ private fun AlarmOptionsSection(
             ) {
                 BasicText(
                     text = stringResource(R.string.alarm_fade_in),
-                    style = typography().s.medium
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text)
                 )
                 BasicText(
                     text = stringResource(R.string.alarm_fade_in_desc),
-                    style = typography().xxs.secondary
+                    style = AtelierType.caption.copy(color = colorPalette().textSecondary)
                 )
             }
             Box(
@@ -388,11 +386,11 @@ private fun AlarmOptionsSection(
             ) {
                 BasicText(
                     text = stringResource(R.string.alarm_auto_stop),
-                    style = typography().s.medium
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text)
                 )
                 BasicText(
                     text = stringResource(R.string.alarm_auto_stop_desc),
-                    style = typography().xxs.secondary
+                    style = AtelierType.caption.copy(color = colorPalette().textSecondary)
                 )
             }
 
@@ -423,7 +421,7 @@ private fun AlarmExactPermissionHint() {
     ) {
         BasicText(
             text = stringResource(R.string.alarm_exact_permission_hint),
-            style = typography().xxs.secondary
+            style = AtelierType.caption.copy(color = colorPalette().textSecondary)
         )
         Spacer(Modifier.height(6.dp))
         SecondaryTextButton(

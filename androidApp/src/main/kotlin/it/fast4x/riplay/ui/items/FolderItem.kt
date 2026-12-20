@@ -1,12 +1,12 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -22,10 +22,7 @@ import androidx.media3.common.util.UnstableApi
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.ondevice.Folder
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
-import it.fast4x.riplay.ui.styling.secondary
 
 @UnstableApi
 @Composable
@@ -69,7 +66,7 @@ fun FolderItem(
         ItemInfoContainer {
             BasicText(
                 text = folder.name,
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -78,7 +75,7 @@ fun FolderItem(
 
             BasicText(
                 text = noteOrPath,
-                style = typography().xxxs.secondary,
+                style = AtelierType.overline.copy(color = colorPalette().textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -124,7 +121,7 @@ fun FolderItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(
                     text = folder.name,
-                    style = typography().xs.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -135,7 +132,7 @@ fun FolderItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
                         text = folder.note ?: folder.fullPath,
-                        style = typography().xxxs.secondary,
+                        style = AtelierType.overline.copy(color = colorPalette().textSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier

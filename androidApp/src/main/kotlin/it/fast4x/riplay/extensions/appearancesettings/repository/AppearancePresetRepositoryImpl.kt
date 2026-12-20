@@ -515,6 +515,18 @@ class AppearancePresetRepositoryImpl(
                 source = PresetSource.BUILTIN,
                 settings = AppearanceSettings.Studio.withCarouselAction()
             ),
+            AppearancePreset(
+                id = "atelier",
+                name = "Atelier",
+                imageRes = R.drawable.theme_preview_studio,
+                author = "RiPlay",
+                description = "Graphite and amber, circle play button, thin timeline, heavy shapes.",
+                tags = listOf("dark", "amber", "editorial", "signature"),
+                version = "1.0.0",
+                source = PresetSource.BUILTIN,
+                settings = AppearanceSettings.Atelier.withCarouselAction()
+            ),
+
         )
 
         private fun gzip(bytes: ByteArray): ByteArray {

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 
 import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
@@ -31,19 +33,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.shimmer
-import it.fast4x.riplay.ui.styling.bold
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.NavRoutes
-import it.fast4x.riplay.utils.typography
 import kotlin.random.Random
 
 @Composable
@@ -58,7 +55,7 @@ fun Header(
         titleContent = {
             BasicText(
                 text = title,
-                style = typography().xxl.medium,
+                style = AtelierType.hero.copy(color = colorPalette().text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.applyIf(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
@@ -111,7 +108,7 @@ fun HeaderPlaceholder(
         ) {
             BasicText(
                 text = "",
-                style = typography().xxl.medium,
+                style = AtelierType.hero.copy(color = colorPalette().text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -193,8 +190,9 @@ fun HeaderWithIcon (
             BasicText(
                 text = title,
                 style = TextStyle(
-                    fontSize = typography().xxl.bold.fontSize,
-                    fontWeight = typography().xxl.bold.fontWeight,
+                    fontSize = AtelierType.hero.fontSize,
+                    fontWeight = AtelierType.hero.fontWeight,
+                    fontFamily = AtelierType.hero.fontFamily,
                     color = colorPalette().text,
                     textAlign = if (UiType.ViMusic.isNotCurrent()) TextAlign.Center else TextAlign.End
 
@@ -228,7 +226,7 @@ fun HalfHeader(
         titleContent = {
             BasicText(
                 text = title,
-                style = typography().xxl.medium,
+                style = AtelierType.hero.copy(color = colorPalette().text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -278,9 +276,10 @@ fun HeaderInfo (
         text = title,
         style = TextStyle(
             color = colorPalette().textSecondary,
-            fontStyle = typography().xxxs.semiBold.fontStyle,
-            fontWeight = typography().xxxs.semiBold.fontWeight,
-            fontSize = typography().xxxs.semiBold.fontSize
+            fontStyle = AtelierType.caption.fontStyle,
+            fontWeight = AtelierType.caption.fontWeight,
+            fontSize = AtelierType.caption.fontSize
+            ,fontFamily = AtelierType.caption.fontFamily
         ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

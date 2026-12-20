@@ -122,7 +122,7 @@
     <string name="restore">還原</string>
     <string name="restore_1">還原</string>
     <string name="import_the_database">從外部空間匯入資料</string>
-    <string name="android_auto">ANDROID AUTO</string>
+    <string name="android_auto">Android auto</string>
     <string name="enable_unknown_sources">記得在Android Auto的開發者設定中啟用\"未知來源\".</string>
     <string name="android_auto_1">Android Auto</string>
     <string name="enable_android_auto_support">啟用Android Auto支援</string>
@@ -908,7 +908,7 @@
     <string name="resume_automatically_when_app_opens">Resume Playback automatically when the app is opened</string>
     <string name="notificationPlayerFirstIcon">第一個按鈕</string>
     <string name="notificationPlayerSecondIcon">第二個按鈕</string>
-    <string name="notification_player">NOTIFICATION PLAYER</string>
+    <string name="notification_player">Notification player</string>
     <string name="repeat">重複</string>
     <string name="original_lyrics">歌詞原文</string>
     <string name="translated_lyrics">已翻譯的歌詞</string>
@@ -926,7 +926,7 @@
     <string name="colored_bar">Colored bar</string>
     <string name="about_developers_designers">開發者 / 設計師</string>
     <string name="set_custom_value">Custom value</string>
-    <string name="title_youtube_music">YOUTUBE MUSIC</string>
+    <string name="title_youtube_music">Youtube music</string>
     <string name="enable_youtube_music_login">啟用 YouTube Music 登入</string>
     <string name="show_cover_thumbnail_animation">Show cover thumbnail animation</string>
     <string name="cover_thumbnail_animation_type">Cover animation type</string>
@@ -1245,14 +1245,14 @@
     <string name="home_section_home">Home</string>
     <string name="home_section_for_you">For You</string>
     <string name="home_section_other">Other</string>
-    <string name="title_network">NETWORK</string>
+    <string name="title_network">Network</string>
     <string name="dns_none">None</string>
     <string name="dns_google_public_dns">Google Public Dns</string>
     <string name="dns_cloudflare_public_dns">Cloudflare Public Dns</string>
     <string name="dns_opendns_public_dns">OpenDns Public Dns</string>
     <string name="dns_adguard_public_dns">AdGuard Public Dns</string>
     <string name="dns_custom_dns">Custom Dns</string>
-    <string name="title_music_identifier">MUSIC IDENTIFIER</string>
+    <string name="title_music_identifier">Music identifier</string>
     <string name="enable_music_identifier">Enable Music Identifier</string>
     <string name="api_key">Api key</string>
     <string name="if_empty_system_api_key_will_be_used">If empty, system api key will be used</string>

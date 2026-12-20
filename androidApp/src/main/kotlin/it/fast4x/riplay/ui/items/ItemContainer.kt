@@ -29,7 +29,7 @@ inline fun ItemContainer(
             horizontalAlignment = horizontalAlignment,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
-                .padding(vertical = Dimensions.itemsVerticalPadding, horizontal = 16.dp)
+                .padding(vertical = Dimensions.itemsVerticalPadding, horizontal = 20.dp)
                 .width(thumbnailSizeDp)
         ) {
             content()
@@ -39,7 +39,7 @@ inline fun ItemContainer(
             verticalAlignment = verticalAlignment,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
-                .padding(vertical = Dimensions.itemsVerticalPadding, horizontal = 16.dp)
+                .padding(vertical = Dimensions.itemsVerticalPadding, horizontal = 20.dp)
                 .fillMaxWidth()
         ) {
             content()
@@ -55,7 +55,7 @@ inline fun ItemInfoContainer(
 ) {
     Column(
         horizontalAlignment = horizontalAlignment,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier,
         content = content
     )

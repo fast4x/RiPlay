@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,10 +41,7 @@ import it.fast4x.riplay.extensions.zoundhub.ZoundHubClient
 import it.fast4x.zoundhub.ZoundHubCatalogState
 import it.fast4x.zoundhub.ZoundHubMatch
 import it.fast4x.zoundhub.ZoundHubService
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -167,7 +166,7 @@ private fun AiInfoRow(label: String, value: String) {
     ) {
         BasicText(
             text = label,
-            style = typography().xs.semiBold.secondary,
+            style = AtelierType.label.copy(color = colorPalette().textSecondary),
             modifier = Modifier.weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -175,7 +174,7 @@ private fun AiInfoRow(label: String, value: String) {
         Spacer(modifier = Modifier.width(8.dp))
         BasicText(
             text = value,
-            style = typography().xs.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -209,7 +208,7 @@ fun AiInfoDialog(
     DefaultDialog(onDismiss = onDismiss) {
         BasicText(
             text = stringResource(R.string.zoundhub_dialog_title),
-            style = typography().m.semiBold,
+            style = AtelierType.section.copy(color = colorPalette().text),
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
 
@@ -217,7 +216,7 @@ fun AiInfoDialog(
 
         BasicText(
             text = "\uD83E\uDD16 ${artist.name}",
-            style = typography().l.semiBold.copy(color = AiBadgeColor),
+            style = AtelierType.section.copy(color = colorPalette().text).copy(color = AiBadgeColor),
             modifier = Modifier.align(Alignment.CenterHorizontally),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -268,7 +267,7 @@ fun AiInfoDialog(
                     formatSimilarity(match.similarity),
                     artist.name
                 ),
-                style = typography().xxs.secondary,
+                style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
@@ -277,7 +276,7 @@ fun AiInfoDialog(
 
         BasicText(
             text = stringResource(R.string.zoundhub_dialog_propagated),
-            style = typography().xxs.secondary,
+            style = AtelierType.caption.copy(color = colorPalette().textSecondary),
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
@@ -285,7 +284,7 @@ fun AiInfoDialog(
 
         BasicText(
             text = stringResource(R.string.zoundhub_dialog_source),
-            style = typography().xxs.secondary,
+            style = AtelierType.caption.copy(color = colorPalette().textSecondary),
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
@@ -297,7 +296,7 @@ fun AiInfoDialog(
         ) {
             BasicText(
                 text = stringResource(R.string.zoundhub_open_page),
-                style = typography().xs.semiBold.copy(color = colorPalette().accent)
+                style = AtelierType.cardTitle.copy(color = colorPalette().text).copy(color = colorPalette().accent)
             )
         }
     }
@@ -452,7 +451,7 @@ fun ZoundHubArtistSection(match: ZoundHubMatch, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
         BasicText(
             text = stringResource(R.string.zoundhub_section_title),
-            style = typography().xs.semiBold.copy(color = colorPalette().text)
+            style = AtelierType.cardTitle.copy(color = colorPalette().text).copy(color = colorPalette().text)
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -466,7 +465,7 @@ fun ZoundHubArtistSection(match: ZoundHubMatch, modifier: Modifier = Modifier) {
             artist.rating?.let {
                 BasicText(
                     text = "\u2605 $it / 5",
-                    style = typography().xxs.semiBold.copy(color = Color(0xFFFFC107)),
+                    style = AtelierType.label.copy(color = colorPalette().text).copy(color = Color(0xFFFFC107)),
                     maxLines = 1
                 )
             }
@@ -474,7 +473,7 @@ fun ZoundHubArtistSection(match: ZoundHubMatch, modifier: Modifier = Modifier) {
             artist.shScore?.let {
                 BasicText(
                     text = "SH %.0f".format(it),
-                    style = typography().xxs.semiBold.copy(color = colorPalette().text),
+                    style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().text),
                     maxLines = 1
                 )
             }
@@ -482,12 +481,12 @@ fun ZoundHubArtistSection(match: ZoundHubMatch, modifier: Modifier = Modifier) {
             when (artist.deezer) {
                 true -> BasicText(
                     text = "Deezer \u2713",
-                    style = typography().xxs.semiBold.copy(color = colorPalette().accent),
+                    style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().accent),
                     maxLines = 1
                 )
                 false -> BasicText(
                     text = "Deezer \u2715",
-                    style = typography().xxs.semiBold.copy(color = colorPalette().text),
+                    style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().text),
                     maxLines = 1
                 )
                 else -> {}
@@ -498,14 +497,14 @@ fun ZoundHubArtistSection(match: ZoundHubMatch, modifier: Modifier = Modifier) {
 
         BasicText(
             text = stringResource(R.string.zoundhub_dialog_propagated),
-            style = typography().xxs.secondary
+            style = AtelierType.caption.copy(color = colorPalette().textSecondary)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
 
         BasicText(
             text = "zoundhub.com/artist/${artist.slug}",
-            style = typography().xxs.semiBold.copy(color = colorPalette().accent),
+            style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().accent),
             modifier = Modifier.clickable { openZoundHubPage(context, artist.slug) }
         )
     }

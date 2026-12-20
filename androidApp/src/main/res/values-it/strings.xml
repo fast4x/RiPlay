@@ -105,7 +105,7 @@
     <string name="use_font_by_the_system">Usa font applicato dal sistema</string>
     <string name="apply_font_padding">Applicare riempimento del carattere</string>
     <string name="add_spacing_around_texts">Aggiungi spaziatura nei testi</string>
-    <string name="lockscreen">BLOCCO SCHERMO</string>
+    <string name="lockscreen">Blocco schermo</string>
     <string name="show_song_cover">Mostra copertina della canzone</string>
     <string name="use_song_cover_on_lockscreen">Usa la copertina del brano in riproduzione come sfondo della schermata di blocco</string>
     <string name="cache">Cache</string>
@@ -122,16 +122,16 @@
     <string name="restore">RIPRISTINO</string>
     <string name="restore_1">Ripristino</string>
     <string name="import_the_database">Importa database da un supporto esterno</string>
-    <string name="android_auto">ANDROID AUTO</string>
+    <string name="android_auto">Android auto</string>
     <string name="enable_unknown_sources">Ricorda di abilitare \"Origini sconosciute\" nelle Impostazioni sviluppatore di Android Auto.</string>
     <string name="android_auto_1">Android Auto</string>
     <string name="enable_android_auto_support">Abilita supporto per Android Auto</string>
-    <string name="search_history">CRONOLOGIA RICERCHE</string>
+    <string name="search_history">Cronologia ricerche</string>
     <string name="pause_search_history">Sospendi cronologia ricerche</string>
     <string name="neither_save_new_searched_query">Non salvare nuove ricerche né mostrare la cronologia</string>
     <string name="clear_search_history">Pulisci cronologia ricerche</string>
     <string name="history_is_empty">La cronologia è vuota</string>
-    <string name="service_lifetime">DURATA DEL SERVIZIO</string>
+    <string name="service_lifetime">Durata del servizio</string>
     <string name="battery_optimizations_applied">Se vengono applicate le ottimizzazioni della batteria, la notifica di riproduzione può scomparire improvvisamente quando viene messa in pausa.</string>
     <string name="is_android12">A partire da Android 12, è necessario disabilitare le ottimizzazioni della batteria affinché l\'opzione \"Servizio invincibile\" abbia effetto.</string>
     <string name="ignore_battery_optimizations">Ignora ottimizzazione batteria</string>
@@ -214,8 +214,8 @@
     <string name="app_language">Lingua dell\'app</string>
     <string name="in_alphabetical_order">In ordine alfabetico:</string>
     <string name="contributors">CONTRIBUTORI</string>
-    <string name="troubleshooting">RISOLUZIONE DEI PROBLEMI</string>
-    <string name="social">SOCIAL</string>
+    <string name="troubleshooting">Risoluzione dei problemi</string>
+    <string name="social">Social</string>
     <string name="english">Inglese</string>
     <string name="italian">Italiano</string>
     <string name="czech">Ceco</string>
@@ -409,7 +409,7 @@
     <string name="this_folder_already_exists">Questa cartella esiste già.</string>
     <string name="are_you_sure_you_want_to_remove_this_folder_from_the_blacklist">Vuoi davvero rimuovere questa cartella dalla blacklist?</string>
     <string name="player_appearance">Aspetto</string>
-    <string name="player_action_bar">BARRA STRUMENTI DEL PLAYER</string>
+    <string name="player_action_bar">Barra strumenti del player</string>
     <string name="tab_data">Dati</string>
     <string name="tab_network">Rete locale</string>
     <string name="image_cache_max_size">Dimensione massima della cache immagine</string>
@@ -419,7 +419,7 @@
     <string name="tab_miscellaneous">Altro</string>
     <string name="swipe_to_action">Scorri per visualizzare le azioni</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Attiva il menù delle azioni scorrendo la canzone verso destra o sinistra</string>
-    <string name="smart_recommendations">CONSIGLIO BRANI INTELLIGENTE</string>
+    <string name="smart_recommendations">Consiglio brani intelligente</string>
     <string name="smart_recommendations_number">Number of smart recommendations</string>
     <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">Disattiva scorrimento verso il basso</string>
@@ -625,7 +625,7 @@
     <string name="cache_location_private">Privato</string>
     <string name="cache_location_system">Sistema</string>
     <string name="info_cannot_rename_a_monthly_or_piped_playlist">Non puoi rinominare una playlist mensile, online, \'Mi piace\' oppure di Piped.</string>
-    <string name="debug">DEBUG</string>
+    <string name="debug">Debug</string>
     <string name="enable_log_debug">Abilita il registro di debug</string>
     <string name="if_enabled_create_a_log_file_to_highlight_errors">Se abilitato, crea un file di registro per evidenziare gli errori</string>
     <string name="copy_log_to_clipboard">Copia il registro negli appunti</string>
@@ -639,7 +639,7 @@
     <string name="piped_connected_to_s">Connesso a %s</string>
     <string name="fake_audio_bar">Barra Audio Falso</string>
     <string name="copy_crash_log_to_clipboard">Copia il registro dei crash negli appunti</string>
-    <string name="title_backup_and_restore">BACKUP E RIPRISTINO</string>
+    <string name="title_backup_and_restore">Backup e ripristino</string>
     <string name="message_excluded_s_songs">Esclusi %s brani</string>
     <string name="show_thumbnail">Mostra miniatura</string>
     <string name="show_lyrics_thumbnail">Mostra miniatura per le lyrics</string>
@@ -908,7 +908,7 @@
     <string name="resume_automatically_when_app_opens">Riprendi automaticamente la riproduzione quando l\'app viene aperta</string>
     <string name="notificationPlayerFirstIcon">Primo tasto</string>
     <string name="notificationPlayerSecondIcon">Secondo tasto</string>
-    <string name="notification_player">NOTIFICA PLAYER</string>
+    <string name="notification_player">Notifica player</string>
     <string name="repeat">Ripeti</string>
     <string name="original_lyrics">Lyrics originali</string>
     <string name="translated_lyrics">Lyrics tradotte</string>
@@ -926,7 +926,7 @@
     <string name="colored_bar">Barra Colorata</string>
     <string name="about_developers_designers">Sviluppatori / Designers</string>
     <string name="set_custom_value">Valore personalizzato</string>
-    <string name="title_youtube_music">CATALOGO ONLINE</string>
+    <string name="title_youtube_music">Catalogo online</string>
     <string name="enable_youtube_music_login">Abilita accesso al catalogo online</string>
     <string name="show_cover_thumbnail_animation">Mostra l\'animazione della miniatura della copertina</string>
     <string name="cover_thumbnail_animation_type">Tipo animazione copertina</string>
@@ -1245,14 +1245,14 @@
     <string name="home_section_home">Home</string>
     <string name="home_section_for_you">Per Te</string>
     <string name="home_section_other">Altro</string>
-    <string name="title_network">RETE</string>
+    <string name="title_network">Rete</string>
     <string name="dns_none">Nessuno</string>
     <string name="dns_google_public_dns">Dns Pubblici di Google</string>
     <string name="dns_cloudflare_public_dns">Dns Pubblici di Cloudflare</string>
     <string name="dns_opendns_public_dns">Dns Pubblici di OpenDns</string>
     <string name="dns_adguard_public_dns">Dns Pubblici di AdGuard</string>
     <string name="dns_custom_dns">Dns Personalizzati</string>
-    <string name="title_music_identifier">RICONOSCIMENTO MUSICALE</string>
+    <string name="title_music_identifier">Riconoscimento musicale</string>
     <string name="enable_music_identifier">Abilita Riconoscimento Musicale</string>
     <string name="api_key">Chiave API</string>
     <string name="if_empty_system_api_key_will_be_used">Se vuota, verrà utilizzata la chiave API di sistema</string>
@@ -2081,4 +2081,7 @@
     <string name="group_session_rule_voting_info">Gli ospiti possono votare i brani in coda.</string>
     <string name="group_session_rule_skip">Skip collaborativo</string>
     <string name="group_session_rule_skip_info">Raggiunta la soglia di voti, il brano in corso viene saltato. Disattivo: puoi saltare solo tu.</string>
+    <string name="atelier_your_music">La tua musica</string>
+    <string name="show_less">Mostra meno</string>
+    <string name="atelier_ambient">Atelier ambient</string>
 </resources>

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,10 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.R
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 /** Una metrica compatta da mostrare nelle card di sintesi (valore sopra, label sotto). */
 data class SummaryMetric(val value: String, val label: String)
@@ -86,7 +86,7 @@ fun SummaryMetricsCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
-                            style = typography().s.semiBold,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             color = palette.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -94,7 +94,7 @@ fun SummaryMetricsCard(
                         subtitle?.let {
                             Text(
                                 text = it,
-                                style = typography().xs,
+                                style = AtelierType.body.copy(color = colorPalette().text),
                                 color = palette.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -155,14 +155,14 @@ fun SummaryMetricTile(
     ) {
         Text(
             text = value,
-            style = typography().m.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = palette.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = label,
-            style = typography().xxs,
+            style = AtelierType.caption.copy(color = colorPalette().text),
             color = palette.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -185,19 +185,19 @@ fun SummaryDeltaChip(delta: Int, label: String) {
     ) {
         Text(
             text = if (positive) "▲" else "▼",
-            style = typography().xxs,
+            style = AtelierType.caption.copy(color = colorPalette().text),
             color = tint,
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = if (positive) "+$delta%" else "$delta%",
-            style = typography().xs.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = tint,
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = label,
-            style = typography().xxs,
+            style = AtelierType.caption.copy(color = colorPalette().text),
             color = palette.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -238,7 +238,7 @@ fun InfoMessageCard(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = title,
-                style = typography().s.semiBold,
+                style = AtelierType.section.copy(color = colorPalette().text),
                 color = palette.text,
                 textAlign = TextAlign.Center,
             )
@@ -246,7 +246,7 @@ fun InfoMessageCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = it,
-                    style = typography().xs,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     color = palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )

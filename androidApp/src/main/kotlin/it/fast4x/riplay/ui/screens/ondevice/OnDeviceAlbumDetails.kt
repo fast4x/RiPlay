@@ -1,6 +1,7 @@
 package it.fast4x.riplay.ui.screens.ondevice
 
-import it.fast4x.riplay.data.update
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
@@ -72,14 +73,12 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.LocalSelectedQueue
 import it.fast4x.riplay.commonutils.MODIFIED_PREFIX
 import it.fast4x.riplay.R
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.OnDeviceOrganize
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Info
-import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongPlaylistMap
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
@@ -102,10 +101,7 @@ import it.fast4x.riplay.ui.items.AlbumItemPlaceholder
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.addNext
-import it.fast4x.riplay.ui.styling.align
 import it.fast4x.riplay.utils.asMediaItem
-import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.commonutils.durationTextToMillis
 import it.fast4x.riplay.commonutils.toThumbnail
@@ -115,8 +111,6 @@ import it.fast4x.riplay.utils.forcePlayAtIndex
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.formatAsTime
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -126,7 +120,6 @@ import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.extensions.smoothloader.Loader
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.themed.QueuesDialog
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.utils.LazyListContainer
@@ -389,11 +382,11 @@ fun OnDeviceAlbumDetails(
 
                                     AutoResizeText(
                                         text = cleanPrefix(album?.title ?: ""),
-                                        style = typography().l.semiBold,
+                                        style = AtelierType.hero,
                                         fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                        fontWeight = typography().l.semiBold.fontWeight,
-                                        fontFamily = typography().l.semiBold.fontFamily,
-                                        color = typography().l.semiBold.color,
+                                        fontWeight = AtelierType.hero.fontWeight,
+                                        fontFamily = AtelierType.hero.fontFamily,
+                                        color = colorPalette().text,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.Center,
@@ -422,7 +415,7 @@ fun OnDeviceAlbumDetails(
                                             )
                                             BasicText(
                                                 text = stringResource(R.string.info_wait_it_may_take_a_few_minutes),
-                                                style = typography().xs.medium,
+                                                style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                                                 maxLines = 1,
                                                 modifier = Modifier
                                                 //.padding(top = 10.dp)
@@ -450,7 +443,7 @@ fun OnDeviceAlbumDetails(
                                         text = "${album?.year} - " + songs.size.toString() + " "
                                                 + stringResource(R.string.songs)
                                                 + " - " + formatAsTime(totalPlayTimes),
-                                        style = typography().xs.medium,
+                                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                                         maxLines = 1
                                     )
                                 }
@@ -660,7 +653,7 @@ fun OnDeviceAlbumDetails(
                         ) {
                             BasicText(
                                 text = stringResource(R.string.songs),
-                                style = typography().m.semiBold.align(TextAlign.Start),
+                                style = AtelierType.section.copy(color = colorPalette().text, textAlign = TextAlign.Start),
                                 modifier = sectionTextModifier
                                     .fillMaxWidth()
                             )
@@ -690,7 +683,7 @@ fun OnDeviceAlbumDetails(
                                     thumbnailContent = {
                                         BasicText(
                                             text = "${index + 1}",
-                                            style = typography().s.semiBold.center.color(
+                                            style = AtelierType.cardTitle.copy(textAlign = TextAlign.Center, color = 
                                                 colorPalette().textDisabled
                                             ),
                                             maxLines = 1,

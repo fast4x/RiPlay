@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.history
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
@@ -77,13 +78,11 @@ import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.numberFormatter
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -346,7 +345,7 @@ fun HistoryList(
                                                         R.string.history_songs_count,
                                                         numberFormatter(day.songCount)
                                                     ),
-                                                    style = typography().xxs.semiBold,
+                                                    style = AtelierType.label.copy(color = colorPalette().text),
                                                     color = palette.textSecondary,
                                                     maxLines = 1,
                                                 )
@@ -386,7 +385,7 @@ fun HistoryList(
                                         TextButton(onClick = { windowDays += WINDOW_STEP_DAYS }) {
                                             Text(
                                                 text = stringResource(R.string.history_load_more),
-                                                style = typography().xs.semiBold,
+                                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                                 color = palette.accent,
                                             )
                                         }
@@ -424,7 +423,7 @@ fun HistoryList(
                                                 R.string.history_songs_count,
                                                 numberFormatter(songs.size)
                                             ),
-                                            style = typography().xxs.semiBold,
+                                            style = AtelierType.label.copy(color = colorPalette().text),
                                             color = palette.textSecondary,
                                             maxLines = 1,
                                         )
@@ -500,14 +499,14 @@ fun HistoryItemRow(
                 ) {
                     Text(
                         text = label,
-                        style = typography().xxs,
+                        style = AtelierType.caption.copy(color = colorPalette().text),
                         color = palette.textSecondary,
                         maxLines = 1,
                     )
                     if (plays > 1) {
                         Text(
                             text = "×$plays",
-                            style = typography().xxs.semiBold,
+                            style = AtelierType.label.copy(color = colorPalette().text),
                             color = palette.accent,
                             maxLines = 1,
                         )

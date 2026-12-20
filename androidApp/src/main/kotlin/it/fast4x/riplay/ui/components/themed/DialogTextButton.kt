@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
@@ -10,10 +12,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun DialogTextButton(
@@ -31,7 +31,7 @@ fun DialogTextButton(
 
     BasicText(
         text = text,
-        style = typography().xs.medium.color(textColor),
+        style = AtelierType.body.copy(color = colorPalette().text).color(textColor),
         modifier = modifier
             .clip(getRoundnessShape())
             .background(if (primary) colorPalette().accent else Color.Transparent)

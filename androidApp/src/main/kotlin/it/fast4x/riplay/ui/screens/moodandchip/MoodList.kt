@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.moodandchip
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -46,9 +48,7 @@ import it.fast4x.riplay.ui.items.PlaylistItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
@@ -137,7 +137,7 @@ fun MoodList(
                         item {
                             BasicText(
                                 text = item.title,
-                                style = typography().m.semiBold,
+                                style = AtelierType.section.copy(color = colorPalette().text),
                                 modifier = sectionTextModifier
                             )
                         }
@@ -219,7 +219,7 @@ fun MoodList(
 //            ?: moodPage?.exceptionOrNull()?.let {
 //            BasicText(
 //                text = stringResource(R.string.page_not_been_loaded),
-//                style = typography().s.secondary.center,
+//                style = AtelierType.cardTitle.copy(color = colorPalette().text).secondary.center,
 //                modifier = Modifier
 //                    .align(Alignment.CenterHorizontally)
 //                    .padding(all = 16.dp)

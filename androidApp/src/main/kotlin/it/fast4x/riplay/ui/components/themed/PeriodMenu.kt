@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -20,8 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.TopPlaylistPeriod
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.typography
 
 
 @Composable
@@ -51,7 +53,7 @@ fun PeriodMenu (
         ) {
                 BasicText(
                     text = stringResource(R.string.header_view_top_of).format(maxTopPlaylistItems),
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(vertical = 8.dp, horizontal = 24.dp)
                 )

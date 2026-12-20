@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,10 +20,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.ui.styling.favoritesIcon
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun ButtonWithTitle(
@@ -52,7 +52,7 @@ fun ButtonWithTitle(
 
         Text(
             text = title,
-            style = typography().xxs.semiBold,
+            style = AtelierType.label.copy(color = colorPalette().text),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
