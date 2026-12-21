@@ -45,8 +45,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "it.fast4x.riplay"
         targetSdk = 37
 
-        versionCode = 128
-        versionName = "0.8.10"
+        versionCode = 129
+        versionName = "0.8.11-rc.1"
 
 
         // INIT ENVIRONMENT
