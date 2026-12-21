@@ -121,7 +121,7 @@
     <string name="local.scanning">Recherche de fichiers audio...</string>
     <string name="local.empty_hint">Aucun fichier local n\'a été importé.\n\nUtilisez « Ajouter un dossier » pour analyser un dossier de votre ordinateur (sous-dossiers compris) ou « Ajouter des fichiers » pour sélectionner des morceaux individuellement. Les fichiers importés sont lus par le moteur local (VLCJ) et restent dans la bibliothèque.</string>
     <string name="local.removed_missing">Suppression de {n} entrées locales dont le fichier n\'existe plus</string>
-    <string name="local.input_hint">URL YouTube ou fichier local / URL (VLCJ)</string>
+    <string name="local.input_hint">Online video URL or local file / URL (VLCJ)</string>
     <string name="local.clear_url">Effacer l\'URL</string>
     <string name="local.open_file">Ouvrir un fichier local</string>
     <string name="detail.album_shuffle">Écouter l\'album en mode aléatoire</string>
@@ -144,13 +144,13 @@
     <string name="kcef.starting">Lancement du navigateur intégré…</string>
     <string name="kcef.preparing_short">Préparation…</string>
     <string name="kcef.jdk_conflict">Le JDK utilisé contient un moteur de navigation intégré dont la version n\'est pas compatible avec celle de RiPlay. Une fois le téléchargement terminé, l\'application se fermera : veuillez la rouvrir pour terminer l\'installation.</string>
-    <string name="error.yt_with_code">Erreur YouTube (code {code} : {meaning}). Détails dans le journal : lignes [RiPlay-KCEF] / [RiPlay-YT].</string>
-    <string name="error.yt_2">paramètre non valide ou vidéo soumise à des restrictions d\'accès ou d\'âge, ou vérification anti-bot/de consentement de YouTube (connexion requise)</string>
+    <string name="error.yt_with_code">Online playback error (code {code}: {meaning}). Details in the log: [RiPlay-KCEF] / [RiPlay-YT] lines.</string>
+    <string name="error.yt_2">invalid parameter or video with access/age restrictions, or online service anti-bot/consent check (login required)</string>
     <string name="error.yt_5">Erreur du lecteur HTML5 (contenu/codec/réseau)</string>
     <string name="error.yt_100">vidéo introuvable ou privée</string>
     <string name="error.yt_101_150">le propriétaire n\'autorise pas la lecture intégrée</string>
-    <string name="error.yt_152">contexte d\'intégration rejeté par YouTube : le paramètre « Referer » de la page d\'intégration n\'est pas accepté</string>
-    <string name="error.yt_153">demande d\'intégration rejetée par YouTube (configuration du lecteur ou de la source de référence manquante)</string>
+    <string name="error.yt_152">embedded context rejected by the online player: the Referer of the embedding page is not accepted</string>
+    <string name="error.yt_153">embed request rejected by the online player (missing player/referrer configuration)</string>
     <string name="error.yt_unknown">code inconnu</string>
     <string name="error.local_unavailable">Impossible de lire un morceau local sur l\'ordinateur : le chemin d\'accès au fichier est inaccessible (fichier provenant du MediaStore Android ou ayant été déplacé). Vous pouvez le lire en sélectionnant le fichier sur votre ordinateur à l\'aide du bouton « Dossier » situé dans le champ ci-dessous.</string>
     <string name="error.manual_unsupported">Chemin introuvable ou URL non prise en charge : « {value} »</string>
@@ -200,7 +200,7 @@
     <string name="settings.data.import_done">Sauvegarde chargée : redémarrez RiPlay pour terminer la restauration</string>
     <string name="settings.data.import_invalid">Fichier de sauvegarde non valide</string>
     <string name="settings.data.import_failed">Échec de la restauration : {error}</string>
-    <string name="settings.accounts.info">Connectez-vous à votre compte YouTube Music pour synchroniser votre bibliothèque : playlists, titres favoris et historique.</string>
+    <string name="settings.accounts.info">Sign in to your online account to sync your library: playlists, liked songs and history.</string>
     <string name="settings.accounts.not_logged">Vous n\'êtes pas connecté</string>
     <string name="settings.accounts.logged_as">Connecté en tant que {name}</string>
     <string name="settings.accounts.verifying">Vérification du compte...</string>
@@ -210,14 +210,14 @@
     <string name="settings.accounts.poll_attempts">Tentative {n} : {detail}</string>
     <string name="settings.accounts.poll_nomanager">le gestionnaire de cookies du navigateur intégré n\'est pas disponible</string>
     <string name="settings.accounts.poll_none">aucun cookie n\'a encore été détecté</string>
-    <string name="settings.accounts.poll_noyt">des cookies ont été détectés, mais aucun provenant de YouTube pour l\'instant</string>
-    <string name="settings.accounts.poll_noauth">Des cookies YouTube ont été détectés, mais sans identifiants SAPISID pour l\'instant</string>
+    <string name="settings.accounts.poll_noyt">cookies found but none from the online service yet</string>
+    <string name="settings.accounts.poll_noauth">online service cookies found but without SAPISID credentials yet</string>
     <string name="settings.accounts.poll_found">cookie enregistré, vérification en cours...</string>
     <string name="settings.accounts.poll_visitrefused">Le gestionnaire de cookies CEF a refusé la lecture du cookie (vérifiez le journal de la console)</string>
     <string name="settings.accounts.verify_now">Vérifiez dès maintenant</string>
-    <string name="settings.accounts.login">Connectez-vous à votre compte YouTube Music</string>
+    <string name="settings.accounts.login">Sign in to your online account</string>
     <string name="settings.accounts.logout">Se déconnecter</string>
-    <string name="settings.accounts.login_instructions">Effectuez la connexion dans la fenêtre ci-dessous. Lorsque YouTube Music s\'ouvre avec votre compte, la connexion est enregistrée automatiquement.</string>
+    <string name="settings.accounts.login_instructions">Complete the sign-in in the window below. Once you are signed in, the connection is saved automatically.</string>
     <string name="settings.accounts.kcef_not_ready">Le navigateur intégré n\'est pas encore prêt ({state})</string>
     <string name="settings.accounts.waiting_login">En attente de la fin de la connexion...</string>
     <string name="settings.about.tagline">RiPlay {version} (version bureau) par fast4x</string>
@@ -394,7 +394,7 @@
     <!-- Fase 1 desktop: ricerca impostazioni, temi, menu contestuali -->
     <string name="queue.badge">File d\'attente</string>
     <string name="action.copy_title">Copier le titre</string>
-    <string name="action.copy_link">Copier le lien YouTube Music</string>
+    <string name="action.copy_link">Copy online link</string>
     <string name="settings.search.hint">Rechercher dans les paramètres...</string>
     <string name="settings.search.results">{n} résultats</string>
     <string name="settings.search.no_results">Aucun paramètre trouvé pour &quot;{query}&quot;</string>
@@ -466,14 +466,14 @@
     <string name="settings.player.maxqueue.desc">Nombre maximal de titres ajoutés à la file d\'attente lors de la lecture d\'une collection (album, playlist, recherche).</string>
     <string name="settings.about.replay_onboarding">Revoir la visite guidée de bienvenue</string>
     <string name="onboarding.tagline">Votre musique, partout – v{version} pour ordinateur</string>
-    <string name="onboarding.feature.online">Recherchez et écoutez des titres sur YouTube Music, ou continuez à les écouter hors ligne</string>
+    <string name="onboarding.feature.online">Search and play from the online catalog, or keep listening offline</string>
     <string name="onboarding.feature.queue">Playlist intelligente avec radio automatique, lecture aléatoire et répétition</string>
     <string name="onboarding.feature.lyrics">Paroles synchronisées et surimpression karaoké</string>
     <string name="onboarding.feature.local">Fichiers locaux avec le moteur VLC, ainsi qu\'un serveur WebDAV et un serveur de streaming</string>
     <string name="onboarding.start">Commencer</string>
     <string name="onboarding.setup.title">Configurer RiPlay</string>
     <string name="onboarding.setup.desc">Quelques réglages rapides pour profiter pleinement de l\'application. Vous pourrez modifier tous ces paramètres ultérieurement dans les « Paramètres ».</string>
-    <string name="onboarding.setup.accounts.title">Se connecter à YouTube Music</string>
+    <string name="onboarding.setup.accounts.title">Sign in to your online account</string>
     <string name="onboarding.setup.accounts.desc">Bibliothèque, playlists et compte synchronisé (facultatif).</string>
     <string name="onboarding.setup.local.title">Importer votre musique stockée localement</string>
     <string name="onboarding.setup.local.desc">Ajoutez des dossiers ou des fichiers depuis votre ordinateur.</string>
@@ -514,7 +514,7 @@
     <string name="nav.new_releases">Nouveautés</string>
     <string name="palette.hint">Saisissez une commande ou lancez une recherche…</string>
     <string name="palette.search">Rechercher &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">Rechercher ce texte sur YouTube Music</string>
+    <string name="palette.search.subtitle">Search the online catalog for this text</string>
     <string name="palette.empty">Aucune commande correspondante</string>
     <string name="palette.footer">↑ ↓ naviguer · Entrée exécuter · Échap fermer · Ctrl+K basculer</string>
     <string name="palette.group.navigation">Aller à</string>
@@ -544,7 +544,7 @@
     <string name="newreleases.empty.desc">Impossible de charger les nouveaux albums pour le moment. Vérifiez votre connexion ou réessayez.</string>
     <string name="newreleases.retry">Réessayer</string>
     <string name="settings.player.equalizer.title">Égaliseur (moteur local)</string>
-    <string name="settings.player.equalizer.desc">Applique l\'égaliseur à 10 bandes de VLC aux morceaux locaux et WebDAV lus par le moteur local. La lecture de YouTube Music ne peut pas être égalisée.</string>
+    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. Online playback cannot be equalized.</string>
     <string name="settings.player.equalizer.presets_title">Préréglage d\'égaliseur</string>
     <string name="settings.player.equalizer.presets_desc">Choisissez un préréglage : cela active également l\'égaliseur.</string>
     <string name="settings.player.equalizer.flat">Plat</string>
@@ -557,7 +557,7 @@
     <string name="settings.player.equalizer.vocal">Vocal</string>
     <string name="player.open_media">Ouvrir le média</string>
     <string name="player.open_media.title">Ouvrir le média</string>
-    <string name="player.open_media.desc">Collez une URL YouTube ou un identifiant de vidéo, un chemin d\'accès à un fichier local ou une URL de flux : le moteur approprié est sélectionné automatiquement. Vous pouvez également rechercher un fichier sur votre ordinateur.</string>
+    <string name="player.open_media.desc">Paste an online video URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
     <string name="player.open_media.play">Lire</string>
     <string name="player.open_media.browse">Parcourir les fichiers…</string>
     <string name="player.open_media.clear_manual">Effacer les données saisies manuellement</string>

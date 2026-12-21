@@ -121,7 +121,7 @@
     <string name="local.scanning">正在搜索音频文件...</string>
     <string name="local.empty_hint">尚未导入本地文件。\n\n使用“添加文件夹”扫描计算机中的文件夹（包括子文件夹），或使用“添加文件”逐个选择歌曲。导入的文件由本地引擎 (VLCJ) 播放，并保留在资料库中。</string>
     <string name="local.removed_missing">已移除 {n} 条文件已不存在的本地记录</string>
-    <string name="local.input_hint">YouTube 链接或本地文件 / 链接 (VLCJ)</string>
+    <string name="local.input_hint">Online video URL or local file / URL (VLCJ)</string>
     <string name="local.clear_url">清除链接</string>
     <string name="local.open_file">打开本地文件</string>
     <string name="detail.album_shuffle">随机播放专辑</string>
@@ -144,13 +144,13 @@
     <string name="kcef.starting">正在启动内置浏览器…</string>
     <string name="kcef.preparing_short">准备中…</string>
     <string name="kcef.jdk_conflict">当前使用的 JDK 包含与 RiPlay 不兼容版本的内嵌浏览器引擎。下载完成后应用将关闭：请重新打开以完成安装。</string>
-    <string name="error.yt_with_code">YouTube 错误（代码 {code}：{meaning}）。详情见日志：[RiPlay-KCEF] / [RiPlay-YT] 行。</string>
-    <string name="error.yt_2">参数无效，或视频有访问/年龄限制，或 YouTube 反机器人/同意验证（需要登录）</string>
+    <string name="error.yt_with_code">Online playback error (code {code}: {meaning}). Details in the log: [RiPlay-KCEF] / [RiPlay-YT] lines.</string>
+    <string name="error.yt_2">invalid parameter or video with access/age restrictions, or online service anti-bot/consent check (login required)</string>
     <string name="error.yt_5">HTML5 播放器错误（内容/编解码器/网络）</string>
     <string name="error.yt_100">视频不存在或为私享视频</string>
     <string name="error.yt_101_150">所有者不允许嵌入播放</string>
-    <string name="error.yt_152">嵌入上下文被 YouTube 拒绝：宿主页面的 Referer 不被接受</string>
-    <string name="error.yt_153">嵌入请求被 YouTube 拒绝（缺少 player/referrer 配置）</string>
+    <string name="error.yt_152">embedded context rejected by the online player: the Referer of the embedding page is not accepted</string>
+    <string name="error.yt_153">embed request rejected by the online player (missing player/referrer configuration)</string>
     <string name="error.yt_unknown">未知代码</string>
     <string name="error.local_unavailable">本地歌曲无法在桌面端播放：文件路径不可访问（源自 Android MediaStore 或文件已移动）。你可以通过下方字段中的文件夹按钮从计算机选择文件来播放。</string>
     <string name="error.manual_unsupported">未找到路径或不支持的链接：\'{value}\'</string>
@@ -200,7 +200,7 @@
     <string name="settings.data.import_done">备份已载入：重新启动 RiPlay 以完成恢复</string>
     <string name="settings.data.import_invalid">备份文件无效</string>
     <string name="settings.data.import_failed">恢复失败：{error}</string>
-    <string name="settings.accounts.info">登录你的 YouTube Music 账户，即可同步音乐库：播放列表、喜欢的歌曲和历史记录。</string>
+    <string name="settings.accounts.info">Sign in to your online account to sync your library: playlists, liked songs and history.</string>
     <string name="settings.accounts.not_logged">未登录</string>
     <string name="settings.accounts.logged_as">已登录：{name}</string>
     <string name="settings.accounts.verifying">正在验证账户……</string>
@@ -210,14 +210,14 @@
     <string name="settings.accounts.poll_attempts">第 {n} 次尝试：{detail}</string>
     <string name="settings.accounts.poll_nomanager">内置浏览器 Cookie 管理器不可用</string>
     <string name="settings.accounts.poll_none">尚未找到 Cookie</string>
-    <string name="settings.accounts.poll_noyt">已找到 Cookie，但都不是 YouTube 的</string>
-    <string name="settings.accounts.poll_noauth">已找到 YouTube Cookie，但还缺少 SAPISID 凭据</string>
+    <string name="settings.accounts.poll_noyt">cookies found but none from the online service yet</string>
+    <string name="settings.accounts.poll_noauth">online service cookies found but without SAPISID credentials yet</string>
     <string name="settings.accounts.poll_found">已获取 Cookie，正在验证……</string>
     <string name="settings.accounts.poll_visitrefused">CEF Cookie 管理器拒绝读取 Cookie（请查看控制台日志）</string>
     <string name="settings.accounts.verify_now">立即验证</string>
-    <string name="settings.accounts.login">登录你的 YouTube Music 账户</string>
+    <string name="settings.accounts.login">Sign in to your online account</string>
     <string name="settings.accounts.logout">退出登录</string>
-    <string name="settings.accounts.login_instructions">在下方窗口中完成登录。YouTube Music 以你的账户打开后，连接会自动保存。</string>
+    <string name="settings.accounts.login_instructions">Complete the sign-in in the window below. Once you are signed in, the connection is saved automatically.</string>
     <string name="settings.accounts.kcef_not_ready">内置浏览器尚未就绪（{state}）</string>
     <string name="settings.accounts.waiting_login">正在等待登录完成……</string>
     <string name="settings.about.tagline">RiPlay {version}（桌面版）· 作者 fast4x</string>
@@ -394,7 +394,7 @@
     <!-- Fase 1 desktop: ricerca impostazioni, temi, menu contestuali -->
     <string name="queue.badge">Queue</string>
     <string name="action.copy_title">Copy title</string>
-    <string name="action.copy_link">Copy YouTube Music link</string>
+    <string name="action.copy_link">Copy online link</string>
     <string name="settings.search.hint">Search settings...</string>
     <string name="settings.search.results">{n} results</string>
     <string name="settings.search.no_results">No setting found for &quot;{query}&quot;</string>
@@ -466,14 +466,14 @@
     <string name="settings.player.maxqueue.desc">Maximum number of songs added to the queue when playing a collection (album, playlist, search).</string>
     <string name="settings.about.replay_onboarding">Replay welcome tour</string>
     <string name="onboarding.tagline">Your music, everywhere — v{version} for desktop</string>
-    <string name="onboarding.feature.online">Search and play from YouTube Music, or keep listening offline</string>
+    <string name="onboarding.feature.online">Search and play from the online catalog, or keep listening offline</string>
     <string name="onboarding.feature.queue">Smart queue with auto-radio, shuffle and repeat</string>
     <string name="onboarding.feature.lyrics">Synced lyrics and karaoke overlay</string>
     <string name="onboarding.feature.local">Local files with VLC engine, plus WebDAV and streaming server</string>
     <string name="onboarding.start">Get started</string>
     <string name="onboarding.setup.title">Set up RiPlay</string>
     <string name="onboarding.setup.desc">A few quick choices to get the most out of the app. You can change everything later in Settings.</string>
-    <string name="onboarding.setup.accounts.title">Sign in to YouTube Music</string>
+    <string name="onboarding.setup.accounts.title">Sign in to your online account</string>
     <string name="onboarding.setup.accounts.desc">Library, playlists and synced account (optional).</string>
     <string name="onboarding.setup.local.title">Import your local music</string>
     <string name="onboarding.setup.local.desc">Add folders or files from your computer.</string>
@@ -514,7 +514,7 @@
     <string name="nav.new_releases">New releases</string>
     <string name="palette.hint">Type a command or search…</string>
     <string name="palette.search">Search &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">Search YouTube Music for this text</string>
+    <string name="palette.search.subtitle">Search the online catalog for this text</string>
     <string name="palette.empty">No matching commands</string>
     <string name="palette.footer">↑ ↓ navigate · Enter run · Esc close · Ctrl+K toggle</string>
     <string name="palette.group.navigation">Go to</string>
@@ -544,7 +544,7 @@
     <string name="newreleases.empty.desc">Could not load new albums right now. Check your connection or try again.</string>
     <string name="newreleases.retry">Retry</string>
     <string name="settings.player.equalizer.title">Equalizer (local engine)</string>
-    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. YouTube Music playback cannot be equalized.</string>
+    <string name="settings.player.equalizer.desc">Applies VLC\'s 10-band equalizer to local and WebDAV songs played by the local engine. Online playback cannot be equalized.</string>
     <string name="settings.player.equalizer.presets_title">Equalizer preset</string>
     <string name="settings.player.equalizer.presets_desc">Pick a preset: it also switches the equalizer on.</string>
     <string name="settings.player.equalizer.flat">Flat</string>
@@ -557,7 +557,7 @@
     <string name="settings.player.equalizer.vocal">Vocal</string>
     <string name="player.open_media">Open media</string>
     <string name="player.open_media.title">Open media</string>
-    <string name="player.open_media.desc">Paste a YouTube URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
+    <string name="player.open_media.desc">Paste an online video URL or video ID, a local file path or a stream URL: the right engine is chosen automatically. You can also browse for a file on your computer.</string>
     <string name="player.open_media.play">Play</string>
     <string name="player.open_media.browse">Browse file…</string>
     <string name="player.open_media.clear_manual">Clear manual input</string>
