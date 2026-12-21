@@ -432,6 +432,8 @@
     <string name="navigation_bar_position">Position de la barre de navigation</string>
     <string name="direction_left">À gauche</string>
     <string name="direction_right">À droite</string>
+    <string name="copy">Copy</string>
+    <string name="copy_all">Copy all</string>
     <string name="copy_lyrics">Copier les paroles</string>
     <string name="value_copied">Copié</string>
     <string name="do_you_really_want_to_delete_cache">Voulez-vous vraiment vider le cache ?</string>
@@ -927,7 +929,7 @@ Volume BAS : titre précédent</string>
     <string name="colored_bar">Barre colorée</string>
     <string name="about_developers_designers">Développeurs / Concepteurs</string>
     <string name="set_custom_value">Valeur personnalisée</string>
-    <string name="title_youtube_music">CATALOGUE EN LIGNE</string>
+    <string name="title_youtube_music">ONLINE CATALOG</string>
     <string name="enable_youtube_music_login">Activer la connexion au catalogue en ligne</string>
     <string name="show_cover_thumbnail_animation">Afficher l\'animation de la miniature de la pochette</string>
     <string name="cover_thumbnail_animation_type">Type d\'animation de la pochette</string>
@@ -2082,4 +2084,7 @@ Volume BAS : titre précédent</string>
     <string name="group_session_rule_voting_info">Les invités peuvent voter pour ou contre les morceaux.</string>
     <string name="group_session_rule_skip">Saut collaboratif</string>
     <string name="group_session_rule_skip_info">Lorsque suffisamment d\'invités ont voté, le morceau en cours est sauté. Désactivé : vous êtes le seul à pouvoir sauter le morceau.</string>
+    <string name="atelier_your_music">Your music</string>
+    <string name="show_less">Show less</string>
+    <string name="atelier_ambient">Atelier ambient</string>
 </resources>
