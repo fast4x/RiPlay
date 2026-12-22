@@ -122,16 +122,16 @@
     <string name="restore">RESTAURATION</string>
     <string name="restore_1">Restaurer</string>
     <string name="import_the_database">Importer la base de données depuis le stockage externe</string>
-    <string name="android_auto">ANDROID AUTO</string>
+    <string name="android_auto">Android Auto</string>
     <string name="enable_unknown_sources">N\'oubliez pas d\'activer l\'option « Sources inconnues » dans les paramètres de développement d\'Android Auto.</string>
     <string name="android_auto_1">Android Auto</string>
     <string name="enable_android_auto_support">Activer la prise en charge d\'Android Auto</string>
-    <string name="search_history">HISTORIQUE DE RECHERCHE</string>
+    <string name="search_history">Historique de Recherche</string>
     <string name="pause_search_history">Suspendre l’historique de recherche</string>
     <string name="neither_save_new_searched_query">Ne pas enregistrer les nouvelles requêtes de recherche ni afficher l\'historique</string>
     <string name="clear_search_history">Effacer l’historique de recherche</string>
     <string name="history_is_empty">L’historique est vide</string>
-    <string name="service_lifetime">SERVICE SUPPLEMENTAIRE D\'OPTIMISATION</string>
+    <string name="service_lifetime">Durée de vie du service</string>
     <string name="battery_optimizations_applied">Si des optimisations de la batterie sont activées, la notification de lecture peut disparaître brusquement lorsque la lecture est mise en pause.</string>
     <string name="is_android12">Depuis Android 12, il est nécessaire de désactiver les optimisations de la batterie pour que l\'option « Service invincible » prenne effet.</string>
     <string name="ignore_battery_optimizations">Ignorer les optimisations de batterie</string>
@@ -215,7 +215,7 @@
     <string name="in_alphabetical_order">Dans l\'ordre alphabétique :</string>
     <string name="contributors">CONTRIBUTEURS</string>
     <string name="troubleshooting">DÉPANNAGE</string>
-    <string name="social">RÉSEAUX SOCIAUX</string>
+    <string name="social">Réseaux Sociaux</string>
     <string name="english">Anglais (English)</string>
     <string name="italian">Italien (Italiano)</string>
     <string name="czech">Tchèque (Čeština)</string>
@@ -419,7 +419,7 @@
     <string name="tab_miscellaneous">Divers</string>
     <string name="swipe_to_action">Glissez pour passer à l\'action</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Pour afficher le menu d\'actions, faites glisser le titre vers la gauche ou vers la droite</string>
-    <string name="smart_recommendations">RECOMMANDATIONS INTELLIGENTES</string>
+    <string name="smart_recommendations">Recommandations Intelligentes</string>
     <string name="smart_recommendations_number">Nombre de recommandations personnalisées</string>
     <string name="smart_recommendations_number_info">Nombre maximal d\'éléments renvoyés par les sections de recommandations intelligentes.</string>
     <string name="player_collapsed_disable_swiping_down">Désactiver le glissement vers le bas</string>
@@ -432,8 +432,8 @@
     <string name="navigation_bar_position">Position de la barre de navigation</string>
     <string name="direction_left">À gauche</string>
     <string name="direction_right">À droite</string>
-    <string name="copy">Copy</string>
-    <string name="copy_all">Copy all</string>
+    <string name="copy">Copier</string>
+    <string name="copy_all">Tout copier</string>
     <string name="copy_lyrics">Copier les paroles</string>
     <string name="value_copied">Copié</string>
     <string name="do_you_really_want_to_delete_cache">Voulez-vous vraiment vider le cache ?</string>
@@ -641,7 +641,7 @@
     <string name="piped_connected_to_s">Connecté à %s</string>
     <string name="fake_audio_bar">Barre audio factice</string>
     <string name="copy_crash_log_to_clipboard">Copier le journal d\'erreurs dans le presse-papiers</string>
-    <string name="title_backup_and_restore">SAUVEGARDE ET RESTAURATION</string>
+    <string name="title_backup_and_restore">Sauvegarde et Restauration</string>
     <string name="message_excluded_s_songs">Titres %s exclus</string>
     <string name="show_thumbnail">Afficher la miniature</string>
     <string name="show_lyrics_thumbnail">Afficher la miniature pour les paroles</string>
@@ -911,7 +911,7 @@ Volume BAS : titre précédent</string>
     <string name="resume_automatically_when_app_opens">Reprendre automatiquement la lecture à l\'ouverture de l\'application</string>
     <string name="notificationPlayerFirstIcon">Premier bouton</string>
     <string name="notificationPlayerSecondIcon">Deuxième bouton</string>
-    <string name="notification_player">LECTEUR DE NOTIFICATION</string>
+    <string name="notification_player">Lecteur de Notification</string>
     <string name="repeat">Répéter</string>
     <string name="original_lyrics">Paroles originales</string>
     <string name="translated_lyrics">Paroles traduites</string>
@@ -929,7 +929,7 @@ Volume BAS : titre précédent</string>
     <string name="colored_bar">Barre colorée</string>
     <string name="about_developers_designers">Développeurs / Concepteurs</string>
     <string name="set_custom_value">Valeur personnalisée</string>
-    <string name="title_youtube_music">ONLINE CATALOG</string>
+    <string name="title_youtube_music">Catalogue en ligne</string>
     <string name="enable_youtube_music_login">Activer la connexion au catalogue en ligne</string>
     <string name="show_cover_thumbnail_animation">Afficher l\'animation de la miniature de la pochette</string>
     <string name="cover_thumbnail_animation_type">Type d\'animation de la pochette</string>
@@ -1255,7 +1255,7 @@ Volume BAS : titre précédent</string>
     <string name="dns_opendns_public_dns">OpenDNS Public DNS</string>
     <string name="dns_adguard_public_dns">AdGuard Public DNS</string>
     <string name="dns_custom_dns">DNS personnalisé</string>
-    <string name="title_music_identifier">IDENTIFICATEUR MUSICAL</string>
+    <string name="title_music_identifier">Identificateur Musical</string>
     <string name="enable_music_identifier">Activer l\'identificateur de musique</string>
     <string name="api_key">Clé API</string>
     <string name="if_empty_system_api_key_will_be_used">Si ce champ est vide, la clé API système sera utilisée.</string>
@@ -2084,7 +2084,7 @@ Volume BAS : titre précédent</string>
     <string name="group_session_rule_voting_info">Les invités peuvent voter pour ou contre les morceaux.</string>
     <string name="group_session_rule_skip">Saut collaboratif</string>
     <string name="group_session_rule_skip_info">Lorsque suffisamment d\'invités ont voté, le morceau en cours est sauté. Désactivé : vous êtes le seul à pouvoir sauter le morceau.</string>
-    <string name="atelier_your_music">Your music</string>
-    <string name="show_less">Show less</string>
-    <string name="atelier_ambient">Atelier ambient</string>
+    <string name="atelier_your_music">Votre musique</string>
+    <string name="show_less">Afficher moins</string>
+    <string name="atelier_ambient">Atelier d\'ambiance</string>
 </resources>
