@@ -191,7 +191,7 @@
     <string name="settings.tab.network">Réseau local</string>
     <string name="settings.tab.accounts">Compte</string>
     <string name="settings.tab.about">À propos</string>
-    <string name="settings.data.info">Exportez ou importez une sauvegarde de la base de données de la bibliothèque (morceaux, playlists, historique et favoris). La sauvegarde se présente sous la forme d\'un seul fichier .db, compatible avec Android ; la restauration s\'effectue au redémarrage de RiPlay.</string>
+    <string name="settings.data.info">Exportez ou importez une sauvegarde de la base de données de la bibliothèque (morceaux, playlists, historique et favoris). L\'exportation crée un fichier .db compatible avec Android ; l\'importation prend en charge les sauvegardes .db ainsi que les sauvegardes complètes Android .riplaybak (la version bureau ne restaure que la base de données). La restauration s\'achève au redémarrage de RiPlay.</string>
     <string name="settings.data.db_path">Base de données : {path}</string>
     <string name="settings.data.export_backup">Exporter la sauvegarde</string>
     <string name="settings.data.export_done">Sauvegarde enregistrée : {path}</string>
