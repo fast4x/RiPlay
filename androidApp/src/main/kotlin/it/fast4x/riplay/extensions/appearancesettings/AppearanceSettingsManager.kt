@@ -12,6 +12,7 @@ import it.fast4x.riplay.extensions.appearancesettings.utils.toEntity
 import it.fast4x.riplay.extensions.appsettings.models.AppSettings
 import it.fast4x.riplay.utils.JsonManager
 import it.fast4x.riplay.utils.appContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,8 @@ class AppearanceSettingsManager {
 
     @Volatile
     var isInitialized = false
+
+    private val initializationCompleted = CompletableDeferred<Unit>()
 
     private val _activeId = MutableStateFlow("atelier")
     val activeId: StateFlow<String> = _activeId.asStateFlow()
@@ -88,17 +91,13 @@ class AppearanceSettingsManager {
             Timber.e(e, "AppearanceSettingsManager init: Error loading appearance settings from DB")
         } finally {
             isInitialized = true
+            initializationCompleted.complete(Unit)
         }
     }
 
     suspend fun waitForInitialization(): AppearanceSettings {
-        // Se l'Application ha già finito, ritorna subito i dati
-        if (isInitialized) {
-            return _activeSettings.value
-        }
-
-        // Se l'Application è ancora in esecuzione, aspettiamo il primo aggiornamento del Flow
-        return _activeSettings.first { isInitialized }
+        initializationCompleted.await()
+        return _activeSettings.value
     }
 
     suspend fun applyPreset(preset: AppearancePreset) {

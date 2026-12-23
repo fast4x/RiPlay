@@ -17,11 +17,13 @@ import androidx.media3.datasource.cache.SimpleCache
 import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.enums.ExoPlayerCacheLocation
 import it.fast4x.riplay.enums.ExoPlayerDiskCacheMaxSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 
 // Pulisce i file audio temporanei per il caricamento delle lyrics embeddate
-fun cleanTempAudioCache(context: Context) {
+suspend fun cleanTempAudioCache(context: Context) = withContext(Dispatchers.IO) {
     context.cacheDir
         .walkTopDown()
         .filter { it.isFile && it.name.startsWith("audio_") && it.extension == "oga" }

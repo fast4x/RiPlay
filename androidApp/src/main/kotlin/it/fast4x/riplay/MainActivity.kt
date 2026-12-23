@@ -293,6 +293,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var binder by mutableStateOf<PlayerService.Binder?>(null)
+    private var settingsReady by mutableStateOf(false)
 
     // ── Navigazione TV (telecomando / D-pad) ──────────────────────────
     /** true se l'app sta girando con l'interfaccia TV (sincronizzato dalla composizione) */
@@ -393,9 +394,7 @@ class MainActivity : AppCompatActivity() {
 
     var confirmCount = 0
 
-    override fun onStart() {
-        super.onStart()
-
+    private fun startAndBindPlayerService() {
         val intent = Intent(this, PlayerService::class.java)
 
         // APP UPDATE: se AppUpdatedReceiver non è riuscito ad avviare il
@@ -487,7 +486,7 @@ class MainActivity : AppCompatActivity() {
 
         // 2. setContent viene chiamato UNA VOLTA e osserva lo stato
         setContent {
-            if (isLoading) {
+            if (isLoading || !settingsReady) {
                 // Mostra il loader finché isLoading è true
                 RiPlayScreenLoader()
             } else {
@@ -509,6 +508,18 @@ class MainActivity : AppCompatActivity() {
             if (isLoading) {
                 Timber.w("Startup watchdog: loader ancora attivo dopo 20s (PlayerService non ready?), forzo l'ingresso nell'app")
                 isLoading = false
+            }
+        }
+
+        // Le impostazioni vengono caricate su IO da MainApplication. Aspettiamo
+        // qui, senza bloccare il main thread, prima di avviare il PlayerService:
+        // il suo onCreate legge le impostazioni e non deve attendere Room sul
+        // looper principale.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                (application as MainApplication).awaitSettingsStartupCompleted()
+                settingsReady = true
+                startAndBindPlayerService()
             }
         }
 
@@ -555,11 +566,12 @@ class MainActivity : AppCompatActivity() {
 
                             localMonet?.invokeOnReady(this@MainActivity) {
                                 Timber.d("MainActivity.onCreate Inside localMonet.invokeOnReady")
-                                cleanTempAudioCache(this@MainActivity)
-
                                 // invokeOnReady usa una callback, quindi dobbiamo lanciare
                                 // una coroutine al suo interno per usare il delay
                                 lifecycleScope.launch {
+                                    // La cache può contenere molti file: la scansione
+                                    // ricorsiva non deve mai girare sul main thread.
+                                    cleanTempAudioCache(this@MainActivity)
                                     delay(delayToStart)
                                     isLoading = false // Ora Compose nasconderà il loader e mostrerà l'app!
                                 }

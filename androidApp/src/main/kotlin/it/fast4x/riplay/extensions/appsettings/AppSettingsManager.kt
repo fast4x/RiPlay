@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.booleanOrNull
@@ -31,6 +32,11 @@ class AppSettingsManager {
     @Volatile
     var isInitialized = false
 
+    // Completo anche quando l'inizializzazione fallisce (initialize() ha già
+    // un catch che ripiega sui default): chi aspetta non deve attendere per
+    // sempre un aggiornamento del StateFlow che potrebbe non arrivare.
+    private val initializationCompleted = CompletableDeferred<Unit>()
+
     suspend fun initialize() {
         try {
             dao.ensureBaselineRowExists()
@@ -53,6 +59,7 @@ class AppSettingsManager {
 
         } finally {
             isInitialized = true
+            initializationCompleted.complete(Unit)
         }
     }
 
@@ -76,13 +83,10 @@ class AppSettingsManager {
     }
 
     suspend fun waitForInitialization(): AppSettings {
-        // Se l'Application ha già finito, ritorna subito i dati
-        if (isInitialized) {
-            return _activeSettings.value
-        }
-
-        // Se l'Application è ancora in esecuzione, aspettiamo il primo aggiornamento del Flow
-        return _activeSettings.first { isInitialized }
+        // Attendere il completamento esplicito evita il lost wake-up: il valore
+        // di isInitialized può cambiare senza una nuova emissione di activeSettings.
+        initializationCompleted.await()
+        return _activeSettings.value
     }
 
 

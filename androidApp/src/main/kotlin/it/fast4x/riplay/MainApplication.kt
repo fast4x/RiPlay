@@ -58,6 +58,7 @@ import it.fast4x.riplay.utils.applyWebViewProxy
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -67,7 +68,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -104,6 +105,14 @@ class MainApplication : Application(), ImageLoaderFactory {
     val appearanceSettingsManager by lazy {
         it.fast4x.riplay.extensions.appearancesettings.AppearanceSettingsManager()
     }
+
+    // Completa solo dopo che le impostazioni e le dipendenze d'avvio sono pronte.
+    // Activity e PlayerService devono aspettare questo gate, non solo le query Room.
+    private val settingsStartupCompleted = CompletableDeferred<Unit>()
+    val isSettingsStartupCompleted: Boolean
+        get() = settingsStartupCompleted.isCompleted
+
+    suspend fun awaitSettingsStartupCompleted() = settingsStartupCompleted.await()
 
     // Prepara Profile Builder
     val profileBuilder = UserProfileBuilder()
@@ -164,12 +173,26 @@ class MainApplication : Application(), ImageLoaderFactory {
         }
         AppForegroundTracker.init(this)
 
-        // Inizializza le impostazioni di app ed aspetto
-        runBlocking {
-            appSettingsManager.initialize()
-            appearanceSettingsManager.initialize()
+        // Il primo accesso a Room (comprese eventuali migrazioni) può superare
+        // il timeout di input. Non attenderlo sul thread main: Activity e
+        // PlayerService aspettano il gate di avvio senza bloccare il looper.
+        appScopeIO.launch {
+            try {
+                appSettingsManager.initialize()
+                appearanceSettingsManager.initialize()
+                withContext(Dispatchers.Main) {
+                    startAfterSettingsLoaded(isTvDevice)
+                }
+            } finally {
+                // Anche in caso di errore i componenti non devono restare in attesa
+                // per sempre: le initialize() hanno già fallback sui valori di default.
+                settingsStartupCompleted.complete(Unit)
+            }
         }
+    }
 
+    /** Prosegue l'avvio dell'Application dopo il caricamento delle impostazioni. */
+    private fun startAfterSettingsLoaded(isTvDevice: Boolean) {
         Environment.onDnsFallback = { previousDns, hostname, cause ->
             Timber.w(
                 cause,

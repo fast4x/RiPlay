@@ -387,6 +387,11 @@ class PlayerService : MediaLibraryService(),
 
     private val binder = Binder()
 
+    /** true quando il player e la sessione Media3 sono stati creati sul main thread. */
+    private var serviceCoreInitialized = false
+    /** Comandi ricevuti mentre le impostazioni (Room) sono ancora in caricamento. */
+    private val pendingStartCommands = mutableListOf<Intent?>()
+
     // Forse richiesto su dispositivi auto legacy anche se media3 gestisce anche il pregresso
     var legacyActionReceiver: LegacyActionReceiver? = null
 
@@ -779,7 +784,34 @@ class PlayerService : MediaLibraryService(),
             .build()
         setMediaNotificationProvider(mediaNotificationProvider)
 
-        // Carico le impostazioni prima di tutto.
+        // Se il servizio nasce prima che l'Activity abbia atteso l'inizializzazione
+        // (es. dopo un aggiornamento il receiver lo avvia subito), non possiamo
+        // usare runBlocking sul main: bloccherebbe il looper per tutta la durata
+        // delle query/migrazioni Room. Lasciamo completare onCreate e riprendiamo
+        // sul main appena l'avvio dell'Application ha completato il gate.
+        val mainApplication = application as MainApplication
+        if (!mainApplication.isSettingsStartupCompleted) {
+            super.onCreate()
+            serviceScope.launch {
+                mainApplication.awaitSettingsStartupCompleted()
+                withContext(Dispatchers.Main) {
+                    appSettings = appSettingsManager.activeSettings.value
+                    initializePlayerRuntime()
+                }
+            }
+            return
+        }
+
+        loadInitialSettingsFromDatabase()
+        super.onCreate()
+        initializePlayerRuntime()
+    }
+
+    /**
+     * Crea player, sessione Media3 e WebView. Va eseguita sul main thread,
+     * dopo che le impostazioni persistite sono state caricate.
+     */
+    private fun initializePlayerRuntime() {
         // ROBUSTEZZA AVVIO (fondamentale su Android TV): ogni inizializzazione
         // "periferica" è isolata con runCatching. Su alcuni TV box mancano
         // sensori, HAL audio particolari o componenti di sistema: un errore
@@ -787,8 +819,6 @@ class PlayerService : MediaLibraryService(),
         // servizio dichiari "ready" (altrimenti l'app resta sul loader per
         // sempre o — peggio — il processo muore e dal launcher l'app
         // "lampeggia" a ciclo infinito).
-        runCatching { loadInitialSettingsFromDatabase() }
-            .onFailure { Timber.e("PlayerService.onCreate loadInitialSettingsFromDatabase failed: $it") }
 
         // Inizializzo l'hardware audio e la sessione Media3
         runCatching { initializeBitmapProvider() }
@@ -822,9 +852,6 @@ class PlayerService : MediaLibraryService(),
                 Timber.e("PlayerService: Errore nell'inizializzazione asincrona di YouTube: ${e.stackTraceToString()}")
             }
         }
-
-
-        super.onCreate()
 
         // Lancio tutto il resto delle configurazioni in background senza bloccare l'avvio nativo.
         // ROBUSTEZZA AVVIO:
@@ -934,6 +961,12 @@ class PlayerService : MediaLibraryService(),
                 _isServiceReady.value = true
             }
         }
+
+        // Da qui in avanti onCreate/onStartCommand possono usare il player.
+        serviceCoreInitialized = true
+        val pending = pendingStartCommands.toList()
+        pendingStartCommands.clear()
+        pending.forEach { handleStartCommand(it) }
     }
 
     private fun startForegroundPlaceholder() {
@@ -1153,11 +1186,10 @@ class PlayerService : MediaLibraryService(),
 //    }
 
 
-    fun loadInitialSettingsFromDatabase(){
-        // Devo essere sicuro che le impostazioni siano pronte
-        appSettings = runBlocking(Dispatchers.IO) {
-            appSettingsManager.waitForInitialization()
-        }
+    fun loadInitialSettingsFromDatabase() {
+        // Chiamata solo quando il manager è già inizializzato, oppure
+        // dopo waitForInitialization() nel ramo asincrono.
+        appSettings = appSettingsManager.activeSettings.value
     }
 
     private fun startObservingSettings() {
@@ -1298,6 +1330,21 @@ class PlayerService : MediaLibraryService(),
         super.onStartCommand(intent, flags, startId)
 
         Timber.d("PlayerService onStartCommand intent action ${intent?.action}")
+        if (!serviceCoreInitialized) {
+            pendingStartCommands += intent
+            // Se l'avvio è stato richiesto con startForegroundService() mentre
+            // l'app non è in primo piano, il contratto FGS impone una promozione
+            // immediata: il placeholder evita che Android uccida il processo
+            // prima che le impostazioni siano pronte.
+            startForegroundPlaceholder()
+            return START_STICKY
+        }
+
+        handleStartCommand(intent)
+        return START_STICKY
+    }
+
+    private fun handleStartCommand(intent: Intent?) {
         when (intent?.action) {
             Action.play.value -> {
                 hybridPlayer.play()
@@ -1328,8 +1375,6 @@ class PlayerService : MediaLibraryService(),
             }
         }
         updateWidgetState()
-
-        return START_STICKY
     }
 
     // ------------------------------------------------------------------
@@ -3444,6 +3489,9 @@ class PlayerService : MediaLibraryService(),
      * Da chiamare SEMPRE sul Main thread (legge ExoPlayer/hybridPlayer).
      */
     fun reconcileState(reason: String) {
+        // Il Binder può arrivare all'Activity prima che l'inizializzazione
+        // asincrona del player sia terminata (es. riavvio da receiver).
+        if (!::hybridPlayer.isInitialized) return
         val item = hybridPlayer.currentMediaItem ?: return
 
         if (currentMediaItemState.value?.mediaId != item.mediaId)
@@ -7094,4 +7142,3 @@ class PlayerService : MediaLibraryService(),
     }
 
 }
-
