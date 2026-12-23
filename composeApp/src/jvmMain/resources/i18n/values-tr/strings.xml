@@ -191,7 +191,7 @@
     <string name="settings.tab.network">Yerel ağ</string>
     <string name="settings.tab.accounts">Hesap</string>
     <string name="settings.tab.about">Hakkında</string>
-    <string name="settings.data.info">Kütüphane veritabanının (şarkılar, çalma listeleri, geçmiş ve favoriler) yedeğini dışa veya içe aktarın. Yedek, Android ile uyumlu tek bir .db dosyasıdır; geri yükleme işlemi, RiPlay yeniden başlatıldığında tamamlanır.</string>
+    <string name="settings.data.info">Kütüphane veritabanının (şarkılar, çalma listeleri, geçmiş ve favoriler) yedeğini dışa aktarın veya içe aktarın. Dışa aktarma işlemi Android ile uyumlu bir .db dosyası oluşturur; içe aktarma işlemi ise .db yedeklerini ve tam Android .riplaybak yedeklerini kabul eder (masaüstü sürümü yalnızca veritabanını geri yükler). Geri yükleme işlemi, RiPlay yeniden başlatıldığında tamamlanır.</string>
     <string name="settings.data.db_path">Veritabanı: {path}</string>
     <string name="settings.data.export_backup">Yedeklemeyi dışa aktar</string>
     <string name="settings.data.export_done">Yedekleme kaydedildi: {path}</string>
