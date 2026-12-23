@@ -1,0 +1,2 @@
+* Refactor app startup to avoid blocking the main thread
+* Update translations
