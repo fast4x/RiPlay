@@ -49,6 +49,16 @@ const val SPOTIFY_TRACK_KEY_PREFIX = "spotify:track:"
 const val DEEZER_TRACK_KEY_PREFIX = "deezer:track:"
 
 /**
+ * Chiave di cache ExoPlayer dedicata ai file Music Vault.
+ *
+ * Deve essere usata SEMPRE e SOLO per i brani con download completato: tiene
+ * separata la cache del file locale da quella dello stream online con lo
+ * stesso videoId, evitando che bytes parziali/vecchi di YouTube vengano
+ * serviti al posto del file scaricato (e viceversa).
+ */
+fun musicVaultCacheKey(songId: String): String = "$MUSIC_VAULT_KEY_PREFIX$songId"
+
+/**
  * r4 (coda on device): ricostruisce l'URI MediaStore `content://media/external/audio/media/<id>`
  * per un brano locale con mediaId `local:<id>`.
  *
@@ -92,7 +102,8 @@ val DataSpec.isLocal
 
 val DataSpec.isMusicVault
     @OptIn(UnstableApi::class)
-    get() = uri.toString().startsWith("content://com.android.externalstorage.documents/tree")
+    get() = key?.startsWith(MUSIC_VAULT_KEY_PREFIX) == true
+            || uri.toString().startsWith("content://com.android.externalstorage.documents/tree")
 
 @get:OptIn(UnstableApi::class)
 val DataSpec.isLocalUri get() = uri.toString().startsWith("content://")

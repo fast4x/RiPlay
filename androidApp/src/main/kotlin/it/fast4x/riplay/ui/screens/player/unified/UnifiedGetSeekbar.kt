@@ -1,5 +1,8 @@
 package it.fast4x.riplay.ui.screens.player.unified
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -51,13 +54,10 @@ import it.fast4x.riplay.ui.components.SeekBar
 import it.fast4x.riplay.ui.components.SeekBarAudioForms
 import it.fast4x.riplay.ui.components.SeekBarSegmentColored
 import it.fast4x.riplay.ui.components.SeekBarSinusoidalWave
-import it.fast4x.riplay.ui.styling.collapsedPlayerProgressBar
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.formatAsDuration
 import it.fast4x.riplay.utils.isCompositionLaunched
 import it.fast4x.riplay.utils.rememberPlayerPositionAndDurationState
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.delay
 import timber.log.Timber
 
@@ -148,9 +148,9 @@ fun UnifiedGetSeekBar(
                 onDragEnd = {
                     scrubbingPosition = null
                 },
-                color = colorPalette().collapsedPlayerProgressBar,
+                color = colorPalette().accent,
                 backgroundColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(atelierShapes().artworkSmall),
                 barHeight = 14.dp
             )
 
@@ -190,9 +190,9 @@ fun UnifiedGetSeekBar(
                 onDragEnd = {
                     scrubbingPosition = null
                 },
-                color = colorPalette().collapsedPlayerProgressBar,
+                color = colorPalette().accent,
                 backgroundColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(atelierShapes().artworkSmall),
             )
 
         if (playerTimelineType == PlayerTimelineType.ThinBar)
@@ -213,9 +213,9 @@ fun UnifiedGetSeekBar(
                 onDragEnd = {
                     scrubbingPosition = null
                 },
-                color = colorPalette().collapsedPlayerProgressBar,
+                color = colorPalette().accent,
                 backgroundColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(atelierShapes().artworkSmall),
                 barHeight = 1.dp,
                 scrubberRadius = 4.dp
             )
@@ -239,7 +239,7 @@ fun UnifiedGetSeekBar(
                 onDragEnd = {
                     scrubbingPosition = null
                 },
-                color = colorPalette().collapsedPlayerProgressBar,
+                color = colorPalette().accent,
                 backgroundColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary,
             )
 
@@ -263,7 +263,7 @@ fun UnifiedGetSeekBar(
                 onDragEnd = {
                     scrubbingPosition = null
                 },
-                color = colorPalette().collapsedPlayerProgressBar,
+                color = colorPalette().accent,
                 backgroundColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary,
             )
 
@@ -286,7 +286,7 @@ fun UnifiedGetSeekBar(
                 onDragEnd = {
                     scrubbingPosition = null
                 },
-                color = colorPalette().collapsedPlayerProgressBar,
+                color = colorPalette().accent,
                 backgroundColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary,
             )
     }
@@ -344,13 +344,13 @@ fun UnifiedGetSeekBar(
             Box{
                 BasicText(
                     text = formatAsDuration(positionAndDurationState.value.first),
-                    style = typography().xxs.semiBold,
+                    style = AtelierType.caption.copy(color = colorPalette().text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 BasicText(
                     text = formatAsDuration(positionAndDurationState.value.first),
-                    style = typography().xxs.semiBold.merge(TextStyle(
+                    style = AtelierType.caption.copy(color = colorPalette().text).merge(TextStyle(
                         drawStyle = Stroke(width = 1.0f, join = StrokeJoin.Round),
                         color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(0.5f)
                         else Color.Black)),
@@ -385,7 +385,7 @@ fun UnifiedGetSeekBar(
                     Box {
                         BasicText(
                             text = "-${formatAsDuration(timeRemaining.toLong())}",
-                            style = typography().xxs.semiBold,
+                            style = AtelierType.caption.copy(color = colorPalette().text),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -393,7 +393,7 @@ fun UnifiedGetSeekBar(
                         )
                         BasicText(
                             text = "-${formatAsDuration(timeRemaining.toLong())}",
-                            style = typography().xxs.semiBold.merge(TextStyle(
+                            style = AtelierType.caption.copy(color = colorPalette().text).merge(TextStyle(
                                 drawStyle = Stroke(width = 1.0f, join = StrokeJoin.Round),
                                 color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(0.5f)
                                 else Color.Black)),
@@ -417,7 +417,7 @@ fun UnifiedGetSeekBar(
                 /*
                 BasicText(
                     text = "-${formatAsDuration(timeRemaining.toLong())} / ${formatAsDuration(duration)}",
-                    style = typography().xxs.semiBold,
+                    style = AtelierType.caption.copy(color = colorPalette().text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -437,13 +437,13 @@ fun UnifiedGetSeekBar(
                     Box{
                         BasicText(
                             text = formatAsDuration(durationState.value),
-                            style = typography().xxs.semiBold,
+                            style = AtelierType.caption.copy(color = colorPalette().text),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         BasicText(
                             text = formatAsDuration(durationState.value),
-                            style = typography().xxs.semiBold.merge(
+                            style = AtelierType.caption.copy(color = colorPalette().text).merge(
                                 TextStyle(
                                     drawStyle = Stroke(width = 1.0f, join = StrokeJoin.Round),
                                     color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(

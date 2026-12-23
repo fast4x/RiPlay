@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.settings
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebStorage
@@ -84,8 +86,6 @@ import it.fast4x.riplay.ui.components.themed.AccountInfoDialog
 import it.fast4x.riplay.extensions.lastfm.LastFmAuthScreen
 import it.fast4x.riplay.extensions.listenbrainz.ListenBrainzAuthScreen
 import it.fast4x.riplay.extensions.smoothloader.Loader
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -988,7 +988,7 @@ fun AccountsSettings(
                                             R.string.api_expiration,
                                             statState?.expirationDate?.substring(0, 10).toString()
                                         ),
-                                        style = typography().xxs.semiBold.copy(color = colorPalette().text),
+                                        style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().text),
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     BasicText(
@@ -997,7 +997,7 @@ fun AccountsSettings(
                                             statState?.queriesCount ?: "0"
 
                                         ),
-                                        style = typography().xxs.semiBold.copy(color = colorPalette().textSecondary),
+                                        style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().textSecondary),
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     BasicText(
@@ -1005,7 +1005,7 @@ fun AccountsSettings(
                                             R.string.music_identifier_free_identification_seconds_remaining,
                                             statState?.identificationFreeSecRemainder ?: "0"
                                         ),
-                                        style = typography().xxs.semiBold.copy(color = colorPalette().textSecondary),
+                                        style = AtelierType.label.copy(color = colorPalette().text).copy(color = colorPalette().textSecondary),
                                     )
                                     Spacer(
                                         modifier = Modifier

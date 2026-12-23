@@ -1,6 +1,8 @@
 package it.fast4x.riplay.ui.screens.player.unified.components.controls
 
-import it.fast4x.riplay.data.update
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import it.fast4x.riplay.data.insert
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -65,7 +67,6 @@ import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.PlayerBackgroundColors
 import it.fast4x.riplay.enums.PlayerControlsType
 import it.fast4x.riplay.enums.PlayerPlayButtonType
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.extensions.smoothloader.Loader
 import it.fast4x.riplay.services.playback.common.PlaybackState
@@ -73,13 +74,10 @@ import it.fast4x.riplay.services.playback.common.PlayerState
 import it.fast4x.riplay.ui.components.themed.CustomElevatedButton
 import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.components.themed.SelectorArtistsDialog
-import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.components.themed.AiArtistBadge
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
-import it.fast4x.riplay.ui.styling.bold
 import it.fast4x.riplay.ui.styling.collapsedPlayerProgressBar
 import it.fast4x.riplay.ui.styling.favoritesIcon
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.addToOnlineLikedSong
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.bounceClick
@@ -91,7 +89,6 @@ import it.fast4x.riplay.utils.getLikeState
 import it.fast4x.riplay.utils.getUnlikedIcon
 import it.fast4x.riplay.utils.mediaItemToggleLike
 import it.fast4x.riplay.utils.removeFromOnlineLikedSong
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -117,8 +114,8 @@ fun UnifiedControlsModern(
             onClick = {},
             modifier = Modifier
                 .size(55.dp)
-                .doubleShadowDrop(RoundedCornerShape(8.dp), 4.dp, 8.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .doubleShadowDrop(RoundedCornerShape(atelierShapes().artworkSmall), 4.dp, 8.dp)
+                .clip(RoundedCornerShape(atelierShapes().artworkSmall))
                 .combinedClickable(
                     indication = ripple(bounded = true),
                     interactionSource = remember { MutableInteractionSource() },
@@ -135,7 +132,7 @@ fun UnifiedControlsModern(
                 colorFilter = ColorFilter.tint(colorPalette().text),
                 modifier = Modifier
                     .padding(10.dp)
-                    .size(26.dp)
+                    .size(28.dp)
             )
         }
 
@@ -210,8 +207,8 @@ fun UnifiedControlsModern(
                 backgroundColor = colorPalette().background2.copy(0.95f),
                 onClick = {},
                 modifier = Modifier
-                    .doubleShadowDrop(if (playerPlayButtonType != PlayerPlayButtonType.Circle) RoundedCornerShape(8.dp) else CircleShape, 4.dp, 8.dp)
-                    .clip(if (playerPlayButtonType != PlayerPlayButtonType.Circle) RoundedCornerShape(8.dp) else CircleShape)
+                    .doubleShadowDrop(if (playerPlayButtonType != PlayerPlayButtonType.Circle) RoundedCornerShape(atelierShapes().artworkSmall) else CircleShape, 4.dp, 8.dp)
+                    .clip(if (playerPlayButtonType != PlayerPlayButtonType.Circle) RoundedCornerShape(atelierShapes().artworkSmall) else CircleShape)
                     .combinedClickable(
                         indication = ripple(bounded = true),
                         interactionSource = remember { MutableInteractionSource() },
@@ -273,8 +270,8 @@ fun UnifiedControlsModern(
                             text = fmtSpeed,
                             style = TextStyle(
                                 color = colorPalette().text,
-                                fontStyle = typography().xxxs.semiBold.fontStyle,
-                                fontSize = typography().xxxs.semiBold.fontSize
+                                fontStyle = AtelierType.caption.fontStyle,
+                                fontSize = AtelierType.caption.fontSize
                             ),
                             maxLines = 1,
                             modifier = Modifier
@@ -289,8 +286,8 @@ fun UnifiedControlsModern(
             onClick = {},
             modifier = Modifier
                 .size(55.dp)
-                .doubleShadowDrop(RoundedCornerShape(8.dp), 4.dp, 8.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .doubleShadowDrop(RoundedCornerShape(atelierShapes().artworkSmall), 4.dp, 8.dp)
+                .clip(RoundedCornerShape(atelierShapes().artworkSmall))
                 .combinedClickable(
                     indication = ripple(bounded = true),
                     interactionSource = remember { MutableInteractionSource() },
@@ -299,7 +296,7 @@ fun UnifiedControlsModern(
                     },
                     onLongClick = {}
                 )
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(atelierShapes().artworkSmall))
 
         ) {
             Image(
@@ -308,7 +305,7 @@ fun UnifiedControlsModern(
                 colorFilter = ColorFilter.tint(colorPalette().text),
                 modifier = Modifier
                     .padding(10.dp)
-                    .size(26.dp)
+                    .size(28.dp)
             )
         }
     }
@@ -484,7 +481,7 @@ fun UnifiedInfoAlbumAndArtistModern(
                         }
                     },
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(28.dp)
                 )
 
                 Spacer(
@@ -539,10 +536,11 @@ fun UnifiedInfoAlbumAndArtistModern(
                         else colorPalette().text,*/
                                 if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) colorPalette().textDisabled.copy(0.35f).compositeOver(Color.Black) else colorPalette().textDisabled.copy(0.35f).compositeOver(Color.White)
                             else colorPalette().text,
-                            fontStyle = typography().l.bold.fontStyle,
-                            fontWeight = typography().l.bold.fontWeight,
-                            fontSize = typography().l.bold.fontSize,
-                            fontFamily = typography().l.bold.fontFamily
+                            fontStyle = AtelierType.hero.fontStyle,
+                                fontWeight = AtelierType.hero.fontWeight,
+                                fontSize = AtelierType.hero.fontSize,
+                                fontFamily = AtelierType.hero.fontFamily,
+                                letterSpacing = AtelierType.hero.letterSpacing
                         ),
                         maxLines = 1,
                         modifier = modifierTitle
@@ -553,10 +551,11 @@ fun UnifiedInfoAlbumAndArtistModern(
                             drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                             color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(0.5f)
                             else Color.Black,
-                            fontStyle = typography().l.bold.fontStyle,
-                            fontWeight = typography().l.bold.fontWeight,
-                            fontSize = typography().l.bold.fontSize,
-                            fontFamily = typography().l.bold.fontFamily
+                            fontStyle = AtelierType.hero.fontStyle,
+                                fontWeight = AtelierType.hero.fontWeight,
+                                fontSize = AtelierType.hero.fontSize,
+                                fontFamily = AtelierType.hero.fontFamily,
+                                letterSpacing = AtelierType.hero.letterSpacing
                         ),
                         maxLines = 1,
                         modifier = modifierTitle
@@ -708,10 +707,10 @@ fun UnifiedInfoAlbumAndArtistModern(
                 else colorPalette().text,*/
                         if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) colorPalette().textDisabled.copy(0.35f).compositeOver(Color.Black) else colorPalette().textDisabled.copy(0.35f).compositeOver(Color.White)
                     else colorPalette().text,
-                    fontStyle = typography().m.bold.fontStyle,
-                    fontSize = typography().m.bold.fontSize,
-                    fontWeight = typography().m.bold.fontWeight,
-                    fontFamily = typography().m.bold.fontFamily
+                    fontStyle = AtelierType.body.fontStyle,
+                    fontSize = AtelierType.body.fontSize,
+                    fontWeight = AtelierType.body.fontWeight,
+                    fontFamily = AtelierType.body.fontFamily
                 ),
                 maxLines = 1,
                 modifier = modifierArtist
@@ -723,10 +722,10 @@ fun UnifiedInfoAlbumAndArtistModern(
                     drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                     color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(0.5f)
                     else Color.Black,
-                    fontStyle = typography().m.bold.fontStyle,
-                    fontSize = typography().m.bold.fontSize,
-                    fontWeight = typography().m.bold.fontWeight,
-                    fontFamily = typography().m.bold.fontFamily
+                    fontStyle = AtelierType.body.fontStyle,
+                    fontSize = AtelierType.body.fontSize,
+                    fontWeight = AtelierType.body.fontWeight,
+                    fontFamily = AtelierType.body.fontFamily
                 ),
                 maxLines = 1,
                 modifier = modifierArtist

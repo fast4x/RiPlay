@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -10,16 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,20 +26,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import it.fast4x.riplay.R
-import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
-import it.fast4x.riplay.commonutils.PINNED_PREFIX
-import it.fast4x.riplay.commonutils.PIPED_PREFIX
 import it.fast4x.riplay.commonutils.cleanPrefix
-import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.onOverlay
-import it.fast4x.riplay.ui.styling.overlay
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun RewindItem(
@@ -55,7 +44,8 @@ fun RewindItem(
     disableScrollingText: Boolean,
 ) {
     val colorPalette = colorPalette()
-    val thumbnailShape = thumbnailShape()
+    val atelierShapeScale = atelierShapes()
+    val thumbnailShape = androidx.compose.foundation.shape.RoundedCornerShape(atelierShapeScale.card)
 
     val localIconSize = remember(homePage, iconSize) {
         if (homePage) 0.2 * iconSize else 30.dp
@@ -110,7 +100,7 @@ fun RewindItem(
             if (showName && cleanName != null) {
                 BasicText(
                     text = cleanName,
-                    style = typography().xs.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -173,7 +163,7 @@ fun RewindItem(
                 if (name != null) {
                     BasicText(
                         text = cleanPrefix(name),
-                        style = typography().xs.semiBold,
+                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier

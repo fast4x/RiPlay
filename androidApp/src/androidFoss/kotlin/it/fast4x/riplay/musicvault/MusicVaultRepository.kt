@@ -2,6 +2,7 @@ package it.fast4x.riplay.musicvault
 
 import android.net.Uri
 import it.fast4x.riplay.data.models.Song
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Stub del flavor foss: Music Vault non è disponibile (nessun plugin/Python),
@@ -11,6 +12,14 @@ import it.fast4x.riplay.data.models.Song
  */
 object MusicVaultRepository {
     fun getOutputDir(): String = ""
+
+    fun startObserving(scope: CoroutineScope) = Unit
+
+    fun completedSong(songId: String): Song? = null
+
+    fun updateCompletedSnapshot(song: Song) = Unit
+
+    fun removeCompletedSnapshot(songId: String) = Unit
 
     fun resolveAudioFile(song: Song): Any? = null
 

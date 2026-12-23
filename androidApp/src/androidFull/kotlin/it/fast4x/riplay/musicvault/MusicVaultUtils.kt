@@ -14,6 +14,10 @@ import timber.log.Timber
  * Music Vault con delega al plugin esterno (protocollo "MusicVault") se installato.
  */
 fun initializeMusicVault(coroutineScope: CoroutineScope, context: Context) {
+    // Lo snapshot dei brani completati serve sempre alla riproduzione locale,
+    // anche se il plugin viene disabilitato in un secondo momento.
+    MusicVaultRepository.startObserving(coroutineScope)
+
     coroutineScope.launch(Dispatchers.IO) {
         val settings = (context as? MainApplication)?.appSettingsManager?.activeSettings?.value
         if (settings == null || !settings.isPluginEnabled(PluginProtocol.MUSIC_VAULT.id)) {

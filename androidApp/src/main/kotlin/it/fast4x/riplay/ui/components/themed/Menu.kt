@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -34,10 +36,8 @@ import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -132,13 +132,13 @@ fun MenuEntry(
         ) {
             BasicText(
                 text = text,
-                style = typography().xs.medium
+                style = AtelierType.body.copy(color = colorPalette().text)
             )
 
             secondaryText?.let { secondaryText ->
                 BasicText(
                     text = secondaryText,
-                    style = typography().xxs.medium.secondary
+                    style = AtelierType.caption.copy(color = colorPalette().text).secondary
                 )
             }
         }

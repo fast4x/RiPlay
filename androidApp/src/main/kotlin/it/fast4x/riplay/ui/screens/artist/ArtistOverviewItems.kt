@@ -1,7 +1,8 @@
 package it.fast4x.riplay.ui.screens.artist
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.data.update
 import it.fast4x.riplay.data.insert
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -66,7 +67,6 @@ import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.LocalSelectedQueue
 import it.fast4x.riplay.R
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
@@ -80,7 +80,6 @@ import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.defaultQueue
@@ -108,7 +107,6 @@ import it.fast4x.riplay.enums.ItemSortBy
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.components.themed.SortMenu
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
@@ -554,7 +552,7 @@ fun ArtistOverviewItems(
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = sortBy.textName,
-                                style = typography().s,
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                 color = colorPalette().text,
                                 modifier = Modifier.clickable {
                                     menuState.display {

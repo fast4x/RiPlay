@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.search
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -67,12 +69,10 @@ import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.asMediaItem
-import it.fast4x.riplay.ui.styling.secondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.forcePlay
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -255,7 +255,7 @@ fun OnlineSearch(
 
                             BasicText(
                                 text = query,
-                                style = typography().s.secondary,
+                                style = AtelierType.body.copy(color = colorPalette().textSecondary),
                                 modifier = Modifier
                                     .padding(horizontal = 8.dp)
                                     .weight(1f)
@@ -334,7 +334,7 @@ fun OnlineSearch(
 
                         BasicText(
                             text = searchQuery.query,
-                            style = typography().s.secondary,
+                            style = AtelierType.body.copy(color = colorPalette().textSecondary),
                             modifier = Modifier
                                 .padding(horizontal = 8.dp)
                                 .weight(1f)

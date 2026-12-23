@@ -1,5 +1,8 @@
 package it.fast4x.riplay.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,7 +29,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.enums.ColorPaletteMode
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.getSheetShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,7 +63,7 @@ fun CustomModalBottomSheet(
             modifier = modifier,
             sheetState = sheetState,
             sheetGesturesEnabled = sheetGestureEnabled,
-            shape = shape ?: getSheetShape(),
+            shape = RoundedCornerShape(atelierShapes().sheet),
             containerColor = containerColor,
             contentColor = contentColor,
             tonalElevation = tonalElevation,

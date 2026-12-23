@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -36,7 +38,6 @@ import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.ColorPaletteMode
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun <E> ButtonsRow(
@@ -75,7 +76,7 @@ fun <E> ButtonsRow(
                     label = {
                         Text(
                             label,
-                            style = typography().xs,
+                            style = AtelierType.body.copy(color = colorPalette().text),
                             maxLines = 1
                         )
                     },

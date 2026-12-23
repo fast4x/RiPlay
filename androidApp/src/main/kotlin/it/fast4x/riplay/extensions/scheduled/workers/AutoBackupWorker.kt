@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.R
 import it.fast4x.riplay.data.Database
+import it.fast4x.riplay.extensions.databasebackup.BackupFormat
 import it.fast4x.riplay.extensions.databasebackup.DatabaseBackupManager
 import it.fast4x.riplay.utils.appContext
 import kotlinx.coroutines.CancellationException
@@ -65,8 +66,12 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         // Output obsoleti delle versioni precedenti (CSV impostazioni).
         private const val LEGACY_APPEARANCE_FILE_PREFIX = "riplay_appearance_"
 
+        // Nuovo formato completo (.riplaybak = ZIP con DB + file MusicVault).
+        private const val BACKUP_FILE_SUFFIX = BackupFormat.FILE_EXTENSION
+        private const val BACKUP_MIME_TYPE = BackupFormat.MIME_TYPE
+
+        // Legacy: backup del solo database SQLite.
         private const val DB_FILE_SUFFIX = ".db"
-        private const val DB_MIME_TYPE = "application/octet-stream"
     }
 
     override suspend fun doWork(): Result {
@@ -124,9 +129,9 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         val timestamp = SimpleDateFormat(FILE_TIMESTAMP_PATTERN, Locale.US).format(Date())
 
-        val dbFile = folder.createFile(DB_MIME_TYPE, "$DB_FILE_PREFIX$timestamp$DB_FILE_SUFFIX")
+        val dbFile = folder.createFile(BACKUP_MIME_TYPE, "$DB_FILE_PREFIX$timestamp$BACKUP_FILE_SUFFIX")
         if (dbFile == null) {
-            Timber.e("AutoBackupWorker: unable to create the database backup file")
+            Timber.e("AutoBackupWorker: unable to create the backup file")
             postNotification(
                 context = context,
                 title = context.getString(R.string.event_auto_backup),
@@ -136,34 +141,45 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
 
         val backupManager = DatabaseBackupManager(context, Database)
-        val sizeBytes = try {
-            backupManager.backupDatabase(dbFile.uri)
+        val result = try {
+            backupManager.backupFull(dbFile.uri)
         } catch (e: Exception) {
             // Non lasciare in cartella un file parziale/corrotto.
             runCatching { dbFile.delete() }
             throw e
         }
-        Timber.d("AutoBackupWorker: database backup completed ($sizeBytes bytes)")
+        Timber.d(
+            "AutoBackupWorker: full backup completed (${result.sizeBytes} bytes, " +
+                "${result.vaultFiles} MusicVault files, ${result.missingVaultFiles} missing)"
+        )
 
         val removed = runCatching { pruneOldBackups(folder) }
             .onFailure { Timber.w(it, "AutoBackupWorker: unable to prune old backups") }
             .getOrDefault(0)
         if (removed > 0) Timber.d("AutoBackupWorker: removed $removed obsolete backup files")
 
+        val completedText = context.getString(
+            R.string.event_backup_completed_size,
+            formatSize(result.sizeBytes)
+        ) + if (result.missingVaultFiles > 0) {
+            " (${result.missingVaultFiles} MusicVault files missing)"
+        } else {
+            ""
+        }
+
         postNotification(
             context = context,
             title = context.getString(R.string.event_auto_backup),
-            text = context.getString(R.string.event_backup_completed_size, formatSize(sizeBytes))
+            text = completedText
         )
 
         return Result.success()
     }
 
     /**
-     * Mantiene solo gli ultimi [MAX_BACKUPS_TO_KEEP] backup del database
-     * (considerando anche i nomi usati dalle versioni precedenti) e rimuove i
-     * file obsoleti che l'app non produce piu' (CSV delle impostazioni).
-     * Restituisce quanti file ha rimosso.
+     * Mantiene solo gli ultimi [MAX_BACKUPS_TO_KEEP] backup completi
+     * (`.riplaybak`) e legacy (`.db`) e rimuove i file obsoleti che l'app non
+     * produce piu' (CSV delle impostazioni). Restituisce quanti file ha rimosso.
      */
     private fun pruneOldBackups(folder: DocumentFile): Int {
         val documents = folder.listFiles()
@@ -200,14 +216,18 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
     /**
      * Estrae il timestamp (normalizzato senza underscore) dal nome di un
-     * backup del database, supportando sia il formato attuale
-     * `riplay_backup_yyyyMMdd_HHmmss.db` sia quello legacy
-     * `riplay_yyyyMMddHHmmss.db`.
+     * backup, supportando il nuovo `riplay_backup_yyyyMMdd_HHmmss.riplaybak`,
+     * il precedente `.db` e il legacy `riplay_yyyyMMddHHmmss.db`.
      */
     private fun backupTimestampOf(name: String?): String? {
-        if (name == null || !name.endsWith(DB_FILE_SUFFIX)) return null
+        if (name == null) return null
+        val suffix = when {
+            name.endsWith(BACKUP_FILE_SUFFIX) -> BACKUP_FILE_SUFFIX
+            name.endsWith(DB_FILE_SUFFIX) -> DB_FILE_SUFFIX
+            else -> return null
+        }
 
-        val base = name.removeSuffix(DB_FILE_SUFFIX)
+        val base = name.removeSuffix(suffix)
         val raw = when {
             base.startsWith(DB_FILE_PREFIX) -> base.removePrefix(DB_FILE_PREFIX)
             base.startsWith(LEGACY_DB_FILE_PREFIX) -> base.removePrefix(LEGACY_DB_FILE_PREFIX)

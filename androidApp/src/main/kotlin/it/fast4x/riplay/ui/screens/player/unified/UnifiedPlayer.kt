@@ -1,5 +1,10 @@
 package it.fast4x.riplay.ui.screens.player.unified
 
+import it.fast4x.riplay.ui.components.atelier.atelierAmbientBackground
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 
 import it.fast4x.riplay.data.insert
 import android.annotation.SuppressLint
@@ -252,7 +257,6 @@ import it.fast4x.riplay.ui.styling.dynamicColorPaletteOf
 import it.fast4x.riplay.ui.styling.favoritesIcon
 import it.fast4x.riplay.ui.styling.favoritesOverlay
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.BlurTransformation
 import it.fast4x.riplay.utils.DisposableListener
 import it.fast4x.riplay.utils.GlobalSharedData
@@ -261,7 +265,6 @@ import it.fast4x.riplay.utils.SearchOnlineEntity
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.addToOnlineLikedSong
 import it.fast4x.riplay.utils.animatedGradient
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.colorPalette
@@ -294,7 +297,6 @@ import it.fast4x.riplay.utils.shuffleQueue
 import it.fast4x.riplay.utils.origin
 import it.fast4x.riplay.utils.playerArtworkKey
 import it.fast4x.riplay.utils.rememberPlayerPositionAndDurationState
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.verticalfadingEdge2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -856,7 +858,7 @@ fun UnifiedPlayer(
 
                 BasicText(
                     text = stringResource(R.string.set_sleep_timer),
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(vertical = 8.dp, horizontal = 24.dp)
                 )
@@ -882,7 +884,7 @@ fun UnifiedPlayer(
                         ) {
                             BasicText(
                                 text = "-",
-                                style = typography().xs.semiBold
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text)
                             )
                         }
 
@@ -892,7 +894,7 @@ fun UnifiedPlayer(
                                     R.string.left,
                                     formatAsDuration(amount * 5 * 60 * 1000L)
                                 ),
-                                style = typography().s.semiBold,
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                 modifier = Modifier
                                     .clickable {
                                         showCircularSlider = !showCircularSlider
@@ -911,7 +913,7 @@ fun UnifiedPlayer(
                         ) {
                             BasicText(
                                 text = "+",
-                                style = typography().xs.semiBold
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text)
                             )
                         }
 
@@ -1180,6 +1182,8 @@ fun UnifiedPlayer(
     } else if (playerBackgroundColors == PlayerBackgroundColors.MidnightOdyssey) {
         containerModifier = containerModifier
             .background(dynamicColorPalette.accent.copy(0.8f).compositeOver(Color.Black))
+    } else if (playerBackgroundColors == PlayerBackgroundColors.AtelierAmbient) {
+        containerModifier = containerModifier.atelierAmbientBackground()
     } else if (!isGradientBackgroundEnabled) {
         if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor && (playerType == PlayerType.Essential || (showthumbnail && (!albumCoverRotation)))) {
             containerModifier = containerModifier
@@ -1774,7 +1778,7 @@ fun UnifiedPlayer(
             ) {
                 Box(
                     modifier = Modifier
-                        .background(Color.Gray.copy(alpha = .4f), thumbnailRoundness.shape())
+                        .background(Color.Gray.copy(alpha = .4f), RoundedCornerShape(atelierShapes().hero))
                         .fillMaxWidth(0.9f)
                         .fillMaxHeight(0.6f)
                         .detectGestures(
@@ -2039,14 +2043,14 @@ fun UnifiedPlayer(
                                             // USO DEL NUOVO OUTLINETEXT
                                             OutlineText(
                                                 text = cleanPrefix(binder.hybridPlayer?.getMediaItemAt(index)?.mediaMetadata?.title?.toString() ?: ""),
-                                                style = TextStyle(color = colorPalette().text, fontSize = typography().xxs.semiBold.fontSize),
+                                                style = TextStyle(color = colorPalette().text, fontSize = AtelierType.label.fontSize),
                                                 disableScrollingText = disableScrollingText,
                                                 textoutline = textoutline,
                                                 colorPaletteMode = colorPaletteMode
                                             )
                                             OutlineText(
                                                 text = binder.hybridPlayer?.getMediaItemAt(index)?.mediaMetadata?.artist?.toString() ?: "",
-                                                style = TextStyle(color = colorPalette().text, fontSize = typography().xxs.semiBold.fontSize),
+                                                style = TextStyle(color = colorPalette().text, fontSize = AtelierType.label.fontSize),
                                                 disableScrollingText = disableScrollingText,
                                                 textoutline = textoutline,
                                                 colorPaletteMode = colorPaletteMode
@@ -2182,7 +2186,7 @@ fun UnifiedPlayer(
                                 if (sleepTimerMillisLeft == null) {
                                     IconButton(icon = R.drawable.sleep, color = Color.Gray, enabled = true, onClick = { isShowingSleepTimerDialog = true }, modifier = Modifier.size(24.dp))
                                 } else {
-                                    BasicText(text = formatAsDuration(sleepTimerMillisLeft ?: 0), style = typography().l.semiBold, modifier = Modifier.clickable { isShowingSleepTimerDialog = true })
+                                    BasicText(text = formatAsDuration(sleepTimerMillisLeft ?: 0), style = AtelierType.hero.copy(color = colorPalette().text), modifier = Modifier.clickable { isShowingSleepTimerDialog = true })
                                 }
                             }
 
@@ -2711,12 +2715,12 @@ fun UnifiedPlayer(
                                                             if (showCoverThumbnailAnimation && binder.hybridPlayer?.getMediaItemAt(
                                                                     index
                                                                 )?.isVideo == false
-                                                            ) CircleShape else thumbnailRoundness.shape(),
+                                                            ) CircleShape else RoundedCornerShape(atelierShapes().hero),
                                                             4.dp,
                                                             8.dp
                                                         )
                                                     }
-                                                    .clip(thumbnailRoundness.shape())
+                                                    .clip(RoundedCornerShape(atelierShapes().hero))
                                                     .graphicsLayer {
                                                         val pageOffSet =
                                                             ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction).absoluteValue
@@ -2934,7 +2938,7 @@ fun UnifiedPlayer(
 
                                 val coverPainter = rememberAsyncImagePainter(model = request)
                                 val shadowShape = if (showCoverThumbnailAnimation && !mediaItem.isVideo)
-                                    CircleShape else thumbnailRoundness.shape()
+                                    CircleShape else RoundedCornerShape(atelierShapes().hero)
                                 val coverModifier = Modifier
                                     .applyIfWhenComposable(thumbnailType == ThumbnailType.Modern) {
                                         padding(
@@ -3523,8 +3527,9 @@ fun UnifiedPlayer(
                                         .asPaddingValues()
                                 )
                                 //.padding(top = 5.dp)
-                                .fillMaxWidth(0.9f)
-                                .height(30.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .height(44.dp)
                         ) {
 
                             ActionPillButton(
@@ -3549,7 +3554,7 @@ fun UnifiedPlayer(
                             Text(
                                 mediaItem.origin,
                                 color = colorPalette().text,
-                                style = typography().xxs,
+                                style = AtelierType.overline,
                             )
 
 
@@ -3725,12 +3730,12 @@ fun UnifiedPlayer(
                                                     if (showCoverThumbnailAnimation && binder.hybridPlayer?.getMediaItemAt(
                                                             index
                                                         )?.isVideo == false
-                                                    ) CircleShape else thumbnailRoundness.shape(),
+                                                    ) CircleShape else RoundedCornerShape(atelierShapes().hero),
                                                     4.dp,
                                                     8.dp
                                                 )
                                             }
-                                            .clip(thumbnailRoundness.shape())
+                                            .clip(RoundedCornerShape(atelierShapes().hero))
                                             .applyIfWhenComposable(carousel) {
                                                 graphicsLayer {
                                                     val pageOffSet =
@@ -3922,7 +3927,7 @@ fun UnifiedPlayer(
 
                                     val coverPainter = rememberAsyncImagePainter(model = request)
                                     val shadowShape = if (showCoverThumbnailAnimation && !mediaItem.isVideo)
-                                        CircleShape else thumbnailRoundness.shape()
+                                        CircleShape else RoundedCornerShape(atelierShapes().hero)
                                     val coverModifier = Modifier
 //                                        .applyIf(!it.fast4x.riplay.utils.isLandscape) {
 //                                            fillMaxSize()
@@ -4028,12 +4033,12 @@ fun UnifiedPlayer(
                                     all = 14.dp
                                 )
 //                                doubleShadowDrop(
-//                                    if (showCoverThumbnailAnimation && !mediaItem.isVideo) CircleShape else thumbnailRoundness.shape(),
+//                                    if (showCoverThumbnailAnimation && !mediaItem.isVideo) CircleShape else RoundedCornerShape(atelierShapes().hero),
 //                                    4.dp,
 //                                    8.dp
 //                                )
                             }
-                            .clip(thumbnailRoundness.shape())
+                            .clip(RoundedCornerShape(atelierShapes().hero))
 
                         //use video player in portrait mode
                         videoThumbnailContent(
@@ -4151,7 +4156,7 @@ fun UnifiedPlayer(
                                     Box {
                                         BasicText(
                                             text = " ${formatAsTime(totalPlayTimes)}",
-                                            style = typography().xxs.semiBold.merge(
+                                            style = AtelierType.label.merge(
                                                 TextStyle(
                                                     textAlign = TextAlign.Center,
                                                     color = colorPalette().text,
@@ -4162,7 +4167,7 @@ fun UnifiedPlayer(
                                         )
                                         BasicText(
                                             text = " ${formatAsTime(totalPlayTimes)}",
-                                            style = typography().xxs.semiBold.merge(
+                                            style = AtelierType.label.merge(
                                                 TextStyle(
                                                     textAlign = TextAlign.Center,
                                                     drawStyle = Stroke(

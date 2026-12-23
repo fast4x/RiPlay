@@ -1,5 +1,10 @@
 package it.fast4x.riplay.ui.screens.search
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -52,14 +57,9 @@ import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.SearchQuery
 import it.fast4x.riplay.enums.ContentType
 import it.fast4x.riplay.ui.components.themed.IconButton
-import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.ui.components.ScreenContainer
-import it.fast4x.riplay.ui.styling.align
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.StartVoiceInput
-import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 import kotlinx.serialization.ExperimentalSerializationApi
 import timber.log.Timber
 
@@ -153,7 +153,7 @@ fun SearchScreen(
                     BasicText(
                         text = stringResource(R.string.search),
                         maxLines = 1,
-                        style = typography().l.secondary
+                        style = AtelierType.section.copy(color = colorPalette().textSecondary)
                     )
 
                 innerTextField()
@@ -236,11 +236,11 @@ fun SearchScreen(
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                             .background(
                                 colorPalette().background4,
-                                shape = getRoundnessShape()
+                                shape = RoundedCornerShape(atelierShapes().card)
                             )
                             .focusRequester(focusRequester),
                         singleLine = true,
-                        textStyle = typography().l.medium.align(TextAlign.Start),
+                        textStyle = AtelierType.section.copy(color = colorPalette().text, textAlign = TextAlign.Start),
                         cursorBrush = SolidColor(colorPalette().text),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(

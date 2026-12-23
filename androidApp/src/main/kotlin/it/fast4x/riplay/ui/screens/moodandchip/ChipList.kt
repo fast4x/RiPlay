@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.moodandchip
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -52,9 +54,7 @@ import it.fast4x.riplay.ui.components.themed.TitleMiniSection
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.items.VideoItem
 import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.forcePlay
@@ -153,7 +153,7 @@ fun ChipList(
 
                             BasicText(
                                 text = it.title,
-                                style = typography().l.semiBold.color(colorPalette().text),
+                                style = AtelierType.section.copy(color = colorPalette().text).color(colorPalette().text),
                                 modifier = Modifier
                                     .padding(horizontal = 16.dp)
                                     .padding(vertical = 4.dp)
@@ -252,7 +252,7 @@ fun ChipList(
 //            ?: chipPage?.exceptionOrNull()?.let {
 //            BasicText(
 //                text = stringResource(R.string.page_not_been_loaded),
-//                style = typography().s.secondary.center,
+//                style = AtelierType.cardTitle.copy(color = colorPalette().text).secondary.center,
 //                modifier = Modifier
 //                    .align(Alignment.CenterHorizontally)
 //                    .padding(all = 16.dp)

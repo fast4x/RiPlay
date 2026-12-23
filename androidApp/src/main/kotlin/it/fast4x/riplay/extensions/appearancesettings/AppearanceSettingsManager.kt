@@ -35,7 +35,7 @@ class AppearanceSettingsManager {
     @Volatile
     var isInitialized = false
 
-    private val _activeId = MutableStateFlow("aura")
+    private val _activeId = MutableStateFlow("atelier")
     val activeId: StateFlow<String> = _activeId.asStateFlow()
 
     suspend fun initialize() {
@@ -60,7 +60,9 @@ class AppearanceSettingsManager {
 
         try {
             // Leggo l'ID e ASPETTO il risultato
-            val id = daoAppearance.getActivePreset().first() ?: "aura"
+            val storedActivePresetId = daoAppearance.getActivePreset().first()
+            val id = storedActivePresetId ?: "atelier"
+            if (storedActivePresetId == null) daoAppearance.setActivePreset(id)
             _activeId.value = id
             Timber.d("AppearanceSettingsManager init: Loaded active ID -> $id")
 

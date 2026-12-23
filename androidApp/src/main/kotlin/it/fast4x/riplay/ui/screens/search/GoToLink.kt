@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.search
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -47,7 +49,6 @@ import it.fast4x.riplay.ui.components.themed.InputTextField
 import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.asMediaItem
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,7 +58,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.forcePlay
@@ -140,7 +140,7 @@ fun GoToLink(
 
                     BasicText(
                         text = stringResource(R.string.you_can_put_a_complete_link),
-                        style = typography().s.semiBold,
+                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                         modifier = Modifier
                             .padding(vertical = 8.dp, horizontal = 24.dp)
                     )

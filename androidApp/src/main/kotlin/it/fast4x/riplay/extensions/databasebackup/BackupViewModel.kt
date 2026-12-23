@@ -58,8 +58,13 @@ class BackupViewModel(
             context.stopService(Intent(context, PlayerService::class.java))
             delay(1500.milliseconds)
             try {
-                backupManager.backupDatabase(backupUri)
-                _uiState.value = BackupUiState.Success("Backup completed!")
+                val result = backupManager.backupFull(backupUri)
+                val suffix = if (result.missingVaultFiles > 0) {
+                    " (${result.missingVaultFiles} MusicVault files missing)"
+                } else {
+                    ""
+                }
+                _uiState.value = BackupUiState.Success("Backup completed!$suffix")
             } catch (e: IOException) {
                 _uiState.value = BackupUiState.Error("Backup error: ${e.message}")
             } catch (e: Exception) {
@@ -80,8 +85,18 @@ class BackupViewModel(
             context.stopService(Intent(context, PlayerService::class.java))
             delay(1500.milliseconds)
             try {
-                backupManager.smartRestoreDatabase(restoreUri, mode)
-                _uiState.value = BackupUiState.Success("Database restored, wait app will restart...")
+                val result = backupManager.restoreBackup(restoreUri, mode)
+                val details = buildString {
+                    if (result.missingVaultFiles > 0) {
+                        append(" ${result.missingVaultFiles} MusicVault tracks to download again.")
+                    }
+                    if (result.legacyDatabaseOnly && result.restoredVaultSongs == 0) {
+                        append(" Legacy database backup: MusicVault files are not included.")
+                    }
+                }
+                _uiState.value = BackupUiState.Success(
+                    "Backup restored, wait app will restart...$details"
+                )
                 delay(1500.milliseconds)
                 // Il riavvio avviene SOLO dopo un ripristino riuscito.
                 restartApp()

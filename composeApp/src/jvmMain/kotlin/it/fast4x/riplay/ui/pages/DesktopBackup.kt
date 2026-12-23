@@ -1,6 +1,5 @@
 package it.fast4x.riplay.ui.pages
 
-import androidx.sqlite.execSQL
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.room.execSQL
 import androidx.room.useWriterConnection
@@ -9,68 +8,53 @@ import it.fast4x.riplay.i18n.ds
 import java.awt.FileDialog
 import java.awt.Frame
 import java.awt.Window
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * STEP 3ae: BACKUP del database desktop (tab Dati delle Impostazioni).
- * Il db Room vive in un unico file (DesktopDbRegistry.databaseFilePath(),
- * struttura IDENTICA a Android: stessi modelli e stesse migrazioni), quindi
- * il backup e' un semplice file dati (formato .db, vedi sotto).
+ * BACKUP/RESTORE del database desktop (tab Dati delle Impostazioni).
  *
- * ESPORTA: dialog di salvataggio (AWT FileDialog, pattern pickLocalMediaPath
- * di step3m) -> checkpoint WAL -> VACUUM INTO su un file temporaneo (la
- * STESSA tecnica di DatabaseBackupManager.backupDatabase Android: snapshot
- * compatto, completo e autonomo, nessun wal) -> copia sul file scelto.
- * Il risultato e' un SINGOLO FILE .db compatibile AL 100% con il ripristino
- * Android: si puo' esportare dal desktop e ripristinare su Android, e
- * viceversa (richiesta utente step3ah: il flusso Android esporta un .db
- * nudo, non uno zip).
+ * ESPORTA: produces a single `.db` file (VACUUM INTO snapshot), still 100%
+ * compatible with Android (which restores raw SQLite `.db` as legacy format).
  *
- * IMPORTA: dialog di apertura -> il file viene riconosciuto DAL CONTENUTO:
- *   - .db nudo (backup Android o export desktop step3ah+: header
- *     "SQLite format 3") -> usato direttamente come data.db;
- *   - zip legacy (export desktop fino a v51, contiene data.db) -> estratto
- *     come prima.
- * I file vengono estratti con nome *.restore-pending accanto al db
- * corrente. La sostituzione VERA avviene al PROSSIMO AVVIO (DesktopDbRegistry
- * applyPendingRestoreIfNeeded, prima che Room apra il file): e' l'unico
- * modo cross-platform per sostituire un db in uso, senza lock (Windows) e
- * senza corrompere il WAL. All'utente viene chiesto di riavviare.
+ * IMPORTA: the format is recognized from the CONTENT:
+ *   - raw SQLite `.db` (header "SQLite format 3") -> used directly;
+ *   - full Android backup `.riplaybak` (ZIP with manifest.json + database.db
+ *     + vault/...): desktop has no MusicVault, so only `database.db` is
+ *     extracted after validating manifest format/version, size and SHA-256;
+ *     vault entries are ignored without decompressing them (ZipFile random
+ *     access);
+ *   - legacy desktop ZIP (contains `data.db`, optional `-wal`/`-shm`).
  *
- * FIX step3af (crash "Method addObserver must be called on the main thread"
- * alla voce IMPORTA): la prima versione girava interamente dentro
- * withContext(Dispatchers.IO) e creava il parent del dialog con
- * ComposeWindow() SU UN THREAD DI BACKGROUND. Creare una finestra Compose
- * fuori dal main thread registra i suoi observer di lifecycle/finestra sul
- * thread sbagliato e fa crashare l'app (check isMainThread del
- * LifecycleRegistry multiplatform di JetBrains). Ora:
- *  - il FileDialog viene SEMPRE aperto su Dispatchers.Main (regola AWT:
- *    finestre e dialog appartengono all'EDT, che e' anche il main di Compose
- *    Desktop), con parent = la finestra principale dell'app (nessuna
- *    finestra creata al volo);
- *  - solo le operazioni di I/O pesanti (lettura zip, scrittura file
- *    pendenti) girano su Dispatchers.IO.
- * L'EXPORT prima funzionava solo per caso (il dialog girava nel contesto
- * Main del chiamante): ora la garanzia e' dentro le funzioni stesse.
+ * Files are written as `data.db.restore-pending` next to the current DB and
+ * applied at the NEXT START by DesktopDbRegistry before Room opens the file
+ * (safe replacement on Windows without locks/WAL corruption).
  *
- * FIX step3ag (compilazione): FileDialog NON ha il costruttore
- * (Window, String, int): i costruttori con mode accettano SOLO
- * (Frame, String, int) oppure (Dialog, String, int). parentWindow()
- * dichiarava Window? e la chiamata FileDialog(parent, title, mode)
- * non risolveva. Il ritorno diventa Frame? (ComposeWindow ESTENDE
- * java.awt.Frame, come dimostra UploadDialog.pickLocalMediaPath di
- * step3m che passa una ComposeWindow direttamente a FileDialog e
- * compila dallo step3m).
+ * The AWT FileDialog is always opened on Dispatchers.Main (EDT); only heavy I/O
+ * runs on Dispatchers.IO. Extracting an archive is atomic: we write to a
+ * temporary file, validate it, and only then promote it to the pending name.
  */
 object DesktopBackup {
 
     private const val DB_ENTRY = "data.db"
+    private const val FULL_DB_ENTRY = "database.db"
+    private const val MANIFEST_ENTRY = "manifest.json"
+    private const val BACKUP_FORMAT_ID = "riplay-backup"
+    private const val BACKUP_FORMAT_VERSION = 2
+    private const val MAX_MANIFEST_BYTES = 5 * 1024 * 1024
+    private const val COPY_BUFFER_SIZE = 64 * 1024
 
     sealed interface ImportResult {
         data object Cancelled : ImportResult
@@ -79,19 +63,16 @@ object DesktopBackup {
         data class Failed(val error: String) : ImportResult
     }
 
+    private class InvalidBackupException(message: String) : Exception(message)
+
+    private data class NewBackupDbExpectation(
+        val size: Long,
+        val sha256: String
+    )
+
     /**
-     * FIX step3af: parent del FileDialog = la finestra principale dell'app
-     * (trovata tra le finestre AWT vive). Prima veniva creata una
-     * ComposeWindow usa-e-getta: se creata fuori dal main thread causava il
-     * crash "Method addObserver must be called on the main thread", e anche
-     * sul main era un componente inutile (finestra invisibile solo per fare
-     * da parent). Se la finestra principale non e' trovata si apre un
-     * dialog senza parent (comunque valido).
-     *
-     * FIX step3ag: tipo di ritorno Frame? (e non Window?): FileDialog
-     * accetta solo Frame o Dialog come parent con la firma a 3 argomenti;
-     * ComposeWindow estende Frame quindi il cast implicito e' sempre
-     * valido e lo smart-cast di Kotlin risolve FileDialog(parent, ...).
+     * Parent del FileDialog = la finestra principale dell'app (trovata tra le
+     * finestre AWT vive). Deve essere chiamato solo sul thread EDT/Main.
      */
     private fun parentWindow(): Frame? =
         runCatching {
@@ -100,11 +81,7 @@ object DesktopBackup {
 
     /**
      * Apre il FileDialog nativo e ritorna (directory, file) oppure null se
-     * l'utente annulla. FIX step3af: DEVE essere chiamata SOLO sul main
-     * thread (Dispatchers.Main): e' una regola AWT (finestre/dialog
-     * appartengono all'EDT) ed e' la regola che elimina il crash
-     * "Method addObserver must be called on the main thread". Il chiamante
-     * (exportBackup/importBackup) lo garantisce con withContext(Main).
+     * l'utente annulla. DEVE essere chiamata SOLO sul main thread.
      */
     private fun pickPath(title: String, mode: Int, suggestedFile: String? = null): Pair<String, String>? {
         val parent = parentWindow()
@@ -113,7 +90,7 @@ object DesktopBackup {
         else
             FileDialog(null as java.awt.Frame?, title, mode)
         if (suggestedFile != null) dialog.file = suggestedFile
-        dialog.isVisible = true // blocca finche' l'utente non chiude il dialog (EDT, pump modale)
+        dialog.isVisible = true
         val file = dialog.file ?: return null
         val dir = dialog.directory ?: return null
         return dir to file
@@ -129,20 +106,18 @@ object DesktopBackup {
             }
             println("[RiPlay-Backup] checkpoint WAL eseguito")
         }.onFailure {
-            println("[RiPlay-Backup] checkpoint WAL non riuscito (${it.message}): segue zip con i residui")
+            println("[RiPlay-Backup] checkpoint WAL non riuscito (${it.message}): segue copia diretta")
         }
     }
 
     /**
-     * Esporta il db come SINGOLO FILE .db (formato Android: VACUUM INTO,
-     * vedi note di classe). Ritorna il percorso o null (annullato).
+     * Esporta il db come SINGOLO FILE .db (formato compatibile con Android).
+     * Ritorna il percorso o null (annullato).
      */
     suspend fun exportBackup(): String? {
         val dbFile = DesktopDbRegistry.databaseFilePath()
         checkpointWal()
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-        // FIX step3af: il dialog va sul MAIN (vedi pickPath)
-        // step3ah: estensione .db (prima era un .zip)
         val pick = withContext(Dispatchers.Main) {
             pickPath(ds("settings.data.export_backup"), FileDialog.SAVE, "RiPlay-backup-$stamp.db")
         } ?: return null
@@ -151,19 +126,15 @@ object DesktopBackup {
             if (!target.name.endsWith(".db")) target = File(target.parentFile, target.name + ".db")
 
             withContext(Dispatchers.IO) {
-                // VACUUM INTO (come Android DatabaseBackupManager.backupDatabase):
-                // snapshot compatto e autonomo. SQLite richiede che il file di
-                // destinazione NON esista: si passa da un temp e si copia dopo
-                // (sovrascrive il file scelto dall'utente se gia' presente).
+                // VACUUM INTO: snapshot compatto e autonomo. SQLite richiede
+                // che la destinazione non esista: si passa da un temp.
                 val tmp = File.createTempFile("riplay-vacuum", ".db")
                 runCatching {
-                    tmp.delete() // VACUUM INTO fallisce se il file esiste gia'
+                    tmp.delete()
                     DesktopDbRegistry.instance.useWriterConnection { conn ->
                         conn.execSQL("VACUUM INTO '${tmp.absolutePath.replace("'", "''")}'")
                     }
                 }.recoverCatching {
-                    // fallback (sqlite senza VACUUM INTO?): copia diretta del
-                    // file principale, gia' completo dopo il checkpoint TRUNCATE
                     dbFile.copyTo(tmp, overwrite = true)
                 }
                 tmp.copyTo(target, overwrite = true)
@@ -178,15 +149,9 @@ object DesktopBackup {
     }
 
     /**
-     * Importa un backup (.db Android/desktop o zip legacy desktop):
-     * estrazione a ripristino PENDENTE (valido al prossimo avvio). Vedi
-     * note di classe.
-     *
-     * FIX step3af: il dialog gira su Dispatchers.Main (prima era TUTTO
-     * dentro withContext(Dispatchers.IO): la creazione del parent
-     * ComposeWindow fuori dal main thread causava il crash
-     * "Method addObserver must be called on the main thread"). L'estrazione
-     * resta su Dispatchers.IO.
+     * Importa un backup: raw `.db`, nuovo `.riplaybak` completo Android
+     * (database.db + manifest, i file Vault vengono ignorati) oppure vecchio
+     * zip desktop legacy. Estrazione a ripristino PENDENTE.
      */
     suspend fun importBackup(): ImportResult {
         val pick = withContext(Dispatchers.Main) {
@@ -197,12 +162,11 @@ object DesktopBackup {
     }
 
     /**
-     * STEP 3ao: restore da un file ESTERNO al file system (es. backup
-     * scaricato da WebDAV da DesktopWebDavManager): stesso percorso
-     * extractToPending dell'import della tab Dati, senza dialog.
+     * Restore da un file esterno al file system (es. scaricato da WebDAV):
+     * stesso percorso extractToPending dell'import della tab Dati, senza dialog.
      *
-     * @return null = ripristino programmato (si applica al PROSSIMO avvio,
-     *         come l'import manuale); stringa = messaggio di errore/invalidita'
+     * @return null = ripristino programmato (si applica al PROSSIMO avvio);
+     *         stringa = messaggio di errore/invalidita'
      */
     suspend fun scheduleRestoreFromExternalFile(source: File): String? {
         val result = withContext(Dispatchers.IO) { extractToPending(source) }
@@ -216,79 +180,208 @@ object DesktopBackup {
 
     /**
      * Estrazione del backup a file di ripristino PENDENTE (nessun tocco al
-     * db corrente in uso: vedi note di classe). Solo I/O, nessun componente
-     * UI: puo' girare su Dispatchers.IO.
-     *
-     * step3ah: il formato viene riconosciuto DAL CONTENUTO, non dall'estensione:
-     *   - file che inizia con "SQLite format 3" = db NUDO (backup Android o
-     *     nuovo export desktop): usato direttamente come data.db;
-     *   - file che inizia con "PK" = zip legacy desktop (fino a v51):
-     *     si estrae data.db (-wal/-shm se presenti).
+     * db corrente in uso). Solo I/O, nessun componente UI.
      */
     private fun extractToPending(source: File): ImportResult {
         val dbFile = DesktopDbRegistry.databaseFilePath()
-        try {
-            if (!source.isFile)
-                return ImportResult.Invalid(ds("settings.data.import_invalid"))
+        val parent = dbFile.parentFile
+        if (!source.isFile) return ImportResult.Invalid(ds("settings.data.import_invalid"))
 
+        val tempDb = File(parent, "${DesktopDbRegistry.PENDING_DB}.importing")
+        tempDb.delete()
+
+        var walBytes: ByteArray? = null
+        var shmBytes: ByteArray? = null
+
+        return try {
             val head = source.inputStream().use { it.readNBytes(16) }
             val isZip = head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
-            val isRawDb = head.size >= 15 && String(head.copyOf(15)).startsWith("SQLite format")
+            val isRawDb = head.size >= 15 &&
+                String(head.copyOf(15), Charsets.ISO_8859_1).startsWith("SQLite format")
 
-            var dbBytes: ByteArray? = null
-            var walBytes: ByteArray? = null
-            var shmBytes: ByteArray? = null
-
-            if (isZip) {
-                ZipInputStream(source.inputStream().buffered()).use { zip ->
-                    var entry: ZipEntry? = zip.nextEntry
-                    while (entry != null) {
-                        if (!entry.isDirectory) {
-                            val bytes = zip.readBytes()
-                            when (entry.name.substringAfterLast('/')) {
-                                DB_ENTRY -> dbBytes = bytes
-                                "$DB_ENTRY-wal" -> walBytes = bytes
-                                "$DB_ENTRY-shm" -> shmBytes = bytes
-                            }
-                        }
-                        entry = zip.nextEntry
-                    }
-                }
-            } else if (isRawDb) {
-                // backup Android o export desktop step3ah: il file E' il db
-                dbBytes = source.readBytes()
-            } else {
+            if (!isZip && !isRawDb) {
                 println("[RiPlay-Backup] import: formato non riconosciuto (${source.name})")
                 return ImportResult.Invalid(ds("settings.data.import_invalid"))
             }
 
-            val db = dbBytes ?: run {
-                println("[RiPlay-Backup] import: zip senza $DB_ENTRY (${source.name})")
-                return ImportResult.Invalid(ds("settings.data.import_invalid"))
+            if (isZip) {
+                val (wal, shm) = extractFromZip(source, tempDb)
+                walBytes = wal
+                shmBytes = shm
+            } else {
+                // Backup Android/desktop legacy: il file è direttamente il DB.
+                source.inputStream().use { input ->
+                    FileOutputStream(tempDb).use { output -> input.copyTo(output) }
+                }
             }
-            // un db SQLite valido inizia con "SQLite format 3"
-            if (db.size < 4096 || !String(db.copyOf(15)).startsWith("SQLite format")) {
+
+            if (!isValidSqliteFile(tempDb)) {
+                println("[RiPlay-Backup] import: file estratto non è un DB SQLite valido (${source.name})")
                 return ImportResult.Invalid(ds("settings.data.import_invalid"))
             }
 
-            // scrivi i file PENDENTI (nessun tocco al db corrente in uso)
-            File(dbFile.parentFile, DesktopDbRegistry.PENDING_DB).writeBytes(db)
-            if (walBytes != null)
-                File(dbFile.parentFile, DesktopDbRegistry.PENDING_WAL).writeBytes(walBytes!!)
-            else
-                File(dbFile.parentFile, DesktopDbRegistry.PENDING_WAL).delete()
-            if (shmBytes != null)
-                File(dbFile.parentFile, DesktopDbRegistry.PENDING_SHM).writeBytes(shmBytes!!)
-            else
-                File(dbFile.parentFile, DesktopDbRegistry.PENDING_SHM).delete()
+            // Promozione atomica a file PENDENTE.
+            val pending = File(parent, DesktopDbRegistry.PENDING_DB)
+            pending.delete()
+            if (!tempDb.renameTo(pending)) {
+                tempDb.copyTo(pending, overwrite = true)
+                tempDb.delete()
+            }
+            writeOrDelete(parent, DesktopDbRegistry.PENDING_WAL, walBytes)
+            writeOrDelete(parent, DesktopDbRegistry.PENDING_SHM, shmBytes)
 
-            println("[RiPlay-Backup] import: ripristino programmato da ${source.name} (${db.size} byte)")
-            return ImportResult.Scheduled
+            println(
+                "[RiPlay-Backup] import: ripristino programmato da ${source.name} " +
+                    "(${pending.length()} byte)"
+            )
+            ImportResult.Scheduled
+        } catch (e: InvalidBackupException) {
+            println("[RiPlay-Backup] import: backup non valido (${e.message})")
+            ImportResult.Invalid(ds("settings.data.import_invalid"))
         } catch (e: Exception) {
             println("[RiPlay-Backup] import FALLITO: ${e.message}")
-            return ImportResult.Failed(e.message ?: e.javaClass.simpleName)
+            ImportResult.Failed(e.message ?: e.javaClass.simpleName)
+        } finally {
+            tempDb.delete()
         }
     }
+
+    /**
+     * Estrae il DB dallo zip:
+     *  - se c'è manifest.json -> nuovo formato `.riplaybak` (database.db
+     *    validato per size/SHA-256; le entry vault/... non vengono lette);
+     *  - altrimenti vecchio zip desktop legacy con data.db (+ -wal/-shm).
+     */
+    private fun extractFromZip(source: File, destDb: File): Pair<ByteArray?, ByteArray?> {
+        ZipFile(source).use { zip ->
+            val manifestEntry = zip.getEntry(MANIFEST_ENTRY)
+            if (manifestEntry != null && !manifestEntry.isDirectory) {
+                val expectation = parseNewBackupManifest(zip, manifestEntry)
+                val dbEntry = zip.getEntry(FULL_DB_ENTRY)
+                    ?: throw InvalidBackupException("missing $FULL_DB_ENTRY in full backup")
+                if (dbEntry.isDirectory) {
+                    throw InvalidBackupException("$FULL_DB_ENTRY is a directory")
+                }
+
+                val digest = MessageDigest.getInstance("SHA-256")
+                var size = 0L
+                zip.getInputStream(dbEntry).use { input ->
+                    FileOutputStream(destDb).use { output ->
+                        val buffer = ByteArray(COPY_BUFFER_SIZE)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            digest.update(buffer, 0, read)
+                            size += read
+                        }
+                        output.fd.sync()
+                    }
+                }
+                val actualSha = digest.digest().toHex()
+                if (size != expectation.size ||
+                    !actualSha.equals(expectation.sha256, ignoreCase = true)
+                ) {
+                    destDb.delete()
+                    throw InvalidBackupException("database size/checksum mismatch")
+                }
+                // Backup completo: il DB è autonomo, niente sidecar.
+                return null to null
+            }
+
+            // Legacy desktop ZIP: data.db (+ eventuali -wal/-shm).
+            var dbEntry: ZipEntry? = null
+            var walEntry: ZipEntry? = null
+            var shmEntry: ZipEntry? = null
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (entry.isDirectory) continue
+                when (entry.name.substringAfterLast('/')) {
+                    DB_ENTRY -> dbEntry = entry
+                    "$DB_ENTRY-wal" -> walEntry = entry
+                    "$DB_ENTRY-shm" -> shmEntry = entry
+                }
+            }
+            val db = dbEntry ?: throw InvalidBackupException("missing $DB_ENTRY in zip")
+            zip.getInputStream(db).use { input ->
+                FileOutputStream(destDb).use { output -> input.copyTo(output) }
+            }
+            val wal = walEntry?.let { entry ->
+                zip.getInputStream(entry).use { it.readBytes() }
+            }
+            val shm = shmEntry?.let { entry ->
+                zip.getInputStream(entry).use { it.readBytes() }
+            }
+            return wal to shm
+        }
+    }
+
+    private fun parseNewBackupManifest(
+        zip: ZipFile,
+        entry: ZipEntry
+    ): NewBackupDbExpectation {
+        if (entry.size > MAX_MANIFEST_BYTES) {
+            throw InvalidBackupException("manifest too large")
+        }
+        val bytes = zip.getInputStream(entry).use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(4 * 1024)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > MAX_MANIFEST_BYTES) {
+                    throw InvalidBackupException("manifest too large")
+                }
+                output.write(buffer, 0, read)
+            }
+            output.toByteArray()
+        }
+
+        val root = runCatching {
+            Json.parseToJsonElement(String(bytes, Charsets.UTF_8)).jsonObject
+        }.getOrNull() ?: throw InvalidBackupException("manifest invalid JSON")
+
+        val format = root["format"]?.jsonPrimitive?.contentOrNull
+        val version = root["formatVersion"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+        val database = root["database"]?.jsonObject
+        val dbPath = database?.get("path")?.jsonPrimitive?.contentOrNull
+        val size = database?.get("size")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+        val sha256 = database?.get("sha256")?.jsonPrimitive?.contentOrNull
+
+        if (format != BACKUP_FORMAT_ID ||
+            version != BACKUP_FORMAT_VERSION ||
+            dbPath != FULL_DB_ENTRY ||
+            size == null || size <= 0L ||
+            sha256.isNullOrBlank()
+        ) {
+            throw InvalidBackupException(
+                "unsupported manifest (format=$format version=$version path=$dbPath)"
+            )
+        }
+        return NewBackupDbExpectation(size = size, sha256 = sha256)
+    }
+
+    private fun writeOrDelete(parent: File, name: String, bytes: ByteArray?) {
+        val target = File(parent, name)
+        if (bytes != null) {
+            target.writeBytes(bytes)
+        } else {
+            target.delete()
+        }
+    }
+
+    private fun isValidSqliteFile(file: File): Boolean {
+        if (!file.isFile || file.length() < 4096L) return false
+        val head = runCatching { file.inputStream().use { it.readNBytes(15) } }
+            .getOrNull() ?: return false
+        return head.size >= 15 &&
+            String(head, Charsets.ISO_8859_1).startsWith("SQLite format")
+    }
+
+    private fun ByteArray.toHex(): String = joinToString("") { byte -> "%02x".format(byte) }
 
     /** Percorso del db per la UI (info nella tab Dati). */
     fun dbPathLabel(): String = DesktopDbRegistry.databaseFilePath().absolutePath

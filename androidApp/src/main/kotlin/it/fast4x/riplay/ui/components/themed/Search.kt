@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -47,7 +49,6 @@ import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.ui.components.tab.toolbar.Descriptive
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
-import it.fast4x.riplay.utils.typography
 
 class Search private constructor(
     private val inputState: MutableState<String>,
@@ -136,7 +137,7 @@ class Search private constructor(
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = typography().xs
+                    style = AtelierType.body.copy(color = colorPalette().text)
                         .semiBold
                         .secondary
                         .copy(
@@ -243,7 +244,7 @@ class Search private constructor(
                     )
                     input = it.text
                 },
-                textStyle = typography().xs.semiBold,
+                textStyle = AtelierType.cardTitle.copy(color = colorPalette().text),
                 singleLine = true,
                 maxLines = 1,
                 keyboardOptions = KeyboardOptions( imeAction = ImeAction.Done ),

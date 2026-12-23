@@ -1,18 +1,14 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
@@ -20,20 +16,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.R
-import it.fast4x.riplay.ui.styling.bold
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun Title(
@@ -81,8 +71,10 @@ fun Title(
         Text(
             text = title,
             style = TextStyle(
-                fontSize = typography().l.bold.fontSize,
-                fontWeight = typography().l.bold.fontWeight,
+                fontSize = AtelierType.section.fontSize,
+                fontWeight = AtelierType.section.fontWeight,
+
+                fontFamily = AtelierType.section.fontFamily,
                 color = colorPalette().text,
                 textAlign = TextAlign.Start
             ),
@@ -163,8 +155,10 @@ fun Title2Actions(
         Text(
             text = title,
             style = TextStyle(
-                fontSize = typography().l.bold.fontSize,
-                fontWeight = typography().l.bold.fontWeight,
+                fontSize = AtelierType.section.fontSize,
+                fontWeight = AtelierType.section.fontWeight,
+
+                fontFamily = AtelierType.section.fontFamily,
                 color = colorPalette().text,
                 textAlign = TextAlign.Start
             ),
@@ -211,8 +205,10 @@ fun TitleSection(
     Text(
         text = title,
         style = TextStyle(
-            fontSize = typography().l.bold.fontSize,
-            fontWeight = typography().l.bold.fontWeight,
+            fontSize = AtelierType.section.fontSize,
+            fontWeight = AtelierType.section.fontWeight,
+
+            fontFamily = AtelierType.section.fontFamily,
             color = colorPalette().text,
             textAlign = TextAlign.Start
         ),
@@ -232,8 +228,8 @@ fun TitleMiniSection(
 //    Text(
 //        text = title,
 //        style = TextStyle(
-//            fontSize = typography().xs.semiBold.fontSize,
-//            fontWeight = typography().xs.semiBold.fontWeight,
+//            fontSize = AtelierType.cardTitle.copy(color = colorPalette().text).fontSize,
+//            fontWeight = AtelierType.cardTitle.copy(color = colorPalette().text).fontWeight,
 //            color = colorPalette().text,
 //            textAlign = TextAlign.Start
 //        ),
@@ -253,26 +249,12 @@ fun BoldSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
-        if (mini == false) {
-            // Accent bar verticale a sinistra
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(18.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(colorPalette().accent)
-            )
-            Spacer(Modifier.width(10.dp))
-        }
         BasicText(
-            text = title.uppercase(),
-            style = (if (mini == false) typography().xs else typography().xxs).semiBold.copy(
-                color = colorPalette().text,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp
-            ),
+            text = if (mini == true) title.uppercase() else title,
+            style = if (mini == true) AtelierType.overline.copy(color = colorPalette().text)
+            else AtelierType.section.copy(color = colorPalette().text),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -291,23 +273,11 @@ fun AlbumSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(18.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(colorPalette().accent)
-        )
-        Spacer(Modifier.width(10.dp))
         BasicText(
-            text = title.uppercase(),
-            style = typography().xs.semiBold.copy(
-                color = colorPalette().text,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp
-            ),
+            text = title,
+            style = AtelierType.section.copy(color = colorPalette().text),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)

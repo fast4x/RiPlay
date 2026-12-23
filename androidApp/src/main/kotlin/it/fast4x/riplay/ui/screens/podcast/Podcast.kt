@@ -1,8 +1,11 @@
 package it.fast4x.riplay.ui.screens.podcast
 
+import it.fast4x.riplay.ui.components.themed.HeaderAction
+import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.data.update
-import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
@@ -112,9 +115,6 @@ import it.fast4x.riplay.utils.fadingEdge
 import it.fast4x.riplay.utils.forcePlayAtIndex
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,14 +124,11 @@ import it.fast4x.riplay.extensions.fastshare.FastShare
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.extensions.smoothloader.Loader
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.addToYtPlaylist
 import it.fast4x.riplay.utils.toPlaylist
 import kotlinx.serialization.ExperimentalSerializationApi
-import timber.log.Timber
-import kotlinx.coroutines.runBlocking
 
 @ExperimentalSerializationApi
 @ExperimentalTextApi
@@ -337,11 +334,11 @@ fun Podcast(
 
                                 AutoResizeText(
                                     text = podcastPage?.title ?: "",
-                                    style = typography().l.semiBold,
+                                    style = AtelierType.hero,
                                     fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                    fontWeight = typography().l.semiBold.fontWeight,
-                                    fontFamily = typography().l.semiBold.fontFamily,
-                                    color = typography().l.semiBold.color,
+                                    fontWeight = AtelierType.hero.fontWeight,
+                                    fontFamily = AtelierType.hero.fontFamily,
+                                    color = colorPalette().text,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
@@ -355,7 +352,7 @@ fun Podcast(
                                     text = podcastPage?.listEpisode?.size.toString()
                                             + " " + stringResource(R.string.podcast_episodes),
                                             //+ " - " + formatAsTime(totalPlayTimes),
-                                    style = typography().xs.medium,
+                                    style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                                     maxLines = 1,
                                     modifier = Modifier
                                         //.padding(top = 10.dp)
@@ -400,7 +397,7 @@ fun Podcast(
                                         )
                                         BasicText(
                                             text = stringResource(R.string.info_wait_it_may_take_a_few_minutes),
-                                            style = typography().xs.medium,
+                                            style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                                             maxLines = 1,
                                             modifier = Modifier
                                             //.padding(top = 10.dp)
@@ -417,12 +414,19 @@ fun Podcast(
                         key = "actions",
                         contentType = 0
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceAround,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(top = 10.dp)
-                                .fillMaxWidth()
+                        HeaderActionsBar(
+                            modifier = Modifier.padding(top = 10.dp),
+                            primary = if (podcastPage != null) HeaderAction(
+                                icon = R.drawable.play_now,
+                                label = stringResource(R.string.play_now),
+                                enabled = podcastPage?.listEpisode?.isNotEmpty() == true,
+                                onClick = {
+                                    binder?.stopRadio()
+                                    podcastPage?.listEpisode
+                                        ?.map(Environment.Podcast.EpisodeItem::asMediaItem)
+                                        ?.let { binder?.hybridPlayer?.forcePlayFromBeginning(it) }
+                                }
+                            ) else null,
                         ) {
 
                             //if (!isLandscape) thumbnailContent()
@@ -599,7 +603,7 @@ fun Podcast(
                             } else {
                                 BasicText(
                                     text = stringResource(R.string.info_wait_it_may_take_a_few_minutes),
-                                    style = typography().xxs.medium,
+                                    style = AtelierType.caption.copy(color = colorPalette().text),
                                     maxLines = 1
                                 )
                             }
@@ -623,7 +627,7 @@ fun Podcast(
                                 BasicTextField(
                                     value = filter ?: "",
                                     onValueChange = { filter = it },
-                                    textStyle = typography().xs.semiBold,
+                                    textStyle = AtelierType.body.copy(color = colorPalette().text),
                                     singleLine = true,
                                     maxLines = 1,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -663,7 +667,7 @@ fun Podcast(
                                                     text = stringResource(R.string.search),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    style = typography().xs.semiBold.secondary.copy(
+                                                    style = AtelierType.label.copy(
                                                         color = colorPalette().textDisabled
                                                     )
                                                 )

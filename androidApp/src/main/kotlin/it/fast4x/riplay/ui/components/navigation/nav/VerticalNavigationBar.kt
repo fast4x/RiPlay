@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.navigation.nav
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
@@ -18,9 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +39,6 @@ import it.fast4x.riplay.enums.NavigationBarType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.ui.components.themed.Button
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
 import it.fast4x.riplay.ui.components.tv.LocalTvNavFocusSignal
@@ -48,7 +47,6 @@ import it.fast4x.riplay.ui.components.tv.tvStartupFocusDone
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.showSearchIconInNav
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -142,8 +140,8 @@ class VerticalNavigationBar(
                         maxLines = 1,
                         softWrap = !isLandscape,
                         style = TextStyle(
-                            fontSize = typography().xs.semiBold.fontSize,
-                            fontWeight = typography().xs.semiBold.fontWeight,
+                            fontSize = AtelierType.cardTitle.copy(color = colorPalette().text).fontSize,
+                            fontWeight = AtelierType.cardTitle.copy(color = colorPalette().text).fontWeight,
                             color = colorPalette().text,
                         ),
                         modifier = Modifier

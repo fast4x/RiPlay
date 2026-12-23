@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -45,7 +47,6 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.formatMillis
 import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -236,7 +237,7 @@ fun SeekBar(
             ) {
                 BasicText(
                     text = timeText,
-                    style = typography().xs.copy(
+                    style = AtelierType.body.copy(color = colorPalette().text).copy(
                         color = colorPalette.background0,
                         fontWeight = FontWeight.Bold
                     )

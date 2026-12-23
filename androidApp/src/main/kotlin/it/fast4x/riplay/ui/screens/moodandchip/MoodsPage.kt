@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.moodandchip
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -48,9 +50,7 @@ import it.fast4x.riplay.ui.components.themed.TextPlaceholder
 import it.fast4x.riplay.ui.items.AlbumItemPlaceholder
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.LazyListContainer
 
 @ExperimentalFoundationApi
@@ -155,7 +155,7 @@ fun MoodsPage(
         } ?: discoverPage?.exceptionOrNull()?.let {
             BasicText(
                 text = stringResource(R.string.page_not_been_loaded),
-                style = typography().s.secondary.center,
+                style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary).center,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .padding(all = 16.dp)

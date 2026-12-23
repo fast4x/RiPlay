@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +20,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.ui.styling.center
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun SliderControl(
@@ -63,9 +65,9 @@ fun SliderControl(
                 text = toDisplay(state),
                 style = TextStyle(
                     textAlign = TextAlign.Center,
-                    color = typography().xs.semiBold.color.copy(alpha = if (isEnabled) 1.0f else 0.5f),
-                    fontSize = typography().xs.semiBold.center.fontSize,
-                    fontWeight = typography().xs.semiBold.center.fontWeight
+                    color = AtelierType.cardTitle.copy(color = colorPalette().text).color.copy(alpha = if (isEnabled) 1.0f else 0.5f),
+                    fontSize = AtelierType.cardTitle.copy(color = colorPalette().text).center.fontSize,
+                    fontWeight = AtelierType.cardTitle.copy(color = colorPalette().text).center.fontWeight
                 ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,

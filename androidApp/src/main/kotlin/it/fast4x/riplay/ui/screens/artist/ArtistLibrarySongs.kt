@@ -1,9 +1,8 @@
 package it.fast4x.riplay.ui.screens.artist
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.data.icon
-import it.fast4x.riplay.data.menuItem
-import it.fast4x.riplay.data.titleId
 import it.fast4x.riplay.data.textId
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -66,7 +65,6 @@ import it.fast4x.riplay.ui.components.themed.Title
 import it.fast4x.riplay.ui.components.themed.TitleSection
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.LazyListContainer
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 
@@ -249,7 +247,7 @@ fun ArtistLibrarySongs(
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = stringResource(sortBy.textId),
-                                style = typography().s,
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                 color = colorPalette().text,
                                 modifier = Modifier.clickable {
                                     menuState.display {

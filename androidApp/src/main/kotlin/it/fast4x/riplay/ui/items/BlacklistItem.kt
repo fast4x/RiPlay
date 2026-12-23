@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -39,10 +41,8 @@ import it.fast4x.riplay.data.models.Blacklist
 import it.fast4x.riplay.enums.BlacklistType
 import it.fast4x.riplay.musicvault.MusicVaultRepository
 import it.fast4x.riplay.ui.components.themed.Switch
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 /**
  * Riga della blacklist, allineata al linguaggio visivo di Statistiche/Cronologia:
@@ -138,7 +138,7 @@ fun BlacklistItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(
                     text = cleanPrefix(blacklistedItem.name ?: blacklistedItem.path),
-                    style = typography().s.semiBold.copy(
+                    style = AtelierType.cardTitle.copy(
                         color = titleColor,
                         textDecoration = if (enabled) TextDecoration.None else TextDecoration.LineThrough
                     ),
@@ -151,7 +151,7 @@ fun BlacklistItem(
                     Spacer(modifier = Modifier.width(8.dp))
                     BasicText(
                         text = stringResource(R.string.blacklist_disabled),
-                        style = typography().xxxs.semiBold.copy(color = palette.textSecondary),
+                        style = AtelierType.overline.copy(color = palette.textSecondary),
                         maxLines = 1,
                         modifier = Modifier
                             .clip(CircleShape)
@@ -165,7 +165,7 @@ fun BlacklistItem(
 
             BasicText(
                 text = blacklistedItem.path,
-                style = typography().xxs.copy(color = subtitleColor),
+                style = AtelierType.caption.copy(color = subtitleColor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()

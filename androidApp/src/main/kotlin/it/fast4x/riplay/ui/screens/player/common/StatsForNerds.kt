@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.player.common
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import android.os.Build
 import android.text.format.Formatter
@@ -64,7 +66,6 @@ import it.fast4x.riplay.enums.PlayerBackgroundColors
 import it.fast4x.riplay.enums.PlayerType
 import it.fast4x.riplay.services.playback.ActiveEngine
 import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.ui.styling.onOverlay
 import it.fast4x.riplay.ui.styling.overlay
 import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
@@ -74,7 +75,6 @@ import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.utils.isLocal
 import it.fast4x.riplay.utils.isMusicVault
 import it.fast4x.riplay.utils.isWebDav
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 @RequiresApi(Build.VERSION_CODES.ECLAIR)
@@ -254,7 +254,7 @@ private fun StatsOverlay(
                     for (item in content.detailItems) {
                         BasicText(
                             text = statsFieldLabel(item.field),
-                            style = typography().xs.medium.color(overlayColor)
+                            style = AtelierType.body.color(overlayColor)
                         )
                     }
                 }
@@ -264,7 +264,7 @@ private fun StatsOverlay(
                             text = statsItemValue(item, content),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = typography().xs.medium.color(overlayColor)
+                            style = AtelierType.body.color(overlayColor)
                                 .copy(fontFamily = FontFamily.Monospace)
                         )
                     }
@@ -308,14 +308,14 @@ private fun StatsCompactBar(
                             text = statsItemValue(item, content),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = typography().xs.medium.color(textColor)
+                            style = AtelierType.body.color(textColor)
                                 .copy(fontFamily = FontFamily.Monospace)
                         )
                         BasicText(
                             text = statsFieldLabel(item.field),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = typography().xxs.color(textColor.copy(alpha = 0.7f))
+                            style = AtelierType.caption.color(textColor.copy(alpha = 0.7f))
                         )
                     }
                 }
@@ -382,13 +382,13 @@ private fun StatsDetailList(
                                 text = statsFieldLabel(item.field),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                style = typography().xxs.color(textColor.copy(alpha = 0.7f))
+                                style = AtelierType.caption.color(textColor.copy(alpha = 0.7f))
                             )
                             BasicText(
                                 text = statsItemValue(item, content),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                style = typography().xs.medium.color(textColor)
+                                style = AtelierType.body.color(textColor)
                                     .copy(fontFamily = FontFamily.Monospace)
                             )
                         }

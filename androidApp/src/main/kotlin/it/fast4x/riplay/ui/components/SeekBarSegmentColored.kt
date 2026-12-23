@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.OptIn
 import kotlin.random.Random
 import androidx.compose.animation.AnimatedVisibility
@@ -48,7 +50,6 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.formatMillis
-import it.fast4x.riplay.utils.typography
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import androidx.compose.ui.graphics.lerp
@@ -321,7 +322,7 @@ fun SeekBarSegmentColored(
             ) {
                 BasicText(
                     text = timeText,
-                    style = typography().xs.copy(
+                    style = AtelierType.body.copy(color = colorPalette().text).copy(
                         color = colorPalette.background0,
                         fontWeight = FontWeight.Bold
                     )

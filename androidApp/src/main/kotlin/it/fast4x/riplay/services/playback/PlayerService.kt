@@ -32,6 +32,7 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.PresetReverb
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -196,6 +197,7 @@ import it.fast4x.riplay.server.RelayRegistry
 import it.fast4x.riplay.server.RelayUris
 import it.fast4x.riplay.utils.getFileNameFromUri
 import it.fast4x.riplay.utils.LOCAL_KEY_PREFIX
+import it.fast4x.riplay.utils.musicVaultCacheKey
 import it.fast4x.riplay.utils.localMediaStoreUriOrNull
 import it.fast4x.riplay.data.models.QueuedMediaItem
 import it.fast4x.riplay.data.models.UnplayableTrack
@@ -270,6 +272,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import android.os.Binder as AndroidBinder
 import it.fast4x.riplay.extensions.appsettings.AppSettingsManager
+import it.fast4x.riplay.extensions.databasebackup.MusicVaultCacheInvalidation
 import it.fast4x.riplay.extensions.webdavlibrary.DynamicWebDavAuthInterceptor
 import it.fast4x.riplay.services.playback.common.PlaybackContext
 import it.fast4x.riplay.services.playback.common.PlaybackState
@@ -971,6 +974,12 @@ class PlayerService : MediaLibraryService(),
 
     @kotlin.OptIn(ExperimentalSerializationApi::class, ExperimentalCoroutinesApi::class)
     private fun setupPersistentQueueAndObservers() {
+        // Dopo un restore completo la cache ExoPlayer può contenere vecchi
+        // byte con chiave musicvault:<id>: vanno invalidati prima di ricaricare
+        // la coda persistente.
+        runCatching { applyPendingMusicVaultCacheInvalidation() }
+            .onFailure { Timber.w(it, "PlayerService pending MusicVault cache invalidation failed") }
+
         if (appSettings.persistentQueue) {
             this@PlayerService.serviceScope.launch {
                 // Caricamento iniziale obbligatorio sul Main thread per ExoPlayer
@@ -1096,6 +1105,9 @@ class PlayerService : MediaLibraryService(),
             MusicVaultEvents.events.collect { event ->
                 when (event) {
                     is MusicVaultEvent.Completed -> {
+                        // Una nuova chiamata potrebbe sostituire un file prima
+                        // troncato/corrotto: invalida eventuali span in cache.
+                        invalidateMusicVaultCache(event.songId)
                         updateMusicVaultMediaItem(
                             songId = event.songId,
                             fileName = event.fileName,
@@ -1104,6 +1116,7 @@ class PlayerService : MediaLibraryService(),
                     }
 
                     is MusicVaultEvent.Removed -> {
+                        invalidateMusicVaultCache(event.songId)
                         updateMusicVaultMediaItem(
                             songId = event.songId,
                             fileName = "",
@@ -6061,31 +6074,57 @@ class PlayerService : MediaLibraryService(),
             return
         }
 
+        // Lo stato nel DB è la fonte di verità: un brano salvato in Music
+        // Vault DOPO essere finito in coda (o salvato quando era ancora online)
+        // deve essere ripristinato come locale, non come traccia online.
+        val completedVaultSongs: Map<String, Song> = withContext(Dispatchers.IO) {
+            val result = mutableMapOf<String, Song>()
+            queuedSongs.forEach { queued ->
+                val mediaId = queued.mediaItemCompat?.mediaId ?: return@forEach
+                val songId = cleanPrefix(mediaId)
+                val dbSong = runCatching { Database.getSong(songId) }.getOrNull() ?: return@forEach
+                if (dbSong.musicVaultState == MusicVaultState.COMPLETED &&
+                    MusicVaultRepository.resolveMusicVaultUri(dbSong) != null) {
+                    result[mediaId] = dbSong
+                }
+            }
+            result
+        }
+
         val index = queuedSongs.indexOfFirst { (it.position ?: 0L) >= 0L }.coerceAtLeast(0)
         val queuedSong = queuedSongs[index]
-        val position = if (queuedSong.mediaItemCompat?.isLocal == true) {
+        val firstItemIsLocal = queuedSong.mediaItemCompat?.isLocal == true ||
+            completedVaultSongs.containsKey(queuedSong.mediaId)
+        val position = if (firstItemIsLocal) {
             queuedSong.position ?: C.TIME_UNSET
         } else {
             (queuedSong.position ?: 0L) / 1000
         }
 
-
-
         withContext(Dispatchers.Main) {
             Timber.d("PlayerService LoadQueue: Dati DB pronti. Ripristino indice: $index, Posizione: $position")
             val mappedItems = queuedSongs.map { mediaItem ->
                 val song = mediaItem.mediaItemCompat ?: androidx.media3.common.MediaItem.EMPTY
-                val isMusicVault = song.mediaMetadata.extras
+                val storedExtras = song.mediaMetadata.extras
+                val dbVaultSong = completedVaultSongs[song.mediaId]
+                val storedIsMusicVault = storedExtras
                     ?.getString("musicVaultState") == MusicVaultState.COMPLETED.name
-                val musicVaultFileName = song.mediaMetadata.extras
-                    ?.getString("musicVaultFileName")
+                val storedVaultFileName = storedExtras?.getString("musicVaultFileName")
+                val musicVaultFileName = dbVaultSong?.musicVaultFileName ?: storedVaultFileName
+                val isMusicVault = dbVaultSong != null || storedIsMusicVault
+
+                val vaultUri = dbVaultSong?.let { MusicVaultRepository.resolveMusicVaultUri(it) }
+                    ?: if (isMusicVault && musicVaultFileName != null) {
+                        MusicVaultRepository.resolveMusicVaultUri(musicVaultFileName)
+                    } else {
+                        null
+                    }
 
                 val uri = when {
-                    isMusicVault && musicVaultFileName != null ->
+                    isMusicVault ->
                         // Risoluzione unica: content:// SAF, path assoluto o nome
                         // nella cartella Vault (default/handoff).
-                        MusicVaultRepository.resolveMusicVaultUri(musicVaultFileName)
-                            ?: song.mediaId.toUri()
+                        vaultUri ?: song.mediaId.toUri()
                     // r4 (coda on device): i brani on device (mediaId "local:<id>") prima
                     // ricevevano la pseudo-URI "local:<id>" (scheme inventato): il relay e il
                     // cast la considerano non servibile, la playlist M3U escludeva i brani
@@ -6097,22 +6136,41 @@ class PlayerService : MediaLibraryService(),
                     else -> song.mediaId.toUri()
                 }
 
-                song.buildUpon()
+                val cacheKey = if (isMusicVault) musicVaultCacheKey(song.mediaId) else song.mediaId
+                val builder = song.buildUpon()
                     .setUri(uri)
-                    .setCustomCacheKey(song.mediaId)
-                    .build().apply {
-                        mediaMetadata.extras?.putBoolean("isFromPersistentQueue", true)
-                        mediaMetadata.extras?.putLong("idQueue", mediaItem.idQueue ?: defaultQueueId())
+                    .setCustomCacheKey(cacheKey)
+
+                if (dbVaultSong != null) {
+                    val updatedExtras = Bundle(storedExtras ?: Bundle()).apply {
+                        putString("musicVaultState", MusicVaultState.COMPLETED.name)
+                        putString("musicVaultFileName", dbVaultSong.musicVaultFileName)
+                        putString("musicVaultThumbnailFileName", dbVaultSong.musicVaultThumbnailFileName)
                     }
+                    val artworkUri = MusicVaultRepository
+                        .resolveMusicVaultUri(dbVaultSong.musicVaultThumbnailFileName)
+                        ?: song.mediaMetadata.artworkUri
+                    builder.setMediaMetadata(
+                        song.mediaMetadata.buildUpon()
+                            .setExtras(updatedExtras)
+                            .setArtworkUri(artworkUri)
+                            .build()
+                    )
+                }
+
+                builder.build().apply {
+                    mediaMetadata.extras?.putBoolean("isFromPersistentQueue", true)
+                    mediaMetadata.extras?.putLong("idQueue", mediaItem.idQueue ?: defaultQueueId())
+                }
             }
 
-            exoPlayer.setMediaItems(mappedItems, index, if (queuedSong.mediaItemCompat?.isLocal == true) position else 0)
+            exoPlayer.setMediaItems(mappedItems, index, if (firstItemIsLocal) position else 0)
             exoPlayer.prepare()
 
             // valorizza la variabile globale lastOnlineMediaId in modo da non riprodurre la stessa canzone
             lastOnlineMediaId = queuedSong.mediaId
 
-            if (queuedSong.mediaItemCompat?.isLocal != true) {
+            if (!firstItemIsLocal) {
                 val duration = try { appSettings.stateDuration } catch (e: Exception) { 0f }
                 val mId = appSettings.stateMediaId
 
@@ -6137,6 +6195,24 @@ class PlayerService : MediaLibraryService(),
     }
 
 
+    private fun invalidateMusicVaultCache(songId: String) {
+        runCatching {
+            // Rimuove sia la chiave corretta (namespace musicvault:) sia
+            // l'eventuale chiave "sporca" plain usata da versioni precedenti.
+            cache.removeResource(musicVaultCacheKey(songId))
+            cache.removeResource(songId)
+        }.onFailure {
+            Timber.w(it, "PlayerService invalidateMusicVaultCache error songId=$songId")
+        }
+    }
+
+    private fun applyPendingMusicVaultCacheInvalidation() {
+        val ids = MusicVaultCacheInvalidation.consume(this)
+        if (ids.isEmpty()) return
+        ids.forEach { songId -> invalidateMusicVaultCache(songId) }
+        Timber.i("PlayerService invalidata cache MusicVault per ${ids.size} brani ripristinati")
+    }
+
     private fun updateMusicVaultMediaItem(
         songId: String,
         fileName: String,
@@ -6155,21 +6231,26 @@ class PlayerService : MediaLibraryService(),
                             // Costruzione URI tramite la risoluzione unica del Repository
                             val uri = MusicVaultRepository.resolveMusicVaultUri(fileName)
                                 ?: songId.toUri()
+                            val artworkUri = MusicVaultRepository
+                                .resolveMusicVaultUri(thumbnailFileName)
+                                ?: mediaItem.mediaMetadata.artworkUri
 
-                            // Aggiornamento extras
-                            val updatedExtras = mediaItem.mediaMetadata.extras?.apply {
+                            // Aggiornamento extras (copia: non mutare il bundle del
+                            // mediaItem originale, che potrebbe essere condiviso)
+                            val updatedExtras = Bundle(mediaItem.mediaMetadata.extras ?: Bundle()).apply {
                                 putString("musicVaultState", MusicVaultState.COMPLETED.name)
                                 putString("musicVaultFileName", fileName)
                                 putString("musicVaultThumbnailFileName", thumbnailFileName)
                             }
 
-                            // Sostituzione con URI corretto
+                            // Sostituzione con URI corretto e chiave di cache dedicata
                             val updatedMediaItem = mediaItem.buildUpon()
                                 .setUri(uri)
-                                .setCustomCacheKey(songId)
+                                .setCustomCacheKey(musicVaultCacheKey(songId))
                                 .setMediaMetadata(
                                     mediaItem.mediaMetadata.buildUpon()
                                         .setExtras(updatedExtras)
+                                        .setArtworkUri(artworkUri)
                                         .build()
                                 )
                                 .build()
@@ -6180,7 +6261,7 @@ class PlayerService : MediaLibraryService(),
 
                         } else {
                             // Resetta extras e ripristina URI originale
-                            val updatedExtras = mediaItem.mediaMetadata.extras?.apply {
+                            val updatedExtras = Bundle(mediaItem.mediaMetadata.extras ?: Bundle()).apply {
                                 remove("musicVaultState")
                                 remove("musicVaultFileName")
                                 remove("musicVaultThumbnailFileName")
@@ -6199,7 +6280,6 @@ class PlayerService : MediaLibraryService(),
                             exoPlayer.replaceMediaItem(i, updatedMediaItem)
                             Timber.d("PlayerService updateMusicVaultMediaItem reset MediaItem at index=$i songId=$songId")
                         }
-                        break
                     }
                 }
             }

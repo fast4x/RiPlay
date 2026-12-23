@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,9 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import it.fast4x.riplay.R
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 /**
  * Dialog di avanzamento condiviso da tutti i flussi di importazione da fonti
@@ -53,7 +53,7 @@ fun ImportProgressDialog(
             ) {
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle,
                     color = colorPalette().text
                 )
 
@@ -74,7 +74,7 @@ fun ImportProgressDialog(
                             total
                         )
                     else stringResource(R.string.importing_spotify_playlist_waiting),
-                    style = typography().xs,
+                    style = AtelierType.body,
                     color = colorPalette().textSecondary
                 )
 
@@ -82,7 +82,7 @@ fun ImportProgressDialog(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = name,
-                        style = typography().xs,
+                        style = AtelierType.body,
                         color = colorPalette().textDisabled,
                         maxLines = 1
                     )
@@ -121,7 +121,7 @@ fun ExternalImportResultDialog(
             ) {
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle,
                     color = colorPalette().text
                 )
 
@@ -130,7 +130,7 @@ fun ExternalImportResultDialog(
                 if (error != null) {
                     Text(
                         text = error,
-                        style = typography().xs,
+                        style = AtelierType.body,
                         color = colorPalette().red
                     )
                 } else {
@@ -138,7 +138,7 @@ fun ExternalImportResultDialog(
                         text = stringResource(R.string.info_import_result_imported, imported) +
                             "\n" + stringResource(R.string.info_import_result_converted, converted, total) +
                             "\n" + stringResource(R.string.info_import_result_to_convert, toConvert),
-                        style = typography().xs,
+                        style = AtelierType.body,
                         color = colorPalette().textSecondary,
                         textAlign = TextAlign.Start
                     )
@@ -189,7 +189,7 @@ fun ExistingPlaylistDialog(
             ) {
                 Text(
                     text = stringResource(R.string.import_playlist_exists_title),
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle,
                     color = colorPalette().text
                 )
 
@@ -197,7 +197,7 @@ fun ExistingPlaylistDialog(
 
                 Text(
                     text = stringResource(R.string.import_playlist_exists_message, playlistName),
-                    style = typography().xs,
+                    style = AtelierType.body,
                     color = colorPalette().textSecondary,
                     textAlign = TextAlign.Start
                 )
@@ -211,7 +211,7 @@ fun ExistingPlaylistDialog(
                     Text(
                         text = stringResource(R.string.import_playlist_exists_add),
                         color = colorPalette().accent,
-                        style = typography().xs.semiBold
+                        style = AtelierType.cardTitle
                     )
                 }
 
@@ -222,7 +222,7 @@ fun ExistingPlaylistDialog(
                     Text(
                         text = stringResource(R.string.import_playlist_exists_create_new),
                         color = colorPalette().text,
-                        style = typography().xs
+                        style = AtelierType.body
                     )
                 }
 
@@ -233,7 +233,7 @@ fun ExistingPlaylistDialog(
                     Text(
                         text = stringResource(R.string.import_playlist_exists_cancel),
                         color = colorPalette().textSecondary,
-                        style = typography().xs
+                        style = AtelierType.body
                     )
                 }
             }

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -16,9 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,13 +34,10 @@ import it.fast4x.riplay.ui.components.themed.TextPlaceholder
 import it.fast4x.riplay.ui.components.themed.AiArtistBadge
 import it.fast4x.riplay.ui.styling.shimmer
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.ui.styling.youtubeItemTintColor
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun ArtistItem(
@@ -167,7 +164,7 @@ fun ArtistItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
                         text = cleanName,
-                        style = typography().xs.semiBold,
+                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -181,7 +178,7 @@ fun ArtistItem(
                 subscribersCount?.let {
                     BasicText(
                         text = it,
-                        style = typography().xxs.semiBold.secondary,
+                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -246,7 +243,7 @@ fun ArtistItem(
         ) {
             BasicText(
                 text = cleanPrefix(name ?: ""),
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 maxLines = 1, //if (alternative) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -256,7 +253,7 @@ fun ArtistItem(
             subscribersCount?.let {
                 BasicText(
                     text = subscribersCount,
-                    style = typography().xxs.semiBold.secondary,
+                    style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

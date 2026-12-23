@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
@@ -9,10 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.ui.styling.primaryButton
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun SecondaryTextButton(
@@ -24,7 +24,7 @@ fun SecondaryTextButton(
 ) {
     BasicText(
         text = text,
-        style = typography().xxs.medium,
+        style = AtelierType.caption.copy(color = colorPalette().text),
         modifier = modifier
             .clip(getRoundnessShape())
             .clickable(enabled = enabled, onClick = onClick)

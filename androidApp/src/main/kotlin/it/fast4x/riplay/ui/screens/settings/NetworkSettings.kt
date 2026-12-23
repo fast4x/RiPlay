@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.settings
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -68,10 +70,8 @@ import it.fast4x.riplay.ui.components.themed.settingsGroupHeader
 import it.fast4x.riplay.ui.components.themed.settingsHeaderItem
 import it.fast4x.riplay.ui.components.themed.settingsSearchBarItem
 import it.fast4x.riplay.ui.styling.Dimensions
-import it.fast4x.riplay.ui.styling.bold
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.launch
 
 /**
@@ -259,7 +259,7 @@ fun NetworkSettings(
                                     Text(
                                         text = stringResource(R.string.local_network_permission_needed),
                                         color = colorPalette().accent,
-                                        style = typography().xs.bold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                         modifier = Modifier
                                             .padding(bottom = 8.dp)
                                             .clickable { localNetworkLauncher.launch(LOCAL_NETWORK_PERMISSION) }
@@ -295,7 +295,7 @@ fun NetworkSettings(
                                         Text(
                                             text = stringResource(R.string.lan_other_addresses),
                                             color = colorPalette().textSecondary,
-                                            style = typography().xs.bold,
+                                            style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                             modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                                         )
                                         otherAddresses.forEach { alt ->
@@ -316,20 +316,20 @@ fun NetworkSettings(
                                     Text(
                                         text = stringResource(R.string.upnp_relay_server_active),
                                         color = colorPalette().text,
-                                        style = typography().xs.bold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                         modifier = Modifier.padding(bottom = 2.dp)
                                     )
                                     Text(
                                         text = stringResource(R.string.upnp_relay_server_no_ip),
                                         color = colorPalette().text,
-                                        style = typography().xs.bold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                         modifier = Modifier.padding(bottom = 6.dp)
                                     )
                                 } else {
                                     Text(
                                         text = stringResource(R.string.upnp_relay_server_inactive),
                                         color = colorPalette().text,
-                                        style = typography().xs.bold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                         modifier = Modifier.padding(bottom = 6.dp)
                                     )
                                 }
@@ -425,7 +425,7 @@ fun NetworkSettings(
                                         Text(
                                             text = stringResource(R.string.local_network_permission_needed),
                                             color = colorPalette().accent,
-                                            style = typography().xs.bold,
+                                            style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                             modifier = Modifier
                                                 .padding(bottom = 8.dp)
                                                 .clickable { localNetworkLauncher.launch(LOCAL_NETWORK_PERMISSION) }
@@ -435,12 +435,12 @@ fun NetworkSettings(
                                     Text(
                                         text = stringResource(R.string.group_session_code),
                                         color = colorPalette().textSecondary,
-                                        style = typography().xs.bold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                     )
                                     Text(
                                         text = current.code ?: "",
                                         color = colorPalette().text,
-                                        style = typography().xl.bold,
+                                        style = AtelierType.hero.copy(color = colorPalette().text),
                                         modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
                                     )
 
@@ -454,7 +454,7 @@ fun NetworkSettings(
                                         Text(
                                             text = stringResource(R.string.group_session_qr),
                                             color = colorPalette().textSecondary,
-                                            style = typography().xs.bold,
+                                            style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
                                         )
                                     }
@@ -484,7 +484,7 @@ fun NetworkSettings(
                                             Text(
                                                 text = stringResource(R.string.lan_other_addresses),
                                                 color = colorPalette().textSecondary,
-                                                style = typography().xs.bold,
+                                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                                 modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                                             )
                                             otherAddresses.forEach { alt ->
@@ -510,7 +510,7 @@ fun NetworkSettings(
                                     Text(
                                         text = stringResource(R.string.group_session_guests, current.guestCount),
                                         color = colorPalette().textSecondary,
-                                        style = typography().xs.bold,
+                                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                         modifier = Modifier.padding(top = 6.dp)
                                     )
 
@@ -533,7 +533,7 @@ fun NetworkSettings(
                                                 Text(
                                                     text = stringResource(R.string.group_session_pending_title),
                                                     color = colorPalette().accent,
-                                                    style = typography().s.bold,
+                                                    style = AtelierType.section.copy(color = colorPalette().text),
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 Box(
@@ -545,14 +545,14 @@ fun NetworkSettings(
                                                     Text(
                                                         text = current.pending.size.toString(),
                                                         color = colorPalette().onAccent,
-                                                        style = typography().xs.bold
+                                                        style = AtelierType.cardTitle.copy(color = colorPalette().text)
                                                     )
                                                 }
                                             }
                                             Text(
                                                 text = stringResource(R.string.group_session_pending_hint),
                                                 color = colorPalette().textSecondary,
-                                                style = typography().xs,
+                                                style = AtelierType.body.copy(color = colorPalette().text),
                                                 modifier = Modifier.padding(top = 2.dp)
                                             )
                                             current.pending.forEachIndexed { index, item ->
@@ -573,7 +573,7 @@ fun NetworkSettings(
                                                 Text(
                                                     text = item.track.title,
                                                     color = colorPalette().text,
-                                                    style = typography().s.bold,
+                                                    style = AtelierType.section.copy(color = colorPalette().text),
                                                 )
                                                 Text(
                                                     text = listOfNotNull(
@@ -586,7 +586,7 @@ fun NetworkSettings(
                                                         }
                                                     ).joinToString(" · "),
                                                     color = colorPalette().textSecondary,
-                                                    style = typography().xs.bold,
+                                                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                                 )
                                                     Row(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),

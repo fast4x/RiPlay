@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.home.homepages
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -120,9 +122,6 @@ import it.fast4x.riplay.ui.items.ArtistItem
 import it.fast4x.riplay.ui.items.PlaylistItem
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.items.VideoItem
-import it.fast4x.riplay.ui.styling.bold
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.HomeDataCache
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asSong
@@ -131,7 +130,6 @@ import it.fast4x.riplay.utils.forcePlay
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.isBlacklisted
 import it.fast4x.riplay.utils.toMediaItem
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -449,7 +447,7 @@ fun HomePageLocal(
                 // todo to implement new suggestions
                 BasicText(
                     text = "Recommendations",
-                    style = typography().l.bold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = sectionTextModifier
                 )
                 RecommendationsBlock(
@@ -550,14 +548,14 @@ fun HomePageLocal(
                             PlayEventsType.LastPlayed -> stringResource(R.string.by_last_played_song)
                             PlayEventsType.CasualPlayed -> stringResource(R.string.by_casual_played_song)
                         },
-                        style = typography().xxs.secondary,
+                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 8.dp)
                     )
 
                     val density = LocalDensity.current
-                    val fontSize = typography().xs.semiBold.fontSize
+                    val fontSize = AtelierType.label.fontSize
                     val textHeightDp = with(density) { fontSize.toDp() } * 2.5f
                     val singleRowHeight = songThumbnailSizeDp + (Dimensions.itemsVerticalPadding * 2) + (textHeightDp * .2f)
                     val totalGridHeight = singleRowHeight * (if (relatedPage != null) 3 else 1)
@@ -751,7 +749,7 @@ fun HomePageLocal(
 
                             BasicText(
                                 text = stringResource(R.string.new_albums_of_your_artists),
-                                style = typography().l.bold,
+                                style = AtelierType.section.copy(color = colorPalette().text),
                                 modifier = sectionTextModifier
                             )
 
@@ -822,7 +820,7 @@ fun HomePageLocal(
                         )
 //                        BasicText(
 //                            text = it.title,
-//                            style = typography().l.bold.color(colorPalette().text),
+//                            style = AtelierType.hero.bold.color(colorPalette().text),
 //                            modifier = Modifier
 //                                .padding(horizontal = 16.dp)
 //                                .padding(vertical = 4.dp)

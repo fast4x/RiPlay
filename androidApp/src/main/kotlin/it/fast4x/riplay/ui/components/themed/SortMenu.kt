@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -17,8 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.typography
 
 
 @Composable
@@ -61,7 +63,7 @@ fun SortMenu (
             if (title != null) {
                 BasicText(
                     text = title,
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(vertical = 8.dp, horizontal = 24.dp)
                 )
@@ -261,7 +263,7 @@ fun FilterMenu (
             if (title != null) {
                 BasicText(
                     text = title,
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(vertical = 8.dp, horizontal = 24.dp)
                 )

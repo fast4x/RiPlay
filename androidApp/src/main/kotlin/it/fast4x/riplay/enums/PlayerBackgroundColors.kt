@@ -13,7 +13,8 @@ enum class PlayerBackgroundColors {
     ColorPalette,
     AnimatedGradient,
     MidnightOdyssey,
-    BlurredCoverMix;
+    BlurredCoverMix,
+    AtelierAmbient;
     
     
     val textName: String
@@ -28,6 +29,7 @@ enum class PlayerBackgroundColors {
             AnimatedGradient -> stringResource(R.string.animatedgradient)
             MidnightOdyssey -> stringResource(R.string.midnightodyssey)
             BlurredCoverMix -> stringResource(R.string.bg_colors_blurred_cover_mix)
+            AtelierAmbient -> stringResource(R.string.atelier_ambient)
         }
     
 }

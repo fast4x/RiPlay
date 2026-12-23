@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.player.unified
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,7 +16,6 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
 import it.fast4x.riplay.services.playback.common.PlaybackState
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -34,7 +35,6 @@ import it.fast4x.riplay.services.playback.common.PlayerState
 import it.fast4x.riplay.ui.components.themed.PlaybackParamsDialog
 import it.fast4x.riplay.ui.screens.player.unified.components.controls.UnifiedControlsEssential
 import it.fast4x.riplay.ui.screens.player.unified.components.controls.UnifiedControlsModern
-import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -90,12 +90,12 @@ fun UnifiedGetControls(
         ) {
             BasicText(
                 text = playerState.errorMessage,
-                style = typography().xs.copy(color = colorPalette().text),
+                style = AtelierType.body.copy(color = colorPalette().text),
                 modifier = Modifier.weight(1f)
             )
             BasicText(
                 text = stringResource(R.string.youtube_stream_blocked_retry),
-                style = typography().xs.copy(color = colorPalette().accent),
+                style = AtelierType.body.copy(color = colorPalette().accent),
                 modifier = Modifier
                     .padding(start = 12.dp)
                     .clip(RoundedCornerShape(6.dp))

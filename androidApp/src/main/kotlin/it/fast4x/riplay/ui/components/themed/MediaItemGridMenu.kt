@@ -1,6 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
-import it.fast4x.riplay.data.update
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import androidx.activity.compose.BackHandler
@@ -62,7 +63,6 @@ import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.PIPED_PREFIX
 import it.fast4x.riplay.R
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.data.models.Info
@@ -77,7 +77,6 @@ import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.enqueue
 import it.fast4x.riplay.utils.formatAsDuration
 import it.fast4x.riplay.utils.mediaItemToggleLike
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.commonutils.toThumbnail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,13 +84,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.extensions.fastshare.FastShare
 import it.fast4x.riplay.data.models.Queues
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.extensions.persist.persistList
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.utils.addSongToYtPlaylist
 import it.fast4x.riplay.utils.addToOnlineLikedSong
@@ -549,7 +546,7 @@ fun MediaItemGridMenu (
 
                 BasicText(
                     text = stringResource(R.string.set_sleep_timer),
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(vertical = 8.dp, horizontal = 24.dp)
                 )
@@ -575,7 +572,7 @@ fun MediaItemGridMenu (
                         ) {
                             BasicText(
                                 text = "-",
-                                style = typography().xs.semiBold
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text)
                             )
                         }
 
@@ -585,7 +582,7 @@ fun MediaItemGridMenu (
                                     R.string.left,
                                     formatAsDuration(amount * 5 * 60 * 1000L)
                                 ),
-                                style = typography().s.semiBold,
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                                 modifier = Modifier
                                     .clickable {
                                         showCircularSlider = !showCircularSlider
@@ -604,7 +601,7 @@ fun MediaItemGridMenu (
                         ) {
                             BasicText(
                                 text = "+",
-                                style = typography().xs.semiBold
+                                style = AtelierType.cardTitle.copy(color = colorPalette().text)
                             )
                         }
 
@@ -781,7 +778,7 @@ fun MediaItemGridMenu (
                 if (pinnedPlaylists.isNotEmpty()) {
                     BasicText(
                         text = stringResource(R.string.pinned_playlists),
-                        style = typography().m.semiBold,
+                        style = AtelierType.section.copy(color = colorPalette().text),
                         modifier = modifier.padding(start = 20.dp, top = 5.dp)
                     )
 
@@ -821,7 +818,7 @@ fun MediaItemGridMenu (
                 if (unpinnedPlaylists.isNotEmpty()) {
                     BasicText(
                         text = stringResource(R.string.playlists),
-                        style = typography().m.semiBold,
+                        style = AtelierType.section.copy(color = colorPalette().text),
                         modifier = modifier.padding(start = 20.dp, top = 5.dp)
                     )
 

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.ondevice
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -68,11 +70,9 @@ import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.ArtistItem
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.NavigationBarPosition
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.CustomModalBottomSheet
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.SwipeablePlaylistItem
@@ -94,7 +94,6 @@ import it.fast4x.riplay.utils.fadingEdge
 import it.fast4x.riplay.utils.forcePlayFromBeginning
 import it.fast4x.riplay.utils.isExplicit
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.forcePlay
 import kotlinx.coroutines.Dispatchers
@@ -237,11 +236,11 @@ fun OnDeviceArtistDetails(
 
                         AutoResizeText(
                             text = artist?.name ?: "",
-                            style = typography().l.semiBold,
+                            style = AtelierType.hero,
                             fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                            fontWeight = typography().l.semiBold.fontWeight,
-                            fontFamily = typography().l.semiBold.fontFamily,
-                            color = typography().l.semiBold.color,
+                            fontWeight = AtelierType.hero.fontWeight,
+                            fontFamily = AtelierType.hero.fontFamily,
+                            color = colorPalette().text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,

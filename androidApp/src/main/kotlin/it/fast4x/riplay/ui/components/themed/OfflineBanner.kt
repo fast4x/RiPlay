@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 /** Banner mostrato in cima alla Home quando non c'è connessione (contenuti dalla cache). */
 @Composable
@@ -38,7 +39,7 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
         )
         Text(
             text = stringResource(R.string.home_offline_banner),
-            style = typography().xs,
+            style = AtelierType.body.copy(color = colorPalette().text),
             color = colorPalette.textSecondary
         )
     }

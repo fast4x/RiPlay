@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.navigation.header
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.app.Activity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -21,7 +23,6 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.extensions.equalizer.InternalEqualizerScreen
-import it.fast4x.riplay.extensions.equalizer.rememberSystemEqualizerLauncher
 import it.fast4x.riplay.extensions.pip.isPipSupported
 import it.fast4x.riplay.extensions.pip.rememberPipHandler
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
@@ -55,7 +56,6 @@ import it.fast4x.riplay.extensions.qrcodeanalyzer.qrCodeToAction
 import it.fast4x.riplay.utils.GlobalSharedData
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.getRoundnessShape
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -296,7 +296,7 @@ private fun ModernMenuItem(
 
             Text(
                 text = stringResource(id = textRes),
-                style = typography().s,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 color = colorPalette().text
             )
         }
@@ -366,7 +366,7 @@ fun ModernMenuCheckboxItem(
 
         Text(
             text = stringResource(id = textRes),
-            style = typography().s,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = colorPalette().text,
             modifier = Modifier.weight(1f)
         )

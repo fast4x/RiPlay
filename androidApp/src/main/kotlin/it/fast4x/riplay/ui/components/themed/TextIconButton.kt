@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +19,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.typography
 
 class TextIconButton(
     val text: String,
@@ -33,7 +35,7 @@ class TextIconButton(
         Column (
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceAround,
-            modifier = Modifier.padding( all = 5.dp )
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
                                .fillMaxSize()
         ){
             super.Draw()
@@ -41,9 +43,9 @@ class TextIconButton(
             BasicText(
                 text = text,
                 style =  TextStyle(
-                    fontSize = typography().xs.semiBold.fontSize,
-                    fontWeight = typography().xs.semiBold.fontWeight,
-                    fontFamily = typography().xs.semiBold.fontFamily,
+                    fontSize = AtelierType.caption.fontSize,
+                    fontWeight = AtelierType.cardTitle.copy(color = colorPalette().text).fontWeight,
+                    fontFamily = AtelierType.cardTitle.copy(color = colorPalette().text).fontFamily,
                     color = color,
                 ),
                 maxLines = 2,

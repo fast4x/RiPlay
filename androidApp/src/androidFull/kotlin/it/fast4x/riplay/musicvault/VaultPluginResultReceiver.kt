@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import it.fast4x.riplay.data.Database
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Receiver dei risultati del plugin esterno "MusicVault" (protocollo v1).
@@ -131,15 +133,16 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
         // cartella Vault di RiPlay (SAF -> content://, default -> nome file).
         // Direct legacy: i nomi arrivano gia' pronti e vengono validati sotto.
         val finalFileName = if (remoteFileUri.isNotBlank())
-            importIntoVault(context, remoteFileUri.toUri(), remoteFileName, isThumbnail = false)
+            importIntoVault(context, remoteFileUri.toUri(), remoteFileName, songId, isThumbnail = false)
         else remoteFileName.takeIf { it.isNotBlank() }
 
         val finalThumbnailName = if (remoteThumbnailUri.isNotBlank())
-            importIntoVault(context, remoteThumbnailUri.toUri(), remoteThumbnailName, isThumbnail = true)
+            importIntoVault(context, remoteThumbnailUri.toUri(), remoteThumbnailName, songId, isThumbnail = true)
         else remoteThumbnailName.takeIf { it.isNotBlank() }
 
         // Validazione con la STESSA logica usata in riproduzione: se il file
-        // non e' risolvibile non marchiamo COMPLETED (niente brani "fantasma").
+        // non e' risolvibile (o e' vuoto) non marchiamo COMPLETED (niente brani
+        // "fantasma" o troncati).
         if (finalFileName.isNullOrBlank() ||
             MusicVaultRepository.resolveMusicVaultLocation(finalFileName) == null) {
             Timber.e("VaultPluginResultReceiver COMPLETED senza file valido per $songId: segno FAILED")
@@ -148,22 +151,12 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
             return
         }
 
-        // Se il brano aveva gia' un download con nomi diversi, elimina i file
-        // precedenti per non lasciare orfani nella cartella Vault.
         val previous = Database.song(songId).firstOrNull()
-        if (previous != null) {
-            if (!previous.musicVaultFileName.isNullOrBlank() &&
-                previous.musicVaultFileName != finalFileName) {
-                MusicVaultRepository.deleteFile(previous.musicVaultFileName)
-            }
-            if (!previous.musicVaultThumbnailFileName.isNullOrBlank() &&
-                previous.musicVaultThumbnailFileName != finalThumbnailName) {
-                MusicVaultRepository.deleteFile(previous.musicVaultThumbnailFileName)
-            }
-        }
 
         // Stessa operazione che svolgeva MusicVaultWorker: inserisce (se
         // mancante) il brano con i metadati reali e marca il download completato.
+        // Il DB viene aggiornato PRIMA di cancellare i file precedenti: se il
+        // processo muore a meta', il nuovo file resta valido e referenziato.
         val song = Song(
             id = songId,
             title = resultTitle.ifBlank { songId },
@@ -178,6 +171,30 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
             thumbnailFileName = finalThumbnailName.orEmpty()
         )
         MusicVaultRequestStore.clear(songId)
+
+        // Aggiorna subito lo snapshot in memoria usato dai MediaItem online:
+        // il flow Room emetterà comunque a breve, ma così non c'è finestra in
+        // cui un brano appena scaricato viene ancora instradato su YouTube.
+        runCatching {
+            Database.getSong(songId)?.let { completedSong ->
+                MusicVaultRepository.updateCompletedSnapshot(completedSong)
+            }
+        }.onFailure {
+            Timber.w(it, "VaultPluginResultReceiver: updateCompletedSnapshot failed for $songId")
+        }
+
+        // Se il brano aveva gia' un download con nomi diversi, elimina i file
+        // precedenti per non lasciare orfani nella cartella Vault.
+        if (previous != null) {
+            if (!previous.musicVaultFileName.isNullOrBlank() &&
+                previous.musicVaultFileName != finalFileName) {
+                MusicVaultRepository.deleteFile(previous.musicVaultFileName)
+            }
+            if (!previous.musicVaultThumbnailFileName.isNullOrBlank() &&
+                previous.musicVaultThumbnailFileName != finalThumbnailName) {
+                MusicVaultRepository.deleteFile(previous.musicVaultThumbnailFileName)
+            }
+        }
 
         Timber.i("VaultPluginResultReceiver COMPLETED $songId fileName=$finalFileName requestId=$requestId")
         MusicVaultEvents.emit(
@@ -209,92 +226,198 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
      *  - cartella SAF (content://): crea il documento e copia, ritorna l'uri stringa;
      *  - cartella file: copia nel directory sicuro e ritorna il solo nome file.
      *
-     * Il nome viene sanificato (niente separatori/traversal) e il file viene
-     * scritto in modo "atomico" (tmp + rename) con verifica dei byte copiati:
-     * un fallimento non lascia file troncati nella Vault.
+     * Il nome viene sanificato (niente separatori/traversal) e reso univoco per
+     * brano: due canzoni con lo stesso titolo non possono sovrascriversi o
+     * condividere lo stesso file (e quindi cancellarsi a vicenda). Il file
+     * viene scritto in modo "atomico" (tmp + rename) con verifica dei byte
+     * copiati: un fallimento non lascia file troncati nella Vault.
      */
     private fun importIntoVault(
         context: Context,
         sourceUri: Uri,
         suggestedName: String,
+        songId: String,
         isThumbnail: Boolean
     ): String? {
-        val safeName = sanitizeFileName(suggestedName)
-        if (safeName.isBlank()) {
+        val safeFinalName = uniqueVaultFileName(suggestedName, songId, isThumbnail)
+        if (safeFinalName.isBlank()) {
             Timber.e("VaultPluginResultReceiver importIntoVault: nome file mancante/non valido")
             return null
         }
 
         var createdDocument: DocumentFile? = null
+        var tmpFile: File? = null
         try {
             val savedPath = runCatching {
                 (context.applicationContext as MainApplication)
                     .appSettingsManager.activeSettings.value.musicVaultPath
             }.getOrNull().orEmpty()
 
-            if (savedPath.startsWith("content://")) {
+            val savedTreeUri = savedPath.takeIf { it.startsWith("content://") }?.toUri()
+            val safTreeUsable = savedTreeUri != null &&
+                ensurePersistedReadPermission(context, savedTreeUri)
+
+            if (savedTreeUri != null && !safTreeUsable) {
+                // Senza permesso persistente l'URI funzionerebbe solo fino al
+                // riavvio del processo: salviamo nel default privato, sempre
+                // risolvibile in futuro.
+                Timber.w(
+                    "VaultPluginResultReceiver importIntoVault: permesso SAF non persistente " +
+                        "per $savedTreeUri, salvo nella cartella privata"
+                )
+            }
+
+            if (savedTreeUri != null && safTreeUsable) {
                 // CASO SAF: cartella scelta dall'utente
-                val destDir = DocumentFile.fromTreeUri(context, savedPath.toUri())
+                val destDir = DocumentFile.fromTreeUri(context, savedTreeUri)
                 if (destDir == null || !destDir.exists() || !destDir.canWrite()) {
                     Timber.e("VaultPluginResultReceiver importIntoVault: cartella SAF non accessibile")
                     return null
                 }
 
-                val destFile = destDir.createFile(mimeTypeFor(safeName, isThumbnail), safeName)
-                if (destFile == null) {
+                val mimeType = mimeTypeFor(safeFinalName, isThumbnail)
+                val tempName = "$safeFinalName.part"
+                val partFile = destDir.createFile(mimeType, tempName)
+                if (partFile == null) {
                     Timber.e("VaultPluginResultReceiver importIntoVault: createFile null")
                     return null
                 }
-                createdDocument = destFile
+                createdDocument = partFile
 
                 val copied = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                    context.contentResolver.openOutputStream(destFile.uri)?.use { output ->
+                    context.contentResolver.openOutputStream(partFile.uri)?.use { output ->
                         input.copyTo(output)
                     }
                 } ?: 0L
 
                 if (copied <= 0L) {
-                    Timber.e("VaultPluginResultReceiver importIntoVault: copia SAF vuota, elimino ${destFile.uri}")
-                    runCatching { destFile.delete() }
+                    Timber.e("VaultPluginResultReceiver importIntoVault: copia SAF vuota, elimino ${partFile.uri}")
+                    runCatching { partFile.delete() }
                     createdDocument = null
                     return null
                 }
 
+                // Rename verso il nome finale: se il provider non lo supporta
+                // lasciamo il documento temporaneo (comunque valido e univoco).
+                val finalUri = runCatching {
+                    DocumentsContract.renameDocument(
+                        context.contentResolver,
+                        partFile.uri,
+                        safeFinalName
+                    )
+                }.getOrNull()
+
+                val resolvedUri = finalUri ?: partFile.uri
                 createdDocument = null
-                Timber.d("VaultPluginResultReceiver importIntoVault: copiato $copied byte (SAF) -> ${destFile.uri}")
-                return destFile.uri.toString()
+                Timber.d(
+                    "VaultPluginResultReceiver importIntoVault: copiato $copied byte (SAF) -> $resolvedUri"
+                )
+                return resolvedUri.toString()
             } else {
                 // CASO file: cartella di default (privata) di RiPlay
                 val destDir = getSafeDefaultDir(context, DEFAULT_MUSICVAULT_DIRECTORY)
-                val destFile = File(destDir, safeName)
-                val tmpFile = File(destDir, "$safeName.part")
+                val destFile = File(destDir, safeFinalName)
+                val tmp = File(destDir, ".$safeFinalName.${System.nanoTime()}.part")
+                tmpFile = tmp
 
                 val copied = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                    tmpFile.outputStream().use { output -> input.copyTo(output) }
+                    FileOutputStream(tmp).use { output ->
+                        val bytes = input.copyTo(output)
+                        output.fd.sync()
+                        bytes
+                    }
                 } ?: 0L
 
-                if (copied <= 0L) {
-                    Timber.e("VaultPluginResultReceiver importIntoVault: copia vuota, elimino ${tmpFile.name}")
-                    runCatching { tmpFile.delete() }
+                if (copied <= 0L || tmp.length() <= 0L) {
+                    Timber.e("VaultPluginResultReceiver importIntoVault: copia vuota, elimino ${tmp.name}")
+                    runCatching { tmp.delete() }
+                    tmpFile = null
                     return null
                 }
 
-                // Sostituzione atomica del file finale
-                runCatching { if (destFile.exists()) destFile.delete() }
-                if (!tmpFile.renameTo(destFile)) {
-                    tmpFile.copyTo(destFile, overwrite = true)
-                    tmpFile.delete()
+                // Sostituzione atomica: rename diretto (su filesystem POSIX
+                // sostituisce il file), con fallback copia+sync.
+                val renamed = runCatching { tmp.renameTo(destFile) }.getOrDefault(false)
+                if (!renamed) {
+                    if (destFile.exists()) destFile.delete()
+                    val renamedAfterDelete = runCatching { tmp.renameTo(destFile) }.getOrDefault(false)
+                    if (!renamedAfterDelete) {
+                        tmp.inputStream().use { input ->
+                            FileOutputStream(destFile).use { output ->
+                                input.copyTo(output)
+                                output.fd.sync()
+                            }
+                        }
+                        tmp.delete()
+                    }
+                }
+                tmpFile = null
+
+                if (!destFile.exists() || !destFile.isFile || destFile.length() <= 0L) {
+                    Timber.e("VaultPluginResultReceiver importIntoVault: file finale non valido ${destFile.absolutePath}")
+                    runCatching { destFile.delete() }
+                    return null
                 }
 
                 Timber.d("VaultPluginResultReceiver importIntoVault: copiato $copied byte -> ${destFile.absolutePath}")
-                return safeName
+                return safeFinalName
             }
         } catch (e: Exception) {
-            // Non lasciare documenti parziali nella cartella SAF
+            // Non lasciare documenti/file parziali
             runCatching { createdDocument?.delete() }
+            runCatching { tmpFile?.delete() }
             Timber.e("VaultPluginResultReceiver importIntoVault error: ${e.message}")
             return null
         }
+    }
+
+    /**
+     * Nome univoco e stabile per brano: base sanificata + songId (e suffisso
+     * per la thumbnail) + estensione originale. Evita collisioni tra titoli
+     * uguali e rende sicura la cancellazione per singolo brano.
+     */
+    private fun uniqueVaultFileName(suggestedName: String, songId: String, isThumbnail: Boolean): String {
+        val safeName = sanitizeFileName(suggestedName)
+        if (safeName.isBlank()) return ""
+        val dot = safeName.lastIndexOf('.')
+        val rawBase = if (dot > 0) safeName.substring(0, dot) else safeName
+        val rawExt = if (dot > 0) safeName.substring(dot) else ""
+        val base = rawBase
+            .map { ch -> if (ch in "\\/:*?\"<>|" || ch.code < 0x20) '_' else ch }
+            .joinToString("")
+            .trim()
+            .trimEnd('.', ' ')
+            .ifBlank { "track" }
+        val idPart = sanitizeId(songId)
+        val suffix = if (isThumbnail) "_${idPart}_thumb" else "_$idPart"
+        // Limite prudente in caratteri: alcuni filesystem/SAF contano i byte UTF-8.
+        val finalBase = base.take(60) + suffix
+        return "$finalBase$rawExt"
+    }
+
+    private fun sanitizeId(raw: String): String =
+        raw.map { ch ->
+            if (ch.isLetterOrDigit() || ch == '-' || ch == '_') ch else '_'
+        }.joinToString("").take(64).ifBlank { "song" }
+
+    private fun hasPersistedReadPermission(context: Context, treeUri: Uri): Boolean =
+        context.contentResolver.persistedUriPermissions.any { permission ->
+            permission.isReadPermission && permission.uri.toString() == treeUri.toString()
+        }
+
+    /**
+     * Verifica che il permesso SAF sia persistente (sopravvive a riavvio/app
+     * update). Se manca tenta di acquisirlo; il chiamante usa il fallback
+     * privato quando non è possibile.
+     */
+    private fun ensurePersistedReadPermission(context: Context, treeUri: Uri): Boolean {
+        if (hasPersistedReadPermission(context, treeUri)) return true
+        return runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }.isSuccess && hasPersistedReadPermission(context, treeUri)
     }
 
     /**
@@ -310,7 +433,9 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
     }
 
     private fun mimeTypeFor(fileName: String, isThumbnail: Boolean): String {
-        if (isThumbnail || fileName.endsWith(".jpg", true)) return "image/jpeg"
+        if (isThumbnail || fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true)) {
+            return "image/jpeg"
+        }
         return when {
             fileName.endsWith(".webm", true) -> "audio/webm"
             fileName.endsWith(".m4a", true)  -> "audio/mp4"

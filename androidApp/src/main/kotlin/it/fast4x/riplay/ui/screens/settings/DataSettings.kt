@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.settings
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.annotation.SuppressLint
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -19,7 +21,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import it.fast4x.riplay.data.Database
-import it.fast4x.riplay.enums.ArtistNature
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,7 +48,6 @@ import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
 import it.fast4x.riplay.enums.CacheType
 import it.fast4x.riplay.enums.CoilDiskCacheMaxSize
-import it.fast4x.riplay.enums.ExoPlayerCacheLocation
 import it.fast4x.riplay.enums.ExoPlayerDiskCacheMaxSize
 import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.ui.components.themed.CacheSpaceIndicator
@@ -65,13 +65,10 @@ import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.RestartPlayerService
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.PopupType
+import it.fast4x.riplay.extensions.databasebackup.BackupFormat
 import it.fast4x.riplay.extensions.databasebackup.BackupUiState
 import it.fast4x.riplay.ui.components.themed.DefaultDialog
 import it.fast4x.riplay.ui.components.themed.SmartMessage
-import it.fast4x.riplay.ui.components.themed.formatZoundHubDate
-import it.fast4x.zoundhub.ZoundHubCatalogState
-import it.fast4x.riplay.extensions.zoundhub.ZoundHubClient
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -119,7 +116,7 @@ fun DataSettings(
     }
 
     val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+        contract = ActivityResultContracts.CreateDocument(BackupFormat.MIME_TYPE)
     ) { uri ->
         backupViewModel.performBackup(uri)
     }
@@ -179,7 +176,9 @@ fun DataSettings(
             onConfirm = {
                 @SuppressLint("SimpleDateFormat")
                 val dateFormat = SimpleDateFormat("yyyyMMddHHmmss")
-                backupLauncher.launch("riplay_${dateFormat.format(Date())}.db")
+                backupLauncher.launch(
+                    "riplay_${dateFormat.format(Date())}${BackupFormat.FILE_EXTENSION}"
+                )
             }
         )
     }
@@ -188,7 +187,9 @@ fun DataSettings(
             text = stringResource(R.string.import_the_database),
             onDismiss = { isImporting = false },
             onConfirm = {
-                restoreLauncher.launch(arrayOf("application/octet-stream"))
+                // Accetta sia il nuovo .riplaybak (ZIP) sia i vecchi .db:
+                // il riconoscimento avviene sul contenuto (magic bytes).
+                restoreLauncher.launch(arrayOf("*/*"))
             }
         )
     }
@@ -470,7 +471,7 @@ fun DataSettings(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (backupUiState is BackupUiState.BackingUp) stringResource(R.string.backup_in_progress) else stringResource(R.string.restore_in_progress),
-                            style = typography().m,
+                            style = AtelierType.section.copy(color = colorPalette().text),
                             color = colorPalette().text
                         )
                     }

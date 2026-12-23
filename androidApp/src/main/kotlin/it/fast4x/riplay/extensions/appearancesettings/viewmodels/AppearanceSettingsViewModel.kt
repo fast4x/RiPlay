@@ -34,7 +34,7 @@ class AppearanceSettingsViewModel(application: Application) : AndroidViewModel(a
     private val _activeSettings = MutableStateFlow(AppearanceSettings())
     val activeSettings: StateFlow<AppearanceSettings> = _activeSettings.asStateFlow()
 
-    private val _activeId = MutableStateFlow("aura")
+    private val _activeId = MutableStateFlow("atelier")
     val activeId: StateFlow<String> = _activeId.asStateFlow()
 
 
@@ -43,7 +43,7 @@ class AppearanceSettingsViewModel(application: Application) : AndroidViewModel(a
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 // Leggo l'ID e ASPETTO il risultato
-                val id = daoAppearance.getActivePreset().first() ?: "aura"
+                val id = daoAppearance.getActivePreset().first() ?: "atelier"
                 _activeId.value = id
                 Timber.d("AppearanceSettingsViewModel init: Loaded active ID -> $id")
 

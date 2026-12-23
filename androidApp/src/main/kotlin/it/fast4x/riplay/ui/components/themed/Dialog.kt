@@ -1,8 +1,10 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import it.fast4x.riplay.data.models.icon
-import it.fast4x.riplay.data.update
-import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animateFloatAsState
@@ -115,15 +117,12 @@ import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.data.models.Info
 import it.fast4x.riplay.ui.styling.favoritesIcon
 import it.fast4x.riplay.ui.styling.shimmer
-import it.fast4x.riplay.ui.styling.bold
 import it.fast4x.riplay.ui.styling.center
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.utils.drawCircle
 import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.utils.isValidIP
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.data.models.Album
 import it.fast4x.riplay.data.models.Playlist
@@ -136,7 +135,6 @@ import it.fast4x.riplay.data.models.WebDavAccount
 import it.fast4x.riplay.data.models.defaultQueue
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.extensions.persist.persist
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.ui.styling.Dimensions
@@ -188,7 +186,7 @@ fun ConfirmationDialog(
             Column {
                 Text(
                     text = text,
-                    style = typography().m
+                    style = AtelierType.body.copy(color = colorPalette().text)
                 )
 
                 if (checkBoxText.isNotEmpty()) {
@@ -206,7 +204,7 @@ fun ConfirmationDialog(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = checkBoxText,
-                            style = typography().xs.medium
+                            style = AtelierType.body.copy(color = colorPalette().text)
                         )
                     }
                 }
@@ -287,14 +285,14 @@ fun <T> ValueSelectorDialog(
                 // Header
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
 
                 if (titleSecondary != null) {
                     Text(
                         text = titleSecondary,
-                        style = typography().xxs.semiBold,
+                        style = AtelierType.label.copy(color = colorPalette().text),
                         color = colorPalette().background1,
                         modifier = Modifier
                             .padding(horizontal = 24.dp)
@@ -344,7 +342,7 @@ fun <T> ValueSelectorDialog(
 
                             Text(
                                 text = valueText(value),
-                                style = typography().xs.medium.merge(
+                                style = AtelierType.body.copy(color = colorPalette().text).merge(
                                     TextStyle(color = if (isSelected) colorPalette().accent else colorPalette().text)
                                 )
                             )
@@ -409,7 +407,7 @@ fun SelectorWebDavAccountDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(atelierShapes().card),
             tonalElevation = 6.dp,
             color = colorPalette().background1
         ) {
@@ -419,7 +417,7 @@ fun SelectorWebDavAccountDialog(
 
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
 
@@ -462,7 +460,7 @@ fun SelectorWebDavAccountDialog(
 
                             Text(
                                 text = account.name,
-                                style = typography().xs.medium,
+                                style = AtelierType.body.copy(color = colorPalette().text),
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -523,7 +521,7 @@ fun SelectorDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(atelierShapes().card),
             tonalElevation = 6.dp,
             color = colorPalette().background1
         ) {
@@ -533,7 +531,7 @@ fun SelectorDialog(
                 // Title
                 Text(
                     text = title,
-                    style =  typography().s.semiBold,
+                    style =  AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
 
@@ -571,7 +569,7 @@ fun SelectorDialog(
 
                             Text(
                                 text = value.name ?: "Not selectable",
-                                style = typography().xs.medium,
+                                style = AtelierType.body.copy(color = colorPalette().text),
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -686,7 +684,7 @@ fun SelectorArtistsDialog(
 
                             values[pageIndex].name?.let { name ->
                                 val cleanName = cleanPrefix(name)
-                                val textStyle = typography().xs.medium
+                                val textStyle = AtelierType.body.copy(color = colorPalette().text)
 
                                 val strokeColor = if (colorPaletteMode == ColorPaletteMode.Light ||
                                     (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())) {
@@ -780,7 +778,7 @@ fun InputNumericDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(atelierShapes().card),
             tonalElevation = 6.dp,
             color = colorPalette().background1
         ) {
@@ -792,7 +790,7 @@ fun InputNumericDialog(
                 // Title
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     color = colorPalette().text
                 )
 
@@ -896,7 +894,7 @@ fun InputTextDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = modifier,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(atelierShapes().card),
             tonalElevation = 6.dp,
             color = colorPalette().background1
         ) {
@@ -908,7 +906,7 @@ fun InputTextDialog(
                 // Title
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     color = colorPalette().text
                 )
 
@@ -968,7 +966,7 @@ fun InputTextDialog(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.set_custom_value),
-                            style = typography().xs.medium,
+                            style = AtelierType.body.copy(color = colorPalette().text),
                             color = colorPalette().text
                         )
                     }
@@ -1056,7 +1054,7 @@ inline fun StringListDialog(
         Column(
             modifier = modifier
                 .padding(all = 10.dp)
-                .background(color = colorPalette().background1, shape = RoundedCornerShape(8.dp))
+                .background(color = colorPalette().background1, shape = RoundedCornerShape(atelierShapes().card))
                 .padding(vertical = 16.dp)
                 .defaultMinSize(Dp.Unspecified, 250.dp)
                 .verticalScroll(rememberScrollState())
@@ -1071,7 +1069,7 @@ inline fun StringListDialog(
             ) {
                 BasicText(
                     text = title,
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     modifier = Modifier
                         //.padding(vertical = 8.dp, horizontal = 24.dp)
                 )
@@ -1116,7 +1114,7 @@ inline fun StringListDialog(
                         )
                         BasicText(
                             text = item,
-                            style = typography().s.semiBold.copy(color = colorPalette().textSecondary),
+                            style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary),
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .weight(1f)
@@ -1184,7 +1182,7 @@ inline fun StringListDialog(
         ) {
             BasicText(
                 text = conflictTitle,
-                style = typography().xs.medium.center,
+                style = AtelierType.body.copy(color = colorPalette().text).center,
                 modifier = Modifier
                     .padding(all = 16.dp)
             )
@@ -1223,17 +1221,17 @@ fun NewVersionDialog (
         content = {
             BasicText(
                 text = stringResource(R.string.update_available),
-                style = typography().s.bold.copy(color = colorPalette().text),
+                style = AtelierType.section.copy(color = colorPalette().text),
             )
             Spacer(modifier = Modifier.height(10.dp))
             BasicText(
                 text = String.format(stringResource(R.string.app_update_dialog_new),updatedVersionName),
-                style = typography().xs.semiBold.copy(color = colorPalette().text),
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
             )
             Spacer(modifier = Modifier.height(10.dp))
             BasicText(
                 text = stringResource(R.string.actions_you_can_do),
-                style = typography().xs.semiBold.copy(color = colorPalette().textSecondary),
+                style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary),
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(
@@ -1245,7 +1243,7 @@ fun NewVersionDialog (
             ) {
                 BasicText(
                     text = stringResource(R.string.open_the_github_releases_web_page_and_download_latest_version),
-                    style = typography().xxs.semiBold.copy(color = colorPalette().textSecondary),
+                    style = AtelierType.label.copy(color = colorPalette().textSecondary),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(0.8f)
@@ -1272,7 +1270,7 @@ fun NewVersionDialog (
             ) {
                 BasicText(
                     text = stringResource(R.string.download_latest_version_from_github_you_will_find_the_file_in_the_notification_area_and_you_can_install_by_clicking_on_it),
-                    style = typography().xxs.semiBold.copy(color = colorPalette().textSecondary),
+                    style = AtelierType.label.copy(color = colorPalette().textSecondary),
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(0.8f)
@@ -1298,7 +1296,7 @@ fun NewVersionDialog (
 //            ) {
 //                BasicText(
 //                    text = stringResource(R.string.f_droid_users_can_wait_for_the_update_info),
-//                    style = typography().xxs.semiBold.copy(color = colorPalette().textSecondary),
+//                    style = AtelierType.label.copy(color = colorPalette().textSecondary),
 //                    maxLines = 4,
 //                    overflow = TextOverflow.Ellipsis,
 //                    modifier = Modifier.fillMaxWidth()
@@ -1951,8 +1949,9 @@ fun InProgressDialog(
             text = text,
             style = TextStyle(
                 textAlign = TextAlign.Center,
-                fontSize = typography().l.bold.fontSize,
-                fontWeight = typography().l.bold.fontWeight,
+                fontSize = AtelierType.section.fontSize,
+                fontWeight = AtelierType.section.fontWeight,
+                fontFamily = AtelierType.section.fontFamily,
                 color = colorPalette().text
             ),
             overflow = TextOverflow.Ellipsis,
@@ -1964,7 +1963,7 @@ fun InProgressDialog(
             text = "$done / $total",
             style = TextStyle(
                 textAlign = TextAlign.Center,
-                fontStyle = typography().xs.semiBold.fontStyle,
+                fontStyle = AtelierType.cardTitle.copy(color = colorPalette().text).fontStyle,
                 color = colorPalette().text
             ),
             overflow = TextOverflow.Ellipsis,
@@ -1991,7 +1990,7 @@ fun SongMatchingDialog(
             modifier = Modifier
                 .fillMaxWidth(if (isLandscape) 0.5f else 0.9f)
                 .fillMaxHeight(if (isLandscape) 0.9f else 0.7f)
-                .background(color = colorPalette().background1, shape = RoundedCornerShape(8.dp))
+                .background(color = colorPalette().background1, shape = RoundedCornerShape(atelierShapes().card))
         ) {
             fun filteredText(text: String): String {
                 val filteredText = text
@@ -2530,7 +2529,7 @@ fun <T> ValueSelectorDialogBody(
 
     BasicText(
         text = title,
-        style = typography().s.semiBold,
+        style = AtelierType.cardTitle.copy(color = colorPalette().text),
         modifier = Modifier.padding(vertical = 8.dp, horizontal = 24.dp)
     )
 
@@ -2579,7 +2578,7 @@ fun <T> ValueSelectorDialogBody(
 
                 BasicText(
                     text = valueText(value),
-                    style = typography().xs.medium
+                    style = AtelierType.body.copy(color = colorPalette().text)
                 )
             }
         }
@@ -2629,13 +2628,13 @@ inline fun EditQueueDialog(
         Column(
             modifier = modifier
                 .padding(all = 10.dp)
-                .background(color = colorPalette().background1, shape = RoundedCornerShape(8.dp))
+                .background(color = colorPalette().background1, shape = RoundedCornerShape(atelierShapes().card))
                 .padding(vertical = 16.dp)
                 .defaultMinSize(Dp.Unspecified, 190.dp)
         ) {
             BasicText(
                 text = if (queue == null) stringResource(R.string.queue_create_new_queue) else queue.title.toString(),
-                style = typography().s.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette().text),
                 modifier = Modifier
                     .padding(vertical = 8.dp, horizontal = 24.dp)
             )
@@ -2706,7 +2705,7 @@ inline fun EditQueueDialog(
                 )
                 BasicText(
                     text = stringResource(R.string.queue_accept_song),
-                    style = typography().xs.medium,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     maxLines = 2,
                     modifier = Modifier
                 )
@@ -2732,7 +2731,7 @@ inline fun EditQueueDialog(
                 )
                 BasicText(
                     text = stringResource(R.string.queue_accept_video),
-                    style = typography().xs.medium,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     maxLines = 2,
                     modifier = Modifier
                 )
@@ -2758,7 +2757,7 @@ inline fun EditQueueDialog(
                 )
                 BasicText(
                     text = stringResource(R.string.queue_accept_podcast),
-                    style = typography().xs.medium,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     maxLines = 2,
                     modifier = Modifier
                 )
@@ -2827,7 +2826,7 @@ fun QueuesDialog(
     ) {
         BasicText(
             text = stringResource(R.string.queue_select_queue),
-            style = typography().s.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             modifier = Modifier
                 .padding(vertical = 8.dp, horizontal = 24.dp)
         )
@@ -2873,25 +2872,25 @@ fun AccountInfoDialog(
     ) {
         BasicText(
             text = stringResource(R.string.information),
-            style = typography().s.bold.copy(color = colorPalette().text),
+            style = AtelierType.section.copy(color = colorPalette().text),
         )
         Spacer(modifier = Modifier.height(10.dp))
         BasicText(
             text = "User: $accountName",
-            style = typography().xs.semiBold.copy(color = colorPalette().textSecondary),
+            style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary),
         )
         Spacer(modifier = Modifier.height(10.dp))
         accountEmail?.let {
             BasicText(
                 text = "Email: $it",
-                style = typography().xs.semiBold.copy(color = colorPalette().textSecondary),
+                style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary),
             )
             Spacer(modifier = Modifier.height(10.dp))
         }
         accountChannelHandle?.let {
             BasicText(
                 text = "Channel: $it",
-                style = typography().xs.semiBold.copy(color = colorPalette().textSecondary),
+                style = AtelierType.cardTitle.copy(color = colorPalette().textSecondary),
             )
             Spacer(modifier = Modifier.height(10.dp))
         }
@@ -2926,14 +2925,14 @@ fun CachedAccountsSelectorDialog(
                 // Header
                 Text(
                     text = title,
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
 
                 if (titleSecondary != null) {
                     Text(
                         text = titleSecondary,
-                        style = typography().xxs.semiBold,
+                        style = AtelierType.label.copy(color = colorPalette().text),
                         color = colorPalette().background1,
                         modifier = Modifier
                             .padding(horizontal = 24.dp)
@@ -2992,7 +2991,7 @@ fun CachedAccountsSelectorDialog(
 
                             Text(
                                 text = account.name.toString(),
-                                style = typography().xs.medium.merge(
+                                style = AtelierType.body.copy(color = colorPalette().text).merge(
                                     TextStyle(color = if (isSelected) colorPalette().accent else colorPalette().text)
                                 )
                             )

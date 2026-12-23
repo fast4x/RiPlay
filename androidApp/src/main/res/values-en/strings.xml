@@ -408,7 +408,7 @@
     <string name="add_folder">Add folder</string>
     <string name="this_folder_already_exists">This folder already exists</string>
     <string name="are_you_sure_you_want_to_remove_this_folder_from_the_blacklist">Are you sure you want to remove this folder from the blacklist?</string>
-    <string name="player_appearance">Player Appearance</string>
+    <string name="player_appearance">Appearance</string>
     <string name="player_action_bar">Player action bar</string>
     <string name="tab_data">Data</string>
     <string name="tab_network">Local network</string>
@@ -416,9 +416,9 @@
     <string name="song_cache_max_size">Song cache max size</string>
     <string name="save_to_backup">Save to backup</string>
     <string name="restore_from_backup">Restore from backup</string>
-    <string name="tab_miscellaneous">Misc</string>
-    <string name="swipe_to_action">Swipe for action</string>
-    <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Perform actions by swiping left or right on a song within vertical list of songs</string>
+    <string name="tab_miscellaneous">Miscellaneous</string>
+    <string name="swipe_to_action">Swipe to action</string>
+    <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Activate the action menu by swiping the song left or right</string>
     <string name="smart_recommendations">Smart recommendations</string>
     <string name="smart_recommendations_number">Number of smart recommendations</string>
     <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
@@ -628,7 +628,7 @@
     <string name="cache_location_system">System</string>
     <string name="info_cannot_rename_a_monthly_or_piped_playlist">Cannot rename a monthly, online, liked or piped playlist</string>
     <string name="debug">Debug</string>
-    <string name="enable_log_debug">Enable debug logs</string>
+    <string name="enable_log_debug">Enable log debug</string>
     <string name="if_enabled_create_a_log_file_to_highlight_errors">If enabled, create a log file to highlight errors</string>
     <string name="copy_log_to_clipboard">Copy log to clipboard</string>
     <string name="piped_account">PIPED</string>

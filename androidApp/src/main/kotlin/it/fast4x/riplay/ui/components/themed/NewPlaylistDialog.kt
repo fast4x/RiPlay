@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,11 +17,9 @@ import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.enums.PlaylistCreationMode
 import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.createPlaylistByMode
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -94,14 +94,14 @@ fun NewPlaylistDialog(
             title = {
                 Text(
                     text = stringResource(R.string.playlist_creation_mode_ask_title),
-                    style = typography().m.semiBold,
+                    style = AtelierType.section.copy(color = colorPalette().text),
                     color = colorPalette().text
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.playlist_creation_mode_ask_text),
-                    style = typography().xs,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     color = colorPalette().text
                 )
             },

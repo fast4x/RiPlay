@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.tab
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,12 +42,7 @@ private fun Title( titleId: Int ) {
 
     Text(
         text = stringResource( titleId ),
-        style = TextStyle(
-            fontSize = fontStyle.fontSize,
-            fontWeight = fontStyle.fontWeight,
-            color = colorPalette().text,
-            textAlign = alignment
-        ),
+        style = fontStyle.copy(color = colorPalette().text, textAlign = alignment),
         modifier = Modifier.padding( start = sPadding, end = ePadding )
     )
 }
@@ -69,7 +66,7 @@ interface TabHeader {
         @Composable
         fun style(): TextStyle =
             when( UiType.current() ) {
-                UiType.RiPlay -> typography().xl.bold
+                UiType.RiPlay -> AtelierType.display
                 UiType.ViMusic -> typography().xxl.bold
             }
 
@@ -101,9 +98,9 @@ fun TabHeader(
         horizontalArrangement = arrangement,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .padding(start = 24.dp, end = 12.dp)
+            .padding(start = 20.dp, end = 20.dp)
             //.padding(horizontal = 12.dp)
-            .padding(top = 10.dp, bottom = 4.dp)
+            .padding(top = 16.dp, bottom = 8.dp)
             .fillMaxWidth()
     ) {
         when( UiType.current() ) {

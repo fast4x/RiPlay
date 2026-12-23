@@ -185,6 +185,7 @@ import it.fast4x.riplay.utils.setDefaultPalette
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.crashreporter.CrashReporter
 import it.fast4x.riplay.extensions.crashreporter.CrashReporterActivity
+import it.fast4x.riplay.extensions.databasebackup.BackupFormat
 import it.fast4x.riplay.extensions.databasebackup.BackupViewModel
 import it.fast4x.riplay.extensions.databasebackup.DatabaseBackupManager
 import it.fast4x.riplay.extensions.ondevice.OnDeviceViewModel
@@ -1006,7 +1007,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             val backupLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+                contract = ActivityResultContracts.CreateDocument(BackupFormat.MIME_TYPE)
             ) { uri ->
                 backupManagerViewModel.performBackup(uri)
             }
@@ -1557,11 +1558,13 @@ class MainActivity : AppCompatActivity() {
                                                             dateFormat.format(
                                                                 Date()
                                                             )
-                                                        }.db"
+                                                        }${BackupFormat.FILE_EXTENSION}"
                                                     )
                                                 },
                                                 onRestore = {
-                                                    restoreLauncher.launch(arrayOf("application/octet-stream"))
+                                                    // Nuovo .riplaybak e vecchio .db: il formato
+                                                    // viene riconosciuto dal contenuto.
+                                                    restoreLauncher.launch(arrayOf("*/*"))
                                                 }
                                             )
                                         } else {

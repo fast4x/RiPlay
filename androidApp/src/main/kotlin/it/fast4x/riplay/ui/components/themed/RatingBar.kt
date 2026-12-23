@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.themed
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -14,9 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun RatingBar(rating: Float?, votesCount: Int?) {
@@ -38,7 +38,7 @@ fun RatingBar(rating: Float?, votesCount: Int?) {
         // Voto numerico (es. 4.2)
         Text(
             text = String.format("%.1f", rating),
-            style = typography().xs.semiBold,
+            style = AtelierType.cardTitle.copy(color = colorPalette().text),
             color = colorPalette().text
         )
 
@@ -47,7 +47,7 @@ fun RatingBar(rating: Float?, votesCount: Int?) {
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "($votesCount voti)",
-                style = typography().xxs.semiBold,
+                style = AtelierType.label.copy(color = colorPalette().text),
                 color = colorPalette().text
             )
         }

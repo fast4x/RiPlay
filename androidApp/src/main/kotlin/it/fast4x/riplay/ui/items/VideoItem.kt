@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
@@ -25,16 +27,11 @@ import it.fast4x.riplay.ui.components.themed.TextPlaceholder
 import it.fast4x.riplay.ui.styling.onOverlay
 import it.fast4x.riplay.ui.styling.overlay
 import it.fast4x.riplay.ui.styling.shimmer
-import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.ui.styling.favoritesIcon
 import it.fast4x.riplay.utils.applyIf
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 
 @Composable
 fun VideoItem(
@@ -115,7 +112,7 @@ fun VideoItem(
             duration?.let {
                 BasicText(
                     text = it,
-                    style = typography().xxs.medium.color(colorPalette.onOverlay),
+                    style = AtelierType.caption.copy(color = colorPalette.onOverlay),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = durationBadgeModifier.align(Alignment.BottomEnd)
@@ -126,7 +123,7 @@ fun VideoItem(
         ItemInfoContainer {
             BasicText(
                 text = cleanTitle,
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette.text),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -135,7 +132,7 @@ fun VideoItem(
 
             BasicText(
                 text = cleanUploader,
-                style = typography().xs.semiBold.secondary,
+                style = AtelierType.label.copy(color = colorPalette.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -145,7 +142,7 @@ fun VideoItem(
             views?.let {
                 BasicText(
                     text = it,
-                    style = typography().xxs.medium.secondary,
+                    style = AtelierType.caption.copy(color = colorPalette.textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -188,7 +185,7 @@ fun VideoItem(
             duration?.let {
                 BasicText(
                     text = duration,
-                    style = typography().xxs.medium.color(colorPalette().onOverlay),
+                    style = AtelierType.caption.copy(color = colorPalette().onOverlay),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -206,7 +203,7 @@ fun VideoItem(
         ItemInfoContainer {
             BasicText(
                 text = title ?: "",
-                style = typography().xs.semiBold,
+                style = AtelierType.cardTitle.copy(color = colorPalette.text),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -215,7 +212,7 @@ fun VideoItem(
 
             BasicText(
                 text = uploader ?: "",
-                style = typography().xs.semiBold.secondary,
+                style = AtelierType.label.copy(color = colorPalette.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -225,7 +222,7 @@ fun VideoItem(
             views?.let {
                 BasicText(
                     text = views,
-                    style = typography().xxs.medium.secondary,
+                    style = AtelierType.caption.copy(color = colorPalette.textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

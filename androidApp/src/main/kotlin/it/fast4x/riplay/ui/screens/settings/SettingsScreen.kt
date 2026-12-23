@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.settings
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.annotation.StringRes
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.BorderStroke
@@ -68,11 +70,8 @@ import it.fast4x.riplay.ui.components.themed.Switch
 import it.fast4x.riplay.ui.components.themed.Title
 import it.fast4x.riplay.ui.components.themed.ValueSelectorDialog
 import it.fast4x.riplay.ui.styling.color
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.getSurfaceShape
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.DelicateCoroutinesApi
 
 @OptIn(DelicateCoroutinesApi::class)
@@ -227,7 +226,7 @@ fun SettingsEntry(
             ) {
                 BasicText(
                     text = title,
-                    style = typography().s.semiBold.copy(
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text).copy(
                         color = if (isEnabled) colorPalette().text else colorPalette().textDisabled
                     ),
                     maxLines = 2,
@@ -238,7 +237,7 @@ fun SettingsEntry(
                 if (!titleSecondary.isNullOrBlank()) {
                     BasicText(
                         text = titleSecondary,
-                        style = typography().xxs.secondary.copy(color = colorPalette().textSecondary),
+                        style = AtelierType.caption.copy(color = colorPalette().textSecondary).copy(color = colorPalette().textSecondary),
                         maxLines = 10,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -247,7 +246,7 @@ fun SettingsEntry(
                 if (text.isNotBlank()) {
                     BasicText(
                         text = text,
-                        style = typography().xxs.secondary.copy(color = colorPalette().textSecondary),
+                        style = AtelierType.caption.copy(color = colorPalette().textSecondary).copy(color = colorPalette().textSecondary),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -257,7 +256,7 @@ fun SettingsEntry(
             if (!valueText.isNullOrBlank()) {
                 BasicText(
                     text = valueText,
-                    style = typography().xs.semiBold.copy(color = colorPalette().accent),
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text).copy(color = colorPalette().accent),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -539,7 +538,7 @@ fun SettingsTopDescription(
 ) {
     BasicText(
         text = text,
-        style = typography().xs.secondary,
+        style = AtelierType.body.copy(color = colorPalette().textSecondary),
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
     )
@@ -553,8 +552,8 @@ fun SettingsDescription(
 ) {
     BasicText(
         text = text,
-        style = if (important) typography().xxs.semiBold.color(colorPalette().red)
-        else typography().xxs.secondary,
+        style = if (important) AtelierType.label.copy(color = colorPalette().text).color(colorPalette().red)
+        else AtelierType.caption.copy(color = colorPalette().textSecondary),
         modifier = modifier
             .padding(start = 16.dp, end = 16.dp)
             .padding(bottom = 8.dp)
@@ -568,7 +567,7 @@ fun ImportantSettingsDescription(
 ) {
     BasicText(
         text = text,
-        style = typography().xxs.semiBold.color(colorPalette().red),
+        style = AtelierType.label.copy(color = colorPalette().text).color(colorPalette().red),
         modifier = modifier
             .padding(start = 16.dp, end = 16.dp)
             .padding(vertical = 8.dp)

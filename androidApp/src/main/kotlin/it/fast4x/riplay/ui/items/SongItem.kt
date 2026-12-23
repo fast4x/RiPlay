@@ -1,19 +1,18 @@
 package it.fast4x.riplay.ui.items
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -56,7 +55,6 @@ import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.ColorPaletteName
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
 import it.fast4x.riplay.ui.components.themed.AddToPlaylistPlayerMenu
 import it.fast4x.riplay.ui.components.themed.AiArtistBadge
@@ -65,20 +63,14 @@ import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.components.themed.NowPlayingSongIndicator
 import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.ui.components.themed.SongMatchingDialog
-import it.fast4x.riplay.ui.components.themed.TextPlaceholder
 import it.fast4x.riplay.ui.styling.LocalAppearance
 import it.fast4x.riplay.ui.styling.favoritesIcon
 import it.fast4x.riplay.ui.styling.favoritesOverlay
-import it.fast4x.riplay.ui.styling.shimmer
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.utils.getLikeState
 import it.fast4x.riplay.utils.isExplicit
 import it.fast4x.riplay.utils.isVideo
-import it.fast4x.riplay.ui.styling.medium
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.shimmerEffect
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.musicvault.MusicVaultButton
 import it.fast4x.riplay.utils.asSong
@@ -485,7 +477,7 @@ fun SongItem(
 
                 BasicText(
                     text = title,
-                    style = typography().xs.semiBold
+                    style = AtelierType.cardTitle
                         .copy(color = colorPalette.text.copy(alpha = if (isUnplayableTrack) 0.55f else 1f)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -504,7 +496,7 @@ fun SongItem(
 
                 BasicText(
                     text = authors,
-                    style = typography().xs.semiBold.secondary
+                    style = AtelierType.label
                         .copy(color = colorPalette.textSecondary.copy(alpha = if (isUnplayableTrack) 0.40f else 1f)),
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
@@ -516,7 +508,7 @@ fun SongItem(
                 duration?.let {
                     BasicText(
                         text = it,
-                        style = typography().xxs.secondary.medium
+                        style = AtelierType.caption
                             .copy(color = colorPalette.textSecondary.copy(alpha = if (isUnplayableTrack) 0.40f else 1f)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -1,8 +1,8 @@
 package it.fast4x.riplay.ui.screens.playlist
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
-import it.fast4x.riplay.data.update
-import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
@@ -118,8 +118,6 @@ import it.fast4x.riplay.ui.components.themed.HeaderIconButton
 import it.fast4x.riplay.ui.components.themed.IconButton
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
 import it.fast4x.riplay.ui.components.themed.LayoutWithAdaptiveThumbnail
-import it.fast4x.riplay.ui.components.themed.Menu
-import it.fast4x.riplay.ui.components.themed.MenuEntry
 import it.fast4x.riplay.extensions.smoothloader.Loader
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
 import it.fast4x.riplay.ui.components.themed.NonQueuedMediaItemMenu
@@ -133,15 +131,11 @@ import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.align
 import it.fast4x.riplay.ui.styling.color
 import it.fast4x.riplay.ui.styling.favoritesIcon
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.CustomHttpClient
 import it.fast4x.riplay.utils.LazyListContainer
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.addToYtLikedSongs
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.asPlaylist
 import it.fast4x.riplay.utils.asSong
@@ -158,10 +152,8 @@ import it.fast4x.riplay.utils.languageDestination
 import it.fast4x.riplay.utils.mediaItemSetLiked
 import it.fast4x.riplay.utils.YouTubeSyncQueue
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -541,11 +533,11 @@ fun PlaylistSongList(
 
                                 AutoResizeText(
                                     text = playlistPage?.playlist?.title ?: "",
-                                    style = typography().l.semiBold,
+                                    style = AtelierType.hero,
                                     fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                    fontWeight = typography().l.semiBold.fontWeight,
-                                    fontFamily = typography().l.semiBold.fontFamily,
-                                    color = typography().l.semiBold.color,
+                                    fontWeight = AtelierType.hero.fontWeight,
+                                    fontFamily = AtelierType.hero.fontFamily,
+                                    color = colorPalette().text,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
@@ -559,7 +551,7 @@ fun PlaylistSongList(
                                     text = playlistPage?.songs?.size.toString() + " "
                                             + stringResource(R.string.songs)
                                             + " - " + formatAsTime(totalPlayTimes),
-                                    style = typography().xs.medium,
+                                    style = AtelierType.caption.copy(color = colorPalette().textSecondary),
                                     maxLines = 1,
                                     modifier = Modifier
                                         //.padding(top = 10.dp)
@@ -954,7 +946,7 @@ fun PlaylistSongList(
                             } else {
                                 BasicText(
                                     text = stringResource(R.string.info_wait_it_may_take_a_few_minutes),
-                                    style = typography().xxs.medium,
+                                    style = AtelierType.caption.copy(color = colorPalette().text),
                                     maxLines = 1
                                 )
                             }
@@ -978,7 +970,7 @@ fun PlaylistSongList(
                                 BasicTextField(
                                     value = filter ?: "",
                                     onValueChange = { filter = it },
-                                    textStyle = typography().xs.semiBold,
+                                    textStyle = AtelierType.body.copy(color = colorPalette().text),
                                     singleLine = true,
                                     maxLines = 1,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -1018,7 +1010,7 @@ fun PlaylistSongList(
                                                     text = stringResource(R.string.search),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    style = typography().xs.semiBold.secondary.copy(
+                                                    style = AtelierType.label.copy(
                                                         color = colorPalette().textDisabled
                                                     )
                                                 )
@@ -1058,7 +1050,7 @@ fun PlaylistSongList(
 
                             BasicText(
                                 text = stringResource(R.string.information),
-                                style = typography().m.semiBold.align(TextAlign.Start),
+                                style = AtelierType.section.copy(textAlign = TextAlign.Start, color = colorPalette().text),
                                 modifier = sectionTextModifier
                                     .fillMaxWidth()
                             )
@@ -1095,7 +1087,7 @@ fun PlaylistSongList(
                                 )
                                 BasicText(
                                     text = "“",
-                                    style = typography().xxl.semiBold,
+                                    style = AtelierType.display.copy(color = colorPalette().text),
                                     modifier = Modifier
                                         .offset(y = (-8).dp)
                                         .align(Alignment.Top)
@@ -1133,7 +1125,7 @@ fun PlaylistSongList(
 
                                 BasicText(
                                     text = translatedText,
-                                    style = typography().xxs.secondary.align(TextAlign.Justify),
+                                    style = AtelierType.label.copy(textAlign = TextAlign.Justify, color = colorPalette().textSecondary),
                                     modifier = Modifier
                                         .padding(horizontal = 8.dp)
                                         .weight(1f)
@@ -1141,7 +1133,7 @@ fun PlaylistSongList(
 
                                 BasicText(
                                     text = "„",
-                                    style = typography().xxl.semiBold,
+                                    style = AtelierType.display.copy(color = colorPalette().text),
                                     modifier = Modifier
                                         .offset(y = 4.dp)
                                         .align(Alignment.Bottom)
@@ -1151,7 +1143,7 @@ fun PlaylistSongList(
                             if (attributionsIndex != -1) {
                                 BasicText(
                                     text = stringResource(R.string.from_wikipedia_cca),
-                                    style = typography().xxs.color(
+                                    style = AtelierType.caption.copy(color = colorPalette().text).color(
                                         colorPalette()
                                             .textDisabled
                                     ).align(

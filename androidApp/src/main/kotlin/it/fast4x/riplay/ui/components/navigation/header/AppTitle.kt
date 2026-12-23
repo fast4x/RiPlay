@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.navigation.header
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -32,7 +34,6 @@ import it.fast4x.riplay.ui.components.themed.Button
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
 import it.fast4x.riplay.utils.GlobalSharedData
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.isAtLeastAndroid7
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -73,7 +74,7 @@ private fun AppLogoText( navController: NavController ) {
 
     Text(
         text = appTitle,
-        style = typography().xxl.copy(
+        style = AtelierType.hero.copy(
             color = colorPalette().text
         ),
         modifier = Modifier.clickable {

@@ -122,7 +122,7 @@
     <string name="restore">恢复</string>
     <string name="restore_1">还原</string>
     <string name="import_the_database">从外部存储导入数据库</string>
-    <string name="android_auto">ANDROID AUTO</string>
+    <string name="android_auto">Android auto</string>
     <string name="enable_unknown_sources">记得在Android Auto的开发者设置中启用“未知来源”。</string>
     <string name="android_auto_1">Android Auto</string>
     <string name="enable_android_auto_support">启用Android Auto支持</string>
@@ -408,7 +408,7 @@
     <string name="this_folder_already_exists">This folder already exists.</string>
     <string name="are_you_sure_you_want_to_remove_this_folder_from_the_blacklist">Are you sure you want to remove this folder from the blacklist?</string>
     <string name="player_appearance">Player Appearance</string>
-    <string name="player_action_bar">PLAYER ACTION BAR</string>
+    <string name="player_action_bar">Player action bar</string>
     <string name="tab_data">Data</string>
     <string name="tab_network">Local network</string>
     <string name="image_cache_max_size">Image cache max size</string>
@@ -418,7 +418,7 @@
     <string name="tab_miscellaneous">Miscellaneous</string>
     <string name="swipe_to_action">Swipe to action</string>
     <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Activate the action menu by swiping the song left or right</string>
-    <string name="smart_recommendations">SMART RECOMMENDATIONS</string>
+    <string name="smart_recommendations">Smart recommendations</string>
     <string name="smart_recommendations_number">Number of smart recommendations</string>
     <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
     <string name="player_collapsed_disable_swiping_down">Disable swiping down</string>
@@ -624,7 +624,7 @@
     <string name="cache_location_private">Private</string>
     <string name="cache_location_system">System</string>
     <string name="info_cannot_rename_a_monthly_or_piped_playlist">Cannot rename a monthly or piped playlist</string>
-    <string name="debug">DEBUG</string>
+    <string name="debug">Debug</string>
     <string name="enable_log_debug">Enable log debug</string>
     <string name="if_enabled_create_a_log_file_to_highlight_errors">If enabled, create a log file to highlight errors</string>
     <string name="copy_log_to_clipboard">Copy log to clipboard</string>
@@ -638,7 +638,7 @@
     <string name="piped_connected_to_s">Connected to %s</string>
     <string name="fake_audio_bar">Fake Audio Bar</string>
     <string name="copy_crash_log_to_clipboard">Copy crash log to clipboard</string>
-    <string name="title_backup_and_restore">BACKUP AND RESTORE</string>
+    <string name="title_backup_and_restore">Backup and restore</string>
     <string name="message_excluded_s_songs">Excluded %s songs</string>
     <string name="show_thumbnail">Show thumbnail</string>
     <string name="show_lyrics_thumbnail">Show thumbnail for lyrics</string>
@@ -906,7 +906,7 @@
     <string name="resume_automatically_when_app_opens">Resume Playback automatically when the app is opened</string>
     <string name="notificationPlayerFirstIcon">First button</string>
     <string name="notificationPlayerSecondIcon">Second button</string>
-    <string name="notification_player">NOTIFICATION PLAYER</string>
+    <string name="notification_player">Notification player</string>
     <string name="repeat">Repeat</string>
     <string name="original_lyrics">Original Lyrics</string>
     <string name="translated_lyrics">Translated Lyrics</string>
@@ -924,7 +924,7 @@
     <string name="colored_bar">Colored bar</string>
     <string name="about_developers_designers">Developers / Designers</string>
     <string name="set_custom_value">Custom value</string>
-    <string name="title_youtube_music">YOUTUBE MUSIC</string>
+    <string name="title_youtube_music">Youtube music</string>
     <string name="enable_youtube_music_login">Enable YouTube Music Login</string>
     <string name="show_cover_thumbnail_animation">Show cover thumbnail animation</string>
     <string name="cover_thumbnail_animation_type">Cover animation type</string>
@@ -1248,14 +1248,14 @@
     <string name="home_section_home">Home</string>
     <string name="home_section_for_you">For You</string>
     <string name="home_section_other">Other</string>
-    <string name="title_network">NETWORK</string>
+    <string name="title_network">Network</string>
     <string name="dns_none">None</string>
     <string name="dns_google_public_dns">Google Public Dns</string>
     <string name="dns_cloudflare_public_dns">Cloudflare Public Dns</string>
     <string name="dns_opendns_public_dns">OpenDns Public Dns</string>
     <string name="dns_adguard_public_dns">AdGuard Public Dns</string>
     <string name="dns_custom_dns">Custom Dns</string>
-    <string name="title_music_identifier">MUSIC IDENTIFIER</string>
+    <string name="title_music_identifier">Music identifier</string>
     <string name="enable_music_identifier">Enable Music Identifier</string>
     <string name="api_key">Api key</string>
     <string name="if_empty_system_api_key_will_be_used">If empty, system api key will be used</string>

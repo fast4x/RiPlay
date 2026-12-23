@@ -1,7 +1,7 @@
 package it.fast4x.riplay.ui.screens.player.common
 
-import it.fast4x.riplay.data.update
-import it.fast4x.riplay.data.insert
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -153,8 +153,6 @@ import it.fast4x.riplay.ui.screens.player.unified.UnifiedMiniPlayer
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.secondary
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.DisposableListener
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.addToYtPlaylist
@@ -168,11 +166,9 @@ import it.fast4x.riplay.utils.getScreenDimensions
 import it.fast4x.riplay.utils.insertOrUpdateBlacklist
 import it.fast4x.riplay.utils.isBlacklistedSong
 import it.fast4x.riplay.utils.isLandscape
-import it.fast4x.riplay.utils.isVideo
 import it.fast4x.riplay.utils.setQueueLoopState
 import it.fast4x.riplay.utils.shouldBePlaying
 import it.fast4x.riplay.utils.thumbnailShape
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.utils.windows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -659,7 +655,7 @@ fun Queue(
                                 Column(modifier = Modifier.weight(1f)) {
                                     BasicText(
                                         text = stringResource(R.string.queue_queue, "").trim(),
-                                        style = typography().xs.semiBold.copy(
+                                        style = AtelierType.overline.copy(
                                             color = colorPalette().textSecondary,
                                             letterSpacing = 2.sp,
                                             fontWeight = FontWeight.W600
@@ -668,7 +664,7 @@ fun Queue(
                                     )
                                     BasicText(
                                         text = selectedQueue?.title.orEmpty(),
-                                        style = typography().s.semiBold.copy(
+                                        style = AtelierType.section.copy(
                                             color = colorPalette().accent,
                                             fontWeight = FontWeight.Bold
                                         ),
@@ -692,7 +688,7 @@ fun Queue(
                                 ) {
                                     BasicText(
                                         text = "$filteredItemsCount",
-                                        style = typography().s.semiBold.copy(
+                                        style = AtelierType.section.copy(
                                             color = colorPalette().accent,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -799,7 +795,7 @@ fun Queue(
                             ) {
                                 BasicText(
                                     text = stringResource(R.string.queue_list_of_media).uppercase(),
-                                    style = typography().xxs.semiBold.copy(
+                                    style = AtelierType.overline.copy(
                                         color = colorPalette().textDisabled,
                                         letterSpacing = 1.5.sp,
                                         fontWeight = FontWeight.W600
@@ -827,7 +823,7 @@ fun Queue(
                                         BasicTextField(
                                             value = filter ?: "",
                                             onValueChange = { filter = it },
-                                            textStyle = typography().xs.semiBold,
+                                            textStyle = AtelierType.body.copy(color = colorPalette().text),
                                             singleLine = true,
                                             maxLines = 1,
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -863,7 +859,7 @@ fun Queue(
                                                             text = stringResource(R.string.search),
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
-                                                            style = typography().xs.semiBold.secondary.copy(
+                                                            style = AtelierType.label.copy(
                                                                 color = colorPalette().textDisabled
                                                             )
                                                         )
@@ -927,13 +923,13 @@ fun Queue(
                                         filter.isNullOrBlank() -> stringResource(R.string.queue_empty)
                                         else -> stringResource(R.string.queue_no_results)
                                     },
-                                    style = typography().s.semiBold.copy(color = colorPalette().textSecondary)
+                                    style = AtelierType.section.copy(color = colorPalette().textSecondary)
                                 )
                                 // e, per la coda vuota, un invito ad ascoltare qualcosa
                                 if (filter.isNullOrBlank()) {
                                     BasicText(
                                         text = stringResource(R.string.queue_empty_hint),
-                                        style = typography().xs.copy(color = colorPalette().textDisabled)
+                                        style = AtelierType.body.copy(color = colorPalette().textDisabled)
                                     )
                                 }
                             }
@@ -1015,7 +1011,7 @@ fun Queue(
                                     ) {
                                         BasicText(
                                             text = "${stringResource(R.string.queue_up_next).uppercase()} > ${window.mediaItem.mediaMetadata.title}",
-                                            style = typography().xxs.semiBold.copy(
+                                            style = AtelierType.overline.copy(
                                                 color = colorPalette().accent,
                                                 letterSpacing = 1.5.sp
                                             )
@@ -1608,7 +1604,7 @@ fun Queue(
                         Column {
                             BasicText(
                                 text = stringResource(R.string.queue_now_playing).uppercase(),
-                                style = typography().xxs.semiBold.copy(
+                                style = AtelierType.overline.copy(
                                     color = colorPalette().accent,
                                     letterSpacing = 1.sp
                                 )
@@ -1617,7 +1613,7 @@ fun Queue(
                                 text = cleanPrefix(
                                     currentMedia.mediaMetadata.title?.toString() ?: ""
                                 ),
-                                style = typography().xs.semiBold.copy(color = colorPalette().text),
+                                style = AtelierType.overline.copy(color = colorPalette().text),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

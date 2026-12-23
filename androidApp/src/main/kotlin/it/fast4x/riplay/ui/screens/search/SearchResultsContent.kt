@@ -1,6 +1,7 @@
 package it.fast4x.riplay.ui.screens.search
 
-import it.fast4x.riplay.data.update
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import it.fast4x.riplay.data.insert
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -76,13 +77,11 @@ import it.fast4x.riplay.ui.items.VideoItemPlaceholder
 import it.fast4x.riplay.ui.screens.search.common.ItemsPage
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.ui.styling.secondary
 import it.fast4x.riplay.utils.addNext
 import it.fast4x.riplay.utils.asMediaItem
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.enqueue
 import it.fast4x.riplay.utils.forcePlay
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -149,7 +148,7 @@ fun SearchResultsContent(
             )
             BasicText(
                 text = filterContentType.textName,
-                style = typography().xxs.secondary,
+                style = AtelierType.overline.copy(color = colorPalette().textSecondary),
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)
             )
         }

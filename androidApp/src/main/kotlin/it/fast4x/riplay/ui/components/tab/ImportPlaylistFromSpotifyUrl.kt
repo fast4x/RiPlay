@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.components.tab
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,13 +30,11 @@ import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.themed.ImportProgressDialog
 import it.fast4x.riplay.ui.components.themed.InputTextDialog
 import it.fast4x.riplay.ui.components.themed.SmartMessage
-import it.fast4x.riplay.ui.styling.semiBold
 import it.fast4x.riplay.utils.SpotifyImportProgress
 import it.fast4x.riplay.utils.SpotifyImportResult
 import it.fast4x.riplay.utils.SpotifyPlaylistImporter
 import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.spotifymeta.SpotifyPlaylist
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -149,7 +149,7 @@ private fun SpotifyImportResultDialog(
                     text = if (error != null)
                         stringResource(R.string.importing_spotify_playlist_failed)
                     else stringResource(R.string.importing_spotify_playlist_done),
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle,
                     color = colorPalette().text
                 )
 
@@ -158,7 +158,7 @@ private fun SpotifyImportResultDialog(
                 if (error != null) {
                     Text(
                         text = error,
-                        style = typography().xs,
+                        style = AtelierType.body,
                         color = colorPalette().red
                     )
                 } else {
@@ -169,7 +169,7 @@ private fun SpotifyImportResultDialog(
                             result?.skipped ?: 0,
                             result?.total ?: 0
                         ),
-                        style = typography().xs,
+                        style = AtelierType.body,
                         color = colorPalette().textSecondary,
                         textAlign = TextAlign.Start
                     )
@@ -178,7 +178,7 @@ private fun SpotifyImportResultDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = playlistName,
-                            style = typography().xs,
+                            style = AtelierType.body,
                             color = colorPalette().text
                         )
                     }
@@ -187,7 +187,7 @@ private fun SpotifyImportResultDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.importing_spotify_playlist_partial),
-                            style = typography().xs,
+                            style = AtelierType.body,
                             color = colorPalette().textSecondary
                         )
                     }

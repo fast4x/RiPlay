@@ -145,7 +145,7 @@ val Song.asMediaItem: MediaItem
             )
             .setCustomCacheKey(
                 when {
-                    musicVaultState == MusicVaultState.COMPLETED -> "$MUSIC_VAULT_KEY_PREFIX$id"
+                    musicVaultState == MusicVaultState.COMPLETED -> musicVaultCacheKey(id)
                     //id.startsWith(LOCAL_KEY_PREFIX) -> id
                     else -> id
                 }
@@ -253,7 +253,7 @@ val SongEntity.asMediaItem: MediaItem
         )
         .setCustomCacheKey(
             when {
-                song.isMusicVault -> "$MUSIC_VAULT_KEY_PREFIX${song.id}"
+                song.isMusicVault -> musicVaultCacheKey(song.id)
                 else -> song.id
             }
         )

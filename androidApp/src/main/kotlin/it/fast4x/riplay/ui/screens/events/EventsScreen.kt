@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.events
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -49,8 +51,6 @@ import it.fast4x.riplay.utils.folderDisplayName
 import it.fast4x.riplay.utils.formatTimeRemaining
 import it.fast4x.riplay.utils.getWorkStatusFlow
 import it.fast4x.riplay.utils.isWorkScheduled
-import it.fast4x.riplay.utils.typography
-import it.fast4x.riplay.ui.styling.semiBold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -254,8 +254,8 @@ fun StatusHeader(
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(titleRes), style = typography().m)
-            Text(text = stringResource(subtitleRes), style = typography().s, color = colorPalette().textSecondary)
+            Text(text = stringResource(titleRes), style = AtelierType.section.copy(color = colorPalette().text))
+            Text(text = stringResource(subtitleRes), style = AtelierType.cardTitle.copy(color = colorPalette().text), color = colorPalette().textSecondary)
         }
 
         Box(
@@ -278,7 +278,7 @@ fun StatusHeader(
         Text(
             text = statusText,
             color = if (isScheduled) colorPalette().accent else colorPalette().textSecondary,
-            style = typography().m,
+            style = AtelierType.section.copy(color = colorPalette().text),
             fontWeight = FontWeight.Bold
         )
         if (isScheduled) {
@@ -288,7 +288,7 @@ fun StatusHeader(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "• $remainingText",
-                    style = typography().xs,
+                    style = AtelierType.body.copy(color = colorPalette().text),
                     color = colorPalette().textSecondary
                 )
             }
@@ -329,7 +329,7 @@ fun FrequencySelector(
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.event_daily), style = typography().s)
+            Text(text = stringResource(R.string.event_daily), style = AtelierType.cardTitle.copy(color = colorPalette().text))
         }
 
         Spacer(modifier = Modifier.width(16.dp))
@@ -353,7 +353,7 @@ fun FrequencySelector(
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.event_weekly), style = typography().s)
+            Text(text = stringResource(R.string.event_weekly), style = AtelierType.cardTitle.copy(color = colorPalette().text))
         }
     }
     Spacer(modifier = Modifier.height(16.dp))
@@ -380,7 +380,7 @@ fun EventActionButton(
     ) {
         Text(
             if (isScheduled) stringResource(R.string.event_disable_notification) else stringResource(R.string.event_enable_notification),
-            style = typography().m.semiBold
+            style = AtelierType.section.copy(color = colorPalette().text)
         )
     }
 }
@@ -409,7 +409,7 @@ fun SecondaryEventActionButton(
             disabledContentColor = colorPalette().textDisabled
         )
     ) {
-        Text(text = text, style = typography().m.semiBold)
+        Text(text = text, style = AtelierType.section.copy(color = colorPalette().text))
     }
 }
 
@@ -450,14 +450,14 @@ fun NewArtistsContent(
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.event_if_there_are_new_releases_you_will_be_notified_with_a_system_notification_even_if_the_app_is_not_open),
-            style = typography().xs,
+            style = AtelierType.body.copy(color = colorPalette().text),
             textAlign = TextAlign.Center,
             color = colorPalette().textSecondary
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.event_first_check_stores_the_discography),
-            style = typography().xxs,
+            style = AtelierType.caption.copy(color = colorPalette().text),
             textAlign = TextAlign.Center,
             color = colorPalette().textSecondary
         )
@@ -494,7 +494,7 @@ fun CheckUpdateContent(
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.when_enabled_a_new_version_is_checked_and_notified_during_startup),
-            style = typography().xs,
+            style = AtelierType.body.copy(color = colorPalette().text),
             textAlign = TextAlign.Center,
             color = colorPalette().textSecondary
         )
@@ -567,7 +567,7 @@ fun AutoBackupContent(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.event_click_to_select_the_folder_where_the_backup_will_be_saved),
-                        style = typography().s,
+                        style = AtelierType.cardTitle.copy(color = colorPalette().text),
                         color = colorPalette().text
                     )
                     Text(
@@ -579,7 +579,7 @@ fun AutoBackupContent(
                             // placeholder "nessuna cartella"
                             else -> selectedFolderUri
                         },
-                        style = typography().xs,
+                        style = AtelierType.body.copy(color = colorPalette().text),
                         color = if (selectedFolderUri.isNotEmpty()) colorPalette().accent else colorPalette().textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -613,7 +613,7 @@ fun AutoBackupContent(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.event_select_a_folder_to_enable_backup_now),
-                style = typography().xxs,
+                style = AtelierType.caption.copy(color = colorPalette().text),
                 textAlign = TextAlign.Center,
                 color = colorPalette().textSecondary
             )
@@ -626,7 +626,7 @@ fun AutoBackupContent(
                 R.string.event_backup_keeps_last_backups,
                 AutoBackupWorker.MAX_BACKUPS_TO_KEEP
             ),
-            style = typography().xxs,
+            style = AtelierType.caption.copy(color = colorPalette().text),
             textAlign = TextAlign.Center,
             color = colorPalette().textSecondary
         )

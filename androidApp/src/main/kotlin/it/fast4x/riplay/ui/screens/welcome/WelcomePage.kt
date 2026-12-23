@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.welcome
 
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +16,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.typography
 import it.fast4x.riplay.ui.styling.bold
 
 @Composable
@@ -32,8 +33,8 @@ fun WelcomePage(){
             Text(
                 text = "Welcome to RiPlay",
                 style = TextStyle(
-                    fontSize = typography().xl.bold.fontSize,
-                    fontWeight = typography().xl.bold.fontWeight,
+                    fontSize = AtelierType.hero.bold.fontSize,
+                    fontWeight = AtelierType.hero.bold.fontWeight,
                     color = colorPalette().text,
                     textAlign = TextAlign.Center
                 ),

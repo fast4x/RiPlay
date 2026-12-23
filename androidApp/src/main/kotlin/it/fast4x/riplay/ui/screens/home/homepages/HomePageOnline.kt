@@ -1,11 +1,11 @@
 package it.fast4x.riplay.ui.screens.home.homepages
 
+import it.fast4x.riplay.ui.components.atelier.AtelierSectionHeading
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
@@ -39,8 +36,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -50,9 +45,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import it.fast4x.environment.Environment
 import it.fast4x.environment.EnvironmentExt
-import it.fast4x.environment.models.NavigationEndpoint
 import it.fast4x.environment.requests.discoverPage
-import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.data.Database
@@ -81,34 +74,19 @@ import it.fast4x.riplay.extensions.rewind.HomepageRewind
 import it.fast4x.riplay.extensions.smoothloader.Loader
 import it.fast4x.riplay.ui.components.themed.ChipItemColored
 import it.fast4x.riplay.ui.components.themed.MoodItemColored
-import it.fast4x.riplay.ui.components.themed.NonQueuedMediaItemMenu
-import it.fast4x.riplay.ui.components.themed.Title
-import it.fast4x.riplay.ui.components.themed.TitleMiniSection
+import it.fast4x.riplay.ui.components.atelier.AtelierHomeGreeting
+import it.fast4x.riplay.ui.components.atelier.AtelierOnlineSection
+import it.fast4x.riplay.ui.components.atelier.AtelierTheme
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+import it.fast4x.riplay.ui.components.atelier.atelierColorsFromApp
 import it.fast4x.riplay.ui.components.themed.rememberZoundHubAiHiddenPredicate
 import it.fast4x.riplay.ui.components.themed.zoundHubArtistNames
-import it.fast4x.riplay.ui.items.AlbumItem
-import it.fast4x.riplay.ui.items.ArtistItem
-import it.fast4x.riplay.ui.items.PlaylistItem
-import it.fast4x.riplay.ui.items.SongItem
-import it.fast4x.riplay.ui.items.VideoItem
-import it.fast4x.riplay.ui.styling.semiBold
 import androidx.compose.ui.draw.alpha
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.components.themed.OfflineBanner
 import it.fast4x.riplay.utils.HomeDataCache
 import it.fast4x.riplay.utils.isBlacklisted
-import it.fast4x.riplay.utils.asMediaItem
-import it.fast4x.riplay.utils.asSong
-import it.fast4x.riplay.utils.asVideoMediaItem
-import it.fast4x.riplay.utils.navigateOnline
-import it.fast4x.riplay.utils.playOnline
-import it.fast4x.riplay.utils.insertOrUpdateBlacklist
-import it.fast4x.riplay.utils.toMediaItem
-import it.fast4x.riplay.utils.typography
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -356,6 +334,11 @@ fun HomePageOnline(
                         navController = navController
                     )
 
+                if (UiType.RiPlay.isCurrent())
+                    AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
+                        AtelierHomeGreeting()
+                    }
+
                 if (showListenerLevels)
                     HomepageListenerLevelBadges(navController)
 
@@ -369,262 +352,34 @@ fun HomePageOnline(
 
                 homePage?.let { page ->
 
-                    page.sections.forEach { section ->
-                        if (section.items.isEmpty() || section.items.firstOrNull()?.key == null) return@forEach
+                    AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
+                        page.sections.forEach { section ->
+                            if (section.items.isEmpty() || section.items.firstOrNull()?.key == null) return@forEach
 
-                        val isSongSection = section.items.any { it is Environment.SongItem }
-
-                        TitleMiniSection(
-                            section.label ?: "", modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .padding(top = 8.dp, bottom = 4.dp)
-                        )
-
-                        Title(
-                            title = section.title,
-                        )
-
-                        if (isSongSection) {
-                            val density = LocalDensity.current
-                            val fontSize = typography().xs.semiBold.fontSize
-                            val textHeightDp = with(density) { fontSize.toDp() } * 2.5f
-                            val singleRowHeight = songThumbnailSizeDp + (Dimensions.itemsVerticalPadding * 2) + (textHeightDp * .2f)
-                            val totalGridHeight = singleRowHeight * (if (section.items.isNotEmpty()) 3 else 1)
-
-                            LazyHorizontalGrid (
-                                state = rememberLazyGridState(),
-                                rows = GridCells.Fixed(if (section.items.isNotEmpty()) 3 else 1),
-                                flingBehavior = ScrollableDefaults.flingBehavior(),
-                                contentPadding = endPaddingValues,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(totalGridHeight)
-                            ) {
-                                items(
-                                    items = section.items.filter { item ->
-                                        item?.zoundHubArtistNames()?.let { zoundHubAiHidden(it) } != true
-                                    }
-                                ) { item ->
-                                    when (item) {
-                                        is Environment.SongItem -> {
-                                            SongItem(
-                                                song = item,
-                                                thumbnailSizePx = songThumbnailSizePx,
-                                                thumbnailSizeDp = songThumbnailSizeDp,
-                                                modifier = Modifier
-                                                    .animateItem(
-                                                        fadeInSpec = null,
-                                                        fadeOutSpec = null
-                                                    )
-                                                    .width(itemInHorizontalGridWidth)
-                                                    .tvFocusRing(focusedScale = 1f)
-                                                    .combinedClickable(
-                                                        onLongClick = {
-                                                            menuState.display {
-                                                                NonQueuedMediaItemMenu(
-                                                                    navController = navController,
-                                                                    onDismiss = {
-                                                                        menuState.hide()
-                                                                    },
-                                                                    mediaItem = item.asMediaItem,
-                                                                    onInfo = {
-                                                                        navController.navigate("${NavRoutes.videoOrSongInfo.name}/${item.key}")
-                                                                    },
-                                                                    disableScrollingText = disableScrollingText,
-                                                                    onBlacklist = {
-                                                                        insertOrUpdateBlacklist(item.asSong)
-                                                                    },
-                                                                )
-                                                            }
-                                                            hapticFeedback.performHapticFeedback(
-                                                                HapticFeedbackType.LongPress
-                                                            )
-                                                        },
-                                                        onClick = {
-                                                            CoroutineScope(Dispatchers.IO).launch {
-                                                                val mediaItem = if (item.isAudioOnly)
-
-                                                                    item.toMediaItem()
-                                                                else
-                                                                    item.asVideoMediaItem
-
-                                                                binder?.stopRadio()
-                                                                withContext(Dispatchers.Main) {
-                                                                    playOnline(binder, mediaItem)
-                                                                }
-                                                                binder?.setupRadio(
-                                                                    NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId)
-                                                                )
-                                                            }
-
-                                                        }
-                                                    ),
-
-                                                )
-                                        }
-                                        is Environment.AlbumItem -> {
-                                            //Timber.d("Environment homePage AlbumItem: ${item.info?.name}")
-                                            AlbumItem(
-                                                album = item,
-                                                alternative = true,
-                                                thumbnailSizePx = songThumbnailSizePx,
-                                                thumbnailSizeDp = songThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    navigateOnline(navController, "${NavRoutes.album.name}/${item.key}")
-                                                })
-
-                                            )
-                                        }
-
-                                        is Environment.ArtistItem -> {
-                                            //Timber.d("Environment homePage ArtistItem: ${item.info?.name}")
-                                            ArtistItem(
-                                                artist = item,
-                                                thumbnailSizePx = songThumbnailSizePx,
-                                                thumbnailSizeDp = songThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    navigateOnline(navController, "${NavRoutes.artist.name}/${item.key}")
-                                                })
-                                            )
-                                        }
-
-                                        is Environment.PlaylistItem -> {
-                                            //Timber.d("Environment homePage PlaylistItem: ${item.info?.name}")
-                                            PlaylistItem(
-                                                playlist = item,
-                                                alternative = true,
-                                                thumbnailSizePx = songThumbnailSizePx,
-                                                thumbnailSizeDp = songThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    navigateOnline(
-                                                        navController,
-                                                        if (!item.key.startsWith("MPSP"))
-                                                            "${NavRoutes.playlist.name}/${item.key}"
-                                                        else
-                                                            "${NavRoutes.podcast.name}/${item.key}"
-                                                    )
-                                                })
-                                            )
-                                        }
-
-                                        is Environment.VideoItem -> {
-                                            //Timber.d("Environment homePage VideoItem: ${item.info?.name}")
-                                            VideoItem(
-                                                video = item,
-                                                thumbnailHeightDp = songThumbnailSizeDp,
-                                                thumbnailWidthDp = songThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    binder?.stopRadio()
-                                                    playOnline(binder, item.asMediaItem)
-                                                })
-                                            )
-                                        }
-                                        else -> {}
-                                    }
-
-
-                                }
+                            val visibleItems: List<Environment.Item> = section.items.filterNotNull().filter { item ->
+                                !blacklisted.value.isBlacklisted(item) &&
+                                    item.zoundHubArtistNames()?.let { zoundHubAiHidden(it) } != true
                             }
-                        } else {
-                            LazyRow(contentPadding = endPaddingValues) {
-                                items(section.items.filter { item ->
-                                    !blacklisted.value.isBlacklisted(item)
-                                        && item?.zoundHubArtistNames()?.let { zoundHubAiHidden(it) } != true
-                                }) { item ->
-                                    when (item) {
-                                        is Environment.SongItem -> {
-                                            //Timber.d("HomePage LOOP SongItem: ${item.info?.name}")
-                                            SongItem(
-                                                song = item,
-                                                thumbnailSizePx = songThumbnailSizePx,
-                                                thumbnailSizeDp = songThumbnailSizeDp,
-                                                modifier = Modifier.width(300.dp)
-                                                    .tvFocusRing(focusedScale = 1f)
-                                                    .clickable(onClick = {
-                                                        playOnline(binder, item.asMediaItem)
-                                                    })
-                                            )
-                                        }
+                            if (visibleItems.isEmpty()) return@forEach
 
-                                        is Environment.AlbumItem -> {
-                                            //Timber.d("Environment homePage AlbumItem: ${item.info?.name}")
-                                            AlbumItem(
-                                                album = item,
-                                                alternative = true,
-                                                thumbnailSizePx = albumThumbnailSizePx,
-                                                thumbnailSizeDp = albumThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    navigateOnline(navController, "${NavRoutes.album.name}/${item.key}")
-                                                })
-
-                                            )
-                                        }
-
-                                        is Environment.ArtistItem -> {
-                                            //Timber.d("Environment homePage ArtistItem: ${item.info?.name}")
-                                            ArtistItem(
-                                                artist = item,
-                                                thumbnailSizePx = artistThumbnailSizePx,
-                                                thumbnailSizeDp = artistThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    navigateOnline(navController, "${NavRoutes.artist.name}/${item.key}")
-                                                })
-                                            )
-                                        }
-
-                                        is Environment.PlaylistItem -> {
-                                            //Timber.d("Environment homePage PlaylistItem: ${item.info?.name}")
-                                            PlaylistItem(
-                                                playlist = item,
-                                                alternative = true,
-                                                thumbnailSizePx = playlistThumbnailSizePx,
-                                                thumbnailSizeDp = playlistThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    navigateOnline(
-                                                        navController,
-                                                        if (!item.key.startsWith("MPSP"))
-                                                            "${NavRoutes.playlist.name}/${item.key}"
-                                                        else
-                                                            "${NavRoutes.podcast.name}/${item.key}"
-                                                    )
-                                                })
-                                            )
-                                        }
-
-                                        is Environment.VideoItem -> {
-                                            //Timber.d("Environment homePage VideoItem: ${item.info?.name}")
-                                            VideoItem(
-                                                video = item,
-                                                thumbnailHeightDp = playlistThumbnailSizeDp,
-                                                thumbnailWidthDp = playlistThumbnailSizeDp,
-                                                disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
-                                                    binder?.stopRadio()
-                                                    playOnline(binder, item.asMediaItem)
-                                                })
-                                            )
-                                        }
-
-                                        null -> {}
-                                    }
-
-                                }
-                            }
+                            AtelierOnlineSection(
+                                section = section,
+                                items = visibleItems,
+                                binder = binder,
+                                navController = navController,
+                                menuState = menuState,
+                                hapticFeedback = hapticFeedback,
+                                disableScrollingText = disableScrollingText,
+                            )
                         }
                     }
 
+
                     if (showMoodsAndGenres) {
                         if (page.chips?.isNotEmpty() == true) {
-                            Title(
-                                title = stringResource(R.string.mood),
-                            )
+                            AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
+                                AtelierSectionHeading(title = stringResource(R.string.mood))
+                            }
 
                             LazyHorizontalGrid(
                                 state = chipsLazyGridState,
@@ -655,11 +410,12 @@ fun HomePageOnline(
                         discoverPage?.let { page ->
                             //Timber.d("HomePage discoverPage: genres ${page.moods.size}")
                             if (page.moods.isNotEmpty()) {
-
-                                Title(
-                                    title = stringResource(R.string.genres),
-                                    onClick = { navController.navigate(NavRoutes.moodsPage.name) },
-                                )
+                                AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
+                                    AtelierSectionHeading(
+                                        title = stringResource(R.string.genres),
+                                        onClick = { navController.navigate(NavRoutes.moodsPage.name) },
+                                    )
+                                }
 
                                 LazyHorizontalGrid(
                                     state = moodAngGenresLazyGridState,

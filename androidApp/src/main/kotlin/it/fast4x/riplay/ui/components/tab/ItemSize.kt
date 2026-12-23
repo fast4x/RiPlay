@@ -1,5 +1,9 @@
 package it.fast4x.riplay.ui.components.tab
 
+import it.fast4x.riplay.utils.colorPalette
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -16,8 +20,6 @@ import it.fast4x.riplay.ui.components.tab.toolbar.Descriptive
 import it.fast4x.riplay.ui.components.tab.toolbar.MenuIcon
 import it.fast4x.riplay.enums.HomeItemSize
 import it.fast4x.riplay.extensions.preferences.Preference
-import it.fast4x.riplay.ui.styling.semiBold
-import it.fast4x.riplay.utils.typography
 
 class ItemSize private constructor(
     val globalSheetState: GlobalSheetState,
@@ -63,7 +65,7 @@ class ItemSize private constructor(
             Menu {
                 BasicText(
                     text = stringResource(messageId),
-                    style = typography().s.semiBold,
+                    style = AtelierType.cardTitle.copy(color = colorPalette().text),
                     modifier = Modifier
                         .padding(vertical = 8.dp, horizontal = 24.dp)
                 )

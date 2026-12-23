@@ -75,6 +75,7 @@ object MusicVaultService {
             val song = Database.song(songId).firstOrNull() ?: return@launch
             MusicVaultRepository.deleteFiles(song)
             Database.clearMusicVault(songId)
+            MusicVaultRepository.removeCompletedSnapshot(songId)
             MusicVaultEvents.emit(
                 MusicVaultEvent.Removed(
                     songId = songId
@@ -88,6 +89,7 @@ object MusicVaultService {
             MusicVaultRepository.deleteFiles(song)
             try {
                 Database.clearMusicVault(song.id)
+                MusicVaultRepository.removeCompletedSnapshot(song.id)
             } catch (e: Exception) {
               Timber.e("MusicVaultService deleteSong error ${e.message}")
             }

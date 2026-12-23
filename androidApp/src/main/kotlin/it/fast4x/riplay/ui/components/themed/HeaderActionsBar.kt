@@ -1,5 +1,10 @@
 package it.fast4x.riplay.ui.components.themed
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,11 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
-import it.fast4x.riplay.ui.styling.medium
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.utils.getRoundnessShape
 import it.fast4x.riplay.utils.globalContext
-import it.fast4x.riplay.utils.typography
 
 /**
  * Singola azione mostrata da [HeaderActionsBar].
@@ -87,9 +89,9 @@ private fun HeaderActionsContainer(
             horizontalArrangement = horizontalArrangement,
             modifier = modifier
                 .then(if (isFloating) Modifier else Modifier.fillMaxWidth())
-                .clip(getRoundnessShape())
-                .background(palette.background1.copy(alpha = if (isFloating) 0.85f else 0.5f))
-                .border(0.5.dp, palette.textDisabled.copy(alpha = 0.5f), getRoundnessShape())
+                .clip(RoundedCornerShape(atelierShapes().card))
+            .background(palette.background1)
+            .border(1.dp, palette.text.copy(alpha = 0.08f), RoundedCornerShape(atelierShapes().card))
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             content = content
         )
@@ -288,8 +290,8 @@ private fun PrimaryActionPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(getRoundnessShape())
-            .background(contentColor.copy(alpha = 0.16f))
+            .clip(RoundedCornerShape(atelierShapes().artworkSmall))
+        .background(contentColor.copy(alpha = 0.16f))
             .clickable(enabled = action.enabled, onClick = action.onClick)
             .heightIn(min = 44.dp)
             .padding(horizontal = 14.dp)
@@ -302,7 +304,7 @@ private fun PrimaryActionPill(
         )
         BasicText(
             text = action.label,
-            style = typography().xs.medium.copy(color = contentColor),
+            style = AtelierType.cardTitle.copy(color = contentColor),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
