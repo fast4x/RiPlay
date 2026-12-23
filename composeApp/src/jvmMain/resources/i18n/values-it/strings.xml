@@ -191,7 +191,7 @@
     <string name="settings.tab.network">Rete locale</string>
     <string name="settings.tab.accounts">Profilo</string>
     <string name="settings.tab.about">Info</string>
-    <string name="settings.data.info">Esporta o importa un backup del database della libreria (brani, playlist, cronologia e preferiti). Il backup è un singolo file .db, compatibile con Android; il ripristino viene completato al riavvio di RiPlay.</string>
+    <string name="settings.data.info">Export or import a backup of the library database (songs, playlists, history and favorites). Export creates a .db file compatible with Android; import accepts .db backups and full Android .riplaybak backups (desktop restores the database only). The restore completes when RiPlay restarts.</string>
     <string name="settings.data.db_path">Database: {path}</string>
     <string name="settings.data.export_backup">Esporta backup</string>
     <string name="settings.data.export_done">Backup salvato: {path}</string>

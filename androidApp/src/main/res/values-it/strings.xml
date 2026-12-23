@@ -432,6 +432,8 @@
     <string name="navigation_bar_position">Posizione barra di navigazione</string>
     <string name="direction_left">Sinistra</string>
     <string name="direction_right">Destra</string>
+    <string name="copy">Copy</string>
+    <string name="copy_all">Copy all</string>
     <string name="copy_lyrics">Copia lyrics</string>
     <string name="value_copied">Copiato</string>
     <string name="do_you_really_want_to_delete_cache">Sei sicuro di voler eliminare la cache?</string>
