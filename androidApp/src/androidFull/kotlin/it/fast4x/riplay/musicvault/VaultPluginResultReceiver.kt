@@ -143,6 +143,8 @@ class VaultPluginResultReceiver : BroadcastReceiver() {
         // Validazione con la STESSA logica usata in riproduzione: se il file
         // non e' risolvibile (o e' vuoto) non marchiamo COMPLETED (niente brani
         // "fantasma" o troncati).
+        // Un nuovo file può non essere nell'indice SAF costruito in precedenza.
+        MusicVaultRepository.invalidateCachedResolution(finalFileName)
         if (finalFileName.isNullOrBlank() ||
             MusicVaultRepository.resolveMusicVaultLocation(finalFileName) == null) {
             Timber.e("VaultPluginResultReceiver COMPLETED senza file valido per $songId: segno FAILED")

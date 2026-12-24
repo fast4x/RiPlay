@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -182,6 +183,16 @@ class MainApplication : Application(), ImageLoaderFactory {
                 appearanceSettingsManager.initialize()
                 withContext(Dispatchers.Main) {
                     startAfterSettingsLoaded(isTvDevice)
+                }
+                // Il preriscaldamento del Vault parte con startAfterSettingsLoaded.
+                // Attenderlo per un breve intervallo evita che il primo frame di
+                // HomeSongs usi un URI provvisorio per i brani locali già presenti.
+                // Se il provider è lento, il resolver main-safe gestisce comunque
+                // il miss senza bloccare il thread UI.
+                if (isMusicVaultFeatureAvailable()) {
+                    withTimeoutOrNull(3_000L) {
+                        it.fast4x.riplay.musicvault.MusicVaultRepository.awaitInitialResolution()
+                    }
                 }
             } finally {
                 // Anche in caso di errore i componenti non devono restare in attesa

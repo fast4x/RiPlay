@@ -642,7 +642,12 @@ fun HomeSongs(
         add(SongsOriginFilter.Top)
         // Filtri per origine
         add(SongsOriginFilter.Online)
-        if (isMusicVaultFeatureAvailable() && appSettings.isPluginEnabled(PluginProtocol.MUSIC_VAULT.id)) add(SongsOriginFilter.MusicVault)
+        // Il plugin serve per scaricare nuovi brani; quelli già completati restano
+        // locali e devono essere filtrabili anche quando il plugin è disattivato.
+        val hasMusicVaultDownloads = items.any { it.origin == SongOrigin.MusicVault }
+        if (isMusicVaultFeatureAvailable() &&
+            (appSettings.isPluginEnabled(PluginProtocol.MUSIC_VAULT.id) || hasMusicVaultDownloads)
+        ) add(SongsOriginFilter.MusicVault)
         if (showOnDevicePlaylist) add(SongsOriginFilter.OnDevice)
         if (appSettings.isWebDavEnabled) add(SongsOriginFilter.WebDav)
     }

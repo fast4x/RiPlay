@@ -15,6 +15,8 @@ object MusicVaultRepository {
 
     fun startObserving(scope: CoroutineScope) = Unit
 
+    suspend fun awaitInitialResolution() = Unit
+
     fun completedSong(songId: String): Song? = null
 
     fun updateCompletedSnapshot(song: Song) = Unit

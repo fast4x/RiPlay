@@ -58,9 +58,10 @@ fun MusicVaultButton(
     if (songState?.isExclusivelyLocal == true) return // Già local quindi il bottone non serve
 
     val dbState = songState?.musicVaultState ?: MusicVaultState.NONE
+    val resolutionRevision = MusicVaultRepository.resolutionRevision
 
     // Verifica file fisico e se lo stato a db è COMPLETED
-    val state = remember(dbState, songState?.musicVaultFileName) {
+    val state = remember(dbState, songState?.musicVaultFileName, resolutionRevision) {
         when (dbState) {
             MusicVaultState.COMPLETED -> {
                 val fileExists = MusicVaultRepository.fileExists(songState!!)
