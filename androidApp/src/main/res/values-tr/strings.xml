@@ -432,7 +432,7 @@
     <string name="navigation_bar_position">Gezinti çubuğu konumu</string>
     <string name="direction_left">Sol</string>
     <string name="direction_right">Sağ</string>
-    <string name="copy">Copy</string>
+    <string name="copy">Kopyala</string>
     <string name="copy_all">Tümünü kopyala</string>
     <string name="copy_lyrics">Şarkı sözlerini kopyala</string>
     <string name="value_copied">Kopyalandı</string>
