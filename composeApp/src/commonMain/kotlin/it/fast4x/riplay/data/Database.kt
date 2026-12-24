@@ -3154,6 +3154,15 @@ interface Database {
         thumbnailFileName: String
     )
 
+    // Correzione mirata del solo riferimento audio (recupero di un brano
+    // MusicVault il cui indirizzo salvato non risolve più ma il file esiste).
+    @Query("UPDATE Song SET musicVaultFileName = :fileName WHERE id = :id")
+    suspend fun updateMusicVaultFileName(id: String, fileName: String)
+
+    // Come sopra, per la thumbnail del Vault.
+    @Query("UPDATE Song SET musicVaultThumbnailFileName = :fileName WHERE id = :id")
+    suspend fun updateMusicVaultThumbnailFileName(id: String, fileName: String)
+
     /**
      * Reset completo dello stato Music Vault per un brano (annullamento o
      * rimozione): stato NONE e nomi file azzerati. Senza questa query il

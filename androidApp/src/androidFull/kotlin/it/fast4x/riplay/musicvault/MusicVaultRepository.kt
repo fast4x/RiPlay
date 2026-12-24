@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.compose.runtime.getValue
@@ -46,7 +47,24 @@ object MusicVaultRepository {
     @Volatile
     private var observerStarted = false
 
-    private data class CachedVaultLocation(val location: Any?)
+    /**
+     * Un esito negativo (`location == null`) non è definitivo: il provider SAF
+     * può non essere pronto al primo avvio o il file può comparire dopo. Scade
+     * dopo [FAILED_RESOLUTION_RETRY_MS] e viene ritentato, mentre un esito
+     * positivo resta in cache fino a un'invalidazione esplicita.
+     */
+    private data class CachedVaultLocation(
+        val location: Any?,
+        val resolvedAtMs: Long = SystemClock.elapsedRealtime()
+    ) {
+        fun isExpired(nowMs: Long = SystemClock.elapsedRealtime()): Boolean =
+            location == null && nowMs - resolvedAtMs >= FAILED_RESOLUTION_RETRY_MS
+    }
+
+    private const val FAILED_RESOLUTION_RETRY_MS = 15_000L
+    private const val VAULT_TREE_INDEX_TTL_MS = 30_000L
+    private const val MAX_VAULT_INDEX_DEPTH = 3
+    private const val MAX_VAULT_INDEX_DOCUMENTS = 5_000
 
     // Risolvere un nome nel tree SAF costa una query per ogni figlio visitato.
     // La cache evita di ripetere quel lavoro - soprattutto dal main thread durante
@@ -56,8 +74,15 @@ object MusicVaultRepository {
     private val resolutionGeneration = AtomicLong(0L)
     private val initialResolutionCompleted = CompletableDeferred<Unit>()
 
+    // Chiavi già provate per il recupero "per songId" (evita di ripetere la
+    // ricerca a ogni emissione del flow). Si svuota a ogni invalidazione.
+    private val recoveryAttempted = ConcurrentHashMap.newKeySet<String>()
+
     @Volatile
     private var vaultTreeFileIndex: Map<String, Uri>? = null
+
+    @Volatile
+    private var vaultTreeFileIndexBuiltAt = 0L
 
     private var resolutionRevisionState by mutableLongStateOf(0L)
 
@@ -136,6 +161,7 @@ object MusicVaultRepository {
         val removed = resolvedVaultLocations.remove(normalized) != null
         val hadTreeIndex = vaultTreeFileIndex != null
         vaultTreeFileIndex = null
+        recoveryAttempted.clear()
         if (removed || hadTreeIndex) {
             resolutionRevisionState += 1
         }
@@ -158,6 +184,7 @@ object MusicVaultRepository {
         resolutionGeneration.incrementAndGet()
         resolvedVaultLocations.clear()
         vaultTreeFileIndex = null
+        recoveryAttempted.clear()
         resolutionRevisionState += 1
     }
 
@@ -190,11 +217,13 @@ object MusicVaultRepository {
 
     private fun requestVaultResolution(fileName: String?) {
         val normalized = normalizedVaultReference(fileName) ?: return
-        if (resolvedVaultLocations.containsKey(normalized)) return
+        val cached = resolvedVaultLocations[normalized]
+        if (cached != null && !cached.isExpired()) return
         if (!pendingVaultResolutions.add(normalized)) return
         (appContext() as MainApplication).appScopeIO.launch {
             try {
-                if (!resolvedVaultLocations.containsKey(normalized)) {
+                val current = resolvedVaultLocations[normalized]
+                if (current == null || current.isExpired()) {
                     resolveVaultLocationAndCache(normalized)
                 }
             } finally {
@@ -203,7 +232,7 @@ object MusicVaultRepository {
         }
     }
 
-    private fun warmVaultResolutionCache(songs: List<Song>) {
+    private suspend fun warmVaultResolutionCache(songs: List<Song>) {
         val references = LinkedHashSet<String>()
         songs.forEach { song ->
             normalizedVaultReference(song.musicVaultFileName)?.let(references::add)
@@ -213,13 +242,122 @@ object MusicVaultRepository {
         var resolvedAny = false
         for (reference in references) {
             if (resolutionGeneration.get() != generation) return
-            if (!resolvedVaultLocations.containsKey(reference)) {
+            val cached = resolvedVaultLocations[reference]
+            if (cached == null || cached.isExpired()) {
                 resolveVaultLocationAndCache(reference, notifyCompose = false)
                 resolvedAny = true
             }
         }
+
+        // I riferimenti che continuano a non risolversi possono essere solo
+        // cambiati (file spostato, nome diverso, URI SAF di un altro albero):
+        // proviamo a ritrovare il file del brano e correggiamo il riferimento
+        // persistito, così le risoluzioni successive tornano dirette.
+        val recoveredAny = recoverUnresolvedVaultReferences(songs)
+
         // Un solo aggiornamento dello stato Compose per l'intero preriscaldamento.
-        if (resolvedAny) resolutionRevisionState += 1
+        if (resolvedAny || recoveredAny) resolutionRevisionState += 1
+    }
+
+    private suspend fun recoverUnresolvedVaultReferences(songs: List<Song>): Boolean {
+        var recoveredAny = false
+        for (song in songs) {
+            val audioReference = normalizedVaultReference(song.musicVaultFileName)
+            if (audioReference == null || resolvedVaultLocations[audioReference]?.location == null) {
+                if (tryRecoverVaultFile(song, isThumbnail = false)) recoveredAny = true
+            }
+            val thumbnailReference = normalizedVaultReference(song.musicVaultThumbnailFileName)
+            if (thumbnailReference != null &&
+                resolvedVaultLocations[thumbnailReference]?.location == null
+            ) {
+                if (tryRecoverVaultFile(song, isThumbnail = true)) recoveredAny = true
+            }
+        }
+        return recoveredAny
+    }
+
+    /**
+     * Ultimo tentativo di recupero: cerca nella Vault un file il cui nome
+     * contiene il songId del brano (formato attuale `Titolo_<songId>.ext`,
+     * legacy `Titolo [<songId>].ext`, oppure con suffisso di deduplica del
+     * restore) e, se lo trova, riscrive il riferimento in DB.
+     */
+    private suspend fun tryRecoverVaultFile(song: Song, isThumbnail: Boolean): Boolean {
+        val attemptKey = (if (isThumbnail) "thumb" else "audio") + "|" + song.id
+        if (!recoveryAttempted.add(attemptKey)) return false
+
+        val candidate = findVaultCandidateForSong(song.id, isThumbnail) ?: return false
+        val (reference, location) = candidate
+        return try {
+            if (isThumbnail) {
+                Database.updateMusicVaultThumbnailFileName(song.id, reference)
+            } else {
+                Database.updateMusicVaultFileName(song.id, reference)
+            }
+            // Rimuove l'eventuale esito negativo del vecchio riferimento e
+            // mette subito in cache quello nuovo (evita un frame online).
+            val previousReference = normalizedVaultReference(
+                if (isThumbnail) song.musicVaultThumbnailFileName else song.musicVaultFileName
+            )
+            if (previousReference != null && previousReference != reference) {
+                resolvedVaultLocations.remove(previousReference)
+            }
+            cacheVaultResolution(reference, location, notifyCompose = false)
+            applyRecoveredReferenceToSnapshot(song.id, isThumbnail, reference)
+            Timber.i(
+                "MusicVaultRepository: recuperato " +
+                    (if (isThumbnail) "thumbnail" else "audio") +
+                    " per " + song.id + ": " +
+                    (if (isThumbnail) song.musicVaultThumbnailFileName else song.musicVaultFileName) +
+                    " -> " + reference
+            )
+            true
+        } catch (e: Exception) {
+            Timber.w(e, "MusicVaultRepository: salvataggio riferimento recuperato fallito per " + song.id)
+            false
+        }
+    }
+
+    private fun applyRecoveredReferenceToSnapshot(songId: String, isThumbnail: Boolean, reference: String) {
+        val current = completedSongsById.value[songId] ?: return
+        val updated = if (isThumbnail) {
+            current.copy(musicVaultThumbnailFileName = reference)
+        } else {
+            current.copy(musicVaultFileName = reference)
+        }
+        completedSongsById.value = completedSongsById.value + (songId to updated)
+    }
+
+    /**
+     * Cerca un possibile file del brano tra le cartelle del Vault e gli alberi
+     * SAF noti, usando il solo nome del file (il riferimento salvato non è più
+     * affidabile). Restituisce (riferimento da salvare, posizione risolta).
+     */
+    private fun findVaultCandidateForSong(
+        songId: String,
+        isThumbnail: Boolean
+    ): Pair<String, Any>? {
+        if (songId.isBlank()) return null
+        val context = appContext()
+        val candidates = LinkedHashMap<String, Pair<String, Any>>()
+
+        for (directory in vaultDirectories(context)) {
+            val files = runCatching { directory.listFiles() }.getOrNull() ?: continue
+            for (file in files) {
+                if (usableFile(file) == null) continue
+                if (!vaultFileNameMatchesSongId(file.name, songId, isThumbnail)) continue
+                candidates.putIfAbsent(file.name.lowercase(), file.name to file)
+            }
+        }
+
+        val treeIndex = vaultTreeFileIndex
+            ?: buildVaultTreeFileIndex(context).also { vaultTreeFileIndex = it }
+        for ((name, uri) in treeIndex) {
+            if (!vaultFileNameMatchesSongId(name, songId, isThumbnail)) continue
+            candidates.putIfAbsent(name.lowercase(), name to uri)
+        }
+
+        return candidates.values.firstOrNull()
     }
 
     private fun getSavedPath(): String? {
@@ -351,16 +489,8 @@ object MusicVaultRepository {
     }
 
     /** Nome file ricavabile da un URI documento SAF (per il fallback di ricerca). */
-    private fun fileNameFromDocumentUri(uriString: String): String {
-        return runCatching {
-            val uri = uriString.toUri()
-            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
-                ?: uri.lastPathSegment.orEmpty()
-            val decoded = Uri.decode(docId)
-            val withoutVolume = if (decoded.contains(':')) decoded.substringAfter(':') else decoded
-            withoutVolume.substringAfterLast('/').trim()
-        }.getOrDefault("")
-    }
+    private fun fileNameFromDocumentUri(uriString: String): String =
+        vaultFileNameFromReference(uriString)
 
     private fun findByName(context: Context, fileName: String): Any? {
         if (fileName.isBlank()) return null
@@ -406,7 +536,8 @@ object MusicVaultRepository {
         // (download, cancellazione, cambio cartella) fa ricomporre i chiamanti.
         if (resolutionRevisionState < 0L) return null
 
-        resolvedVaultLocations[normalized]?.let { return it.location }
+        val cached = resolvedVaultLocations[normalized]
+        if (cached != null && !cached.isExpired()) return cached.location
 
         if (isMainThread()) {
             requestVaultResolution(normalized)
@@ -532,15 +663,22 @@ object MusicVaultRepository {
     private fun findInVaultTree(context: Context, fileName: String): Uri? {
         if (fileName.isBlank()) return null
 
-        val index = vaultTreeFileIndex
-            ?: buildVaultTreeFileIndex(context).also { vaultTreeFileIndex = it }
+        val now = SystemClock.elapsedRealtime()
+        val current = vaultTreeFileIndex
+        val index = if (current != null && now - vaultTreeFileIndexBuiltAt < VAULT_TREE_INDEX_TTL_MS) {
+            current
+        } else {
+            buildVaultTreeFileIndex(context).also { vaultTreeFileIndex = it }
+        }
         return index[fileName]
+            ?: index.entries.firstOrNull { it.key.equals(fileName, ignoreCase = true) }?.value
     }
 
     /**
-     * Indicizza una sola volta i figli diretti degli alberi SAF in una query
-     * per albero. Iterare `DocumentFile.findFile()` costringeva a una query
-     * per ogni documento fino alla corrispondenza, da ripetere per ogni brano.
+     * Indicizza gli alberi SAF in una query per cartella. Oltre ai figli diretti
+     * scende nelle sottocartelle (fino a [MAX_VAULT_INDEX_DEPTH]): dopo un cambio
+     * di cartella o un ripristino i file possono trovarsi in una sottocartella
+     * dell'albero per cui l'app ha il permesso.
      */
     private fun buildVaultTreeFileIndex(context: Context): Map<String, Uri> {
         val index = HashMap<String, Uri>()
@@ -548,52 +686,70 @@ object MusicVaultRepository {
             val treeDocumentId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }
                 .getOrNull()
             if (treeDocumentId.isNullOrBlank()) continue
-            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
-                treeUri,
-                treeDocumentId
-            )
-            runCatching {
-                val projection = arrayOf(
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    DocumentsContract.Document.COLUMN_SIZE
+
+            val pending = ArrayDeque<Pair<String, Int>>()
+            val visited = HashSet<String>()
+            pending.add(treeDocumentId to 0)
+            var visitedCount = 0
+
+            while (pending.isNotEmpty() && visitedCount < MAX_VAULT_INDEX_DOCUMENTS) {
+                val (parentDocumentId, depth) = pending.removeFirst()
+                if (!visited.add(parentDocumentId)) continue
+                visitedCount++
+
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+                    treeUri,
+                    parentDocumentId
                 )
-                context.contentResolver.query(
-                    childrenUri,
-                    projection,
-                    null,
-                    null,
-                    null
-                )?.use { cursor ->
-                    val idColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                    val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                    val mimeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                    val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
-                    if (idColumn < 0 || nameColumn < 0) return@use
-                    while (cursor.moveToNext()) {
-                        val documentId = if (cursor.isNull(idColumn)) null else cursor.getString(idColumn)
-                        val displayName = if (cursor.isNull(nameColumn)) null else cursor.getString(nameColumn)
-                        if (documentId.isNullOrBlank() || displayName.isNullOrBlank()) continue
-                        val mimeType = if (mimeColumn >= 0 && !cursor.isNull(mimeColumn)) {
-                            cursor.getString(mimeColumn)
-                        } else null
-                        if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                        val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
-                            cursor.getLong(sizeColumn)
-                        } else 0L
-                        if (size <= 0L) continue
-                        val documentUri = DocumentsContract.buildDocumentUriUsingTree(
-                            treeUri,
-                            documentId
-                        )
-                        index.putIfAbsent(displayName, documentUri)
+                runCatching {
+                    val projection = arrayOf(
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_SIZE
+                    )
+                    context.contentResolver.query(
+                        childrenUri,
+                        projection,
+                        null,
+                        null,
+                        null
+                    )?.use { cursor ->
+                        val idColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                        val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                        val mimeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                        val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                        if (idColumn < 0 || nameColumn < 0) return@use
+                        while (cursor.moveToNext()) {
+                            val documentId = if (cursor.isNull(idColumn)) null else cursor.getString(idColumn)
+                            val displayName = if (cursor.isNull(nameColumn)) null else cursor.getString(nameColumn)
+                            if (documentId.isNullOrBlank() || displayName.isNullOrBlank()) continue
+                            val mimeType = if (mimeColumn >= 0 && !cursor.isNull(mimeColumn)) {
+                                cursor.getString(mimeColumn)
+                            } else null
+                            if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+                                if (depth < MAX_VAULT_INDEX_DEPTH) {
+                                    pending.add(documentId to depth + 1)
+                                }
+                                continue
+                            }
+                            val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                                cursor.getLong(sizeColumn)
+                            } else 0L
+                            if (size <= 0L) continue
+                            val documentUri = DocumentsContract.buildDocumentUriUsingTree(
+                                treeUri,
+                                documentId
+                            )
+                            index.putIfAbsent(displayName, documentUri)
+                        }
                     }
+                }.onFailure {
+                    Timber.w("MusicVault buildVaultTreeFileIndex error on $treeUri: ${it.message}")
                 }
-            }.onFailure {
-                Timber.w("MusicVault buildVaultTreeFileIndex error on $treeUri: ${it.message}")
             }
         }
+        vaultTreeFileIndexBuiltAt = SystemClock.elapsedRealtime()
         return index
     }
 }

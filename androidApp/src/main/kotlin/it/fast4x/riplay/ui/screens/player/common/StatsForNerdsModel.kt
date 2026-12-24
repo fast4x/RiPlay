@@ -25,6 +25,7 @@ enum class StatsField {
     ITAG,
     AUDIO,
     LOCATION,
+    VAULT_FILE,
 }
 
 data class StatsItem(
@@ -37,6 +38,40 @@ data class StatsContent(
     val primaryItems: List<StatsItem>,
     val detailItems: List<StatsItem>,
 )
+
+/**
+ * I campi che contengono un indirizzo (URI SAF, path, riferimento Vault)
+ * possono essere molto lunghi: nella UI vanno a piena larghezza e su più
+ * righe, senza essere troncati.
+ */
+val StatsField.isAddressField: Boolean
+    get() = this == StatsField.LOCATION || this == StatsField.VAULT_FILE
+
+/**
+ * Raggruppa i campi della griglia dettagli in righe: un campo indirizzo
+ * occupa da solo una riga intera, gli altri vengono accoppiati come prima.
+ */
+fun buildStatsDetailRows(items: List<StatsItem>): List<List<StatsItem>> {
+    val rows = mutableListOf<List<StatsItem>>()
+    val pending = mutableListOf<StatsItem>()
+    for (item in items) {
+        if (item.field.isAddressField) {
+            if (pending.isNotEmpty()) {
+                rows += pending.toList()
+                pending.clear()
+            }
+            rows += listOf(item)
+        } else {
+            pending += item
+            if (pending.size == 2) {
+                rows += pending.toList()
+                pending.clear()
+            }
+        }
+    }
+    if (pending.isNotEmpty()) rows += pending.toList()
+    return rows
+}
 
 data class StatsInput(
     val mediaId: String,
@@ -54,6 +89,7 @@ data class StatsInput(
     val channelCount: Int? = null,
     val isHiRes: Boolean = false,
     val location: String? = null,
+    val vaultFileReference: String? = null,
 )
 
 fun buildStatsContent(
@@ -86,7 +122,14 @@ fun buildStatsContent(
         hiResLabel.takeIf { input.isHiRes },
     )
     val audioText = audioParts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
-    val locationText = displayLocation(input.location)
+    // Per il MusicVault l'indirizzo è la cosa che serve di più quando il brano
+    // non parte: mostriamo l'URI completo (anche content:// SAF), non solo il
+    // nome del file come per gli altri sorgenti.
+    val locationText = if (input.source == StatsSource.MUSIC_VAULT) {
+        input.location?.trim()?.takeIf { it.isNotEmpty() }
+    } else {
+        displayLocation(input.location)
+    }
 
     if (isOnline) {
         val primary = listOf(
@@ -124,6 +167,11 @@ fun buildStatsContent(
         input.itag?.takeIf { it > 0 }?.let { add(StatsItem(StatsField.ITAG, it.toString())) }
         audioText?.let { add(StatsItem(StatsField.AUDIO, it)) }
         locationText?.let { add(StatsItem(StatsField.LOCATION, it)) }
+        if (input.source == StatsSource.MUSIC_VAULT) {
+            input.vaultFileReference?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                add(StatsItem(StatsField.VAULT_FILE, it))
+            }
+        }
         loudnessText?.let { add(StatsItem(StatsField.LOUDNESS, it)) }
     }
     return StatsContent(

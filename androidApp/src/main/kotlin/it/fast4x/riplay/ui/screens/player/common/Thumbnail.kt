@@ -73,6 +73,7 @@ import it.fast4x.riplay.utils.currentWindow
 import it.fast4x.riplay.utils.doubleShadowDrop
 import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.utils.isLocal
+import it.fast4x.riplay.utils.isMusicVault
 import it.fast4x.riplay.utils.thumbnailShape
 import timber.log.Timber
 import java.net.UnknownHostException
@@ -333,7 +334,9 @@ fun Thumbnail(
 
                 StatsForNerds(
                     mediaId = currentWindow.mediaItem.mediaId,
-                    isDisplayed = isShowingStatsForNerds && error == null,
+                    // Disponibile anche dopo un errore: è proprio lì che l'indirizzo
+                    // del file (e il riferimento Vault salvato) serve per capire il problema.
+                    isDisplayed = isShowingStatsForNerds,
                     onDismiss = { onShowStatsForNerds(false) }
                 )
                 if (showvisthumbnail) {
@@ -348,7 +351,22 @@ fun Thumbnail(
                     errorCounter = errorCounter.plus(1)
                     if (errorCounter < 3) {
                         Timber.e("Playback error: error ${error?.message} code ${error?.errorCode} ${error?.cause?.cause}")
-                        SmartMessage(
+                        val vaultReference = currentWindow.mediaItem.mediaMetadata.extras
+                            ?.getString("musicVaultFileName")
+                            ?.takeIf { it.isNotBlank() }
+                        if (currentWindow.mediaItem.isMusicVault && vaultReference != null) {
+                            // Mostra l'indirizzo che il resolver sta cercando di
+                            // riprodurre: senza, un errore del Vault è indistinguibile
+                            // da un errore di rete generico.
+                            SmartMessage(
+                                context.getString(
+                                    R.string.error_music_vault_file_not_playable,
+                                    vaultReference
+                                ),
+                                PopupType.Error,
+                                context = context
+                            )
+                        } else SmartMessage(
                             //if (currentWindow.mediaItem.isLocal) localMusicFileNotFoundError else
                                 when (error?.cause?.cause) {
                                 is UnresolvedAddressException, is UnknownHostException -> networkerror

@@ -75,7 +75,7 @@ internal fun PlayerService.createLocalDataSourceFactory(): DataSource.Factory {
                     return@Factory dataSpec.withUri(playableUri)
                 } else {
                     throw PlaybackException(
-                        "MusicVault file not found or inaccessible on device",
+                        "MusicVault file not found or inaccessible on device: ${song.musicVaultFileName}",
                         Throwable(),
                         PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
                     )

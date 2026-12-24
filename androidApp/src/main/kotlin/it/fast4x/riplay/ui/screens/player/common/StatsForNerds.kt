@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +63,7 @@ import it.fast4x.riplay.LocalPlayerServiceState
 import it.fast4x.riplay.R
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Format
+import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.enums.PlayerBackgroundColors
 import it.fast4x.riplay.enums.PlayerType
 import it.fast4x.riplay.services.playback.ActiveEngine
@@ -120,6 +122,16 @@ fun StatsForNerds(
             }
         }
 
+        // Riga Song di riferimento: serve a conoscere il riferimento Vault
+        // salvato anche quando il MediaItem non ne riporta gli extras (es. il
+        // brano non è stato riconosciuto come locale al momento della creazione).
+        var storedSong by remember(mediaId) { mutableStateOf<Song?>(null) }
+        LaunchedEffect(mediaId) {
+            Database.song(mediaId).distinctUntilChanged().collectLatest { currentSong ->
+                storedSong = currentSong
+            }
+        }
+
         val binder = LocalPlayerServiceBinder.current
         val player = binder?.hybridPlayer
         val activeEngine = if (player != null)
@@ -137,10 +149,11 @@ fun StatsForNerds(
         val currentMediaItem = LocalPlayerServiceState.current.mediaInfo?.mediaItem
 
         val isYoutubeSource = activeEngine == ActiveEngine.YOUTUBE
+        val isMusicVaultItem = currentMediaItem?.isMusicVault == true || storedSong?.isMusicVault == true
         val source = resolveStatsSource(
             isYoutube = isYoutubeSource,
             isWebDav = currentMediaItem?.isWebDav == true,
-            isMusicVault = currentMediaItem?.isMusicVault == true,
+            isMusicVault = isMusicVaultItem,
             isLocal = currentMediaItem?.isLocal == true,
             mediaId = mediaId,
             webDavKeyPrefix = WEBDAV_KEY_PREFIX,
@@ -151,6 +164,11 @@ fun StatsForNerds(
             ?: mediaId.takeIf {
                 it.startsWith("http") || it.startsWith("webdav:") || it.startsWith("file:")
             }
+        // Indirizzo salvato in Song.musicVaultFileName: è quello che il resolver
+        // prova a trasformare nell'URI di riproduzione (utile se il brano non parte).
+        val vaultFileReference = currentMediaItem?.mediaMetadata?.extras
+            ?.getString("musicVaultFileName")
+            ?: storedSong?.musicVaultFileName
 
         val unknown = stringResource(R.string.audio_quality_format_unknown)
         val channelMono = stringResource(R.string.stats_channel_mono)
@@ -174,6 +192,7 @@ fun StatsForNerds(
             channelCount = exoSourceFormat?.channelCount,
             isHiRes = exoSourceFormat?.isHiRes == true,
             location = locationUri,
+            vaultFileReference = vaultFileReference,
         )
         val content = buildStatsContent(
             input = input,
@@ -248,28 +267,13 @@ private fun StatsOverlay(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(all = 16.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(horizontalAlignment = Alignment.End) {
-                    for (item in content.detailItems) {
-                        BasicText(
-                            text = statsFieldLabel(item.field),
-                            style = AtelierType.body.color(overlayColor)
-                        )
-                    }
-                }
-                Column {
-                    for (item in content.detailItems) {
-                        BasicText(
-                            text = statsItemValue(item, content),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = AtelierType.body.color(overlayColor)
-                                .copy(fontFamily = FontFamily.Monospace)
-                        )
-                    }
-                }
-            }
+            StatsDetailGrid(
+                content = content,
+                textColor = overlayColor,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -357,45 +361,66 @@ private fun StatsDetailList(
 ) {
     val textColor = colorPalette().text
     SelectionContainer {
-        Column(
+        StatsDetailGrid(
+            content = content,
+            textColor = textColor,
             modifier = modifier
                 .background(colorPalette().background2.copy(alpha = backgroundAlpha))
                 .fillMaxWidth(if (isLandscape) 0.8f else 1f)
                 .heightIn(max = if (isLandscape) 132.dp else 208.dp)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 6.dp, vertical = 6.dp)
-        ) {
-            for (rowItems in content.detailItems.chunked(2)) {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                ) {
-                    for (item in rowItems) {
-                        Column(
-                            modifier = modifier
-                                .weight(1f)
-                                .padding(horizontal = 4.dp)
-                        ) {
-                            BasicText(
-                                text = statsFieldLabel(item.field),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = AtelierType.caption.color(textColor.copy(alpha = 0.7f))
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/**
+ * Griglia dei dettagli condivisa tra overlay e pannello espanso.
+ * I campi indirizzo (Location / Vault file) occupano una riga intera e vanno
+ * a capo automaticamente, così un URI lungo resta leggibile per intero.
+ */
+@Composable
+private fun StatsDetailGrid(
+    content: StatsContent,
+    textColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        for (rowItems in buildStatsDetailRows(content.detailItems)) {
+            val hasAddressField = rowItems.any { it.field.isAddressField }
+            Row(
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            ) {
+                for (item in rowItems) {
+                    val isAddressField = item.field.isAddressField
+                    Column(
+                        modifier = Modifier
+                            .then(
+                                if (isAddressField) Modifier.fillMaxWidth()
+                                else Modifier.weight(1f)
                             )
-                            BasicText(
-                                text = statsItemValue(item, content),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                style = AtelierType.body.color(textColor)
-                                    .copy(fontFamily = FontFamily.Monospace)
-                            )
-                        }
+                            .padding(horizontal = 4.dp)
+                    ) {
+                        BasicText(
+                            text = statsFieldLabel(item.field),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = AtelierType.caption.color(textColor.copy(alpha = 0.7f))
+                        )
+                        BasicText(
+                            text = statsItemValue(item, content),
+                            maxLines = if (isAddressField) Int.MAX_VALUE else 2,
+                            overflow = if (isAddressField) TextOverflow.Clip else TextOverflow.Ellipsis,
+                            style = AtelierType.body.color(textColor)
+                                .copy(fontFamily = FontFamily.Monospace)
+                        )
                     }
-                    if (rowItems.size == 1) {
-                        Spacer(modifier = modifier.weight(1f))
-                    }
+                }
+                if (rowItems.size == 1 && !hasAddressField) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -425,6 +450,7 @@ private fun statsFieldLabel(field: StatsField): String = when (field) {
     StatsField.ITAG -> stringResource(R.string.itag)
     StatsField.AUDIO -> stringResource(R.string.stats_audio)
     StatsField.LOCATION -> stringResource(R.string.stats_location)
+    StatsField.VAULT_FILE -> stringResource(R.string.stats_vault_file)
 }
 
 @Composable

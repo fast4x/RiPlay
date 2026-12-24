@@ -184,6 +184,91 @@ class StatsForNerdsModelTest {
     }
 
     @Test
+    fun musicVaultShowsFullUriAndStoredReference() {
+        val contentUri = "content://com.android.externalstorage.documents/tree/primary%3AMusicVault/" +
+            "document/primary%3AMusicVault%2Fsong_abc.mp3"
+        val content = build(
+            StatsInput(
+                mediaId = "abc",
+                source = StatsSource.MUSIC_VAULT,
+                location = contentUri,
+                vaultFileReference = contentUri,
+            )
+        )
+
+        val byField = content.detailItems.associateBy { it.field }
+        assertEquals(contentUri, byField[StatsField.LOCATION]?.value)
+        assertEquals(contentUri, byField[StatsField.VAULT_FILE]?.value)
+    }
+
+    @Test
+    fun vaultFileReferenceIsOnlyShownForMusicVaultSources() {
+        val content = build(
+            StatsInput(
+                mediaId = "local:42",
+                source = StatsSource.LOCAL_FILE,
+                location = "file:///storage/Music/track.flac",
+                vaultFileReference = "should-not-appear.mp3",
+            )
+        )
+
+        val byField = content.detailItems.associateBy { it.field }
+        assertEquals("track.flac", byField[StatsField.LOCATION]?.value)
+        assertNull(byField[StatsField.VAULT_FILE])
+    }
+
+    @Test
+    fun addressFieldsGetAFullWidthRowAndOthersStayPaired() {
+        val longUri = "content://com.android.externalstorage.documents/tree/primary%3AMusicVault/" +
+            "document/primary%3AMusicVault%2F" + "a".repeat(120) + ".mp3"
+        val content = build(
+            StatsInput(
+                mediaId = "abc",
+                source = StatsSource.MUSIC_VAULT,
+                sourceMimeType = "audio/mpeg",
+                bitrate = 128_000,
+                location = longUri,
+                vaultFileReference = longUri,
+            )
+        )
+
+        val rows = buildStatsDetailRows(content.detailItems)
+
+        // Stessi campi e stesso ordine: cambia solo il raggruppamento in righe.
+        assertEquals(content.detailItems, rows.flatten())
+        assertTrue(rows.all { it.size in 1..2 })
+
+        for (field in listOf(StatsField.LOCATION, StatsField.VAULT_FILE)) {
+            val row = rows.single { row -> row.any { it.field == field } }
+            assertEquals(listOf(field), row.map { it.field })
+            assertTrue(field.isAddressField)
+        }
+
+        // I campi normali restano affiancati a coppie.
+        assertTrue(rows.filter { it.size == 2 }.all { row -> row.none { it.field.isAddressField } })
+        assertFalse(StatsField.ID.isAddressField)
+        assertFalse(StatsField.SIZE.isAddressField)
+    }
+
+    @Test
+    fun addressRowIsAloneAtTheBeginningOrTheEnd() {
+        val items = listOf(
+            StatsItem(StatsField.LOCATION, "file:///storage/Music/track.flac"),
+            StatsItem(StatsField.ID, "x"),
+            StatsItem(StatsField.SOURCE, ""),
+            StatsItem(StatsField.VAULT_FILE, "track.mp3"),
+        )
+        assertEquals(
+            listOf(
+                listOf(StatsField.LOCATION),
+                listOf(StatsField.ID, StatsField.SOURCE),
+                listOf(StatsField.VAULT_FILE),
+            ),
+            buildStatsDetailRows(items).map { row -> row.map { it.field } }
+        )
+    }
+
+    @Test
     fun sourceResolutionHandlesPrefixesAndFlags() {
         assertEquals(
             StatsSource.ONLINE,
