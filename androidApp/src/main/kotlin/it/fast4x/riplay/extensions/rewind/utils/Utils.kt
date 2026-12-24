@@ -133,14 +133,22 @@ fun getRewindYears(limit: Int = 5): List<Int> {
  * loop di animazione per ogni slide/tile, senza un beneficio percepibile rispetto
  * a questi gradienti.
  */
-fun rewindYearBrush(year: Int): Brush =
-    Brush.linearGradient(rewindPalettes[Math.floorMod(year, rewindPalettes.size)])
+fun rewindYearBrush(year: Int): Brush {
+    val pair = rewindPalettes[Math.floorMod(year, rewindPalettes.size)]
+    return Brush.linearGradient(
+        colors = listOf(
+            Color(0xFF0A0C10),
+            pair.first.copy(alpha = 0.55f),
+            pair.second.copy(alpha = 0.45f),
+        )
+    )
+}
 
 private val rewindPalettes = listOf(
-    listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5)),
-    listOf(Color(0xFF1DB954), Color(0xFF0F9B8E), Color(0xFF134E5E)),
-    listOf(Color(0xFFFF9800), Color(0xFFFF5722), Color(0xFF9C27B0)),
-    listOf(Color(0xFF2196F3), Color(0xFF0D47A1), Color(0xFF1A237E)),
-    listOf(Color(0xFFE7D858), Color(0xFF733B81), Color(0xFF3F51B5)),
-    listOf(Color(0xFF00BCD4), Color(0xFF3F51B5), Color(0xFF673AB7))
+    Color(0xFFF2A65A) to Color(0xFFE05D78),
+    Color(0xFF2EE6A6) to Color(0xFF3A86FF),
+    Color(0xFFFF7A59) to Color(0xFFB465DA),
+    Color(0xFF5FA8FF) to Color(0xFF8C6EFF),
+    Color(0xFFE8C85E) to Color(0xFF9B6BFA),
+    Color(0xFF38D9E6) to Color(0xFF7B61FF),
 )

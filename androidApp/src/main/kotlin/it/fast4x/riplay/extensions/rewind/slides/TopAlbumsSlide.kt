@@ -1,20 +1,13 @@
 package it.fast4x.riplay.extensions.rewind.slides
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,129 +17,124 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.fast4x.riplay.R
+import it.fast4x.riplay.commonutils.cleanPrefix
+import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
-import it.fast4x.riplay.extensions.rewind.data.slideTitleFontSize
-import it.fast4x.riplay.ui.items.AlbumItem
+import it.fast4x.riplay.extensions.rewind.ui.RewindGlassCard
+import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
+import it.fast4x.riplay.extensions.rewind.ui.RewindRankedRow
+import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
+import it.fast4x.riplay.extensions.rewind.ui.RewindSlideContent
+import it.fast4x.riplay.extensions.rewind.ui.RewindTextPrimary
+import it.fast4x.riplay.extensions.rewind.ui.rewindAccentForYear
+import it.fast4x.riplay.ui.components.atelier.AtelierType
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.px
-import it.fast4x.riplay.utils.getRoundnessShape
 import kotlinx.coroutines.delay
-
 
 @Composable
 fun TopAlbumsSlide(slide: RewindSlide.TopAlbums, isPageActive: Boolean = false) {
+    var isContentVisible by remember { mutableStateOf(false) }
 
-        var isContentVisible by remember { mutableStateOf(false) }
-
-        LaunchedEffect(isPageActive) {
-            if (isPageActive) {
-                delay(100)
-                isContentVisible = true
-            } else {
-                isContentVisible = false
-            }
+    LaunchedEffect(isPageActive) {
+        if (isPageActive) {
+            delay(80)
+            isContentVisible = true
+        } else {
+            isContentVisible = false
         }
+    }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(slide.backgroundBrush),
-            contentAlignment = Alignment.Center
+    val accents = remember(slide.year) { rewindAccentForYear(slide.year + 1) }
+    val validAlbums = remember(slide.albums) { slide.albums.filterNotNull() }
+    val maxMinutes = remember(validAlbums) { validAlbums.maxOfOrNull { it.minutes } ?: 1L }
+    val thumbPx = Dimensions.thumbnails.song.px
+
+    RewindSlideBackdrop(
+        accent = accents.primary,
+        secondary = accents.secondary,
+        year = slide.year,
+    ) {
+        RewindSlideContent(
+            horizontalPadding = 20.dp,
+            verticalArrangement = Arrangement.Center,
         ) {
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .systemBarsPadding()
-                    .padding(top = 8.dp, bottom = 56.dp)
+            AnimatedContent(
+                isVisible = isContentVisible,
+                delay = 80,
+                animationType = AnimationType.SCALE_AND_FADE,
             ) {
+                RewindPillBadge(
+                    text = slide.year.toString(),
+                    accent = accents.primary,
+                    iconRes = R.drawable.album,
+                )
+            }
 
-                AnimatedContent(
-                    isVisible = isContentVisible,
-                    delay = 500,
-                    animationType = AnimationType.SPRING_SCALE_IN
+            Spacer(modifier = Modifier.height(12.dp))
+
+            AnimatedContent(
+                isVisible = isContentVisible,
+                delay = 180,
+                animationType = AnimationType.SLIDE_AND_FADE,
+            ) {
+                Text(
+                    text = slide.title,
+                    fontFamily = AtelierType.display.fontFamily,
+                    color = RewindTextPrimary,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.5).sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            AnimatedContent(
+                isVisible = isContentVisible,
+                delay = 320,
+                animationType = AnimationType.SLIDE_AND_FADE,
+            ) {
+                RewindGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 16.dp,
                 ) {
-                    Text(
-                        text = slide.title,
-                        color = Color.White,
-                        fontSize = slideTitleFontSize,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                AnimatedContent(
-                    isVisible = isContentVisible,
-                    delay = 900,
-                    animationType = AnimationType.SPRING_SCALE_IN
-                ) {
-                    Card(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(getRoundnessShape()),
-                        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.5f))
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp).verticalScroll(rememberScrollState()),
-                        ) {
-
-                            slide.albums.forEachIndexed { index, it ->
-                                if (it?.album == null) return@forEachIndexed
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center,
-                                    ) {
-                                        Text(
-                                            text = "${index + 1}",
-                                            color = Color.White.copy(alpha = 0.9f),
-                                            fontSize = 30.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(vertical = 8.dp)
-
-                                        )
-                                        Text(
-                                            text = "${it.minutes} m",
-                                            color = Color.White.copy(alpha = 0.9f),
-                                            fontSize = 12.sp,
-                                        )
-                                    }
-                                    Column {
-                                        AlbumItem(
-                                            album = it.album,
-                                            thumbnailSizeDp = Dimensions.thumbnails.song,
-                                            thumbnailSizePx = Dimensions.thumbnails.song.px,
-                                            disableScrollingText = false,
-                                            modifier = Modifier
-                                        )
-
-                                    }
-
-                                    Spacer(modifier = Modifier.weight(1f))
-
-                                }
-
-
+                        validAlbums.forEachIndexed { index, entry ->
+                            RewindRankedRow(
+                                rank = index + 1,
+                                title = cleanPrefix(entry.album.title ?: ""),
+                                subtitle = entry.album.authorsText,
+                                minutes = entry.minutes,
+                                maxMinutes = maxMinutes,
+                                thumbnailModel = entry.album.thumbnailUrl?.toThumbnail(thumbPx),
+                                accent = accents.primary,
+                                placeholderIconRes = R.drawable.album,
+                            )
+                            if (index < validAlbums.lastIndex) {
+                                HorizontalDivider(
+                                    color = Color.White.copy(alpha = 0.08f),
+                                    thickness = 0.5.dp,
+                                )
                             }
-
                         }
                     }
                 }
             }
         }
-
+    }
 }

@@ -80,39 +80,39 @@ fun AnimatedContent(
         animationSpec = if (visible) {
             when (animationType) {
                 AnimationType.SPRING_SCALE_IN -> spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    dampingRatio = 0.78f,
                     stiffness = Spring.StiffnessMediumLow
                 )
-                else -> tween(durationMillis = 450, easing = FastOutSlowInEasing)
+                else -> tween(durationMillis = 480, easing = FastOutSlowInEasing)
             }
         } else {
-            tween(durationMillis = 220)
+            tween(durationMillis = 180)
         },
         label = "rewindContent"
     )
 
     Box(
         modifier = Modifier
-            .padding(horizontal = if (wide) 0.dp else 12.dp)
+            .padding(horizontal = if (wide) 0.dp else 4.dp)
             .graphicsLayer {
                 alpha = progress.coerceIn(0f, 1f)
                 when (animationType) {
                     AnimationType.SLIDE_AND_FADE ->
-                        translationX = size.width * (1f - progress)
+                        translationY = 28.dp.toPx() * (1f - progress)
                     AnimationType.SLIDE_FROM_UP ->
-                        translationY = -size.height * (1f - progress)
+                        translationY = -20.dp.toPx() * (1f - progress)
                     AnimationType.SCALE_AND_FADE -> {
-                        val currentScale = 0.6f + 0.4f * progress
+                        val currentScale = 0.90f + 0.10f * progress
                         scaleX = currentScale
                         scaleY = currentScale
                     }
                     AnimationType.EXPAND_FROM_CENTER -> {
-                        val currentScale = 0.01f + 0.99f * progress
+                        val currentScale = 0.85f + 0.15f * progress
                         scaleX = currentScale
                         scaleY = currentScale
                     }
                     AnimationType.SPRING_SCALE_IN -> {
-                        val currentScale = 0.7f + 0.3f * progress
+                        val currentScale = 0.88f + 0.12f * progress
                         scaleX = currentScale
                         scaleY = currentScale
                     }
