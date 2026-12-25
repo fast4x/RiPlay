@@ -60,12 +60,14 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
     }
 
     val accents = remember(slide.year) { rewindAccentForYear(slide.year + 1) }
-    val hasAlbum = slide.albumTitle.isNotBlank() && slide.level != AlbumLevel.UNDEFINED
+    val hasAlbum = slide.albumTitle.isNotBlank() && (slide.level != AlbumLevel.UNDEFINED)
 
     RewindSlideBackdrop(
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
+        isActive = isPageActive,
+        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
@@ -74,7 +76,7 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 80,
+                delay = 60,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -84,12 +86,12 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
             if (!hasAlbum) {
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 220,
+                    delay = 200,
                     animationType = AnimationType.SLIDE_AND_FADE,
                 ) {
                     RewindEmptyStateCard(
@@ -102,7 +104,7 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
             } else {
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 200,
+                    delay = 180,
                     animationType = AnimationType.SPRING_SCALE_IN,
                 ) {
                     RewindArtworkFrame(
@@ -110,20 +112,20 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
                         contentDescription = slide.albumTitle,
                         accent = accents.primary,
                         placeholderIconRes = R.drawable.album,
-                        sizeFraction = 0.64f,
+                        sizeFraction = 0.62f,
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-                AnimatedContent(isVisible = isContentVisible, delay = 320) {
+                AnimatedContent(isVisible = isContentVisible, delay = 280) {
                     Text(
                         text = slide.albumTitle,
                         fontFamily = AtelierType.display.fontFamily,
                         color = RewindTextPrimary,
                         fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.6).sp,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -133,11 +135,11 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
                 if (slide.artistName.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    AnimatedContent(isVisible = isContentVisible, delay = 400) {
+                    AnimatedContent(isVisible = isContentVisible, delay = 360) {
                         Text(
                             text = slide.artistName,
                             style = AtelierType.section.copy(
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
                             color = RewindTextSecondary,
@@ -148,11 +150,11 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 520,
+                    delay = 460,
                     animationType = AnimationType.SLIDE_AND_FADE,
                 ) {
                     RewindAchievementCard(
@@ -163,6 +165,8 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
                         ),
                         description = stringResource(slide.level.description),
                         accent = accents.primary,
+                        minutesValue = slide.minutesListened,
+                        isVisible = isContentVisible,
                     )
                 }
             }

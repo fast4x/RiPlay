@@ -76,12 +76,14 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
 
     val accents = remember(slide.year) { rewindAccentForYear(slide.year + 3) }
     val frameShape = RoundedCornerShape(atelierShapes().hero)
-    val hasPlaylist = slide.playlistName.isNotBlank() && slide.level != PlaylistLevel.UNDEFINED
+    val hasPlaylist = slide.playlistName.isNotBlank() && (slide.level != PlaylistLevel.UNDEFINED)
 
     RewindSlideBackdrop(
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
+        isActive = isPageActive,
+        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
@@ -90,7 +92,7 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 80,
+                delay = 60,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -100,12 +102,12 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
             if (!hasPlaylist) {
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 220,
+                    delay = 200,
                     animationType = AnimationType.SLIDE_AND_FADE,
                 ) {
                     RewindEmptyStateCard(
@@ -118,12 +120,12 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
             } else {
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 200,
+                    delay = 180,
                     animationType = AnimationType.SPRING_SCALE_IN,
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.60f)
+                            .fillMaxWidth(0.58f)
                             .aspectRatio(1f)
                             .drawBehind {
                                 drawCircle(
@@ -156,16 +158,16 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-                AnimatedContent(isVisible = isContentVisible, delay = 320) {
+                AnimatedContent(isVisible = isContentVisible, delay = 280) {
                     Text(
                         text = cleanPrefix(slide.playlistName),
                         fontFamily = AtelierType.display.fontFamily,
                         color = RewindTextPrimary,
                         fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.6).sp,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -175,14 +177,14 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
                 if (slide.songCount > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    AnimatedContent(isVisible = isContentVisible, delay = 400) {
+                    AnimatedContent(isVisible = isContentVisible, delay = 360) {
                         Text(
                             text = singularizeIfOne(
                                 stringResource(R.string.rw_songs, slide.songCount.toString()),
                                 slide.songCount.toLong(),
                             ),
                             style = AtelierType.section.copy(
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
                             color = RewindTextSecondary,
@@ -191,11 +193,11 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
                 AnimatedContent(
                     isVisible = isContentVisible,
-                    delay = 520,
+                    delay = 460,
                     animationType = AnimationType.SLIDE_AND_FADE,
                 ) {
                     RewindAchievementCard(
@@ -206,6 +208,8 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
                         ),
                         description = stringResource(slide.level.description),
                         accent = accents.primary,
+                        minutesValue = slide.totalMinutes,
+                        isVisible = isContentVisible,
                     )
                 }
             }
