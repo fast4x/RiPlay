@@ -5,6 +5,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -71,6 +72,7 @@ import it.fast4x.riplay.extensions.rewind.utils.rewindYearBrush
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 import it.fast4x.riplay.ui.components.atelier.atelierShapes
 import kotlinx.coroutines.flow.collect
+import kotlin.random.Random
 
 /** Palette used by the whole yearly Rewind. */
 @Immutable
@@ -86,6 +88,27 @@ val RewindTextPrimary = Color(0xFFF3F4F6)
 val RewindTextSecondary = Color(0xFFA1A8B3)
 val RewindTextMuted = Color(0xFF808893)
 
+private data class RewindStarPosition(
+    val x: Float,
+    val y: Float,
+    val radius: Float,
+    val alpha: Float,
+    val hasRays: Boolean,
+)
+
+private fun rewindStarsFor(year: Int): List<RewindStarPosition> {
+    val random = Random(year * 31 + 2024)
+    return List(24) {
+        RewindStarPosition(
+            x = 0.03f + random.nextFloat() * 0.94f,
+            y = 0.03f + random.nextFloat() * 0.92f,
+            radius = 0.0017f + random.nextFloat() * 0.004f,
+            alpha = 0.22f + random.nextFloat() * 0.45f,
+            hasRays = random.nextFloat() < 0.25f,
+        )
+    }
+}
+
 /** Full screen backdrop shared by every Rewind slide. */
 @Composable
 fun RewindSlideBackdrop(
@@ -98,8 +121,13 @@ fun RewindSlideBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val baseBrush = remember(year) { rewindYearBrush(year) }
-    val glowPulse = if (animated && isActive) {
-        val transition = rememberInfiniteTransition(label = "rewindBackdropPulse")
+    val stars = remember(year) { rewindStarsFor(year) }
+    val transition = if (animated && isActive) {
+        rememberInfiniteTransition(label = "rewindBackdropPulse")
+    } else {
+        null
+    }
+    val glowPulse = if (transition != null) {
         transition.animateFloat(
             initialValue = 0.86f,
             targetValue = 1f,
@@ -111,6 +139,25 @@ fun RewindSlideBackdrop(
         ).value
     } else {
         1f
+    }
+    val starSweep = if (transition != null) {
+        transition.animateFloat(
+            initialValue = -0.2f,
+            targetValue = 1.2f,
+            animationSpec = infiniteRepeatable(
+                animation = keyframes {
+                    durationMillis = 5000
+                    -0.2f at 0
+                    -0.2f at 1900
+                    1.2f at 2700
+                    1.2f at 5000
+                },
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "rewindBackdropShootingStar",
+        ).value
+    } else {
+        -0.2f
     }
     Box(
         modifier = modifier
@@ -137,10 +184,108 @@ fun RewindSlideBackdrop(
                     radius = size.maxDimension * 0.66f,
                     center = bottomGlow,
                 )
+
+                // Subtle orbit arcs and a deterministic star field, like the V3 redesign.
+                val orbitCenter = Offset(size.width * 0.5f, size.height * 0.42f)
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.05f),
+                    radius = size.width * 0.66f,
+                    center = orbitCenter,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+                drawCircle(
+                    color = accent.copy(alpha = 0.06f),
+                    radius = size.width * 0.80f,
+                    center = orbitCenter,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+                stars.forEach { star ->
+                    val center = Offset(star.x * size.width, star.y * size.height)
+                    val radius = star.radius * size.minDimension
+                    val alpha = (star.alpha * (0.65f + 0.35f * glowPulse)).coerceIn(0f, 1f)
+                    drawCircle(
+                        color = Color.White.copy(alpha = alpha),
+                        radius = radius,
+                        center = center,
+                    )
+                    if (star.hasRays) {
+                        val rayColor = Color.White.copy(alpha = alpha * 0.55f)
+                        drawLine(
+                            color = rayColor,
+                            start = Offset(center.x - radius * 2.6f, center.y),
+                            end = Offset(center.x + radius * 2.6f, center.y),
+                            strokeWidth = 0.8.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                        drawLine(
+                            color = rayColor,
+                            start = Offset(center.x, center.y - radius * 2.6f),
+                            end = Offset(center.x, center.y + radius * 2.6f),
+                            strokeWidth = 0.8.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
+                if (starSweep > 0f && starSweep < 1f) {
+                    val head = Offset(
+                        size.width * (1.10f - 1.20f * starSweep),
+                        size.height * (0.10f + 0.08f * starSweep),
+                    )
+                    val tail = Offset(
+                        head.x + size.width * 0.16f,
+                        head.y - size.height * 0.012f,
+                    )
+                    drawLine(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.82f)),
+                            start = tail,
+                            end = head,
+                        ),
+                        start = tail,
+                        end = head,
+                        strokeWidth = 1.7.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.95f),
+                                accent.copy(alpha = 0.32f),
+                                Color.Transparent,
+                            ),
+                            center = head,
+                            radius = 12.dp.toPx(),
+                        ),
+                        radius = 12.dp.toPx(),
+                        center = head,
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.95f),
+                        radius = 2.4.dp.toPx(),
+                        center = head,
+                    )
+                }
             },
         contentAlignment = Alignment.Center,
-        content = content,
-    )
+    ) {
+        Text(
+            text = year.toString(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 12.dp),
+            textAlign = TextAlign.Center,
+            fontFamily = AtelierType.display.fontFamily,
+            fontWeight = FontWeight.Black,
+            fontSize = 120.sp,
+            letterSpacing = (-2.5).sp,
+            color = Color.White.copy(alpha = 0.07f),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 72.sp, maxFontSize = 120.sp),
+        )
+        content()
+    }
 }
 
 /** Column that keeps the slide content clear of the story progress bar and bottom controls. */
@@ -385,12 +530,12 @@ fun extractMetricParts(text: String): RewindMetricParts {
     )
 }
 
-/** Formats e.g. "Top Songs 2025" as "TOP SONGS · 2025" for the leaderboard heading. */
+/** Formats e.g. "Top Songs 2025" as "TOP SONGS" for the leaderboard heading. */
 fun formatLeaderboardTitle(title: String, year: Int): String {
-    val uppercaseTitle = title.trim().uppercase()
-    val yearText = year.toString()
-    if (!uppercaseTitle.contains(yearText)) return uppercaseTitle
-    return uppercaseTitle.replace(yearText, "· $yearText")
+    return title
+        .replace(year.toString(), "")
+        .trim(' ', '·', '-', '–', '—', '|')
+        .uppercase()
 }
 
 /** Bottom navigation cue shared by every Rewind slide. */
@@ -751,7 +896,7 @@ fun RewindFocusedStat(
                 fontFamily = AtelierType.display.fontFamily,
                 fontSize = valueFontSize,
                 fontWeight = FontWeight.Black,
-                color = accent,
+                color = RewindTextPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(
@@ -768,7 +913,7 @@ fun RewindFocusedStat(
                         letterSpacing = 1.4.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = RewindTextSecondary,
+                    color = accent,
                     maxLines = 2,
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
