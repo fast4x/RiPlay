@@ -1,7 +1,15 @@
 package it.fast4x.riplay.extensions.rewind.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,20 +30,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,14 +57,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import it.fast4x.riplay.R
+import it.fast4x.riplay.commonutils.toThumbnail
+import it.fast4x.riplay.data.Database
+import it.fast4x.riplay.data.models.Playlist
+import it.fast4x.riplay.extensions.rewind.data.rememberCountUpLong
 import it.fast4x.riplay.extensions.rewind.utils.rewindPalettes
 import it.fast4x.riplay.extensions.rewind.utils.rewindYearBrush
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 import it.fast4x.riplay.ui.components.atelier.atelierShapes
+import kotlinx.coroutines.flow.collect
 
 /** Palette used by the whole yearly Rewind. */
 @Immutable
@@ -73,9 +93,25 @@ fun RewindSlideBackdrop(
     secondary: Color,
     year: Int,
     modifier: Modifier = Modifier,
+    isActive: Boolean = true,
+    animated: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
     val baseBrush = remember(year) { rewindYearBrush(year) }
+    val glowPulse = if (animated && isActive) {
+        val transition = rememberInfiniteTransition(label = "rewindBackdropPulse")
+        transition.animateFloat(
+            initialValue = 0.86f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "rewindBackdropGlow",
+        ).value
+    } else {
+        1f
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -84,7 +120,7 @@ fun RewindSlideBackdrop(
                 val topGlow = Offset(size.width * 0.12f, size.height * 0.06f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = 0.34f), Color.Transparent),
+                        colors = listOf(accent.copy(alpha = 0.34f * glowPulse), Color.Transparent),
                         center = topGlow,
                         radius = size.maxDimension * 0.72f,
                     ),
@@ -94,7 +130,7 @@ fun RewindSlideBackdrop(
                 val bottomGlow = Offset(size.width * 0.92f, size.height * 0.92f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(secondary.copy(alpha = 0.24f), Color.Transparent),
+                        colors = listOf(secondary.copy(alpha = 0.24f * glowPulse), Color.Transparent),
                         center = bottomGlow,
                         radius = size.maxDimension * 0.66f,
                     ),
@@ -205,11 +241,21 @@ fun RewindRankedRow(
     placeholderIconRes: Int,
     modifier: Modifier = Modifier,
     circularThumbnail: Boolean = false,
+    isRowActive: Boolean = true,
+    customThumbnail: (@Composable () -> Unit)? = null,
 ) {
     val thumbnailShape = if (circularThumbnail) CircleShape else RoundedCornerShape(atelierShapes().artworkSmall)
     val progress = if (maxMinutes > 0L) (minutes.toFloat() / maxMinutes.toFloat()).coerceIn(0f, 1f) else 0f
+    val rowAlpha = animateFloatAsState(
+        targetValue = if (isRowActive) 1f else 0f,
+        animationSpec = tween(durationMillis = 280),
+        label = "rewindRankedRowAlpha",
+    ).value
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 7.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = rowAlpha }
+            .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -225,19 +271,23 @@ fun RewindRankedRow(
                 .background(Color.White.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = painterResource(placeholderIconRes),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.35f),
-                modifier = Modifier.size(18.dp),
-            )
-            if (!thumbnailModel.isNullOrBlank()) {
-                AsyncImage(
-                    model = thumbnailModel,
-                    contentDescription = title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize().clip(thumbnailShape),
+            if (customThumbnail != null) {
+                customThumbnail()
+            } else {
+                Icon(
+                    painter = painterResource(placeholderIconRes),
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.35f),
+                    modifier = Modifier.size(18.dp),
                 )
+                if (!thumbnailModel.isNullOrBlank()) {
+                    AsyncImage(
+                        model = thumbnailModel,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize().clip(thumbnailShape),
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.width(10.dp))
@@ -286,6 +336,539 @@ fun RewindRankedRow(
         }
     }
 }
+data class RewindMetricParts(
+    val valueText: String,
+    val numericValue: Long?,
+    val prefix: String,
+    val unit: String,
+    val isClockTime: Boolean = false,
+    val clockHour: Int? = null,
+    val clockMinute: Int? = null,
+)
+
+private val clockMetricRegex = Regex("""(?<!\d)(\d{1,2}):(\d{2})(?!\d)""")
+private val numberMetricRegex = Regex("""\d+(?:[.,'’\u00A0\u202F ]\d+)*""")
+
+/**
+ * Splits a localized Rewind metric such as "1,234 songs" or "18:00" into the
+ * pieces used by the animated stat components. All the formatting stays intact.
+ */
+fun extractMetricParts(text: String): RewindMetricParts {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return RewindMetricParts("", null, "", "")
+
+    val clockMatch = clockMetricRegex.find(trimmed)
+    if (clockMatch != null) {
+        val hour = clockMatch.groupValues[1].toIntOrNull()
+        val minute = clockMatch.groupValues[2].toIntOrNull()
+        if (hour != null && minute != null && hour in 0..23 && minute in 0..59) {
+            return RewindMetricParts(
+                valueText = clockMatch.value,
+                numericValue = null,
+                prefix = trimmed.substring(0, clockMatch.range.first).trim(),
+                unit = trimmed.substring(clockMatch.range.last + 1).trim(),
+                isClockTime = true,
+                clockHour = hour,
+                clockMinute = minute,
+            )
+        }
+    }
+
+    val numberMatch = numberMetricRegex.find(trimmed)
+        ?: return RewindMetricParts(valueText = trimmed, numericValue = null, prefix = "", unit = "")
+    val token = numberMatch.value
+    return RewindMetricParts(
+        valueText = token,
+        numericValue = token.filter { it.isDigit() }.toLongOrNull(),
+        prefix = trimmed.substring(0, numberMatch.range.first).trim(),
+        unit = trimmed.substring(numberMatch.range.last + 1).trim(),
+    )
+}
+
+/** Formats e.g. "Top Songs 2025" as "TOP SONGS · 2025" for the leaderboard heading. */
+fun formatLeaderboardTitle(title: String, year: Int): String {
+    val uppercaseTitle = title.trim().uppercase()
+    val yearText = year.toString()
+    if (!uppercaseTitle.contains(yearText)) return uppercaseTitle
+    return uppercaseTitle.replace(yearText, "· $yearText")
+}
+
+/** Bottom navigation cue shared by every Rewind slide. */
+@Composable
+fun RewindSwipeCue(
+    text: String,
+    accent: Color,
+    showBackArrow: Boolean,
+    showForwardArrow: Boolean,
+    onBackClick: () -> Unit,
+    onForwardClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.07f))
+            .border(1.dp, accent.copy(alpha = 0.22f), CircleShape)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (showBackArrow) {
+            SwipeCueArrow(
+                iconRes = R.drawable.chevron_back,
+                accent = accent,
+                onClick = onBackClick,
+            )
+        }
+        Text(
+            text = text,
+            style = AtelierType.label.copy(fontWeight = FontWeight.Medium),
+            color = RewindTextSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        if (showForwardArrow) {
+            SwipeCueArrow(
+                iconRes = R.drawable.chevron_forward,
+                accent = accent,
+                onClick = onForwardClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwipeCueArrow(iconRes: Int, accent: Color, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** Friendly placeholder used when a leaderboard has no entries. */
+@Composable
+fun RewindEmptyStateCard(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    iconRes: Int,
+    modifier: Modifier = Modifier,
+) {
+    RewindGlassCard(
+        modifier = modifier,
+        accentBorder = accent,
+        contentPadding = 24.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.12f))
+                .border(1.dp, accent.copy(alpha = 0.32f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = title,
+            style = AtelierType.section.copy(fontWeight = FontWeight.Bold),
+            color = RewindTextPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = subtitle,
+            style = AtelierType.body,
+            color = RewindTextSecondary,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Playlist artwork used in the leaderboard hero and rows. */
+@Composable
+fun RewindPlaylistThumbnail(
+    playlist: Playlist?,
+    thumbnailSizePx: Int,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 48.dp,
+) {
+    val thumbnails = produceState(
+        initialValue = emptyList<String?>(),
+        playlist?.id,
+        thumbnailSizePx,
+    ) {
+        val playlistId = playlist?.id
+        if (playlistId == null) {
+            value = emptyList()
+            return@produceState
+        }
+        Database.songsPlaylistTop4Positions(playlistId).collect { songs ->
+            value = songs
+                .mapNotNull { it.thumbnailUrl?.toThumbnail((thumbnailSizePx / 2).coerceAtLeast(1)) }
+                .take(4)
+        }
+    }.value
+    val shape = RoundedCornerShape(atelierShapes().artworkLarge)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        accent.copy(alpha = 0.42f),
+                        Color(0xFF141820),
+                        accent.copy(alpha = 0.20f),
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            thumbnails.isEmpty() -> {
+                Icon(
+                    painter = painterResource(R.drawable.playlist),
+                    contentDescription = playlist?.name,
+                    tint = accent,
+                    modifier = Modifier.size(iconSize),
+                )
+            }
+            thumbnails.size == 1 -> {
+                AsyncImage(
+                    model = thumbnails.first(),
+                    contentDescription = playlist?.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            else -> {
+                val tiles = List(4) { thumbnails.getOrNull(it) }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        PlaylistThumbTile(tiles[0], accent, iconSize, Modifier.weight(1f).fillMaxHeight())
+                        PlaylistThumbTile(tiles[1], accent, iconSize, Modifier.weight(1f).fillMaxHeight())
+                    }
+                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        PlaylistThumbTile(tiles[2], accent, iconSize, Modifier.weight(1f).fillMaxHeight())
+                        PlaylistThumbTile(tiles[3], accent, iconSize, Modifier.weight(1f).fillMaxHeight())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistThumbTile(model: String?, accent: Color, iconSize: Dp, modifier: Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        if (model != null) {
+            AsyncImage(
+                model = model,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else {
+            Box(modifier = Modifier.matchParentSize().background(Color.White.copy(alpha = 0.05f)))
+            Icon(
+                painter = painterResource(R.drawable.playlist),
+                contentDescription = null,
+                tint = accent.copy(alpha = 0.7f),
+                modifier = Modifier.size(iconSize / 2),
+            )
+        }
+    }
+}
+
+/** Top entry of a yearly leaderboard: larger artwork, title and animated minutes. */
+@Composable
+fun RewindLeaderboardHero(
+    title: String,
+    subtitle: String?,
+    minutes: Long,
+    thumbnailModel: String?,
+    accent: Color,
+    secondary: Color,
+    isActive: Boolean,
+    placeholderIconRes: Int,
+    modifier: Modifier = Modifier,
+    circularThumbnail: Boolean = false,
+    customThumbnail: (@Composable () -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(atelierShapes().hero)
+    val thumbnailShape = if (circularThumbnail) CircleShape else RoundedCornerShape(atelierShapes().artworkLarge)
+    val animatedMinutes = rememberCountUpLong(
+        targetValue = minutes,
+        isVisible = isActive,
+        delayMillis = 240,
+        durationMillis = 900,
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        accent.copy(alpha = 0.24f),
+                        Color.White.copy(alpha = 0.055f),
+                        secondary.copy(alpha = 0.18f),
+                    )
+                )
+            )
+            .border(1.dp, accent.copy(alpha = 0.42f), shape)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(92.dp)
+                .clip(thumbnailShape)
+                .background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (customThumbnail != null) {
+                customThumbnail()
+            } else {
+                Icon(
+                    painter = painterResource(placeholderIconRes),
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.35f),
+                    modifier = Modifier.size(30.dp),
+                )
+                if (!thumbnailModel.isNullOrBlank()) {
+                    AsyncImage(
+                        model = thumbnailModel,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize().clip(thumbnailShape),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "01",
+                style = AtelierType.caption.copy(fontWeight = FontWeight.ExtraBold),
+                color = accent,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = title,
+                style = AtelierType.cardTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                color = RewindTextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = AtelierType.caption,
+                    color = RewindTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+            Text(
+                text = stringResource(R.string.rw_minutes, animatedMinutes.value.toString()),
+                style = AtelierType.caption.copy(fontWeight = FontWeight.SemiBold),
+                color = accent,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Large animated statistic used by the "year in numbers" style slides. */
+@Composable
+fun RewindFocusedStat(
+    valueText: String,
+    unit: String,
+    numericValue: Long?,
+    accent: Color,
+    secondary: Color,
+    isVisible: Boolean,
+    modifier: Modifier = Modifier,
+    kicker: String = "",
+    valueFontSize: TextUnit = 64.sp,
+    unitFontSize: TextUnit = 12.sp,
+    countUpDelayMillis: Int = 200,
+    showAnchorRule: Boolean = true,
+) {
+    val animatedValue = rememberCountUpLong(
+        targetValue = numericValue ?: 0L,
+        isVisible = isVisible && numericValue != null,
+        delayMillis = countUpDelayMillis,
+        durationMillis = 900,
+    )
+    val displayValue = if (numericValue != null) animatedValue.value.toString() else valueText
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (kicker.isNotBlank()) {
+            Text(
+                text = kicker.uppercase(),
+                style = AtelierType.overline.copy(letterSpacing = 1.6.sp),
+                color = RewindTextSecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = displayValue,
+                fontFamily = AtelierType.display.fontFamily,
+                fontSize = valueFontSize,
+                fontWeight = FontWeight.Black,
+                color = accent,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = (valueFontSize.value * 0.45f).coerceAtLeast(12f).sp,
+                    maxFontSize = valueFontSize,
+                ),
+            )
+            if (unit.isNotBlank()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = unit.uppercase(),
+                    style = AtelierType.overline.copy(
+                        fontSize = unitFontSize,
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = RewindTextSecondary,
+                    maxLines = 2,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+        }
+        if (showAnchorRule) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .width(34.dp)
+                    .height(2.dp)
+                    .clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(accent, secondary))),
+            )
+        }
+    }
+}
+
+/** Radial 24h dial for the favourite listening hour. */
+@Composable
+fun RewindClockRingStat(
+    timeText: String,
+    hour: Int?,
+    minute: Int,
+    label: String,
+    accent: Color,
+    secondary: Color,
+    isVisible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val targetProgress = (
+        (hour ?: 0) * 60 + minute.coerceIn(0, 59)
+    ).coerceIn(0, 1439).toFloat() / 1440f
+    val animatedProgress = animateFloatAsState(
+        targetValue = if (isVisible) targetProgress else 0f,
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+        label = "rewindClockRingProgress",
+    ).value
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        val dialSize = maxWidth.coerceAtMost(250.dp)
+        Box(
+            modifier = Modifier
+                .size(dialSize)
+                .drawBehind {
+                    val stroke = 9.dp.toPx()
+                    val arcSize = Size(size.width - stroke * 2f, size.height - stroke * 2f)
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.10f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = Offset(stroke, stroke),
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                    if (animatedProgress > 0.001f) {
+                        drawArc(
+                            brush = Brush.sweepGradient(listOf(accent, secondary, accent)),
+                            startAngle = -90f,
+                            sweepAngle = 360f * animatedProgress,
+                            useCenter = false,
+                            topLeft = Offset(stroke, stroke),
+                            size = arcSize,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 28.dp),
+            ) {
+                Text(
+                    text = timeText,
+                    fontFamily = AtelierType.display.fontFamily,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Black,
+                    color = RewindTextPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = label.uppercase(),
+                    style = AtelierType.overline.copy(letterSpacing = 1.5.sp),
+                    color = RewindTextSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 
 /** Square artwork with a soft accent glow and an icon placeholder. */
 @Composable
@@ -345,8 +928,22 @@ fun RewindAchievementCard(
     goalText: String,
     description: String,
     accent: Color,
+    minutesValue: Long? = null,
+    isVisible: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    val goalParts = remember(goalText) { extractMetricParts(goalText) }
+    val animatedMinutes = rememberCountUpLong(
+        targetValue = minutesValue ?: 0L,
+        isVisible = isVisible && minutesValue != null,
+        delayMillis = 260,
+        durationMillis = 800,
+    )
+    val displayedGoal = if (minutesValue != null && goalParts.numericValue != null) {
+        goalText.replaceFirst(goalParts.valueText, animatedMinutes.value.toString())
+    } else {
+        goalText
+    }
     RewindGlassCard(
         modifier = modifier.fillMaxWidth(),
         accentBorder = accent,
@@ -362,7 +959,7 @@ fun RewindAchievementCard(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = goalText,
+            text = displayedGoal,
             style = AtelierType.label.copy(fontWeight = FontWeight.SemiBold),
             color = RewindTextPrimary,
             textAlign = TextAlign.Center,

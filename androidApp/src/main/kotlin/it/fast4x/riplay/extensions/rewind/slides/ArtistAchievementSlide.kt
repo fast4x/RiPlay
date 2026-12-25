@@ -27,6 +27,7 @@ import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
+import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
 import it.fast4x.riplay.extensions.rewind.ui.RewindAchievementCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindArtworkFrame
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
@@ -62,6 +63,8 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
+        isActive = isPageActive,
+        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
@@ -70,7 +73,7 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 80,
+                delay = 60,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -80,11 +83,11 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 200,
+                delay = 180,
                 animationType = AnimationType.SPRING_SCALE_IN,
             ) {
                 RewindArtworkFrame(
@@ -93,38 +96,43 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
                     accent = accents.primary,
                     shape = CircleShape,
                     placeholderIconRes = R.drawable.artist,
-                    sizeFraction = 0.60f,
+                    sizeFraction = 0.58f,
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 320) {
+            AnimatedContent(isVisible = isContentVisible, delay = 280) {
                 Text(
                     text = slide.artistName,
                     fontFamily = AtelierType.display.fontFamily,
                     color = RewindTextPrimary,
                     fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.6).sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.8).sp,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 480,
+                delay = 420,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
                 RewindAchievementCard(
                     levelTitle = stringResource(slide.level.title),
-                    goalText = stringResource(slide.level.goal, slide.minutesListened),
+                    goalText = singularizeIfOne(
+                        stringResource(slide.level.goal, slide.minutesListened),
+                        slide.minutesListened,
+                    ),
                     description = stringResource(slide.level.description),
                     accent = accents.primary,
+                    minutesValue = slide.minutesListened,
+                    isVisible = isContentVisible,
                 )
             }
         }

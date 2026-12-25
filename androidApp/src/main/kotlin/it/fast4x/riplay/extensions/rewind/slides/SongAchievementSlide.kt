@@ -26,6 +26,7 @@ import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
+import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
 import it.fast4x.riplay.extensions.rewind.ui.RewindAchievementCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindArtworkFrame
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
@@ -62,6 +63,8 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
+        isActive = isPageActive,
+        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
@@ -70,7 +73,7 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 80,
+                delay = 60,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -80,11 +83,11 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 200,
+                delay = 180,
                 animationType = AnimationType.SPRING_SCALE_IN,
             ) {
                 RewindArtworkFrame(
@@ -92,20 +95,20 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                     contentDescription = slide.songTitle,
                     accent = accents.primary,
                     placeholderIconRes = R.drawable.musical_notes,
-                    sizeFraction = 0.64f,
+                    sizeFraction = 0.62f,
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 320) {
+            AnimatedContent(isVisible = isContentVisible, delay = 280) {
                 Text(
                     text = slide.songTitle,
                     fontFamily = AtelierType.display.fontFamily,
                     color = RewindTextPrimary,
                     fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.5).sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.6).sp,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -114,11 +117,11 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 400) {
+            AnimatedContent(isVisible = isContentVisible, delay = 360) {
                 Text(
                     text = slide.artistName,
                     style = AtelierType.section.copy(
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                     ),
                     color = RewindTextSecondary,
@@ -128,18 +131,23 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 520,
+                delay = 460,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
                 RewindAchievementCard(
                     levelTitle = stringResource(slide.level.title),
-                    goalText = stringResource(slide.level.goal, slide.minutesListened),
+                    goalText = singularizeIfOne(
+                        stringResource(slide.level.goal, slide.minutesListened),
+                        slide.minutesListened,
+                    ),
                     description = stringResource(slide.level.description),
                     accent = accents.primary,
+                    minutesValue = slide.minutesListened,
+                    isVisible = isContentVisible,
                 )
             }
         }

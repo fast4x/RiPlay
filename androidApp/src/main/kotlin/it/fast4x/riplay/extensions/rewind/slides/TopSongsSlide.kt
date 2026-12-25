@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,12 +30,13 @@ import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
-import it.fast4x.riplay.extensions.rewind.ui.RewindGlassCard
+import it.fast4x.riplay.extensions.rewind.ui.RewindLeaderboardHero
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
 import it.fast4x.riplay.extensions.rewind.ui.RewindRankedRow
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideContent
 import it.fast4x.riplay.extensions.rewind.ui.RewindTextPrimary
+import it.fast4x.riplay.extensions.rewind.ui.formatLeaderboardTitle
 import it.fast4x.riplay.extensions.rewind.ui.rewindAccentForYear
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 import it.fast4x.riplay.ui.styling.Dimensions
@@ -55,6 +58,8 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
 
     val accents = remember(slide.year) { rewindAccentForYear(slide.year) }
     val validSongs = remember(slide.songs) { slide.songs.filterNotNull() }
+    val first = validSongs.firstOrNull()
+    val rest = remember(validSongs) { validSongs.drop(1) }
     val maxMinutes = remember(validSongs) { validSongs.maxOfOrNull { it.minutes } ?: 1L }
     val thumbPx = Dimensions.thumbnails.song.px
 
@@ -62,6 +67,8 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
+        isActive = isPageActive,
+        animated = true,
     ) {
         RewindSlideContent(
             horizontalPadding = 20.dp,
@@ -69,7 +76,7 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 80,
+                delay = 60,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -79,44 +86,70 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 180,
+                delay = 160,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
+                val heading = remember(slide.title, slide.year) {
+                    formatLeaderboardTitle(slide.title, slide.year)
+                }
                 Text(
-                    text = slide.title,
+                    text = heading,
                     fontFamily = AtelierType.display.fontFamily,
                     color = RewindTextPrimary,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.1.sp,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 25.sp),
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            AnimatedContent(
-                isVisible = isContentVisible,
-                delay = 320,
-                animationType = AnimationType.SLIDE_AND_FADE,
-            ) {
-                RewindGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = 16.dp,
+            if (first != null) {
+                AnimatedContent(
+                    isVisible = isContentVisible,
+                    delay = 260,
+                    wide = true,
+                    animationType = AnimationType.SPRING_SCALE_IN,
+                ) {
+                    RewindLeaderboardHero(
+                        title = cleanPrefix(first.song.title),
+                        subtitle = first.song.artistsText,
+                        minutes = first.minutes,
+                        thumbnailModel = first.song.thumbnailUrl?.toThumbnail(thumbPx * 2),
+                        accent = accents.primary,
+                        secondary = accents.secondary,
+                        isActive = isContentVisible,
+                        placeholderIconRes = R.drawable.musical_notes,
+                    )
+                }
+            }
+
+            if (rest.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                AnimatedContent(
+                    isVisible = isContentVisible,
+                    delay = 380,
+                    wide = true,
+                    animationType = AnimationType.SLIDE_AND_FADE,
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        validSongs.forEachIndexed { index, entry ->
+                        rest.forEachIndexed { index, entry ->
                             RewindRankedRow(
-                                rank = index + 1,
+                                rank = index + 2,
                                 title = cleanPrefix(entry.song.title),
                                 subtitle = entry.song.artistsText,
                                 minutes = entry.minutes,
@@ -124,8 +157,9 @@ fun TopSongsSlide(slide: RewindSlide.TopSongs, isPageActive: Boolean = false) {
                                 thumbnailModel = entry.song.thumbnailUrl?.toThumbnail(thumbPx),
                                 accent = accents.primary,
                                 placeholderIconRes = R.drawable.musical_notes,
+                                isRowActive = isContentVisible,
                             )
-                            if (index < validSongs.lastIndex) {
+                            if (index < rest.lastIndex) {
                                 HorizontalDivider(
                                     color = Color.White.copy(alpha = 0.08f),
                                     thickness = 0.5.dp,

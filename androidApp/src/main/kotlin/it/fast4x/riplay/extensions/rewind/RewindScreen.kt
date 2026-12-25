@@ -3,14 +3,15 @@ package it.fast4x.riplay.extensions.rewind
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +68,7 @@ import it.fast4x.riplay.extensions.rewind.slides.TopAlbumsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopArtistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopPlaylistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopSongsSlide
+import it.fast4x.riplay.extensions.rewind.ui.RewindSwipeCue
 import it.fast4x.riplay.extensions.rewind.ui.RewindTextPrimary
 import it.fast4x.riplay.extensions.rewind.ui.RewindTextSecondary
 import it.fast4x.riplay.extensions.rewind.ui.RewindYearCardContent
@@ -106,7 +108,6 @@ fun DynamicRewindSlide(slide: RewindSlide, isPageActive: Boolean) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RewindScreen(year: Int? = null) {
     val factory = remember(year) {
@@ -114,12 +115,12 @@ fun RewindScreen(year: Int? = null) {
     }
     val viewModel = viewModel<RewindViewModel>(
         key = "rewind_${year ?: "default"}",
-        factory = factory
+        factory = factory,
     )
 
     val state by viewModel.uiState.collectAsState()
     val pages = getRewindSlides(state)
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
 
     var autoSwipe by remember { mutableStateOf(false) }
@@ -146,6 +147,47 @@ fun RewindScreen(year: Int? = null) {
                         DynamicRewindSlide(
                             slide = slide,
                             isPageActive = isPageActive
+                        )
+                    }
+                }
+
+                // Story-style left/right edge tap zones (keeps center clear for scrolling
+                // and avoids overlapping the top progress bar or bottom controls).
+                if (pages.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(top = 44.dp, bottom = 64.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(0.28f)
+                                .pointerInput(pages.size) {
+                                    detectTapGestures {
+                                        val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                                        if (prev != pagerState.currentPage) {
+                                            scope.launch { pagerState.animateScrollToPage(prev) }
+                                        }
+                                    }
+                                }
+                        )
+                        Spacer(modifier = Modifier.weight(0.44f))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(0.28f)
+                                .pointerInput(pages.size) {
+                                    detectTapGestures {
+                                        val next = (pagerState.currentPage + 1)
+                                            .coerceAtMost(pages.lastIndex)
+                                        if (next != pagerState.currentPage) {
+                                            scope.launch { pagerState.animateScrollToPage(next) }
+                                        }
+                                    }
+                                }
                         )
                     }
                 }
@@ -217,6 +259,39 @@ fun RewindScreen(year: Int? = null) {
                             }
                         }
                     }
+                }
+
+                // Shared directional swipe cue (above the page counter, outside shared screenshots)
+                if (pages.size > 1) {
+                    val isFirstPage = pagerState.currentPage == 0
+                    val isLastPage = pagerState.currentPage == pages.lastIndex
+                    val cueText = when {
+                        isFirstPage -> stringResource(R.string.rw_swipe_to_get_started)
+                        isLastPage -> stringResource(R.string.rw_swipe_back)
+                        else -> stringResource(R.string.rw_swipe_to_continue)
+                    }
+                    RewindSwipeCue(
+                        text = cueText,
+                        accent = accent,
+                        showBackArrow = !isFirstPage,
+                        showForwardArrow = !isLastPage,
+                        onBackClick = {
+                            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                            if (prev != pagerState.currentPage) {
+                                scope.launch { pagerState.animateScrollToPage(prev) }
+                            }
+                        },
+                        onForwardClick = {
+                            val next = (pagerState.currentPage + 1).coerceAtMost(pages.lastIndex)
+                            if (next != pagerState.currentPage) {
+                                scope.launch { pagerState.animateScrollToPage(next) }
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 52.dp),
+                    )
                 }
 
                 // Compact page counter pill (bottom-center)
@@ -292,9 +367,9 @@ fun HomepageRewind(
     navController: NavController,
     playlistThumbnailSizeDp: Dp,
     endPaddingValues: PaddingValues,
-    disableScrollingText: Boolean
+    disableScrollingText: Boolean,
 ) {
-    if (showIfEndOfYear && Calendar.getInstance().get(Calendar.MONTH) < 11) return
+    if (showIfEndOfYear && (Calendar.getInstance()[Calendar.MONTH] < 11)) return
 
     getRewindYears().let { years ->
         if (years.isEmpty()) return@let
@@ -308,7 +383,7 @@ fun HomepageRewind(
         LazyRow(contentPadding = endPaddingValues) {
             items(
                 items = years,
-                key = { it }
+                key = { it },
             ) { year ->
                 RewindItem(
                     name = year.toString(),
@@ -320,10 +395,10 @@ fun HomepageRewind(
                     modifier = Modifier
                         .animateItem(
                             fadeInSpec = null,
-                            fadeOutSpec = null
+                            fadeOutSpec = null,
                         )
                         .clickable(
-                            onClick = { navController.navigate(route = "${NavRoutes.rewind.name}/${year}") }
+                            onClick = { navController.navigate(route = "${NavRoutes.rewind.name}/$year") }
                         ),
                     disableScrollingText = disableScrollingText,
                     alternative = true,
