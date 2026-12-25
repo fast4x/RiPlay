@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttp
 import timber.log.Timber
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -130,6 +131,13 @@ class MainApplication : Application(), ImageLoaderFactory {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+
+        // AndroidX Startup (InitializationProvider) gira solo nel processo principale:
+        // questo Application viene creato anche in :crash_reporter. Senza il Context,
+        // DnsOverHttps di OkHttp 5.5 non riesce a leggere PublicSuffixDatabase.list
+        // (usata per isPrivateHost) e lancia IllegalStateException sul lookup.
+        // Inizializzare qui copre tutti i processi; nel main e' un no-op.
+        OkHttp.initialize(this)
 
         appScopeMain.launch {
             observeNetworkType(this@MainApplication).collect {
