@@ -74,9 +74,9 @@ fun RewindListScreen(
                 .background(colorPalette().background0)
                 .fillMaxHeight()
                 .fillMaxWidth(
-                    if (navigationBarPosition == NavigationBarPosition.Left ||
-                        navigationBarPosition == NavigationBarPosition.Top ||
-                        navigationBarPosition == NavigationBarPosition.Bottom
+                    if ((navigationBarPosition == NavigationBarPosition.Left) ||
+                        (navigationBarPosition == NavigationBarPosition.Top) ||
+                        (navigationBarPosition == NavigationBarPosition.Bottom)
                     ) 1f
                     else Dimensions.contentWidthRightBar
                 )
@@ -125,11 +125,9 @@ fun RewindListScreen(
                                         fadeInSpec = null,
                                         fadeOutSpec = null
                                     )
-                                    .clickable(
-                                        onClick = {
-                                            navController.navigate(route = "${NavRoutes.rewind.name}/${year}")
-                                        }
-                                    ),
+                                    .clickable {
+                                        navController.navigate(route = "${NavRoutes.rewind.name}/$year")
+                                    },
                                 disableScrollingText = disableScrollingText,
                                 alternative = true,
                             )
