@@ -26,6 +26,7 @@ import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
+import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
 import it.fast4x.riplay.extensions.rewind.ui.RewindAchievementCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindArtworkFrame
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
@@ -137,7 +138,10 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
             ) {
                 RewindAchievementCard(
                     levelTitle = stringResource(slide.level.title),
-                    goalText = stringResource(slide.level.goal, slide.minutesListened),
+                    goalText = singularizeIfOne(
+                        stringResource(slide.level.goal, slide.minutesListened),
+                        slide.minutesListened,
+                    ),
                     description = stringResource(slide.level.description),
                     accent = accents.primary,
                 )

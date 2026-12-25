@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
+import it.fast4x.riplay.extensions.rewind.ui.RewindEmptyStateCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindGlassCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
 import it.fast4x.riplay.extensions.rewind.ui.RewindRankedRow
@@ -104,32 +106,43 @@ fun TopAlbumsSlide(slide: RewindSlide.TopAlbums, isPageActive: Boolean = false) 
                 delay = 320,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
-                RewindGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = 16.dp,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                if (validAlbums.isEmpty()) {
+                    RewindEmptyStateCard(
+                        title = stringResource(R.string.rw_albumlevel_undefined_title_oops),
+                        subtitle = stringResource(
+                            R.string.rw_albumlevel_undefined_goal_it_seems_like_you_haven_t_listened_to_any_albums
+                        ),
+                        accent = accents.primary,
+                        iconRes = R.drawable.album,
+                    )
+                } else {
+                    RewindGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = 16.dp,
                     ) {
-                        validAlbums.forEachIndexed { index, entry ->
-                            RewindRankedRow(
-                                rank = index + 1,
-                                title = cleanPrefix(entry.album.title ?: ""),
-                                subtitle = entry.album.authorsText,
-                                minutes = entry.minutes,
-                                maxMinutes = maxMinutes,
-                                thumbnailModel = entry.album.thumbnailUrl?.toThumbnail(thumbPx),
-                                accent = accents.primary,
-                                placeholderIconRes = R.drawable.album,
-                            )
-                            if (index < validAlbums.lastIndex) {
-                                HorizontalDivider(
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    thickness = 0.5.dp,
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            validAlbums.forEachIndexed { index, entry ->
+                                RewindRankedRow(
+                                    rank = index + 1,
+                                    title = cleanPrefix(entry.album.title ?: ""),
+                                    subtitle = entry.album.authorsText,
+                                    minutes = entry.minutes,
+                                    maxMinutes = maxMinutes,
+                                    thumbnailModel = entry.album.thumbnailUrl?.toThumbnail(thumbPx),
+                                    accent = accents.primary,
+                                    placeholderIconRes = R.drawable.album,
                                 )
+                                if (index < validAlbums.lastIndex) {
+                                    HorizontalDivider(
+                                        color = Color.White.copy(alpha = 0.08f),
+                                        thickness = 0.5.dp,
+                                    )
+                                }
                             }
                         }
                     }

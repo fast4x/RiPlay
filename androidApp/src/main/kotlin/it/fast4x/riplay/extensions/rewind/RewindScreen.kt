@@ -7,10 +7,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -146,6 +149,47 @@ fun RewindScreen(year: Int? = null) {
                         DynamicRewindSlide(
                             slide = slide,
                             isPageActive = isPageActive
+                        )
+                    }
+                }
+
+                // Story-style left/right edge tap zones (keeps center clear for scrolling
+                // and avoids overlapping the top progress bar or bottom controls).
+                if (pages.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(top = 44.dp, bottom = 64.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(0.28f)
+                                .pointerInput(pages.size) {
+                                    detectTapGestures {
+                                        val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                                        if (prev != pagerState.currentPage) {
+                                            scope.launch { pagerState.animateScrollToPage(prev) }
+                                        }
+                                    }
+                                }
+                        )
+                        Spacer(modifier = Modifier.weight(0.44f))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(0.28f)
+                                .pointerInput(pages.size) {
+                                    detectTapGestures {
+                                        val next = (pagerState.currentPage + 1)
+                                            .coerceAtMost(pages.lastIndex)
+                                        if (next != pagerState.currentPage) {
+                                            scope.launch { pagerState.animateScrollToPage(next) }
+                                        }
+                                    }
+                                }
                         )
                     }
                 }

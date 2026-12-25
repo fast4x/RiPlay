@@ -23,11 +23,14 @@ import androidx.media3.common.util.UnstableApi
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.toThumbnail
+import it.fast4x.riplay.extensions.rewind.data.AlbumLevel
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
+import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
 import it.fast4x.riplay.extensions.rewind.ui.RewindAchievementCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindArtworkFrame
+import it.fast4x.riplay.extensions.rewind.ui.RewindEmptyStateCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideContent
@@ -57,6 +60,7 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
     }
 
     val accents = remember(slide.year) { rewindAccentForYear(slide.year + 1) }
+    val hasAlbum = slide.albumTitle.isNotBlank() && slide.level != AlbumLevel.UNDEFINED
 
     RewindSlideBackdrop(
         accent = accents.primary,
@@ -82,65 +86,85 @@ fun AlbumAchievementSlide(slide: RewindSlide.AlbumAchievement, isPageActive: Boo
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            AnimatedContent(
-                isVisible = isContentVisible,
-                delay = 200,
-                animationType = AnimationType.SPRING_SCALE_IN,
-            ) {
-                RewindArtworkFrame(
-                    model = slide.albumArtUri.toString().toThumbnail(1200),
-                    contentDescription = slide.albumTitle,
-                    accent = accents.primary,
-                    placeholderIconRes = R.drawable.album,
-                    sizeFraction = 0.64f,
-                )
-            }
+            if (!hasAlbum) {
+                AnimatedContent(
+                    isVisible = isContentVisible,
+                    delay = 220,
+                    animationType = AnimationType.SLIDE_AND_FADE,
+                ) {
+                    RewindEmptyStateCard(
+                        title = stringResource(slide.level.title),
+                        subtitle = stringResource(slide.level.goal),
+                        accent = accents.primary,
+                        iconRes = R.drawable.album,
+                    )
+                }
+            } else {
+                AnimatedContent(
+                    isVisible = isContentVisible,
+                    delay = 200,
+                    animationType = AnimationType.SPRING_SCALE_IN,
+                ) {
+                    RewindArtworkFrame(
+                        model = slide.albumArtUri.toString().toThumbnail(1200),
+                        contentDescription = slide.albumTitle,
+                        accent = accents.primary,
+                        placeholderIconRes = R.drawable.album,
+                        sizeFraction = 0.64f,
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 320) {
-                Text(
-                    text = slide.albumTitle,
-                    fontFamily = AtelierType.display.fontFamily,
-                    color = RewindTextPrimary,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.5).sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                AnimatedContent(isVisible = isContentVisible, delay = 320) {
+                    Text(
+                        text = slide.albumTitle,
+                        fontFamily = AtelierType.display.fontFamily,
+                        color = RewindTextPrimary,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(4.dp))
+                if (slide.artistName.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 400) {
-                Text(
-                    text = slide.artistName,
-                    style = AtelierType.section.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = RewindTextSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                    AnimatedContent(isVisible = isContentVisible, delay = 400) {
+                        Text(
+                            text = slide.artistName,
+                            style = AtelierType.section.copy(
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = RewindTextSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
 
-            Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-            AnimatedContent(
-                isVisible = isContentVisible,
-                delay = 520,
-                animationType = AnimationType.SLIDE_AND_FADE,
-            ) {
-                RewindAchievementCard(
-                    levelTitle = stringResource(slide.level.title),
-                    goalText = stringResource(slide.level.goal, slide.minutesListened),
-                    description = stringResource(slide.level.description),
-                    accent = accents.primary,
-                )
+                AnimatedContent(
+                    isVisible = isContentVisible,
+                    delay = 520,
+                    animationType = AnimationType.SLIDE_AND_FADE,
+                ) {
+                    RewindAchievementCard(
+                        levelTitle = stringResource(slide.level.title),
+                        goalText = singularizeIfOne(
+                            stringResource(slide.level.goal, slide.minutesListened),
+                            slide.minutesListened,
+                        ),
+                        description = stringResource(slide.level.description),
+                        accent = accents.primary,
+                    )
+                }
             }
         }
     }

@@ -38,9 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.extensions.listenerlevel.AnnualListenerLevel
+import it.fast4x.riplay.extensions.listenerlevel.ListenerBadge
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
+import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
 import it.fast4x.riplay.extensions.rewind.ui.RewindGlassCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
@@ -108,21 +110,30 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
             ) {
                 Box(
                     modifier = Modifier
-                        .size(116.dp)
+                        .size(124.dp)
                         .drawBehind {
                             drawCircle(
                                 brush = Brush.radialGradient(
-                                    listOf(accents.primary.copy(alpha = 0.42f), Color.Transparent)
+                                    listOf(
+                                        level.colors.firstOrNull()?.copy(alpha = 0.45f)
+                                            ?: accents.primary.copy(alpha = 0.42f),
+                                        Color.Transparent,
+                                    )
                                 ),
                                 radius = size.maxDimension * 0.72f,
                             )
-                        }
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(1.5.dp, accents.primary.copy(alpha = 0.55f), CircleShape),
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    level.badge
+                    ListenerBadge(
+                        size = 96,
+                        icon = level.icon,
+                        color = Color.White,
+                        borderBrush = Brush.linearGradient(level.colors),
+                        borderWidth = 5,
+                        shadowElevation = 16,
+                        shape = CircleShape,
+                    )
                 }
             }
 
@@ -151,7 +162,10 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = stringResource(R.string.rw_minutes, slide.minutesListened.toString()),
+                            text = singularizeIfOne(
+                                stringResource(R.string.rw_minutes, slide.minutesListened.toString()),
+                                slide.minutesListened,
+                            ),
                             style = AtelierType.cardTitle.copy(fontWeight = FontWeight.SemiBold),
                             color = RewindTextPrimary,
                             textAlign = TextAlign.Center,
