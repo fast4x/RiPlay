@@ -49,6 +49,7 @@ import it.fast4x.riplay.server.installAndroidMusicAssistantBridge
 import it.fast4x.riplay.server.installAndroidRelayServer
 import it.fast4x.riplay.services.playback.PlayerService
 import it.fast4x.riplay.extensions.scheduled.workers.YouTubeSyncWorker
+import it.fast4x.riplay.extensions.songmetadata.recoverMissingSongMetadata
 import it.fast4x.riplay.utils.CustomHttpClient
 import it.fast4x.riplay.utils.InitializeEnvironment
 import it.fast4x.riplay.utils.YouTubeSyncQueue
@@ -59,6 +60,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -311,6 +313,18 @@ class MainApplication : Application(), ImageLoaderFactory {
             networkConnectivity.collect { connectivity ->
                 if (connectivity is NetworkConnectivity.Connected) {
                     YouTubeSyncQueue.processAsync()
+                    // Recupero automatico dei metadati mancanti (artista, durata,
+                    // copertina): parte all'avvio se la rete e' gia' disponibile e
+                    // viene ritentato quando la connessione torna.
+                    appScopeIO.launch {
+                        try {
+                            recoverMissingSongMetadata()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            Timber.e(e, "MainApplication: recupero metadati canzoni fallito")
+                        }
+                    }
                 }
             }
         }

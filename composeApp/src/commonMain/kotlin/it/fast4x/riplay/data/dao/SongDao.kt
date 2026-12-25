@@ -139,6 +139,59 @@ interface SongDao {
     @Query("SELECT COUNT(*) FROM Song WHERE isPodcast = 0")
     suspend fun countSongs(): Int
 
+    /**
+     * Brani online a cui manca almeno un dato di base (artista, durata, copertina o titolo).
+     *
+     * Sono esclusi i brani locali/WebDAV e i podcast: per questi un lookup online non
+     * avrebbe senso. Il filtro su lunghezza 11 esclude anche gli id esterni
+     * (Spotify/Deezer), che non sono videoId YouTube. L'ordine mette davanti i brani
+     * a cui manca l'artista, poi quelli
+     * senza durata e infine quelli senza sola copertina; a parità di priorita' vengono
+     * preferiti i brani piu' ascoltati.
+     */
+    @Query("""
+        SELECT * FROM Song
+        WHERE isPodcast = 0
+          AND LENGTH(id) = 11
+          AND id NOT LIKE 'local:%'
+          AND id NOT LIKE 'webdav:%'
+          AND (
+              artistsText IS NULL OR TRIM(artistsText) = ''
+              OR durationText IS NULL OR TRIM(durationText) = '' OR TRIM(durationText) = '0:00'
+              OR thumbnailUrl IS NULL OR TRIM(thumbnailUrl) = ''
+          )
+        ORDER BY
+          CASE
+              WHEN artistsText IS NULL OR TRIM(artistsText) = '' THEN 0
+              WHEN durationText IS NULL OR TRIM(durationText) = '' OR TRIM(durationText) = '0:00' THEN 1
+              ELSE 2
+          END,
+          totalPlayTimeMs DESC,
+          ROWID ASC
+        LIMIT :limit
+    """)
+    suspend fun getSongsWithIncompleteMetadata(limit: Int): List<Song>
+
+    /**
+     * Aggiorna in-place i soli campi recuperati dal match online, senza cambiare
+     * l'id del brano (quindi playlist, like e statistiche restano collegati).
+     */
+    @Query("""
+        UPDATE Song
+        SET title = :title,
+            artistsText = :artistsText,
+            durationText = :durationText,
+            thumbnailUrl = :thumbnailUrl
+        WHERE id = :id
+    """)
+    suspend fun updateRecoveredSongMetadata(
+        id: String,
+        title: String,
+        artistsText: String?,
+        durationText: String?,
+        thumbnailUrl: String?
+    ): Int
+
     @Query("""
     SELECT * FROM Song
     WHERE albumId = :albumId
