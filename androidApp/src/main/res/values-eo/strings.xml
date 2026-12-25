@@ -79,6 +79,7 @@
     <string name="stats_preferred_quality">Preferred quality</string>
     <string name="stats_audio">Audio</string>
     <string name="stats_location">Location</string>
+    <string name="stats_vault_file">Vault file</string>
     <string name="stats_channel_mono">Mono</string>
     <string name="stats_channel_stereo">Stereo</string>
     <string name="stats_channel_format">%1$d ch</string>
@@ -283,6 +284,7 @@
     <string name="custom_cache_size">Propra kaŝmemora grandeco</string>
     <string name="listen_on">Aŭskulti ĉe</string>
     <string name="error_local_music_not_found">Loka muzikdosiero ne trovita</string>
+    <string name="error_music_vault_file_not_playable">Cannot play the MusicVault file: %1$s</string>
     <string name="bodied_bar">Korpa Breto</string>
     <string name="pin_bar">Pingla Breto</string>
     <string name="rectangular">Rektangula</string>

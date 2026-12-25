@@ -80,6 +80,7 @@
     <string name="stats_preferred_quality">Предпочитаемое качество</string>
     <string name="stats_audio">Аудио</string>
     <string name="stats_location">Расположение</string>
+    <string name="stats_vault_file">Vault file</string>
     <string name="stats_channel_mono">Моно</string>
     <string name="stats_channel_stereo">Стерео</string>
     <string name="stats_channel_format">%1$d кан.</string>
@@ -284,6 +285,7 @@
     <string name="custom_cache_size">Пользовательский размер кэша</string>
     <string name="listen_on">Слушать в</string>
     <string name="error_local_music_not_found">Локальный музыкальный файл не найден</string>
+    <string name="error_music_vault_file_not_playable">Cannot play the MusicVault file: %1$s</string>
     <string name="bodied_bar">Широкий таймлайн</string>
     <string name="pin_bar">Совмещенный таймлайн (широкий и по умолчанию)</string>
     <string name="rectangular">Прямоугольник</string>
