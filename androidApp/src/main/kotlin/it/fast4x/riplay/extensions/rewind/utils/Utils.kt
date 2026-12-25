@@ -144,7 +144,7 @@ fun rewindYearBrush(year: Int): Brush {
     )
 }
 
-private val rewindPalettes = listOf(
+internal val rewindPalettes = listOf(
     Color(0xFFF2A65A) to Color(0xFFE05D78),
     Color(0xFF2EE6A6) to Color(0xFF3A86FF),
     Color(0xFFFF7A59) to Color(0xFFB465DA),
