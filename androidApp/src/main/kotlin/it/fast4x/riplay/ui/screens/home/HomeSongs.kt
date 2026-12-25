@@ -678,12 +678,23 @@ fun HomeSongs(
     val searchLabel = stringResource(R.string.search)
     val viewTypeLabel = stringResource(R.string.viewType)
     val backButtonFolder = Folder(name = "..", note = stringResource(R.string.back))
+    val shuffleLabel = stringResource(R.string.shuffle_play)
     val headerSecondaryActions = listOfNotNull(
         HeaderAction(
             icon = R.drawable.search_circle,
             label = searchLabel,
             active = searching,
             onClick = { searching = !searching }
+        ),
+        HeaderAction(
+            icon = R.drawable.play_shuffle,
+            label = shuffleLabel,
+            active = playableItems.isNotEmpty(),
+            onClick = {
+                val itemsLimited = if (playableItems.size > maxSongsInQueue.number) playableItems.shuffled().take(maxSongsInQueue.number.toInt()) else playableItems
+                binder?.stopRadio()
+                binder?.hybridPlayer?.forcePlayFromBeginning(itemsLimited.shuffled().map(SongEntity::asMediaItem))
+            }
         ),
         if (originFilter == SongsOriginFilter.OnDevice && showOnDevicePlaylist) {
             HeaderAction(
