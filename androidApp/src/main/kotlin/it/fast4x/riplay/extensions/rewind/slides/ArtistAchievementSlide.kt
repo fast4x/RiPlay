@@ -63,8 +63,6 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
-        isActive = isPageActive,
-        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
@@ -73,7 +71,7 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 60,
+                delay = 80,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -83,11 +81,11 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
                 )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 180,
+                delay = 200,
                 animationType = AnimationType.SPRING_SCALE_IN,
             ) {
                 RewindArtworkFrame(
@@ -96,31 +94,31 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
                     accent = accents.primary,
                     shape = CircleShape,
                     placeholderIconRes = R.drawable.artist,
-                    sizeFraction = 0.58f,
+                    sizeFraction = 0.60f,
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 280) {
+            AnimatedContent(isVisible = isContentVisible, delay = 320) {
                 Text(
                     text = slide.artistName,
                     fontFamily = AtelierType.display.fontFamily,
                     color = RewindTextPrimary,
                     fontSize = 30.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.8).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.6).sp,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 420,
+                delay = 480,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
                 RewindAchievementCard(
@@ -131,8 +129,6 @@ fun ArtistAchievementSlide(slide: RewindSlide.ArtistAchievement, isPageActive: B
                     ),
                     description = stringResource(slide.level.description),
                     accent = accents.primary,
-                    minutesValue = slide.minutesListened,
-                    isVisible = isContentVisible,
                 )
             }
         }

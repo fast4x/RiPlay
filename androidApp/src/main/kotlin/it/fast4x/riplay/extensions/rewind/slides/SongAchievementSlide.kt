@@ -63,8 +63,6 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
-        isActive = isPageActive,
-        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
@@ -73,7 +71,7 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 60,
+                delay = 80,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -83,11 +81,11 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                 )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 180,
+                delay = 200,
                 animationType = AnimationType.SPRING_SCALE_IN,
             ) {
                 RewindArtworkFrame(
@@ -95,20 +93,20 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                     contentDescription = slide.songTitle,
                     accent = accents.primary,
                     placeholderIconRes = R.drawable.musical_notes,
-                    sizeFraction = 0.62f,
+                    sizeFraction = 0.64f,
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 280) {
+            AnimatedContent(isVisible = isContentVisible, delay = 320) {
                 Text(
                     text = slide.songTitle,
                     fontFamily = AtelierType.display.fontFamily,
                     color = RewindTextPrimary,
                     fontSize = 26.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.6).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.5).sp,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -117,11 +115,11 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            AnimatedContent(isVisible = isContentVisible, delay = 360) {
+            AnimatedContent(isVisible = isContentVisible, delay = 400) {
                 Text(
                     text = slide.artistName,
                     style = AtelierType.section.copy(
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                     ),
                     color = RewindTextSecondary,
@@ -131,11 +129,11 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 460,
+                delay = 520,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
                 RewindAchievementCard(
@@ -146,8 +144,6 @@ fun SongAchievementSlide(slide: RewindSlide.SongAchievement, isPageActive: Boole
                     ),
                     description = stringResource(slide.level.description),
                     accent = accents.primary,
-                    minutesValue = slide.minutesListened,
-                    isVisible = isContentVisible,
                 )
             }
         }

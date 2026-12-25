@@ -30,7 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +42,8 @@ import it.fast4x.riplay.extensions.listenerlevel.ListenerBadge
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
-import it.fast4x.riplay.extensions.rewind.ui.RewindFocusedStat
+import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
+import it.fast4x.riplay.extensions.rewind.ui.RewindGlassCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideContent
@@ -75,31 +76,22 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
     val targetProgress = remember(minutes) { AnnualListenerLevel.getProgressInLevel(minutes) }
     val animatedProgress by animateFloatAsState(
         targetValue = if (isContentVisible) targetProgress else 0f,
-        animationSpec = tween(durationMillis = 850, delayMillis = 320, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 800, delayMillis = 300, easing = FastOutSlowInEasing),
         label = "annualLevelProgress",
     )
-
-    val titleBrush = remember(accents) {
-        Brush.verticalGradient(
-            colors = listOf(Color.White, Color(0xFFF3F4F6), accents.primary.copy(alpha = 0.88f))
-        )
-    }
 
     RewindSlideBackdrop(
         accent = accents.primary,
         secondary = accents.secondary,
         year = slide.year,
-        isActive = isPageActive,
-        animated = true,
     ) {
         RewindSlideContent(
             scrollable = true,
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 60,
+                delay = 80,
                 animationType = AnimationType.SCALE_AND_FADE,
             ) {
                 RewindPillBadge(
@@ -113,12 +105,12 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 160,
+                delay = 200,
                 animationType = AnimationType.SPRING_SCALE_IN,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(120.dp)
+                        .size(124.dp)
                         .drawBehind {
                             drawCircle(
                                 brush = Brush.radialGradient(
@@ -134,119 +126,91 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
                     contentAlignment = Alignment.Center,
                 ) {
                     ListenerBadge(
-                        size = 92,
+                        size = 96,
                         icon = level.icon,
                         color = Color.White,
                         borderBrush = Brush.linearGradient(level.colors),
-                        borderWidth = 4,
+                        borderWidth = 5,
                         shadowElevation = 16,
                         shape = CircleShape,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 260,
+                delay = 320,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
-                Text(
-                    text = level.levelName,
-                    style = TextStyle(
-                        fontFamily = AtelierType.display.fontFamily,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-0.8).sp,
-                        brush = titleBrush,
-                    ),
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Open, focused tabular minutes hero readout
-            AnimatedContent(
-                isVisible = isContentVisible,
-                delay = 340,
-                animationType = AnimationType.SPRING_SCALE_IN,
-            ) {
-                RewindFocusedStat(
-                    valueText = slide.minutesListened.toString(),
-                    unit = "MIN",
-                    numericValue = slide.minutesListened,
-                    accent = accents.primary,
-                    secondary = accents.secondary,
-                    isVisible = isContentVisible,
-                    valueFontSize = 62.sp,
-                    unitFontSize = 11.5.sp,
-                    countUpDelayMillis = 280,
-                    showAnchorRule = false,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            AnimatedContent(
-                isVisible = isContentVisible,
-                delay = 420,
-                animationType = AnimationType.SLIDE_AND_FADE,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                RewindGlassCard(
+                    accentBorder = accents.primary,
+                    contentPadding = 20.dp,
                 ) {
-                    Text(
-                        text = level.levelDescription,
-                        style = AtelierType.body.copy(
-                            fontSize = 13.5.sp,
-                            lineHeight = 20.sp,
-                        ),
-                        color = RewindTextSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    // Sleek full-width progress bar directly on the canvas
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.12f))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Text(
+                            text = level.levelName,
+                            fontFamily = AtelierType.display.fontFamily,
+                            color = accents.primary,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = singularizeIfOne(
+                                stringResource(R.string.rw_minutes, slide.minutesListened.toString()),
+                                slide.minutesListened,
+                            ),
+                            style = AtelierType.cardTitle.copy(fontWeight = FontWeight.SemiBold),
+                            color = RewindTextPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = level.levelDescription,
+                            style = AtelierType.body.copy(lineHeight = 20.sp),
+                            color = RewindTextSecondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        // Progress within current tier
                         Box(
                             modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
+                                .fillMaxWidth()
+                                .height(6.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(accents.primary, accents.secondary)
+                                .background(Color.White.copy(alpha = 0.12f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(accents.primary, accents.secondary)
+                                        )
                                     )
-                                )
-                        )
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Minimal open tier ladder highlighting the earned tier
+            // Compact visual tier ladder highlighting the earned tier
             AnimatedContent(
                 isVisible = isContentVisible,
-                delay = 520,
+                delay = 460,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                RewindGlassCard(contentPadding = 12.dp) {
                     AnnualListenerLevel.entries.forEach { entry ->
                         val isEarned = entry == level
                         val isUnlocked = entry.ordinal <= level.ordinal
@@ -256,35 +220,34 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
                                 .fillMaxWidth()
                                 .clip(rowShape)
                                 .background(
-                                    if (isEarned) accents.primary.copy(alpha = 0.14f)
+                                    if (isEarned) accents.primary.copy(alpha = 0.16f)
                                     else Color.Transparent
                                 )
                                 .border(
                                     width = if (isEarned) 1.dp else 0.dp,
-                                    color = if (isEarned) accents.primary.copy(alpha = 0.36f)
+                                    color = if (isEarned) accents.primary.copy(alpha = 0.40f)
                                     else Color.Transparent,
                                     shape = rowShape,
                                 )
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
+                                    .size(8.dp)
                                     .clip(CircleShape)
                                     .background(
                                         when {
                                             isEarned -> accents.primary
-                                            isUnlocked -> Color.White.copy(alpha = 0.50f)
-                                            else -> Color.White.copy(alpha = 0.14f)
+                                            isUnlocked -> Color.White.copy(alpha = 0.55f)
+                                            else -> Color.White.copy(alpha = 0.16f)
                                         }
                                     )
                             )
                             Text(
                                 text = entry.levelName,
                                 style = AtelierType.label.copy(
-                                    fontSize = 12.5.sp,
                                     fontWeight = if (isEarned) FontWeight.Bold else FontWeight.Medium,
                                 ),
                                 color = when {
@@ -298,14 +261,9 @@ fun AnnualListenerSlide(slide: RewindSlide.AnnualListener, isPageActive: Boolean
                             )
                             if (isEarned) {
                                 Text(
-                                    text = slide.year.toString(),
-                                    style = TextStyle(
-                                        fontFamily = AtelierType.display.fontFamily,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum",
-                                        color = accents.primary,
-                                    ),
+                                    text = "${slide.year}",
+                                    style = AtelierType.caption.copy(fontWeight = FontWeight.Bold),
+                                    color = accents.primary,
                                 )
                             }
                         }
