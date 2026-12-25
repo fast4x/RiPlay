@@ -408,7 +408,7 @@
     <string name="add_folder">Add folder</string>
     <string name="this_folder_already_exists">This folder already exists</string>
     <string name="are_you_sure_you_want_to_remove_this_folder_from_the_blacklist">Are you sure you want to remove this folder from the blacklist?</string>
-    <string name="player_appearance">Appearance</string>
+    <string name="player_appearance">Player Appearance</string>
     <string name="player_action_bar">Player action bar</string>
     <string name="tab_data">Data</string>
     <string name="tab_network">Local network</string>
@@ -416,9 +416,9 @@
     <string name="song_cache_max_size">Song cache max size</string>
     <string name="save_to_backup">Save to backup</string>
     <string name="restore_from_backup">Restore from backup</string>
-    <string name="tab_miscellaneous">Miscellaneous</string>
-    <string name="swipe_to_action">Swipe to action</string>
-    <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Activate the action menu by swiping the song left or right</string>
+    <string name="tab_miscellaneous">Misc</string>
+    <string name="swipe_to_action">Swipe for action</string>
+    <string name="activate_the_action_menu_by_swiping_the_song_left_or_right">Perform actions by swiping left or right on a song within vertical list of songs</string>
     <string name="smart_recommendations">Smart recommendations</string>
     <string name="smart_recommendations_number">Number of smart recommendations</string>
     <string name="smart_recommendations_number_info">Maximum number of items returned by smart recommendation sections.</string>
@@ -628,7 +628,7 @@
     <string name="cache_location_system">System</string>
     <string name="info_cannot_rename_a_monthly_or_piped_playlist">Cannot rename a monthly, online, liked or piped playlist</string>
     <string name="debug">Debug</string>
-    <string name="enable_log_debug">Enable log debug</string>
+    <string name="enable_log_debug">Enable debug logs</string>
     <string name="if_enabled_create_a_log_file_to_highlight_errors">If enabled, create a log file to highlight errors</string>
     <string name="copy_log_to_clipboard">Copy log to clipboard</string>
     <string name="piped_account">PIPED</string>
@@ -1236,10 +1236,12 @@
     <string name="rw_the_music_you_love_is_a_piece_of_you_sharing_it_is_the_best_way_to_connect_with_others">The music you love is a piece of you. Sharing it is the best way to connect with others.</string>
     <string name="rw_keep_listening_keep_sharing_keep_loving_never_hate_anyone">Keep listening, keep sharing, keep loving, never hate anyone.</string>
     <string name="your_in_music">Your %1$d in music</string>
+    <string name="rw_your_year_in_music">Your year in music</string>
     <string name="rw_your_listening_your_discoveries_your_obsessions_get_ready_to_relive_your_most_unforgettable_musical_moments">Your listening!\nYour discoveries!\nYour obsessions!\nGet ready to relive your most unforgettable musical moments.</string>
     <string name="rw_remember_your_privacy_is_respected_all_data_used_is_only_in_your_device_and_managed_by_you">Remember, your privacy is respected!\nAll data used is only in your device and managed by you.</string>
     <string name="rw_swipe_to_get_started">Swipe to get started</string>
     <string name="rw_swipe_to_continue">Swipe to continue</string>
+    <string name="rw_swipe_back">Swipe back</string>
     <string name="enable_autostart">Enable AutoStart</string>
     <string name="to_ensure_that_the_app_is_working_properly_in_the_background_e_g_for_notifications_or_music_playback_you_must_enable_autostart_do_you_want_to_open_the_settings_to_activate_it">To ensure that the app is working properly in the background (e.g. for notifications or music playback), you must enable autostart. Do you want to open the settings to activate it?</string>
     <string name="open_settings_now">Open Settings Now</string>
