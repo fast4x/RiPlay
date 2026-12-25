@@ -6,12 +6,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,7 +130,45 @@ fun RewindScreen(year: Int? = null) {
 
     AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
         if (!state.isLoading) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        // Edge taps are observed on the ancestor of the pager without consuming
+                        // the gesture, so HorizontalPager keeps receiving every drag.
+                        if (pages.size > 1) {
+                            Modifier.pointerInput(pages.size) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val up = waitForUpOrCancellation()
+                                    if (up == null || up.isConsumed || down.isConsumed) {
+                                        return@awaitEachGesture
+                                    }
+
+                                    val width = size.width.toFloat()
+                                    val edgeWidth = width * 0.28f
+                                    when {
+                                        down.position.x <= edgeWidth -> {
+                                            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                                            if (prev != pagerState.currentPage) {
+                                                scope.launch { pagerState.animateScrollToPage(prev) }
+                                            }
+                                        }
+                                        down.position.x >= width - edgeWidth -> {
+                                            val next = (pagerState.currentPage + 1)
+                                                .coerceAtMost(pages.lastIndex)
+                                            if (next != pagerState.currentPage) {
+                                                scope.launch { pagerState.animateScrollToPage(next) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
                 HorizontalPager(
                     userScrollEnabled = !autoSwipe,
                     state = pagerState,
@@ -147,47 +186,6 @@ fun RewindScreen(year: Int? = null) {
                         DynamicRewindSlide(
                             slide = slide,
                             isPageActive = isPageActive
-                        )
-                    }
-                }
-
-                // Story-style left/right edge tap zones (keeps center clear for scrolling
-                // and avoids overlapping the top progress bar or bottom controls).
-                if (pages.size > 1) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .statusBarsPadding()
-                            .navigationBarsPadding()
-                            .padding(top = 44.dp, bottom = 64.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .weight(0.28f)
-                                .pointerInput(pages.size) {
-                                    detectTapGestures {
-                                        val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
-                                        if (prev != pagerState.currentPage) {
-                                            scope.launch { pagerState.animateScrollToPage(prev) }
-                                        }
-                                    }
-                                }
-                        )
-                        Spacer(modifier = Modifier.weight(0.44f))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .weight(0.28f)
-                                .pointerInput(pages.size) {
-                                    detectTapGestures {
-                                        val next = (pagerState.currentPage + 1)
-                                            .coerceAtMost(pages.lastIndex)
-                                        if (next != pagerState.currentPage) {
-                                            scope.launch { pagerState.animateScrollToPage(next) }
-                                        }
-                                    }
-                                }
                         )
                     }
                 }
