@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,12 +82,17 @@ data class RewindAccent(val primary: Color, val secondary: Color)
 /** Same deterministic palette used by the rewind year cards and the slide backgrounds. */
 fun rewindAccentForYear(year: Int): RewindAccent {
     val palette = rewindPalettes[Math.floorMod(year, rewindPalettes.size)]
-    return RewindAccent(primary = palette.first, secondary = palette.second)
+    // Text accented with the raw palette can disappear into the tinted gradients.
+    // Lift the accent tones used by the slides so every label stays readable.
+    return RewindAccent(
+        primary = lerp(palette.first, Color.White, 0.08f),
+        secondary = lerp(palette.second, Color.White, 0.28f),
+    )
 }
 
-val RewindTextPrimary = Color(0xFFF3F4F6)
-val RewindTextSecondary = Color(0xFFA1A8B3)
-val RewindTextMuted = Color(0xFF808893)
+val RewindTextPrimary = Color(0xFFF7F8FA)
+val RewindTextSecondary = Color(0xFFD0D7E3)
+val RewindTextMuted = Color(0xFFAAB4C5)
 
 private data class RewindStarPosition(
     val x: Float,
@@ -184,6 +190,10 @@ fun RewindSlideBackdrop(
                     radius = size.maxDimension * 0.66f,
                     center = bottomGlow,
                 )
+
+                // Keep the colourful gradient but darken it like the V3 design so
+                // accent and neutral labels keep enough contrast against the backdrop.
+                drawRect(color = Color(0xFF05070B).copy(alpha = 0.62f))
 
                 // Subtle orbit arcs and a deterministic star field, like the V3 redesign.
                 val orbitCenter = Offset(size.width * 0.5f, size.height * 0.42f)
