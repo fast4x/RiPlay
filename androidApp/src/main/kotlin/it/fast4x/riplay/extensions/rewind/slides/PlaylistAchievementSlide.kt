@@ -38,22 +38,18 @@ import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
-import it.fast4x.riplay.extensions.rewind.data.PlaylistLevel
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
-import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
 import it.fast4x.riplay.extensions.rewind.ui.RewindAchievementCard
-import it.fast4x.riplay.extensions.rewind.ui.RewindEmptyStateCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
-import it.fast4x.riplay.extensions.rewind.ui.RewindPlaylistThumbnail
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideContent
 import it.fast4x.riplay.extensions.rewind.ui.RewindTextPrimary
-import it.fast4x.riplay.extensions.rewind.ui.RewindTextSecondary
 import it.fast4x.riplay.extensions.rewind.ui.rewindAccentForYear
 import it.fast4x.riplay.extensions.rewind.utils.rewindPauseMedia
 import it.fast4x.riplay.extensions.rewind.utils.rewindPlayMedia
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 import it.fast4x.riplay.ui.components.atelier.atelierShapes
+import it.fast4x.riplay.ui.components.themed.Playlist
 import it.fast4x.riplay.ui.styling.px
 import kotlinx.coroutines.delay
 
@@ -76,7 +72,6 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
 
     val accents = remember(slide.year) { rewindAccentForYear(slide.year + 3) }
     val frameShape = RoundedCornerShape(atelierShapes().hero)
-    val hasPlaylist = slide.playlistName.isNotBlank() && slide.level != PlaylistLevel.UNDEFINED
 
     RewindSlideBackdrop(
         accent = accents.primary,
@@ -102,112 +97,91 @@ fun PlaylistAchievementSlide(slide: RewindSlide.PlaylistAchievement, isPageActiv
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            if (!hasPlaylist) {
-                AnimatedContent(
-                    isVisible = isContentVisible,
-                    delay = 220,
-                    animationType = AnimationType.SLIDE_AND_FADE,
-                ) {
-                    RewindEmptyStateCard(
-                        title = stringResource(slide.level.title),
-                        subtitle = stringResource(slide.level.goal),
-                        accent = accents.primary,
-                        iconRes = R.drawable.playlist,
-                    )
-                }
-            } else {
-                AnimatedContent(
-                    isVisible = isContentVisible,
-                    delay = 200,
-                    animationType = AnimationType.SPRING_SCALE_IN,
-                ) {
+            AnimatedContent(
+                isVisible = isContentVisible,
+                delay = 200,
+                animationType = AnimationType.SPRING_SCALE_IN,
+            ) {
+                if (slide.playlist != null) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.60f)
-                            .aspectRatio(1f)
                             .drawBehind {
                                 drawCircle(
                                     brush = Brush.radialGradient(
-                                        listOf(accents.primary.copy(alpha = 0.38f), Color.Transparent)
+                                        listOf(accents.primary.copy(alpha = 0.36f), Color.Transparent)
                                     ),
                                     radius = size.maxDimension * 0.72f,
                                 )
                             }
+                    ) {
+                        Playlist(
+                            playlist = slide.playlist.toPlaylistPreview(slide.songCount),
+                            thumbnailSizeDp = 220.dp,
+                            thumbnailSizePx = 220.dp.px,
+                            alternative = true,
+                            showName = false,
+                            modifier = Modifier,
+                            disableScrollingText = false,
+                            thumbnailUrl = null
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.56f)
+                            .aspectRatio(1f)
+                            .drawBehind {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        listOf(accents.primary.copy(alpha = 0.36f), Color.Transparent)
+                                    ),
+                                    radius = size.maxDimension * 0.75f,
+                                )
+                            }
                             .clip(frameShape)
                             .background(Color.White.copy(alpha = 0.08f))
-                            .border(1.dp, Color.White.copy(alpha = 0.18f), frameShape),
+                            .border(1.dp, accents.primary.copy(alpha = 0.35f), frameShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (slide.playlist != null) {
-                            RewindPlaylistThumbnail(
-                                playlist = slide.playlist,
-                                thumbnailSizePx = 300.dp.px,
-                                accent = accents.primary,
-                                iconSize = 72.dp,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(id = R.drawable.playlist),
-                                contentDescription = "Playlist Icon",
-                                modifier = Modifier.size(72.dp),
-                                tint = accents.primary,
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                AnimatedContent(isVisible = isContentVisible, delay = 320) {
-                    Text(
-                        text = cleanPrefix(slide.playlistName),
-                        fontFamily = AtelierType.display.fontFamily,
-                        color = RewindTextPrimary,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (slide.songCount > 0) {
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    AnimatedContent(isVisible = isContentVisible, delay = 400) {
-                        Text(
-                            text = singularizeIfOne(
-                                stringResource(R.string.rw_songs, slide.songCount.toString()),
-                                slide.songCount.toLong(),
-                            ),
-                            style = AtelierType.section.copy(
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            color = RewindTextSecondary,
-                            textAlign = TextAlign.Center,
+                        Icon(
+                            painter = painterResource(id = R.drawable.playlist),
+                            contentDescription = "Playlist Icon",
+                            modifier = Modifier.size(80.dp),
+                            tint = accents.primary,
                         )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-                AnimatedContent(
-                    isVisible = isContentVisible,
-                    delay = 520,
-                    animationType = AnimationType.SLIDE_AND_FADE,
-                ) {
-                    RewindAchievementCard(
-                        levelTitle = stringResource(slide.level.title),
-                        goalText = singularizeIfOne(
-                            stringResource(slide.level.goal, slide.totalMinutes),
-                            slide.totalMinutes,
-                        ),
-                        description = stringResource(slide.level.description),
-                        accent = accents.primary,
-                    )
-                }
+            AnimatedContent(isVisible = isContentVisible, delay = 320) {
+                Text(
+                    text = cleanPrefix(slide.playlistName),
+                    fontFamily = AtelierType.display.fontFamily,
+                    color = RewindTextPrimary,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.5).sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            AnimatedContent(
+                isVisible = isContentVisible,
+                delay = 480,
+                animationType = AnimationType.SLIDE_AND_FADE,
+            ) {
+                RewindAchievementCard(
+                    levelTitle = stringResource(slide.level.title),
+                    goalText = stringResource(slide.level.goal, slide.totalMinutes),
+                    description = stringResource(slide.level.description),
+                    accent = accents.primary,
+                )
             }
         }
     }

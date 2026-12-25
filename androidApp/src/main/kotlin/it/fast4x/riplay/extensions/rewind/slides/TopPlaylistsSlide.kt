@@ -28,19 +28,14 @@ import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.extensions.rewind.data.AnimatedContent
 import it.fast4x.riplay.extensions.rewind.data.AnimationType
 import it.fast4x.riplay.extensions.rewind.data.RewindSlide
-import it.fast4x.riplay.extensions.rewind.data.singularizeIfOne
-import it.fast4x.riplay.extensions.rewind.ui.RewindEmptyStateCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindGlassCard
 import it.fast4x.riplay.extensions.rewind.ui.RewindPillBadge
-import it.fast4x.riplay.extensions.rewind.ui.RewindPlaylistThumbnail
 import it.fast4x.riplay.extensions.rewind.ui.RewindRankedRow
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideBackdrop
 import it.fast4x.riplay.extensions.rewind.ui.RewindSlideContent
 import it.fast4x.riplay.extensions.rewind.ui.RewindTextPrimary
 import it.fast4x.riplay.extensions.rewind.ui.rewindAccentForYear
 import it.fast4x.riplay.ui.components.atelier.AtelierType
-import it.fast4x.riplay.ui.styling.Dimensions
-import it.fast4x.riplay.ui.styling.px
 import kotlinx.coroutines.delay
 
 @Composable
@@ -59,7 +54,6 @@ fun TopPlaylistsSlide(slide: RewindSlide.TopPlaylists, isPageActive: Boolean = f
     val accents = remember(slide.year) { rewindAccentForYear(slide.year + 3) }
     val validPlaylists = remember(slide.playlists) { slide.playlists.filterNotNull() }
     val maxMinutes = remember(validPlaylists) { validPlaylists.maxOfOrNull { it.minutes } ?: 1L }
-    val thumbPx = Dimensions.thumbnails.song.px
 
     RewindSlideBackdrop(
         accent = accents.primary,
@@ -107,53 +101,32 @@ fun TopPlaylistsSlide(slide: RewindSlide.TopPlaylists, isPageActive: Boolean = f
                 delay = 320,
                 animationType = AnimationType.SLIDE_AND_FADE,
             ) {
-                if (validPlaylists.isEmpty()) {
-                    RewindEmptyStateCard(
-                        title = stringResource(R.string.rw_playlistlevel_undefined_title_oops),
-                        subtitle = stringResource(
-                            R.string.rw_playlistlevel_undefined_goal_it_seems_like_you_haven_t_listened_to_any_playlists
-                        ),
-                        accent = accents.primary,
-                        iconRes = R.drawable.playlist,
-                    )
-                } else {
-                    RewindGlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = 16.dp,
+                RewindGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 16.dp,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState()),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            validPlaylists.forEachIndexed { index, entry ->
-                                RewindRankedRow(
-                                    rank = index + 1,
-                                    title = cleanPrefix(entry.playlist.name),
-                                    subtitle = singularizeIfOne(
-                                        stringResource(R.string.rw_songs, entry.songs.toString()),
-                                        entry.songs.toLong(),
-                                    ),
-                                    minutes = entry.minutes,
-                                    maxMinutes = maxMinutes,
-                                    thumbnailModel = null,
-                                    accent = accents.primary,
-                                    placeholderIconRes = R.drawable.playlist,
-                                    customThumbnail = {
-                                        RewindPlaylistThumbnail(
-                                            playlist = entry.playlist,
-                                            thumbnailSizePx = thumbPx,
-                                            accent = accents.primary,
-                                        )
-                                    },
+                        validPlaylists.forEachIndexed { index, entry ->
+                            RewindRankedRow(
+                                rank = index + 1,
+                                title = cleanPrefix(entry.playlist.name),
+                                subtitle = stringResource(R.string.rw_songs, entry.songs.toString()),
+                                minutes = entry.minutes,
+                                maxMinutes = maxMinutes,
+                                thumbnailModel = null,
+                                accent = accents.primary,
+                                placeholderIconRes = R.drawable.playlist,
+                            )
+                            if (index < validPlaylists.lastIndex) {
+                                HorizontalDivider(
+                                    color = Color.White.copy(alpha = 0.08f),
+                                    thickness = 0.5.dp,
                                 )
-                                if (index < validPlaylists.lastIndex) {
-                                    HorizontalDivider(
-                                        color = Color.White.copy(alpha = 0.08f),
-                                        thickness = 0.5.dp,
-                                    )
-                                }
                             }
                         }
                     }

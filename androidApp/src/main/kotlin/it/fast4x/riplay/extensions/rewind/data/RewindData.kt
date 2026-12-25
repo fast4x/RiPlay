@@ -352,28 +352,25 @@ fun buildRewindState(state: RewindUiState): RewindState {
             minutesListened = state.favoriteAlbum?.minutes ?: 0,
             song = state.favoriteAlbum?.songPreview
         ),
-        playlist = run {
-            val topPlaylist = state.topPlaylists.firstOrNull()
-            RewindSlide.PlaylistAchievement(
-                title = stringResource(R.string.rw_your_favorite_playlist, y),
-                year = y,
-                playlist = topPlaylist?.playlist,
-                playlistName = state.favoritePlaylist?.title ?: "",
-                songCount = topPlaylist?.songs ?: 0,
-                totalMinutes = state.favoritePlaylist?.minutes ?: 0,
-                level = when (state.favoritePlaylist?.minutes) {
-                    in 0L..500L -> PlaylistLevel.CURATOR
-                    in 501L..1500L -> PlaylistLevel.MASTERMIND
-                    in 1501L..3000L -> PlaylistLevel.PHENOMENON
-                    in 3001L..5000L -> PlaylistLevel.OPUS
-                    else -> PlaylistLevel.UNDEFINED
-                },
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFFF9800), Color(0xFFFF5722))
-                ),
-                song = state.favoritePlaylist?.songPreview
-            )
-        },
+        playlist = RewindSlide.PlaylistAchievement(
+            title = stringResource(R.string.rw_your_favorite_playlist, y),
+            year = y,
+            playlist = null, // todo
+            playlistName = state.favoritePlaylist?.title ?: "",
+            songCount = 0, // todo
+            totalMinutes = state.favoritePlaylist?.minutes ?: 0,
+            level = when (state.favoritePlaylist?.minutes) {
+                in  0L..500L -> PlaylistLevel.CURATOR
+                in 501L..1500L -> PlaylistLevel.MASTERMIND
+                in 1501L..3000L -> PlaylistLevel.PHENOMENON
+                in 3001L..5000L -> PlaylistLevel.OPUS
+                else -> PlaylistLevel.UNDEFINED
+            },
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFFFF9800), Color(0xFFFF5722))
+            ),
+            song = state.favoritePlaylist?.songPreview
+        ),
         artist = RewindSlide.ArtistAchievement(
             title = stringResource(R.string.rw_your_favorite_artist, y),
             year = y,
@@ -410,15 +407,9 @@ fun buildRewindState(state: RewindUiState): RewindState {
         intermediate1 = RewindSlide.Intermediate(
             title = stringResource(R.string.rw_songs_listened_to, y.toInt()),
             year = y.toInt(),
-            message = singularizeIfOne(
-                stringResource(R.string.rw_songs, (state.totals?.songsCount ?: 0).toString()),
-                (state.totals?.songsCount ?: 0).toLong()
-            ),
+            message = stringResource(R.string.rw_songs, (state.totals?.songsCount ?: 0).toString()),
             subMessage = "",
-            message1 = singularizeIfOne(
-                stringResource(R.string.rw_minutes, (state.totals?.songsMinutes ?: 0).toString()),
-                state.totals?.songsMinutes ?: 0L
-            ),
+            message1 = stringResource(R.string.rw_minutes, (state.totals?.songsMinutes ?: 0).toString()),
             subMessage1 = "",
             brush = Brush.verticalGradient(
                 colors = listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5))
@@ -427,15 +418,9 @@ fun buildRewindState(state: RewindUiState): RewindState {
         intermediate2 = RewindSlide.Intermediate(
             title = stringResource(R.string.rw_albums_listened_to, y.toInt()),
             year = y.toInt(),
-            message = singularizeIfOne(
-                stringResource(R.string.rw_albums, (state.totals?.albumsCount ?: 0).toString()),
-                (state.totals?.albumsCount ?: 0).toLong()
-            ),
+            message = stringResource(R.string.rw_albums, (state.totals?.albumsCount ?: 0).toString()),
             subMessage = "",
-            message1 = singularizeIfOne(
-                stringResource(R.string.rw_minutes, (state.totals?.albumsMinutes ?: 0).toString()),
-                state.totals?.albumsMinutes ?: 0L
-            ),
+            message1 = stringResource(R.string.rw_minutes, (state.totals?.albumsMinutes ?: 0).toString()),
             subMessage1 = "",
             brush = Brush.verticalGradient(
                 colors = listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5))
@@ -444,15 +429,9 @@ fun buildRewindState(state: RewindUiState): RewindState {
         intermediate3 = RewindSlide.Intermediate(
             title = stringResource(R.string.rw_artists_listened_to, y.toInt()),
             year = y.toInt(),
-            message = singularizeIfOne(
-                stringResource(R.string.rw_artists, (state.totals?.artistsCount ?: 0).toString()),
-                (state.totals?.artistsCount ?: 0).toLong()
-            ),
+            message = stringResource(R.string.rw_artists, (state.totals?.artistsCount ?: 0).toString()),
             subMessage = "",
-            message1 = singularizeIfOne(
-                stringResource(R.string.rw_minutes, (state.totals?.artistsMinutes ?: 0).toString()),
-                state.totals?.artistsMinutes ?: 0L
-            ),
+            message1 = stringResource(R.string.rw_minutes, (state.totals?.artistsMinutes ?: 0).toString()),
             subMessage1 = "",
             brush = Brush.verticalGradient(
                 colors = listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5))
@@ -461,15 +440,9 @@ fun buildRewindState(state: RewindUiState): RewindState {
         intermediate4 = RewindSlide.Intermediate(
             title = stringResource(R.string.rw_playlists_listened_to, y.toInt()),
             year = y.toInt(),
-            message = singularizeIfOne(
-                stringResource(R.string.rw_playlists, (state.totals?.playlistsCount ?: 0).toString()),
-                (state.totals?.playlistsCount ?: 0).toLong()
-            ),
+            message = stringResource(R.string.rw_playlists, (state.totals?.playlistsCount ?: 0).toString()),
             subMessage = "",
-            message1 = singularizeIfOne(
-                stringResource(R.string.rw_minutes, (state.totals?.playlistsMinutes ?: 0).toString()),
-                state.totals?.playlistsMinutes ?: 0L
-            ),
+            message1 = stringResource(R.string.rw_minutes, (state.totals?.playlistsMinutes ?: 0).toString()),
             subMessage1 = "",
             brush = Brush.verticalGradient(
                 colors = listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5))
@@ -525,40 +498,23 @@ fun buildRewindState(state: RewindUiState): RewindState {
                 year = y,
                 message = String.format(Locale.getDefault(), "%02d:00", hour),
                 subMessage = stringResource(R.string.rw_your_favourite_hour),
-                message1 = singularizeIfOne(
-                    stringResource(R.string.rw_days_with_music, state.daysListened),
-                    state.daysListened.toLong()
-                ),
+                message1 = stringResource(R.string.rw_days_with_music, state.daysListened),
                 subMessage1 = "",
                 brush = Brush.verticalGradient(
                     colors = listOf(Color(0xFF1DB954), Color(0xFF3F51B5))
                 )
             )
         },
-        intermediate10 = run {
-            val totalMinutes = state.totals?.songsMinutes ?: 0L
+        intermediate10 = state.totals?.let { totals ->
             val days = state.daysListened.coerceAtLeast(1)
-            val hours = totalMinutes / 60
-            val avgPerDay = totalMinutes / days
+            val hours = totals.songsMinutes / 60
+            if (hours <= 0) return@let null
             RewindSlide.Intermediate(
                 title = stringResource(R.string.rw_your_year_in_numbers),
                 year = y,
-                message = if (hours > 0) {
-                    singularizeIfOne(
-                        stringResource(R.string.rw_hours_listened, hours),
-                        hours
-                    )
-                } else {
-                    singularizeIfOne(
-                        stringResource(R.string.rw_minutes, totalMinutes.toString()),
-                        totalMinutes
-                    )
-                },
+                message = stringResource(R.string.rw_hours_listened, hours),
                 subMessage = stringResource(R.string.rw_of_music),
-                message1 = singularizeIfOne(
-                    stringResource(R.string.rw_minutes_per_day, avgPerDay),
-                    avgPerDay
-                ),
+                message1 = stringResource(R.string.rw_minutes_per_day, totals.songsMinutes / days),
                 subMessage1 = stringResource(R.string.rw_on_average),
                 brush = Brush.verticalGradient(
                     colors = listOf(Color(0xFF2196F3), Color(0xFF9C27B0))
@@ -576,11 +532,18 @@ fun getRewindSlides(vmState: RewindUiState): List<RewindSlide> {
     val state = buildRewindState(vmState)
 
     val hasTotals = vmState.totals != null
+    val hasSongs = vmState.topSongs.isNotEmpty()
+    val hasAlbums = vmState.topAlbums.isNotEmpty()
+    val hasArtists = vmState.topArtists.isNotEmpty()
+    val hasPlaylists = vmState.topPlaylists.isNotEmpty()
 
+    // Only the sections with data are added: previously every slide was always
+    // shown, even the empty ones (with "null" texts), slowing down the pager and
+    // making the summary confusing.
     return buildList {
         add(state.intro)
 
-        // numbers
+        //numbers
         add(state.intermediate6)
         if (hasTotals) {
             add(state.intermediate1)
@@ -589,23 +552,25 @@ fun getRewindSlides(vmState: RewindUiState): List<RewindSlide> {
             add(state.intermediate4)
         }
 
-        // fun facts: rhythm and year in numbers (always show Year in Numbers)
+        // fun facts: rhythm and numbers of the year
         state.intermediate9?.let { add(it) }
         state.intermediate10?.let { add(it) }
 
-        // top leaderboards (always include Top Albums & Top Playlists as requested)
-        add(state.intermediate7)
-        if (vmState.topSongs.isNotEmpty()) add(state.topSongs)
-        add(state.topAlbums)
-        if (vmState.topArtists.isNotEmpty()) add(state.topArtists)
-        add(state.topPlaylists)
+        // top
+        if (hasSongs || hasAlbums || hasArtists || hasPlaylists) {
+            add(state.intermediate7)
+            if (hasSongs) add(state.topSongs)
+            if (hasAlbums) add(state.topAlbums)
+            if (hasArtists) add(state.topArtists)
+            if (hasPlaylists) add(state.topPlaylists)
+        }
 
-        // achievements (always include Favourite Album & Favourite Playlist)
+        // results
         add(state.intermediate5)
-        if (vmState.topSongs.isNotEmpty()) add(state.song)
-        add(state.album)
-        add(state.playlist)
-        if (vmState.topArtists.isNotEmpty()) add(state.artist)
+        if (hasSongs) add(state.song)
+        if (hasAlbums) add(state.album)
+        if (hasPlaylists) add(state.playlist)
+        if (hasArtists) add(state.artist)
 
         // annual badge
         add(state.intermediate8)
@@ -614,21 +579,5 @@ fun getRewindSlides(vmState: RewindUiState): List<RewindSlide> {
         // end
         add(state.outro)
     }
-}
-
-/**
- * Fixes English singular/plural grammar when [count] == 1L without modifying
- * non-English translations (only exact English plural words are replaced).
- */
-fun singularizeIfOne(text: String, count: Long): String {
-    if (count != 1L) return text
-    return text
-        .replace(Regex("\\bsongs\\b"), "song")
-        .replace(Regex("\\bminutes\\b"), "minute")
-        .replace(Regex("\\balbums\\b"), "album")
-        .replace(Regex("\\bartists\\b"), "artist")
-        .replace(Regex("\\bplaylists\\b"), "playlist")
-        .replace(Regex("\\bdays\\b"), "day")
-        .replace(Regex("\\bhours\\b"), "hour")
 }
 
