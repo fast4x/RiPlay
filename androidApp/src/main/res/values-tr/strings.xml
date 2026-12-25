@@ -79,6 +79,7 @@
     <string name="stats_preferred_quality">Tercih edilen kalite</string>
     <string name="stats_audio">Ses</string>
     <string name="stats_location">Konum</string>
+    <string name="stats_vault_file">Vault file</string>
     <string name="stats_channel_mono">Mono</string>
     <string name="stats_channel_stereo">Stereo</string>
     <string name="stats_channel_format">%1$d ch</string>
@@ -283,6 +284,7 @@
     <string name="custom_cache_size">Özel önbellek boyutu</string>
     <string name="listen_on">Şununla dinle...</string>
     <string name="error_local_music_not_found">Yerel müzik dosyası bulunamadı</string>
+    <string name="error_music_vault_file_not_playable">Cannot play the MusicVault file: %1$s</string>
     <string name="bodied_bar">Kalın çubuk</string>
     <string name="pin_bar">İnce çubuk</string>
     <string name="rectangular">Dikdörtgen</string>
