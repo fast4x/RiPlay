@@ -1,24 +1,33 @@
 package it.fast4x.riplay.extensions.rewind
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,23 +36,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import it.fast4x.riplay.ui.components.atelier.AtelierSectionHeading
-import it.fast4x.riplay.ui.components.atelier.AtelierTheme
-import it.fast4x.riplay.ui.components.atelier.atelierShapes
-import it.fast4x.riplay.ui.components.atelier.AtelierType
-import it.fast4x.riplay.ui.components.atelier.atelierColorsFromApp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -66,42 +70,48 @@ import it.fast4x.riplay.extensions.rewind.slides.TopAlbumsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopArtistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopPlaylistsSlide
 import it.fast4x.riplay.extensions.rewind.slides.TopSongsSlide
+import it.fast4x.riplay.extensions.rewind.ui.RewindTextPrimary
+import it.fast4x.riplay.extensions.rewind.ui.RewindTextSecondary
+import it.fast4x.riplay.extensions.rewind.ui.RewindYearCardContent
+import it.fast4x.riplay.extensions.rewind.ui.rewindAccentForYear
 import it.fast4x.riplay.extensions.rewind.utils.getRewindYears
-import it.fast4x.riplay.extensions.rewind.utils.rewindYearBrush
-import it.fast4x.riplay.extensions.visualbitmap.VisualBitmapCreator
 import it.fast4x.riplay.extensions.smoothloader.LoaderScreen
+import it.fast4x.riplay.extensions.visualbitmap.VisualBitmapCreator
+import it.fast4x.riplay.ui.components.atelier.AtelierSectionHeading
+import it.fast4x.riplay.ui.components.atelier.AtelierTheme
+import it.fast4x.riplay.ui.components.atelier.AtelierType
+import it.fast4x.riplay.ui.components.atelier.atelierColorsFromApp
+import it.fast4x.riplay.ui.components.atelier.atelierShapes
 import it.fast4x.riplay.ui.items.RewindItem
 import it.fast4x.riplay.utils.colorPalette
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 
 @Composable
 fun DynamicRewindSlide(slide: RewindSlide, isPageActive: Boolean) {
     SequentialAnimationContainer(year = slide.year) {
-        //VisualBitmapCreator(modifier = Modifier.fillMaxSize()) {
-            when (slide) {
-                is RewindSlide.IntroSlide -> IntroSlide(slide, isPageActive)
-                is RewindSlide.TopSongs -> TopSongsSlide(slide, isPageActive)
-                is RewindSlide.TopAlbums -> TopAlbumsSlide(slide, isPageActive)
-                is RewindSlide.TopArtists -> TopArtistsSlide(slide, isPageActive)
-                is RewindSlide.TopPlaylists -> TopPlaylistsSlide(slide, isPageActive)
-                is RewindSlide.SongAchievement -> SongAchievementSlide(slide, isPageActive)
-                is RewindSlide.AlbumAchievement -> AlbumAchievementSlide(slide, isPageActive)
-                is RewindSlide.PlaylistAchievement -> PlaylistAchievementSlide(slide, isPageActive)
-                is RewindSlide.ArtistAchievement -> ArtistAchievementSlide(slide, isPageActive)
-                is RewindSlide.OutroSlide -> OutroSlideComposable(slide, isPageActive)
-                is RewindSlide.Intermediate -> IntermediateSlide(slide, isPageActive)
-                is RewindSlide.AnnualListener -> AnnualListenerSlide(slide, isPageActive)
-            }
-        //}
+        when (slide) {
+            is RewindSlide.IntroSlide -> IntroSlide(slide, isPageActive)
+            is RewindSlide.TopSongs -> TopSongsSlide(slide, isPageActive)
+            is RewindSlide.TopAlbums -> TopAlbumsSlide(slide, isPageActive)
+            is RewindSlide.TopArtists -> TopArtistsSlide(slide, isPageActive)
+            is RewindSlide.TopPlaylists -> TopPlaylistsSlide(slide, isPageActive)
+            is RewindSlide.SongAchievement -> SongAchievementSlide(slide, isPageActive)
+            is RewindSlide.AlbumAchievement -> AlbumAchievementSlide(slide, isPageActive)
+            is RewindSlide.PlaylistAchievement -> PlaylistAchievementSlide(slide, isPageActive)
+            is RewindSlide.ArtistAchievement -> ArtistAchievementSlide(slide, isPageActive)
+            is RewindSlide.OutroSlide -> OutroSlideComposable(slide, isPageActive)
+            is RewindSlide.Intermediate -> IntermediateSlide(slide, isPageActive)
+            is RewindSlide.AnnualListener -> AnnualListenerSlide(slide, isPageActive)
+        }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RewindScreen(year: Int? = null) {
-
     val factory = remember(year) {
         RewindViewModelFactory(year)
     }
@@ -111,117 +121,212 @@ fun RewindScreen(year: Int? = null) {
     )
 
     val state by viewModel.uiState.collectAsState()
-
-    // todo export rewind to pdf
-
     val pages = getRewindSlides(state)
-
     val pagerState = rememberPagerState(pageCount = { pages.size })
+    val scope = rememberCoroutineScope()
 
     var autoSwipe by remember { mutableStateOf(false) }
     val autoSwipeDelay by remember { mutableLongStateOf(5000L) }
+    val accent = remember(state.year) { rewindAccentForYear(state.year ?: 0).primary }
 
-    if (!state.isLoading)
-        Box(modifier = Modifier.fillMaxSize()) {
-
-            HorizontalPager(
-                userScrollEnabled = !autoSwipe,
-                state = pagerState,
-                beyondViewportPageCount = 0,
-                modifier = Modifier.fillMaxSize()
-            ) { pageIndex ->
-                val slide = pages.getOrNull(pageIndex) ?: return@HorizontalPager
-                val isPageActive = pagerState.currentPage == pageIndex
-                VisualBitmapCreator(
-                    modifier = Modifier.fillMaxSize(),
-                    controlsModifier = Modifier.navigationBarsPadding()
-                ) {
-                    DynamicRewindSlide(
-                        slide = slide,
-                        isPageActive = isPageActive
-                    )
-                }
-            }
-
-
-            LaunchedEffect(autoSwipe, pages.size) {
-                if (!autoSwipe) return@LaunchedEffect
-                while (true) {
-                    delay(autoSwipeDelay)
-                    val nextPage = pagerState.currentPage + 1
-                    if (nextPage >= pagerState.pageCount) {
-                        pagerState.animateScrollToPage(0)
-                        autoSwipe = false
-                        return@LaunchedEffect
+    AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
+        if (!state.isLoading) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                HorizontalPager(
+                    userScrollEnabled = !autoSwipe,
+                    state = pagerState,
+                    beyondViewportPageCount = 0,
+                    modifier = Modifier.fillMaxSize()
+                ) { pageIndex ->
+                    val slide = pages.getOrNull(pageIndex) ?: return@HorizontalPager
+                    val isPageActive = pagerState.currentPage == pageIndex
+                    VisualBitmapCreator(
+                        modifier = Modifier.fillMaxSize(),
+                        controlsModifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(start = 8.dp, bottom = 6.dp)
+                    ) {
+                        DynamicRewindSlide(
+                            slide = slide,
+                            isPageActive = isPageActive
+                        )
                     }
-                    pagerState.animateScrollToPage(nextPage)
                 }
-            }
 
+                // Story-style left/right edge tap zones (keeps center clear for scrolling
+                // and avoids overlapping the top progress bar or bottom controls).
+                if (pages.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(top = 44.dp, bottom = 64.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(0.28f)
+                                .pointerInput(pages.size) {
+                                    detectTapGestures {
+                                        val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                                        if (prev != pagerState.currentPage) {
+                                            scope.launch { pagerState.animateScrollToPage(prev) }
+                                        }
+                                    }
+                                }
+                        )
+                        Spacer(modifier = Modifier.weight(0.44f))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(0.28f)
+                                .pointerInput(pages.size) {
+                                    detectTapGestures {
+                                        val next = (pagerState.currentPage + 1)
+                                            .coerceAtMost(pages.lastIndex)
+                                        if (next != pagerState.currentPage) {
+                                            scope.launch { pagerState.animateScrollToPage(next) }
+                                        }
+                                    }
+                                }
+                        )
+                    }
+                }
 
-            Box(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(end = 8.dp, bottom = 8.dp)
-                    .align(Alignment.BottomEnd)
-            ) {
-                Image(
-                    painter = painterResource(if (autoSwipe) R.drawable.pause else R.drawable.play),
-                    contentDescription = "Auto swipe",
-                    colorFilter = ColorFilter.tint(colorPalette().text),
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clickable { autoSwipe = !autoSwipe }
-                )
-            }
-    //        Row(
-    //            Modifier
-    //                .wrapContentHeight()
-    //                .fillMaxWidth()
-    //                .align(Alignment.BottomCenter)
-    //                .padding(bottom = 46.dp),
-    //            horizontalArrangement = Arrangement.Center,
-    //            verticalAlignment = Alignment.CenterVertically
-    //        ) {
-    //            Checkbox(
-    //                checked = autoSwipe,
-    //                onCheckedChange = { autoSwipe = it },
-    //                modifier = Modifier.scale(.7f),
-    //                colors = androidx.compose.material3.CheckboxDefaults.colors(
-    //                    checkedColor = colorPalette().accent,
-    //                    uncheckedColor = colorPalette().textDisabled
-    //                )
-    //            )
-    //            Text(
-    //                text = "Auto swipe",
-    //                color = colorPalette().accent.copy(alpha = 0.7f),
-    //                fontSize = 16.sp,
-    //                fontWeight = FontWeight.Medium
-    //            )
-    //        }
+                LaunchedEffect(autoSwipe, pages.size) {
+                    if (!autoSwipe) return@LaunchedEffect
+                    while (true) {
+                        delay(autoSwipeDelay)
+                        val nextPage = pagerState.currentPage + 1
+                        if (nextPage >= pagerState.pageCount) {
+                            pagerState.animateScrollToPage(0)
+                            autoSwipe = false
+                            return@LaunchedEffect
+                        }
+                        pagerState.animateScrollToPage(nextPage)
+                    }
+                }
 
-            Row(
-                Modifier
-                    .wrapContentHeight()
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                repeat(pages.size) { iteration ->
-                    val color = if (pagerState.currentPage == iteration) Color.White else Color.White.copy(alpha = 0.5f)
+                // Modern top segmented story progress bar
+                if (pages.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        repeat(pages.size) { index ->
+                            val isPast = index < pagerState.currentPage
+                            val isCurrent = index == pagerState.currentPage
+                            var segmentFilled by remember(pagerState.currentPage, autoSwipe, index) {
+                                mutableStateOf(isPast || (isCurrent && !autoSwipe))
+                            }
+                            LaunchedEffect(pagerState.currentPage, autoSwipe, index) {
+                                if (isCurrent && autoSwipe) {
+                                    segmentFilled = true
+                                }
+                            }
+                            val fill by animateFloatAsState(
+                                targetValue = if (segmentFilled) 1f else 0f,
+                                animationSpec = if (isCurrent && autoSwipe) {
+                                    tween(durationMillis = autoSwipeDelay.toInt(), easing = LinearEasing)
+                                } else {
+                                    tween(durationMillis = 240)
+                                },
+                                label = "storySegment$index",
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(3.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.20f))
+                                    .clickable {
+                                        scope.launch { pagerState.animateScrollToPage(index) }
+                                    }
+                            ) {
+                                if (fill > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(fill)
+                                            .clip(CircleShape)
+                                            .background(if (isCurrent) accent else Color.White.copy(alpha = 0.85f))
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Compact page counter pill (bottom-center)
+                if (pages.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .padding(2.dp)
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 14.dp)
                             .clip(CircleShape)
-                            .background(color)
-                            .size(8.dp)
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = "${(pagerState.currentPage + 1).toString().padStart(2, '0')} / ${pages.size.toString().padStart(2, '0')}",
+                            style = AtelierType.caption.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp,
+                            ),
+                            color = RewindTextSecondary,
+                        )
+                    }
+                }
+
+                // Sleek auto-swipe play/pause pill (bottom-end)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 16.dp, bottom = 10.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (autoSwipe) accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.12f)
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (autoSwipe) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.18f),
+                            shape = CircleShape,
+                        )
+                        .clickable { autoSwipe = !autoSwipe }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(if (autoSwipe) R.drawable.pause else R.drawable.play),
+                        contentDescription = "Auto swipe",
+                        tint = if (autoSwipe) accent else RewindTextPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = if (autoSwipe) "AUTO" else "PLAY",
+                        style = AtelierType.overline.copy(
+                            fontSize = 10.sp,
+                            letterSpacing = 1.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = RewindTextPrimary,
                     )
                 }
             }
+        } else {
+            LoaderScreen()
         }
-    else LoaderScreen()
+    }
 }
 
 
@@ -254,24 +359,7 @@ fun HomepageRewind(
                     showName = false,
                     thumbnailSizeDp = playlistThumbnailSizeDp,
                     thumbnailContent = {
-                        // Static gradient: a live AGSL shader for every tile froze
-                        // the home page and crashed on some devices.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(rewindYearBrush(year))
-                        ) {
-                            Text(
-                                text = year.toString(),
-                                color = colorPalette().text,
-                                fontFamily = AtelierType.display.fontFamily,
-                                fontSize = 40.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 60.sp,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
-                        }
+                        RewindYearCardContent(year = year)
                     },
                     modifier = Modifier
                         .animateItem(
@@ -286,6 +374,5 @@ fun HomepageRewind(
                 )
             }
         }
-
     }
 }
