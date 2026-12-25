@@ -79,6 +79,7 @@
     <string name="stats_preferred_quality">Qualità preferita</string>
     <string name="stats_audio">Audio</string>
     <string name="stats_location">Percorso</string>
+    <string name="stats_vault_file">Vault file</string>
     <string name="stats_channel_mono">Mono</string>
     <string name="stats_channel_stereo">Stereo</string>
     <string name="stats_channel_format">%1$d canali</string>
@@ -283,6 +284,7 @@
     <string name="custom_cache_size">Cache personalizzata</string>
     <string name="listen_on">Ascolta su</string>
     <string name="error_local_music_not_found">Brano locale non trovato</string>
+    <string name="error_music_vault_file_not_playable">Cannot play the MusicVault file: %1$s</string>
     <string name="bodied_bar">Barra corposa</string>
     <string name="pin_bar">Barra a spillo</string>
     <string name="rectangular">Rettangolare</string>
