@@ -9,9 +9,13 @@ import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.WindowManager
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
@@ -23,9 +27,21 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import it.fast4x.riplay.LocalAppearanceSettingsManager
+import it.fast4x.riplay.LocalAppSettingsManager
+import it.fast4x.riplay.MainApplication
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.enums.ColorPaletteMode
+import it.fast4x.riplay.enums.ColorPaletteName
+import it.fast4x.riplay.extensions.appearancesettings.models.AppearanceSettings
 import it.fast4x.riplay.extensions.appsettings.models.AppSettings
 import it.fast4x.riplay.services.playback.PlayerService
+import it.fast4x.riplay.ui.styling.Appearance
+import it.fast4x.riplay.ui.styling.LocalAppearance
+import it.fast4x.riplay.ui.styling.colorPaletteOf
+import it.fast4x.riplay.ui.styling.customColorPalette
+import it.fast4x.riplay.ui.styling.dynamicColorPaletteOf
+import it.fast4x.riplay.ui.styling.typographyOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -75,6 +91,7 @@ object LyricsOverlayManager {
     private var service: PlayerService? = null
     private var collectJob: Job? = null
     private var appSettings: AppSettings? = null
+    private var appearanceSettings by mutableStateOf<AppearanceSettings?>(null)
 
     // Stato osservabile da Compose: la finestra e' attualmente montata
     var active by mutableStateOf(false)
@@ -111,13 +128,16 @@ object LyricsOverlayManager {
         service = target
         loadPrefs(target)
 
+        val appearanceManager = (target.application as MainApplication).appearanceSettingsManager
         collectJob = target.serviceScope.launch(Dispatchers.Main) {
             combine(
                 target.appSettingsManager.activeSettings,
+                appearanceManager.activeSettings,
                 target.currentSong
-            ) { settings, song -> settings to song }
-                .collect { (settings, song) ->
+            ) { settings, appearance, song -> Triple(settings, appearance, song) }
+                .collect { (settings, appearance, song) ->
                     appSettings = settings
+                    appearanceSettings = appearance
                     currentSong = song
                     reevaluate()
                 }
@@ -132,6 +152,7 @@ object LyricsOverlayManager {
                 .onFailure { Timber.e("LyricsOverlayManager release hide error: ${it.stackTraceToString()}") }
             service = null
             appSettings = null
+            appearanceSettings = null
             currentSong = null
         }
     }
@@ -170,11 +191,26 @@ object LyricsOverlayManager {
             setContent {
                 val song = currentSong
                 val player = s.hybridPlayer
-                if (song != null) {
-                    LyricsOverlayContent(
-                        song = song,
-                        player = player
-                    )
+                val settings = appSettings
+                val appearanceConfig = appearanceSettings
+                val app = s.application as MainApplication
+                if (song != null && settings != null && appearanceConfig != null) {
+                    val darkSystem = isSystemInDarkTheme()
+                    val appearance = remember(settings, appearanceConfig, darkSystem) {
+                        overlayAppearance(s, settings, appearanceConfig, darkSystem)
+                    }
+                    // La ComposeView dell'overlay e' una radice di composizione
+                    // autonoma: non eredita i CompositionLocal forniti da MainActivity.
+                    CompositionLocalProvider(
+                        LocalAppearance provides appearance,
+                        LocalAppSettingsManager provides app.appSettingsManager,
+                        LocalAppearanceSettingsManager provides app.appearanceSettingsManager,
+                    ) {
+                        LyricsOverlayContent(
+                            song = song,
+                            player = player
+                        )
+                    }
                 }
             }
         }
@@ -357,6 +393,47 @@ object LyricsOverlayManager {
             prefs(s)?.let { edit(it.edit()) }
         }.onFailure { Timber.e("LyricsOverlayManager savePrefs error: ${it.message}") }
     }
+}
+
+/**
+ * Appearance per la radice Compose dell'overlay: stessa derivazione del tema
+ * di MainActivity (palette, tipografia, forma) cosi' gli helper basati su
+ * LocalAppearance (es. getSurfaceShape) funzionano anche fuori dall'Activity.
+ */
+private fun overlayAppearance(
+    context: Context,
+    appSettings: AppSettings,
+    appearanceSettings: AppearanceSettings,
+    systemDark: Boolean
+): Appearance {
+    val mode = appearanceSettings.colorPaletteMode
+    val lightTheme = mode == ColorPaletteMode.Light ||
+            (mode == ColorPaletteMode.System && !systemDark)
+    val name = appearanceSettings.colorPaletteName
+    var colorPalette = colorPaletteOf(name, mode, !lightTheme)
+    when (name) {
+        ColorPaletteName.CustomColor -> colorPalette = dynamicColorPaletteOf(
+            Color(appearanceSettings.customColor),
+            !lightTheme
+        )
+        ColorPaletteName.Customized -> colorPalette = customColorPalette(
+            colorPalette,
+            context,
+            systemDark,
+            mode
+        )
+        else -> Unit
+    }
+    return Appearance(
+        colorPalette = colorPalette,
+        typography = typographyOf(
+            colorPalette.text,
+            appSettings.useSystemFont,
+            appSettings.applyFontPadding,
+            appSettings.fontType
+        ),
+        thumbnailRoundness = appearanceSettings.thumbnailRoundness
+    )
 }
 
 /**
