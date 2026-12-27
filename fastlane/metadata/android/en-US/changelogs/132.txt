@@ -3,4 +3,5 @@
 * Add appearance settings support to lyrics overlay
 * Remove Chromecast support and aypcast module
 * Add fallback handling for unavailable SpeechRecognizer in VoiceUtils to prevent crashes on non-GMS devices
+* Improve PlayerService lifecycle safety and add initialization checks during destruction.
 * Update translations
