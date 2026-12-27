@@ -39,7 +39,25 @@ fun StartVoiceInput(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val speechRecognizer = remember { SpeechRecognizer.createSpeechRecognizer(context) }
+    // Su dispositivi senza servizio di riconoscimento vocale (es. AOSP senza
+    // Google app/GMS) createSpeechRecognizer può fallire o restituire un
+    // recognizer inutilizzabile: in quel caso degradiamo senza crash.
+    val speechRecognizer = remember(context) {
+        runCatching {
+            if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            } else null
+        }.getOrNull()
+    }
+
+    if (speechRecognizer == null) {
+        SideEffect {
+            onListening(false)
+            onRecognitionError()
+            SmartMessage(context.getString(R.string.voice_unavailable), context = context)
+        }
+        return
+    }
 
     val recognitionListener = remember {
         object : RecognitionListener {
@@ -119,7 +137,11 @@ fun StartVoiceInputListener(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
         }
-        speechRecognizer.startListening(intent)
+        runCatching { speechRecognizer.startListening(intent) }
+            .onFailure {
+                SmartMessage(context.getString(R.string.voice_unavailable), context = context)
+                onRecognitionError()
+            }
     } else {
         SideEffect {
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)

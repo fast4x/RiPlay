@@ -343,7 +343,6 @@ extensions.configure<ApplicationExtension> {
             isDefault = true
             dimension = "version"
             //buildConfigField("String", "BUILD_VARIANT", "\"full\"")
-            resValue("string", "RiPlay_CHROMECAST_APPLICATION_ID", propertyOrEmpty("RiPlay_CHROMECAST_APPLICATION_ID"))
             /*
             resValue("string", "AudioTagInfo_API_KEY", propertyOrEmpty("AudioTagInfo_API_KEY"))
             resValue("string", "RiPlay_LASTFM_API_KEY", propertyOrEmpty("RiPlay_LASTFM_API_KEY"))
@@ -359,7 +358,6 @@ extensions.configure<ApplicationExtension> {
             dimension = "version"
             //manifestPlaceholders["appName"] = "RiPlay"
             //buildConfigField("String", "BUILD_VARIANT", "\"foss\"")
-            resValue("string", "RiPlay_CHROMECAST_APPLICATION_ID", "\"\"")
         }
     }
 
@@ -524,8 +522,6 @@ dependencies {
     implementation(libs.lifecycle.process)
 
     "fullImplementation"(libs.media3.ui)
-    "fullImplementation"(libs.media3.cast)
-    "fullImplementation"(projects.aypcast)
 
     testImplementation(kotlin("test"))
     testImplementation(kotlin("test-junit"))

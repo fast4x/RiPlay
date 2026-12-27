@@ -48,8 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalRiTuneSheetState
-import it.fast4x.riplay.cast.CastButton
-import it.fast4x.riplay.cast.CastHelper
 import it.fast4x.riplay.enums.CastType
 import it.fast4x.riplay.extensions.qrcodeanalyzer.ScanQrScreen
 import it.fast4x.riplay.extensions.qrcodeanalyzer.qrCodeToAction
@@ -563,11 +561,6 @@ fun ActionBar(
             showCastScreen.expandSoft()
         }
     }
-
-    if (CastHelper.isCastAvailable && castType !in listOf(CastType.NONE, CastType.RITUNECAST, CastType.UPNP)) {
-        CastButton()
-    }
-
 
     // todo maybe nor right place
     val equalizer = LocalPlayerServiceBinder.current?.equalizer

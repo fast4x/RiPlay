@@ -127,7 +127,6 @@ import it.fast4x.riplay.commonutils.durationTextToMillis
 import it.fast4x.riplay.commonutils.toThumbnail
 import it.fast4x.riplay.utils.timer
 import it.fast4x.riplay.R
-import it.fast4x.riplay.cast.CastHelper
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.enums.ContentType
@@ -3366,48 +3365,7 @@ class PlayerService : MediaLibraryService(),
 
         }
 
-        //This initilize chromecast if available (available only on full build variant)
-        // FIX BUG (r2): escluso anche CastType.UPNP. La condizione originale
-        // (castType !in listOf(NONE, RITUNECAST)) nell'albero v0.8.7-rc.5
-        // equivaleva a "solo CHROMECAST"; con l'arrivo di UPNP questo ramo
-        // catturava anche il cast UPnP con due effetti dannosi:
-        //  1. il loop qui sotto, con nessun Chromecast connesso, forzava
-        //     playbackState = PAUSED ogni secondo: il pulsante play/pause del
-        //     UnifiedPlayer (che legge PlayerState via LocalPlayerServiceState)
-        //     restava su "play" mentre la musica suonava, mentre la notifica
-        //     media3 (che legge hybridPlayer direttamente) risultava corretta;
-        //  2. il return in fondo saltava l'inizializzazione della webview YouTube.
-        if (CastHelper.isCastAvailable
-            && appSettings.castType !in listOf(CastType.NONE, CastType.RITUNECAST, CastType.UPNP)) {
-            this@PlayerService.serviceScope.launch {
-                CastHelper.initChromecastYouTubePlayerContext(this@PlayerService)
-                while (isActive) {
-                    delay(1.seconds)
-                    CastHelper.let {
-                        GlobalSharedData.chromecastConnected.value = it.connected.value
-                        if (!it.connected.value) {
-                            withContext(Dispatchers.Main) {
-                                _internalYouTubePlayer.value?.pause()
-                            }
-                            val currentState = _playerState.value
-                            _playerState.value = currentState.copy(
-                                playbackState = PlaybackState.PAUSED
-                            )
-                            return@let
-                        }
-                        _internalYouTubePlayer.value = it.internalCastOnlinePlayer.value
-                        //Timber.d("PlayerService: CastHelper connected ${it.connected.value}")
-                        _internalBufferedFraction.value = it.internalBufferedFraction.value
-                        _currentSecond.value = it.currentSecond.value
-                        _currentDuration.value = it.currentDuration.value
-                        updatePlayerState(it.playerState.value)
-                    }
-                }
-            }
-            return
-        }
-
-        //This initialize the online player view if chromcast isn't connected
+        //This initialize the online player view
         youTubePlayerView?.apply {
             enableAutomaticInitialization = false
 
@@ -5105,8 +5063,7 @@ class PlayerService : MediaLibraryService(),
             riTuneCastClient.connectionStatus.value == RiTuneConnectionStatus.Connected
         ) return true
         if (upnpCastDriving()) return true
-        return CastHelper.isCastAvailable &&
-                appSettings.castType !in listOf(CastType.NONE, CastType.RITUNECAST, CastType.UPNP)
+        return false
     }
 
     /** True se c'è una chiamata in corso (il ciclo resumePending dedicato alle

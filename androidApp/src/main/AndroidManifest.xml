@@ -367,15 +367,14 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Android Auto / Android Automotive: solo dichiarazione di supporto
+             media. Non richiede librerie Google Play Services nell'app e non
+             viene letto se Android Auto non è presente sul dispositivo. -->
         <meta-data android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc"/>
 
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"
             android:resource="@drawable/app_icon" />
-
-        <meta-data
-            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="it.fast4x.riplay.cast.CastOptionsProvider" />
 
     </application>
 </manifest>
