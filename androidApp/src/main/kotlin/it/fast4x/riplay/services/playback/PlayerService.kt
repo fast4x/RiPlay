@@ -388,6 +388,9 @@ class PlayerService : MediaLibraryService(),
 
     /** true quando il player e la sessione Media3 sono stati creati sul main thread. */
     private var serviceCoreInitialized = false
+    /** true da inizio onDestroy: impedisce inizializzazioni differite dopo la distruzione. */
+    @Volatile
+    private var isServiceDestroyed = false
     /** Comandi ricevuti mentre le impostazioni (Room) sono ancora in caricamento. */
     private val pendingStartCommands = mutableListOf<Intent?>()
 
@@ -811,6 +814,13 @@ class PlayerService : MediaLibraryService(),
      * dopo che le impostazioni persistite sono state caricate.
      */
     private fun initializePlayerRuntime() {
+        // Se il servizio è già stato distrutto (onDestroy) mentre attendevamo il
+        // gate di avvio delle impostazioni, non creare player/sessione orfani.
+        if (isServiceDestroyed) {
+            Timber.d("PlayerService initializePlayerRuntime ignorata: servizio già distrutto")
+            return
+        }
+
         // ROBUSTEZZA AVVIO (fondamentale su Android TV): ogni inizializzazione
         // "periferica" è isolata con runCatching. Su alcuni TV box mancano
         // sensori, HAL audio particolari o componenti di sistema: un errore
@@ -3611,6 +3621,9 @@ class PlayerService : MediaLibraryService(),
     @UnstableApi
     override fun onDestroy() {
         Timber.d("PlayerService: onDestroy STARTED")
+        // Segnala subito che il servizio è in distruzione: eventuali inizializzazioni
+        // differite in attesa del gate impostazioni non devono più partire.
+        isServiceDestroyed = true
         //Timber.d("SCOPES PlayerService.serviceScope CANCELLED (was ${this@PlayerService.serviceScope.hashCode()})")
         _isServiceReady.value = false
 
@@ -3627,7 +3640,11 @@ class PlayerService : MediaLibraryService(),
         // Tolgo il lifecycle observer per la cancellazione dei video nella coda quando l'app va in backgroound
         ProcessLifecycleOwner.get().lifecycle.removeObserver(processLifecycleObserver)
 
-        sendCloseExternalEqualizerIntent()
+        // Può essere chiamato anche se il servizio muore prima che il gate
+        // impostazioni abbia completato initializePlayerRuntime(): in quel caso
+        // hybridPlayer non è ancora inizializzato.
+        runCatching { sendCloseExternalEqualizerIntent() }
+            .onFailure { Timber.w("PlayerService onDestroy close external equalizer skipped: $it") }
 
         // RIMOZIONE SICURA DEI RECEIVER
         try {
@@ -3669,7 +3686,7 @@ class PlayerService : MediaLibraryService(),
 
             cache.release()
             loudnessEnhancer?.release()
-            audioVolumeObserver.unregister()
+            if (::audioVolumeObserver.isInitialized) audioVolumeObserver.unregister()
             discordPresenceManager?.onStop()
 
             endedObserverJob?.cancel()
@@ -4292,8 +4309,10 @@ class PlayerService : MediaLibraryService(),
 
     }
 
-    private fun getAudioSessionId() =
-        if (hybridPlayer.activeEngine == ActiveEngine.EXOPLAYER) hybridPlayer.audioSessionId else 0
+    private fun getAudioSessionId(): Int =
+        if (::hybridPlayer.isInitialized && hybridPlayer.activeEngine == ActiveEngine.EXOPLAYER)
+            hybridPlayer.audioSessionId
+        else 0
 
     /**
      * Collega il LoudnessEnhancer alla sessione audio specifica di ExoPlayer.
@@ -4471,7 +4490,9 @@ class PlayerService : MediaLibraryService(),
 
 
     fun unregisterAudioDeviceCallback() {
-        audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+        if (::audioManager.isInitialized && audioDeviceCallback != null) {
+            audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+        }
         audioDeviceCallback = null
     }
 
