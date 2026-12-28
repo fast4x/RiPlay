@@ -1228,6 +1228,14 @@ class PlayerService : MediaLibraryService(),
                         appSettings.youtubeDataSavingOnMobile != settings.youtubeDataSavingOnMobile
                 val youtubeNativeUserAgentChanged =
                     appSettings.youtubeNativeUserAgent != settings.youtubeNativeUserAgent
+                val normalizationChanged =
+                    appSettings.volumeNormalizationEnabled != settings.volumeNormalizationEnabled ||
+                        appSettings.loudnessBaseGain != settings.loudnessBaseGain ||
+                        appSettings.volumeBoostLevel != settings.volumeBoostLevel
+                val bassBoostChanged =
+                    appSettings.bassBoostEnabled != settings.bassBoostEnabled ||
+                        appSettings.bassBoostLevel != settings.bassBoostLevel
+                val reverbChanged = appSettings.audioReverbPreset != settings.audioReverbPreset
 
                 // Aggiorna lo snapshot prima delle notifiche ad Android Auto.
                 songsSortBy = settings.songSortBy
@@ -1240,6 +1248,21 @@ class PlayerService : MediaLibraryService(),
                 playlistSortOrder = settings.playlistSortOrder
                 playlistSongsSortBy = settings.playlistSongsSortBy
                 appSettings = settings
+
+                // Effetti audio: applica subito accensione/spegnimento e parametri
+                // senza attendere un riavvio del servizio o un cambio sessione.
+                if (normalizationChanged) {
+                    runCatching { initializeNormalizeVolume() }
+                        .onFailure { Timber.e("PlayerService settings initializeNormalizeVolume failed: $it") }
+                }
+                if (bassBoostChanged) {
+                    runCatching { initializeBassBoost() }
+                        .onFailure { Timber.e("PlayerService settings initializeBassBoost failed: $it") }
+                }
+                if (reverbChanged) {
+                    runCatching { initializeReverb() }
+                        .onFailure { Timber.e("PlayerService settings initializeReverb failed: $it") }
+                }
 
                 // Modalità medley: (ri)avvio o stop immediato al cambio del limite.
                 if (medleyDurationChanged) {
@@ -3685,7 +3708,14 @@ class PlayerService : MediaLibraryService(),
             mediaLibrarySession = null
 
             cache.release()
+            runCatching { loudnessEnhancer?.enabled = false }
             loudnessEnhancer?.release()
+            runCatching { bassBoost?.enabled = false }
+            bassBoost?.release()
+            bassBoost = null
+            runCatching { reverbPreset?.enabled = false }
+            reverbPreset?.release()
+            reverbPreset = null
             if (::audioVolumeObserver.isInitialized) audioVolumeObserver.unregister()
             discordPresenceManager?.onStop()
 

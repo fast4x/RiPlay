@@ -65,12 +65,17 @@ fun InternalEqualizerScreen(equalizerHelper: EqualizerHelper) {
 
         val saved = equalizerHelper.loadSettings()
         if (saved == null) {
+            isEqEnabled = false
             cfg.bands.forEach { bandLevels[it.index] = 0.5f }
             return@LaunchedEffect
         }
         isEqEnabled = saved.first
         saved.second?.let { selectedPreset = EqualizerPreset.fromString(it) }
-        saved.third.forEach { (i, p) -> bandLevels[i] = p }
+        // Se mancano delle bande salvate (es. eqBands vuoto) partiamo dal valore
+        // neutro invece di lasciare lo switch disallineato rispetto all'effetto.
+        cfg.bands.forEach { band ->
+            bandLevels[band.index] = saved.third[band.index] ?: 0.5f
+        }
 
     }
 
