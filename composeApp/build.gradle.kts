@@ -265,7 +265,13 @@ compose.desktop {
             isEnabled.set(false)
         }
 
-        mainClass = "MainKt"
+        // Linux: XToolkit ricava WM_CLASS dal nome della classe main.
+        // "RiPlay" (entrypoint in RiPlay.kt, che delega a riplayEntry() in
+        // main.kt) fa combaciare WM_CLASS con StartupWMClass/nome delle voci
+        // .desktop, cosi' il taskbar/dock mostra nome e icona giusti (prima
+        // "MainKt" / icona generica). MainKt.main() resta come alias per le
+        // run configuration IDE esistenti.
+        mainClass = "RiPlay"
 
         // =============================================================================
         // v49 (FIX JPMS "cannot access sun.awt.AWTAccessor" all'inizializzazione
@@ -521,6 +527,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
 // =============================================================================
 
 val riplayWindowsHost = (System.getProperty("os.name") ?: "").lowercase().contains("win")
+val riplayLinuxHost = (System.getProperty("os.name") ?: "").lowercase().contains("linux")
 // Leva di emergenza (vedi commento STEP 4b)
 val riplayInstallerBrandingEnabled =
     ((findProperty("riplayInstallerBranding") as? String) ?: "true").lowercase() != "false"
@@ -538,6 +545,7 @@ val riplayCustomDmgBackgroundPng = riplayDesktopIconsDir.resolve("dmg-background
 
 val riplayMsiResourcesDir = layout.buildDirectory.dir("riplay/installer-resources/msi")
 val riplayDmgResourcesDir = layout.buildDirectory.dir("riplay/installer-resources/dmg")
+val riplayLinuxResourcesDir = layout.buildDirectory.dir("riplay/installer-resources/linux")
 
 // Testo della checkbox nella pagina finale del wizard MSI (richiesta 2)
 val riplayLaunchCheckboxText = "Avvia RiPlay al termine dell'installazione"
@@ -754,8 +762,73 @@ fun riplayRunBrandedJPackage(
     task.logger.lifecycle("[riplay-branding] installer '$format' scritto in: ${destDir.absolutePath}")
 }
 
+// Template .desktop Linux (deb/rpm): jpackage di serie non emette
+// StartupWMClass, ma il nome del file .desktop generato e' "<pkg>-<app>"
+// (es. riplay-RiPlay.desktop) e NON combacia con WM_CLASS="RiPlay" (GNOME
+// Shell confronta prima StartupWMClass, poi il basename del .desktop).
+// Senza StartupWMClass il dock resta sull'icona generica e "MainKt".
+// NB: jpackage cerca l'override in --resource-dir col publicName del
+// template, cioe' "<APP_NAME>.desktop" = "RiPlay.desktop" (v.
+// DesktopIntegration: setPublicName(APP_NAME + ".desktop")), NON
+// "template.desktop": il file scritto in riplayPrepareLinuxDesktopTemplate
+// deve quindi chiamarsi "RiPlay.desktop".
+fun riplayReadJPackageLinuxDesktopTemplate(javaHome: File): String {
+    val jmod = javaHome.resolve("jmods/jdk.jpackage.jmod")
+    if (jmod.isFile) {
+        ZipFile(jmod).use { zip ->
+            val entry = zip.getEntry("classes/jdk/jpackage/internal/resources/template.desktop")
+            if (entry != null) {
+                return zip.getInputStream(entry).readBytes().toString(Charsets.UTF_8)
+            }
+        }
+    }
+    try {
+        if (javaHome.absolutePath == File(System.getProperty("java.home")).absolutePath) {
+            val jrt = FileSystems.getFileSystem(URI("jrt:/"))
+            val templatePath = jrt.getPath("/modules/jdk.jpackage/jdk/jpackage/internal/resources/template.desktop")
+            if (Files.exists(templatePath)) {
+                return String(Files.readAllBytes(templatePath), Charsets.UTF_8)
+            }
+        }
+    } catch (e: Exception) {
+        // filesystem jrt non disponibile: si usa il fallback JDK 21
+    }
+    return """
+        [Desktop Entry]
+        Name=APPLICATION_NAME
+        Comment=APPLICATION_DESCRIPTION
+        Exec=APPLICATION_LAUNCHER
+        Icon=APPLICATION_ICON
+        Terminal=false
+        Type=Application
+        Categories=DEPLOY_BUNDLE_CATEGORY
+        DESKTOP_MIMES
+    """.trimIndent() + "\n"
+}
+
+fun riplayInjectStartupWMClass(template: String, wmClass: String): String {
+    val base = template.trimEnd('\n', '\r')
+    return "$base\nStartupWMClass=$wmClass\n"
+}
+
+fun riplayPrepareLinuxDesktopTemplate(distTask: AbstractJPackageTask, resDir: File) {
+    resDir.mkdirs()
+    val javaHomeDir = File(distTask.javaHome.orNull ?: System.getProperty("java.home"))
+    val template = riplayReadJPackageLinuxDesktopTemplate(javaHomeDir)
+    resDir.resolve("${riplayPackageName}.desktop").writeText(
+        riplayInjectStartupWMClass(template, riplayPackageName)
+    )
+}
+
 // Argomenti per-formato dei task branded: specchiano le impostazioni DSL dei
-// blocchi windows{}/macOS{} (valori condivisi del STEP 4b)
+// blocchi windows{}/macOS{}/linux{} (valori condivisi del STEP 4b)
+val riplayLinuxExtraArgs = listOf(
+    "--linux-shortcut",
+    "--linux-package-name", "riplay",
+    "--linux-menu-group", "Audio;AudioVideo",
+    "--linux-deb-maintainer", "riplay.desktopapp@gmail.com",
+    "--icon", riplayDesktopIconsDir.resolve("icon-linux.png").absolutePath
+)
 val riplayMsiExtraArgs = buildList {
     if (riplayWinDirChooser) add("--win-dir-chooser")
     if (riplayWinPerUserInstall) add("--win-per-user-install")
@@ -850,18 +923,21 @@ val riplayPrepareDmgBranding by tasks.registering {
 }
 
 // =============================================================================
-// STEP 4c (task jpackage branded): sostituiscono packageMsi/packageDmg (e le
-// varianti Release) eseguendo jpackage con --app-image (l'app image e' quella
-// di createDistributable/createReleaseDistributable) + la --resource-dir di
-// branding (STEP 4b). Per l'MSI il main.wxs brandizzato viene generato qui
-// estraendo il template dal JDK che esegue jpackage. I task girano SOLO
-// sull'host del formato (onlyIf), come i task Compose. Deb/Rpm restano sui
-// task standard (nessun branding applicabile, v. STEP 4b).
+// STEP 4c (task jpackage branded): sostituiscono packageMsi/packageDmg/Deb/Rpm
+// (e le varianti Release) eseguendo jpackage con --app-image (l'app image e'
+// quella di createDistributable/createReleaseDistributable) + la --resource-dir
+// di branding (STEP 4b). Per l'MSI il main.wxs brandizzato viene generato qui
+// estraendo il template dal JDK che esegue jpackage; per Deb/Rpm viene
+// generato RiPlay.desktop (publicName jpackage) con StartupWMClass=RiPlay
+// (fix taskbar/dock Linux).
+// I task girano SOLO sull'host del formato (onlyIf), come i task Compose.
 // Uso manuale: gradlew packageBrandedMsi | packageReleaseBrandedMsi |
-//              packageBrandedDmg | packageReleaseBrandedDmg
+//              packageBrandedDmg | packageReleaseBrandedDmg |
+//              packageBrandedDeb | packageReleaseBrandedDeb |
+//              packageBrandedRpm | packageReleaseBrandedRpm
 // Il CI continua a chiamare packageDistributionForCurrentOS /
-// packageReleaseDistributionForCurrentOS: ora producono gli installer
-// brandizzati (v. afterEvaluate in fondo al blocco).
+// packageReleaseDistributionForCurrentOS (e packageDeb/packageRpm): ora
+// producono gli installer brandizzati (v. afterEvaluate in fondo al blocco).
 // =============================================================================
 val riplayBrandedMsi = tasks.register("packageBrandedMsi") {
     group = "compose desktop"
@@ -897,6 +973,58 @@ val riplayBrandedReleaseMsi = tasks.register("packageReleaseBrandedMsi") {
         )
         logger.lifecycle("[riplay-branding] main.wxs brandizzato scritto in: ${resDir.absolutePath}")
         riplayRunBrandedJPackage(this, "msi", distTask, resDir, riplayMsiExtraArgs, needsWix = true)
+    }
+}
+val riplayBrandedDeb = tasks.register("packageBrandedDeb") {
+    group = "compose desktop"
+    description = "DEB Linux con StartupWMClass=RiPlay nella voce .desktop."
+    onlyIf { riplayLinuxHost }
+    outputs.upToDateWhen { false }
+    doLast {
+        val distTask = tasks.getByName("createDistributable") as AbstractJPackageTask
+        val resDir = riplayLinuxResourcesDir.get().asFile
+        riplayPrepareLinuxDesktopTemplate(distTask, resDir)
+        logger.lifecycle("[riplay-branding] ${riplayPackageName}.desktop (StartupWMClass=$riplayPackageName) scritto in: ${resDir.absolutePath}")
+        riplayRunBrandedJPackage(this, "deb", distTask, resDir, riplayLinuxExtraArgs, needsWix = false)
+    }
+}
+val riplayBrandedReleaseDeb = tasks.register("packageReleaseBrandedDeb") {
+    group = "compose desktop"
+    description = "DEB Linux (release) con StartupWMClass=RiPlay nella voce .desktop."
+    onlyIf { riplayLinuxHost }
+    outputs.upToDateWhen { false }
+    doLast {
+        val distTask = tasks.getByName("createReleaseDistributable") as AbstractJPackageTask
+        val resDir = riplayLinuxResourcesDir.get().asFile
+        riplayPrepareLinuxDesktopTemplate(distTask, resDir)
+        logger.lifecycle("[riplay-branding] ${riplayPackageName}.desktop (StartupWMClass=$riplayPackageName) scritto in: ${resDir.absolutePath}")
+        riplayRunBrandedJPackage(this, "deb", distTask, resDir, riplayLinuxExtraArgs, needsWix = false)
+    }
+}
+val riplayBrandedRpm = tasks.register("packageBrandedRpm") {
+    group = "compose desktop"
+    description = "RPM Linux con StartupWMClass=RiPlay nella voce .desktop."
+    onlyIf { riplayLinuxHost }
+    outputs.upToDateWhen { false }
+    doLast {
+        val distTask = tasks.getByName("createDistributable") as AbstractJPackageTask
+        val resDir = riplayLinuxResourcesDir.get().asFile
+        riplayPrepareLinuxDesktopTemplate(distTask, resDir)
+        logger.lifecycle("[riplay-branding] ${riplayPackageName}.desktop (StartupWMClass=$riplayPackageName) scritto in: ${resDir.absolutePath}")
+        riplayRunBrandedJPackage(this, "rpm", distTask, resDir, riplayLinuxExtraArgs, needsWix = false)
+    }
+}
+val riplayBrandedReleaseRpm = tasks.register("packageReleaseBrandedRpm") {
+    group = "compose desktop"
+    description = "RPM Linux (release) con StartupWMClass=RiPlay nella voce .desktop."
+    onlyIf { riplayLinuxHost }
+    outputs.upToDateWhen { false }
+    doLast {
+        val distTask = tasks.getByName("createReleaseDistributable") as AbstractJPackageTask
+        val resDir = riplayLinuxResourcesDir.get().asFile
+        riplayPrepareLinuxDesktopTemplate(distTask, resDir)
+        logger.lifecycle("[riplay-branding] ${riplayPackageName}.desktop (StartupWMClass=$riplayPackageName) scritto in: ${resDir.absolutePath}")
+        riplayRunBrandedJPackage(this, "rpm", distTask, resDir, riplayLinuxExtraArgs, needsWix = false)
     }
 }
 val riplayBrandedDmg = tasks.register("packageBrandedDmg") {
@@ -936,8 +1064,13 @@ afterEvaluate {
         }
     }
 
-    // 1) disattiva i package Msi/Dmg standard (sostituiti dai branded)
-    listOf("packageMsi", "packageReleaseMsi", "packageDmg", "packageReleaseDmg").forEach { name ->
+    // 1) disattiva i package Msi/Dmg/Deb/Rpm standard (sostituiti dai branded)
+    listOf(
+        "packageMsi", "packageReleaseMsi",
+        "packageDmg", "packageReleaseDmg",
+        "packageDeb", "packageReleaseDeb",
+        "packageRpm", "packageReleaseRpm"
+    ).forEach { name ->
         tasks.matching { it.name == name }.configureEach {
             enabled = false
         }
@@ -963,26 +1096,56 @@ afterEvaluate {
     riplayWireBranded(riplayBrandedReleaseMsi, "createReleaseDistributable", riplayPrepareMsiBranding, needsWix = true)
     riplayWireBranded(riplayBrandedDmg, "createDistributable", riplayPrepareDmgBranding, needsWix = false)
     riplayWireBranded(riplayBrandedReleaseDmg, "createReleaseDistributable", riplayPrepareDmgBranding, needsWix = false)
+    riplayBrandedDeb.configure {
+        dependsOn(tasks.getByName("createDistributable"))
+    }
+    riplayBrandedReleaseDeb.configure {
+        dependsOn(tasks.getByName("createReleaseDistributable"))
+    }
+    riplayBrandedRpm.configure {
+        dependsOn(tasks.getByName("createDistributable"))
+    }
+    riplayBrandedReleaseRpm.configure {
+        dependsOn(tasks.getByName("createReleaseDistributable"))
+    }
 
     // 3) gli aggregatori (usati dal workflow CI) producono ora gli installer
-    //    brandizzati; Deb/Rpm restano sui task standard
+    //    brandizzati; anche packageDeb/packageRpm diretti restano coperti
+    //    dai finalizzatori sotto (stesso schema di Msi/Dmg)
     tasks.matching {
         it.name == "packageDistributionForCurrentOS" || it.name == "packageReleaseDistributionForCurrentOS"
     }.configureEach {
-        dependsOn(riplayBrandedMsi, riplayBrandedReleaseMsi, riplayBrandedDmg, riplayBrandedReleaseDmg)
+        dependsOn(
+            riplayBrandedMsi, riplayBrandedReleaseMsi,
+            riplayBrandedDmg, riplayBrandedReleaseDmg,
+            riplayBrandedDeb, riplayBrandedReleaseDeb,
+            riplayBrandedRpm, riplayBrandedReleaseRpm
+        )
     }
 
     // 4) ridondanza di sicurezza: se qualcuno chiama direttamente
-    //    packageMsi/packageDmg (disattivati), i branded partono comunque
-    //    come finalizzatori
+    //    packageMsi/packageDmg/packageDeb/packageRpm (disattivati), i branded
+    //    partono comunque come finalizzatori
     tasks.matching { it.name == "packageMsi" || it.name == "packageReleaseMsi" }.configureEach {
         finalizedBy(riplayBrandedMsi, riplayBrandedReleaseMsi)
     }
     tasks.matching { it.name == "packageDmg" || it.name == "packageReleaseDmg" }.configureEach {
         finalizedBy(riplayBrandedDmg, riplayBrandedReleaseDmg)
     }
+    tasks.matching { it.name == "packageDeb" }.configureEach {
+        finalizedBy(riplayBrandedDeb)
+    }
+    tasks.matching { it.name == "packageReleaseDeb" }.configureEach {
+        finalizedBy(riplayBrandedReleaseDeb)
+    }
+    tasks.matching { it.name == "packageRpm" }.configureEach {
+        finalizedBy(riplayBrandedRpm)
+    }
+    tasks.matching { it.name == "packageReleaseRpm" }.configureEach {
+        finalizedBy(riplayBrandedReleaseRpm)
+    }
 
-    logger.lifecycle("[riplay-branding] attivo: packageMsi/packageDmg (+Release) sostituiti dai task branded")
+    logger.lifecycle("[riplay-branding] attivo: packageMsi/packageDmg/packageDeb/packageRpm (+Release) sostituiti dai task branded")
 }
 
 compose.resources {

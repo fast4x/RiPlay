@@ -752,6 +752,9 @@ jobs:
           done
           ln -sfn riplay.png "${APPDIR}/.DirIcon"
           # stessi metadati del blocco linux{} di nativeDistributions (menuGroup)
+          # StartupWMClass=RiPlay: WM_CLASS della finestra AWT (classe main
+          # RiPlay in RiPlay.kt) -> GNOME/KDE agganciano nome e icona dell'app
+          # al posto del fallback "MainKt"/icona generica.
           cat > "${APPDIR}/RiPlay.desktop" <<'DESKTOP_EOF'
           [Desktop Entry]
           Name=RiPlay
@@ -761,6 +764,7 @@ jobs:
           Terminal=false
           Type=Application
           Categories=Audio;AudioVideo;
+          StartupWMClass=RiPlay
           DESKTOP_EOF
           # AppRun: lancia il launcher jpackage self-contained (bin/RiPlay + lib/)
           cat > "${APPDIR}/AppRun" <<'APPRUN_EOF'

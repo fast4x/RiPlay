@@ -63,8 +63,16 @@ import it.fast4x.riplay.server.installDesktopMusicAssistantBridge
 import it.fast4x.riplay.utils.DesktopUpdateChecker
 
 
+// Entrypoint storico "MainKt": resta come alias per retrocompatibilita' con
+// le run configuration IDE gia' esistenti (es. Android Studio "Desktop", che
+// esegue MainKt.main()). L'entrypoint ufficiale dell'app desktop e'
+// RiPlay.main() in RiPlay.kt (impostato in build.gradle.kts): su Linux il
+// toolkit AWT/X11 ricava WM_CLASS dal nome della classe main, quindi deve
+// essere "RiPlay" e non "MainKt" (v. commento in RiPlay.kt).
+fun main() = riplayEntry()
+
 @OptIn(ExperimentalCoilApi::class)
-fun main() {
+fun riplayEntry() {
     // Istanza unica: se RiPlay e' gia' in esecuzione (anche solo nel tray)
     // questo secondo processo chiede all'istanza esistente di mostrare la
     // finestra ed esce PRIMA di bootstrap/tray/KCEF/UI. Senza questo guard
