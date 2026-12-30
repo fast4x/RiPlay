@@ -63,6 +63,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,6 +137,7 @@ import it.fast4x.riplay.ui.screens.MoodScreen
 import it.fast4x.riplay.ui.screens.PlaylistScreen
 import it.fast4x.riplay.ui.screens.PodcastScreen
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import it.fast4x.riplay.enums.ThumbnailRoundness
 import androidx.compose.ui.window.WindowPlacement
@@ -867,11 +870,12 @@ fun ThreeColumnsApp(
             contentColor = RiPlayText.copy(alpha = 0.85f)
         ) { innerPadding ->
 
-            Row(
+            Box(
                 Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+            Row(Modifier.fillMaxSize()) {
 
                 PlayerPanel(widened = videoWidened) {
                     DesktopVideoSource(
@@ -984,12 +988,17 @@ fun ThreeColumnsApp(
                             )
                         }
                     }
-                    if (!queuePanelOpen) {
-                        QueueRailButton(
-                            count = playQueue.size,
-                            onClick = { queuePanelOpen = true }
-                        )
-                    }
+                }
+            }
+
+                if (!videoWidened && !queuePanelOpen) {
+                    QueueButton(
+                        count = playQueue.size,
+                        onClick = { queuePanelOpen = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 16.dp)
+                    )
                 }
             }
         }
@@ -1221,38 +1230,64 @@ fun PlayerPanel(
 
 
 @Composable
-private fun QueueRailButton(
+private fun QueueButton(
     count: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(34.dp)
-            .background(RiPlaySurface)
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hasItems = count > 0
+    val accent = if (hasItems) RiPlayAccent else RiPlayText.copy(alpha = if (hovered) 0.85f else 0.6f)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .shadow(10.dp, RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (hovered) RiPlayPanel else RiPlaySurface)
+            .border(
+                1.dp,
+                if (hasItems) RiPlayAccent.copy(alpha = 0.35f) else RiPlayDivider.copy(alpha = 0.6f),
+                RoundedCornerShape(22.dp)
+            )
+            .hoverable(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
     ) {
         Icon(
             Icons.Filled.QueueMusic,
             contentDescription = ds("queue.open"),
-            tint = if (count > 0) RiPlayAccent else RiPlayText.copy(alpha = 0.55f),
+            tint = accent,
             modifier = Modifier.size(20.dp)
         )
-        Spacer(Modifier.size(6.dp))
-        Text(
-            "$count",
-            color = if (count > 0) RiPlayAccent else RiPlayText.copy(alpha = 0.55f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Spacer(Modifier.width(8.dp))
         Text(
             ds("queue.badge"),
-            color = RiPlayText.copy(alpha = 0.4f),
-            fontSize = 10.sp
+            color = RiPlayText.copy(alpha = 0.9f),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false
         )
+        Spacer(Modifier.width(8.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    if (hasItems) RiPlayAccent.copy(alpha = 0.18f)
+                    else RiPlayText.copy(alpha = 0.08f)
+                )
+                .padding(horizontal = 7.dp, vertical = 2.dp)
+        ) {
+            Text(
+                "$count",
+                color = accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
