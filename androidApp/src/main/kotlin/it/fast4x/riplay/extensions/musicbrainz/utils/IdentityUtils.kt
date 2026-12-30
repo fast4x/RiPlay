@@ -1,9 +1,26 @@
 package it.fast4x.riplay.extensions.musicbrainz.utils
 
+import java.text.Normalizer
+
 /**
  * Utilità di identità per il match verso MusicBrainz.
  */
 object IdentityUtils {
+
+    // Tutto tranne lettere e cifre di qualsiasi alfabeto. I segni vocalici (hindi, thai...)
+    // fanno parte del nome e restano; accenti isolati, apostrofi modificatori e
+    // selettori emoji no.
+    private val separatorsRegex =
+        Regex("""[[^\p{L}\p{M}\p{N}]ªº\u02B0-\u036F\u20D0-\u20FF\uFE00-\uFE0F]""")
+
+    /**
+     * Un nome fatto solo di simboli ("÷", "!!!") resta com'e': una chiave vuota lo
+     * renderebbe uguale a tutti gli altri nomi senza lettere.
+     */
+    private fun identityKey(name: String): String =
+        Normalizer.normalize(name, Normalizer.Form.NFC)
+            .replace(separatorsRegex, "")
+            .ifEmpty { name.trim() }
 
     /**
      * Normalizza un nome artista per matching fuzzy.
@@ -15,8 +32,7 @@ object IdentityUtils {
             .lowercase()
             .trim()
             .replace(Regex("^(the|a|an)\\s+"), "")
-            .replace(Regex("[^a-z0-9]"), "")
-            .trim()
+            .let(::identityKey)
     }
 
     /**
@@ -30,8 +46,7 @@ object IdentityUtils {
             .trim()
             .replace(Regex("^(the|a|an)\\s+"), "")
             .replace(Regex("\\s*\\(.*?(remaster|edition|version|deluxe|expanded|reissue).*?\\)"), "")
-            .replace(Regex("[^a-z0-9]"), "")
-            .trim()
+            .let(::identityKey)
     }
 
     /**
