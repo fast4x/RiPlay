@@ -33,17 +33,25 @@ object SpotifyTrackMatcher {
 
     private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
     private val parensRegex = Regex("""\([^)]*\)|\[[^]]*\]""")
-    private val nonAlphanumericRegex = Regex("[^a-z0-9]+")
+    private val accentsRegex = Regex("""\p{M}+""")
+
+    /**
+     * Tutto cio' che non e' una lettera o una cifra, in qualsiasi alfabeto.
+     * Gli ordinali (ª º) e gli apostrofi tipografici (ʻ ʼ) sono lettere per Unicode, qui no.
+     */
+    private val nonAlphanumericRegex = Regex("""[[^\p{L}\p{Nd}]ªº\u02B0-\u02FF]+""")
     private val spacesRegex = Regex("""\s+""")
 
-    /** normalizza un testo: minuscole, senza accenti, solo lettere e numeri */
+    /** una parola in alfabeto latino o in un altro alfabeto: "jolin蔡依林" sono due parole */
+    private val wordRegex = Regex("""[\u0021-\u024F]+|[^\u0020-\u024F]+""")
+
+    /** normalizza un testo: minuscole, senza accenti, solo lettere e numeri di qualsiasi alfabeto */
     fun normalize(text: String?): String {
         if (text.isNullOrBlank()) return ""
         val withoutAccents = Normalizer.normalize(text, Normalizer.Form.NFD)
-            .replace("""\p{InCombiningDiacriticalMarks}+""".toRegex(), "")
-        return nonAlphanumericRegex.replace(withoutAccents.lowercase(), " ")
-            .replace(spacesRegex, " ")
-            .trim()
+            .replace(accentsRegex, "")
+        val words = nonAlphanumericRegex.replace(withoutAccents.lowercase(), " ")
+        return wordRegex.findAll(words).joinToString(" ") { it.value }
     }
 
     /** titolo "nudo": senza parentesi, senza anni e senza marcatori di versione */
@@ -62,13 +70,20 @@ object SpotifyTrackMatcher {
     private fun tokens(text: String): Set<String> =
         text.split(" ").filter { it.isNotBlank() }.toSet()
 
+    private fun isLatin(word: String): Boolean = word.first() <= '\u024F'
+
     /**
      * Quanta parte del primo insieme di parole e' contenuta nel secondo (0..1).
      * Se il primo e' vuoto vale 0.
+     *
+     * YouTube Music spesso traslittera i nomi ("梶浦由記" diventa "Yuki Kajiura"): se il secondo
+     * insieme e' tutto in alfabeto latino, le altre parole del primo non sono confrontabili
+     * e non vengono contate.
      */
     private fun containment(first: Set<String>, second: Set<String>): Double {
-        if (first.isEmpty()) return 0.0
-        return first.count { it in second }.toDouble() / first.size
+        val words = if (second.all(::isLatin)) first.filter(::isLatin) else first
+        if (words.isEmpty()) return 0.0
+        return words.count { it in second }.toDouble() / words.size
     }
 
     /** somiglianza tra due titoli, fra 0 e 1 */
