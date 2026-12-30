@@ -21,6 +21,7 @@ import it.fast4x.riplay.utils.DesktopKaraokeOverlayWindow
 import it.fast4x.riplay.utils.DesktopMiniPlayer
 import it.fast4x.riplay.utils.DesktopMiniPlayerWindow
 import it.fast4x.riplay.utils.DesktopPlaybackHub
+import it.fast4x.riplay.utils.DesktopSingleInstance
 import it.fast4x.riplay.utils.DesktopTray
 import it.fast4x.riplay.utils.WindowsAppIdentity
 import org.jetbrains.compose.resources.painterResource
@@ -64,6 +65,16 @@ import it.fast4x.riplay.utils.DesktopUpdateChecker
 
 @OptIn(ExperimentalCoilApi::class)
 fun main() {
+    // Istanza unica: se RiPlay e' gia' in esecuzione (anche solo nel tray)
+    // questo secondo processo chiede all'istanza esistente di mostrare la
+    // finestra ed esce PRIMA di bootstrap/tray/KCEF/UI. Senza questo guard
+    // il secondo avvio creava una seconda icona nel tray, un secondo KCEF
+    // sulla stessa cache (errore di inizializzazione) e una finestra
+    // Chromium indesiderata.
+    if (!DesktopSingleInstance.acquireOrSignalExisting()) {
+        return
+    }
+
     // Inizializzazione completa prima di tutto
     bootstrapDesktopApp()
 
@@ -98,11 +109,15 @@ fun main() {
         // riporta la finestra visibile, de-minimizzata e in primo piano;
         // requestExit e' l'uscita completa (salva le preferenze finestra).
         remember {
-            DesktopTray.showWindow = {
+            val showMainWindow: () -> Unit = {
                 windowVisible = true
                 windowState.isMinimized = false
                 DesktopTray.bringToFrontLater()
             }
+            DesktopTray.showWindow = showMainWindow
+            // Un secondo avvio dell'app (desktop single-instance) chiede
+            // all'istanza gia' attiva di riportare la finestra a schermo.
+            DesktopSingleInstance.showWindow = showMainWindow
             DesktopTray.requestExit = {
                 saveDesktopWindowPrefs(windowState)
                 exitApplication()
