@@ -149,6 +149,10 @@ object DesktopDbRegistry {
             //    prima di consegnare il file a Room
             check(quickCheckOk(dbFile)) { "quick_check del backup ripristinato FALLITO: file corrotto" }
 
+            // 6. file Music Vault del backup completo (se presenti): spostati
+            //    nella cartella Vault configurata, con nomi sanitizzati.
+            it.fast4x.riplay.musicvault.DesktopVaultRestore.applyPending()
+
             println(
                 "[RiPlay-Backup] ripristino pendente APPLICATO " +
                     "(db=${dbFile.length()}B, copia di sicurezza: ${preRestore.name})"
@@ -207,6 +211,7 @@ object DesktopDbRegistry {
             File(parent, PENDING_WAL).delete()
             File(parent, PENDING_SHM).delete()
             File(parent, PENDING_DB).delete()
+            it.fast4x.riplay.musicvault.DesktopVaultRestore.clearPending()
             check(preRestore.renameTo(dbFile)) { "rename di rollback fallita" }
             println("[RiPlay-Backup] rollback OK: db precedente ripristinato, backup scartato")
         }.onFailure { e ->

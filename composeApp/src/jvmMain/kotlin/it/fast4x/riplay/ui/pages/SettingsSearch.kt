@@ -81,6 +81,10 @@ object SettingsSearchIndex {
         SettingsSearchEntry(SettingsTab.ACCOUNTS, "settings.lastfm.enable", "settings.lastfm.enable_desc"),
         SettingsSearchEntry(SettingsTab.ACCOUNTS, "settings.listenbrainz.enable", "settings.listenbrainz.enable_desc"),
         SettingsSearchEntry(SettingsTab.ACCOUNTS, "settings.discord.enable", "settings.discord.enable_desc"),
+        // Plugin
+        SettingsSearchEntry(SettingsTab.PLUGINS, "settings.plugins.installed_title", "settings.plugins.info"),
+        SettingsSearchEntry(SettingsTab.PLUGINS, "settings.plugins.catalog_title", "settings.plugins.safety_note"),
+        SettingsSearchEntry(SettingsTab.PLUGINS, "settings.plugins.vault_title", "settings.plugins.vault_dir"),
         // Info
         SettingsSearchEntry(SettingsTab.ABOUT, "settings.about.check_updates", "settings.about.check_updates_info"),
         SettingsSearchEntry(SettingsTab.ABOUT, "settings.about.telegram", "settings.about.telegram_info"),

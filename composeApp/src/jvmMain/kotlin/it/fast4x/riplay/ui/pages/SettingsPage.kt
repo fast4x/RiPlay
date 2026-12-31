@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
@@ -193,6 +194,7 @@ fun SettingsPage(initialTab: SettingsTab = SettingsTab.GENERAL) {
             SettingsTab.DATA -> DataTab(coroutineScope)
             SettingsTab.NETWORK -> NetworkTab()
             SettingsTab.ACCOUNTS -> AccountsTab()
+            SettingsTab.PLUGINS -> PluginsTab()
             SettingsTab.ABOUT -> AboutTab()
         }
     }
@@ -1730,6 +1732,7 @@ enum class SettingsTab(val labelKey: String, val icon: androidx.compose.ui.graph
     DATA("settings.tab.data", Icons.Filled.Backup),
     NETWORK("settings.tab.network", Icons.Filled.Share),
     ACCOUNTS("settings.tab.accounts", Icons.Filled.AccountCircle),
+    PLUGINS("settings.tab.plugins", Icons.Filled.Extension),
     ABOUT("settings.tab.about", Icons.Filled.Info)
 }
 

@@ -56,6 +56,15 @@ docs/plugins/
     "sha256": "sha256:401b3bad02c74140691dab16752cd0a3c7413fe0739d32dbf7699caeb54d4083",
     "sizeBytes": 53137240
   },
+  "desktop": {
+    "windows": {
+      "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault-desktop-{version}.zip",
+      "sha256": "sha256:<64 hex chars>",
+      "sizeBytes": 8571
+    },
+    "linux": { "...": "same structure" },
+    "macos": { "...": "same structure" }
+  },
   "tags": ["download", "offline", "media"]
 }
 ```
@@ -77,6 +86,12 @@ docs/plugins/
   is allowed and resolves to the manifest `version`.
 - `apk.sha256` is **mandatory** whenever `apk` is present. It is verified before
   the system installer is opened.
+- `desktop` is optional and declares per-platform desktop artifacts (`windows`,
+  `linux`, `macos`): `url` must be HTTPS on an allowed host and point to a ZIP,
+  `sha256` is mandatory (`sha256:` + 64 hex) and `sizeBytes` is a positive
+  integer. RiPlay desktop downloads the ZIP, verifies size and SHA-256 and
+  extracts it to `~/.riplay/plugins/<id>/` (zip-slip protection). A manifest may
+  declare `desktop` without `apk`/`package`.
 - A manifest **without** `apk`/`version` is valid: it is a catalog-only entry
   (distribution handled elsewhere, e.g. a store) and the app offers "Get",
   which opens `repo_url`.
@@ -138,3 +153,9 @@ the Pages deployment.
   are already installed can still be enabled, opened and removed.
 - Removal always goes through the Android uninstall dialog. The app never
   installs or removes anything silently.
+- **desktop**: plugins are isolated sidecar processes installed in
+  `~/.riplay/plugins/<id>/` and enabled/disabled from **Settings → Plugins**.
+  Remote ZIP installation requires HTTPS, an allowed host (GitHub /
+  `fast4x.github.io`), a matching size and SHA-256, and runs only after an
+  explicit user confirmation. Uninstall removes the plugin folder; the Music
+  Vault folder is user data and is never touched by plugin removal.

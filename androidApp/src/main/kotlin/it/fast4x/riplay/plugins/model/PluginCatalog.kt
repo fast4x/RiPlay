@@ -42,7 +42,7 @@ data class PluginManifest(
     @SerialName("icon_url") val iconUrl: String? = null,
     val protocol: String,
     val protocolVersion: Int = 1,
-    @SerialName("package") val packageName: String,
+    @SerialName("package") val packageName: String = "",
     val minAndroidSdk: Int = 0,
     val minRiPlayVersionCode: Int = 0,
     val version: String? = null,

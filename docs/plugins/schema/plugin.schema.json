@@ -12,7 +12,6 @@
     "description",
     "protocol",
     "protocolVersion",
-    "package",
     "repo_url"
   ],
   "properties": {
@@ -59,6 +58,16 @@
       "description": "Must match the versionCode of the published APK."
     },
     "repo_url": { "type": "string", "format": "uri" },
+    "desktop": {
+      "type": "object",
+      "description": "Optional per-platform desktop artifacts (ZIP containing plugin.json + sidecar).",
+      "additionalProperties": false,
+      "properties": {
+        "windows": { "$ref": "#/$defs/desktopArtifact" },
+        "linux": { "$ref": "#/$defs/desktopArtifact" },
+        "macos": { "$ref": "#/$defs/desktopArtifact" }
+      }
+    },
     "apk": {
       "type": "object",
       "additionalProperties": false,
@@ -74,7 +83,27 @@
       }
     }
   },
+  "$defs": {
+    "desktopArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "sha256"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "https URL of the desktop plugin ZIP. The {version} placeholder is allowed and resolves to the manifest version."
+        },
+        "sha256": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "sizeBytes": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
   "allOf": [
+    {
+      "if": { "required": ["apk"] },
+      "then": { "required": ["package"] }
+    },
     {
       "if": { "required": ["apk"] },
       "then": { "required": ["version", "versionCode"] }
@@ -89,3 +118,4 @@
     }
   ]
 }
+

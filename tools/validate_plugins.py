@@ -47,9 +47,10 @@ REQUIRED_FIELDS = (
     "description",
     "protocol",
     "protocolVersion",
-    "package",
     "repo_url",
 )
+
+DESKTOP_PLATFORMS = ("windows", "linux", "macos")
 
 
 def load_json(path: Path):
@@ -128,6 +129,47 @@ def validate_apk(plugin: dict, path: Path) -> list[str]:
     return errors
 
 
+def validate_desktop(plugin: dict, path: Path) -> list[str]:
+    desktop = plugin.get("desktop")
+    if desktop is None:
+        return []
+    if not isinstance(desktop, dict) or not desktop:
+        return [f"{path}: desktop must be a non-empty object"]
+    errors: list[str] = []
+    unknown = sorted(set(desktop) - set(DESKTOP_PLATFORMS))
+    if unknown:
+        errors.append(f"{path}: desktop has unknown platform(s): {', '.join(unknown)}")
+    for platform in DESKTOP_PLATFORMS:
+        artifact = desktop.get(platform)
+        if artifact is None:
+            continue
+        if not isinstance(artifact, dict):
+            errors.append(f"{path}: desktop.{platform} must be an object")
+            continue
+        url = artifact.get("url")
+        resolved = url.replace("{version}", "0.0.0") if isinstance(url, str) else url
+        errors.extend(validate_https_url(f"desktop.{platform}.url", resolved, path, APK_URL_HOSTS))
+        if isinstance(resolved, str):
+            clean_path = urlsplit(resolved).path.lower()
+            if not clean_path.endswith(".zip"):
+                errors.append(f"{path}: desktop.{platform}.url must point to a .zip file")
+        if "{version}" in str(url) and not isinstance(plugin.get("version"), str):
+            errors.append(
+                f"{path}: desktop.{platform}.url uses {{version}} but 'version' is missing"
+            )
+        sha = artifact.get("sha256")
+        if not isinstance(sha, str) or not SHA256_RE.match(sha):
+            errors.append(
+                f"{path}: desktop.{platform}.sha256 must be 'sha256:' + 64 hex chars"
+            )
+        size = artifact.get("sizeBytes")
+        if size is not None and (
+            not isinstance(size, int) or isinstance(size, bool) or size <= 0
+        ):
+            errors.append(f"{path}: desktop.{platform}.sizeBytes must be a positive integer")
+    return errors
+
+
 def validate_plugin(plugin: dict, path: Path, validator) -> list[str]:
     errors: list[str] = []
 
@@ -165,8 +207,13 @@ def validate_plugin(plugin: dict, path: Path, validator) -> list[str]:
         errors.append(f"{path}: protocolVersion must be an integer >= 1")
 
     package = plugin.get("package")
-    if not isinstance(package, str) or not PACKAGE_RE.match(package):
-        errors.append(f"{path}: package must be a valid Android application id")
+    if package is not None:
+        if not isinstance(package, str) or not PACKAGE_RE.match(package):
+            errors.append(f"{path}: package must be a valid Android application id")
+    elif "apk" in plugin:
+        errors.append(f"{path}: package is required when apk is present")
+    elif "desktop" not in plugin:
+        errors.append(f"{path}: package is required")
 
     for field in ("repo_url", "author_url"):
         value = plugin.get(field)
@@ -210,6 +257,7 @@ def validate_plugin(plugin: dict, path: Path, validator) -> list[str]:
         errors.append(f"{path}: at most 12 tags are allowed")
 
     errors.extend(validate_apk(plugin, path))
+    errors.extend(validate_desktop(plugin, path))
 
     if validator is not None:
         for err in sorted(validator.iter_errors(plugin), key=lambda e: list(e.path)):

@@ -50,6 +50,7 @@ import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.PIPED_PREFIX
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.commonutils.toThumbnail
+import it.fast4x.riplay.musicvault.DesktopMusicVaultRepository
 import it.fast4x.riplay.styling.DesktopAppearance
 import it.fast4x.riplay.ui.components.ContextMenuAction
 import it.fast4x.riplay.ui.components.RiPlayAccent
@@ -255,10 +256,13 @@ fun SongItem(
         modifier = modifier,
         thumbnailContent = {
 
-            songEntity.song.thumbnailUrl.let {
-                if (it != null) {
-                    LoadImage(it)
-                }
+            // Se il brano e' stato salvato nel Music Vault locale, preferisce
+            // la copia locale della copertina (funziona anche offline).
+            val localThumbnail = DesktopMusicVaultRepository.thumbnailFile(songEntity.song)
+            val remoteThumbnail = songEntity.song.thumbnailUrl
+            when {
+                localThumbnail != null -> LoadImage(localThumbnail.toURI().toString())
+                remoteThumbnail != null -> LoadImage(remoteThumbnail)
             }
             //onThumbnailContent?.invoke(this)
         },

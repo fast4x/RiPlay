@@ -128,6 +128,7 @@ fun riplayEntry() {
             DesktopSingleInstance.showWindow = showMainWindow
             DesktopTray.requestExit = {
                 saveDesktopWindowPrefs(windowState)
+                it.fast4x.riplay.musicvault.DesktopMusicVaultService.shutdown()
                 exitApplication()
             }
             true
@@ -142,6 +143,7 @@ fun riplayEntry() {
             } else {
                 // opzione OFF (default) oppure tray non disponibile:
                 // uscita vera dall'app
+                it.fast4x.riplay.musicvault.DesktopMusicVaultService.shutdown()
                 exitApplication()
             }
         }
@@ -367,6 +369,10 @@ private fun bootstrapDesktopApp() {
     KcefEngine.start()
 
     it.fast4x.riplay.ui.pages.DesktopAccountManager.restoreAtStartup()
+
+    // Music Vault desktop: riconcilia eventuali richieste rimaste pendenti
+    // da una sessione precedente (processo chiuso/crash) prima della UI.
+    it.fast4x.riplay.musicvault.DesktopMusicVaultService.initialize()
 
     // Quando l'init CEF completa, KCEF/Chromium puo' aver RISCRITTO l'AUMID del processo.
     // Un thread daemon attende lo stato Ready (o un timeout generoso) e poi

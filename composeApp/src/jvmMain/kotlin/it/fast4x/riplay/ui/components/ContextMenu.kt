@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
@@ -191,5 +194,56 @@ fun rememberSongContextActions(
             }
         )
     }
+    addMusicVaultAction(list, songForPlaylist)
     return list
+}
+
+/**
+ * Azione contestuale Music Vault allineata agli stati Android:
+ *  - NONE / FAILED -> salva nel Vault (solo se il plugin desktop e' pronto);
+ *  - QUEUED / RUNNING / DOWNLOADING -> annulla il download;
+ *  - COMPLETED / FILE_MISSING -> elimina la copia locale.
+ * I brani gia' locali/WebDAV non hanno senso nel Vault.
+ */
+private fun addMusicVaultAction(
+    list: MutableList<ContextMenuAction>,
+    song: it.fast4x.riplay.data.models.Song?
+) {
+    if (song == null) return
+    val id = song.id
+    if (id.isBlank() ||
+        id.startsWith(it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX) ||
+        id.startsWith(it.fast4x.riplay.utils.WEBDAV_KEY_PREFIX)
+    ) return
+
+    val state = it.fast4x.riplay.musicvault.DesktopMusicVaultRepository.effectiveState(song)
+    when (state) {
+        it.fast4x.riplay.enums.MusicVaultState.QUEUED,
+        it.fast4x.riplay.enums.MusicVaultState.RUNNING,
+        it.fast4x.riplay.enums.MusicVaultState.DOWNLOADING -> {
+            list += ContextMenuAction(
+                label = it.fast4x.riplay.i18n.ds("action.musicvault_cancel"),
+                icon = Icons.Filled.Close,
+                onClick = { it.fast4x.riplay.musicvault.DesktopMusicVaultService.cancel(song.id) }
+            )
+        }
+        it.fast4x.riplay.enums.MusicVaultState.COMPLETED,
+        it.fast4x.riplay.enums.MusicVaultState.FILE_MISSING -> {
+            list += ContextMenuAction(
+                label = it.fast4x.riplay.i18n.ds("action.musicvault_delete"),
+                icon = Icons.Filled.Delete,
+                destructive = true,
+                onClick = { it.fast4x.riplay.musicvault.DesktopMusicVaultService.deleteSong(song) }
+            )
+        }
+        else -> {
+            if (it.fast4x.riplay.musicvault.DesktopMusicVaultClient.isPluginAvailable()) {
+                list += ContextMenuAction(
+                    label = it.fast4x.riplay.i18n.ds("action.musicvault_save"),
+                    icon = Icons.Filled.Download,
+                    onClick = { it.fast4x.riplay.musicvault.DesktopMusicVaultService.enqueue(song) }
+                )
+            }
+        }
+    }
 }

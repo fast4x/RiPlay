@@ -38,6 +38,7 @@ import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
 import it.fast4x.riplay.utils.WEBDAV_KEY_PREFIX
 import it.fast4x.riplay.extensions.webdav.DesktopWebDavManager
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.musicvault.DesktopMusicVaultRepository
 import it.fast4x.riplay.player.kcef.CoverOverlay
 import it.fast4x.riplay.player.kcef.KcefEngine
 import it.fast4x.riplay.player.kcef.KcefVideoSurface
@@ -81,6 +82,12 @@ val LOCAL_VIDEO_EXTENSIONS = setOf(
 
 /** Percorso/URL riproducibile da VLCJ per un brano locale, se risolvibile. */
 fun localMediaPath(song: Song): String? {
+    // Music Vault desktop: il file importato nella cartella Vault ha priorita'
+    // su mediaId/id online, cosi' VLCJ riproduce la copia locale anche se il
+    // brano nasce da YouTube.
+    if (DesktopMusicVaultRepository.isPlayable(song)) {
+        DesktopMusicVaultRepository.resolveFile(song.musicVaultFileName)?.let { return it.absolutePath }
+    }
     val raw = (song.mediaId ?: song.id).trim()
     // STEP 3ao: brano WebDAV (id "webdav:<url>"): l'URL assoluto e' direttamente
     // riproducibile da VLCJ (stream http/https, credenziali via pendingHttpAuth)
@@ -194,9 +201,12 @@ class DesktopPlayerManager(
     fun route(song: Song?, videoId: String, manualInput: String) {
         localUnavailableReason = null
         val manual = manualInput.trim()
+        val vaultPlayable = song != null && DesktopMusicVaultRepository.isPlayable(song)
         val localPath = song?.let { localMediaPath(it) }
         // zero poco dopo l'avvio.
-        val localKey = if (videoId.startsWith(LOCAL_KEY_PREFIX)) (localPath ?: "") else ""
+        val localKey = if (vaultPlayable || videoId.startsWith(LOCAL_KEY_PREFIX)) {
+            localPath ?: ""
+        } else ""
         val key = "$manual|$videoId|$localKey"
         if (key == lastRouteKey) return
         val cued = cuedVideoId
@@ -239,6 +249,16 @@ class DesktopPlayerManager(
                         "input manuale scartato: '$manual' non e' ne' un file esistente ne' un URL supportato (http/rtsp/mms/file)"
                     )
                 }
+            }
+
+            // 2b) brano Music Vault desktop: il file locale importato ha
+            //     priorita' sul player online (VLCJ, nessuna rete)
+            vaultPlayable && localPath != null -> {
+                selectEngine(DesktopPlayerEngine.LOCAL)
+                videoVisible = song?.isVideo == true
+                logDisplayMode(song)
+                vlcj.pendingHttpAuth = null
+                loadLocalMedia(localPath, "brano MusicVault '${song?.title}'")
             }
 
             // 3) brano locale (Song.isLocal, id con prefisso local:) o
@@ -351,7 +371,8 @@ class DesktopPlayerManager(
         val id = song.id.trim()
         if (id.isEmpty()) return false
         cuePlaybackConfirmed = false
-        val isLocal = id.startsWith(LOCAL_KEY_PREFIX) || id.startsWith(WEBDAV_KEY_PREFIX)
+        val isVault = DesktopMusicVaultRepository.isPlayable(song)
+        val isLocal = isVault || id.startsWith(LOCAL_KEY_PREFIX) || id.startsWith(WEBDAV_KEY_PREFIX)
         if (isLocal) {
             val localPath = localMediaPath(song)
             if (localPath == null || !(localPath.isStreamUrl() || File(localPath).isFile)) {
@@ -372,7 +393,7 @@ class DesktopPlayerManager(
             cuedVideoId = id
             // STEP 3ao: credenziali WebDAV anche per il cue (media preparato
             // senza auth fallirebbe al play)
-            vlcj.pendingHttpAuth = if (id.startsWith(WEBDAV_KEY_PREFIX)) webDavAuthFor(localPath) else null
+            vlcj.pendingHttpAuth = if (!isVault && id.startsWith(WEBDAV_KEY_PREFIX)) webDavAuthFor(localPath) else null
             vlcj.load(localPath)   // prepare SENZA play
             return true
         }

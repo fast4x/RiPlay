@@ -78,6 +78,12 @@ docs/plugins/
   è ammesso e viene risolto con la `version` del manifest.
 - `apk.sha256` è **obbligatorio** quando `apk` è presente. Viene verificato
   prima di aprire l'installer di sistema.
+- `desktop` è opzionale e dichiara gli artefatti per piattaforma desktop
+  (`windows`, `linux`, `macos`): `url` HTTPS su host ammessi che punta a uno
+  ZIP, `sha256` obbligatorio (`sha256:` + 64 hex) e `sizeBytes` positivo.
+  Su desktop RiPlay scarica lo ZIP, verifica SHA-256 ed estrae in
+  `~/.riplay/plugins/<id>/` (protezione zip-slip). Il blocco `desktop` può
+  esistere senza `apk`/`package`.
 - Un manifest **senza** `apk`/`version` è valido: è una voce di solo catalogo
   (distribuzione altrove, es. store) e l'app mostra "Ottieni", che apre `repo_url`.
 - `description` è testo libero, massimo 280 caratteri. Tienila breve: viene
