@@ -94,7 +94,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
@@ -164,6 +163,9 @@ import it.fast4x.riplay.ui.screens.settings.isYtLoggedIn
 import it.fast4x.riplay.ui.styling.Appearance
 import it.fast4x.riplay.ui.styling.Dimensions
 import it.fast4x.riplay.ui.styling.LocalAppearance
+import it.fast4x.riplay.ui.styling.LocalReduceMotion
+import it.fast4x.riplay.ui.styling.Motion
+import it.fast4x.riplay.ui.styling.rememberReduceMotion
 import it.fast4x.riplay.ui.styling.applyPitchBlack
 import it.fast4x.riplay.ui.styling.colorPaletteOf
 import it.fast4x.riplay.ui.styling.customColorPalette
@@ -248,7 +250,6 @@ import it.fast4x.riplay.ui.screens.player.unified.TvUnifiedPlayer
 import it.fast4x.riplay.ui.screens.player.unified.components.LocalSharedTransitionScope
 import it.fast4x.riplay.utils.OrientationLock
 import it.fast4x.riplay.utils.VideoParkingLot
-import it.fast4x.riplay.utils.getAppSettings
 import it.fast4x.riplay.utils.isTVDevice
 import it.fast4x.riplay.utils.isTvMode
 import it.fast4x.spotifymeta.SpotifyAlbumMeta
@@ -1399,6 +1400,9 @@ class MainActivity : AppCompatActivity() {
                 // Usato nel predictive back handler
                 val backProgress = remember { Animatable(0f) }  // Il dito che scorre passa da 0 a 1
 
+                // Rispetta la scelta di sistema "riduci animazioni"
+                val reduceMotion = rememberReduceMotion()
+
                 var openTabFromShortcut = remember { -1 }
                 if (intent.action in arrayOf(
                         action_songs,
@@ -1517,6 +1521,7 @@ class MainActivity : AppCompatActivity() {
                                 CompositionLocalProvider(
                                     LocalSharedTransitionScope provides this,
                                     LocalAppearance provides appearance,
+                                    LocalReduceMotion provides reduceMotion,
                                     LocalIndication provides ripple(bounded = true),
                                     LocalRippleConfiguration provides rippleConfiguration,
                                     LocalShimmerTheme provides shimmerTheme,
@@ -1612,7 +1617,8 @@ class MainActivity : AppCompatActivity() {
 
                                                         AnimatedVisibility(
                                                             visible = hasCurrentMedia && !isPlayerExpanded.value,
-                                                            enter = fadeIn(), exit = fadeOut(),
+                                                            enter = fadeIn(Motion.enterTween()),
+                                                            exit = fadeOut(Motion.exitTween()),
                                                         ) {
                                                             UnifiedMiniPlayer(
                                                                 showPlayer = { isPlayerExpanded.value = true },
@@ -1658,8 +1664,8 @@ class MainActivity : AppCompatActivity() {
 
                                                 AnimatedVisibility(
                                                     visible = isPlayerExpanded.value,
-                                                    enter = fadeIn(),
-                                                    exit = fadeOut(),
+                                                    enter = fadeIn(Motion.enterTween()),
+                                                    exit = fadeOut(Motion.exitTween()),
                                                 ) {
                                                     navController?.let {
                                                         UnifiedPlayer(

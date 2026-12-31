@@ -34,7 +34,6 @@ import it.fast4x.environment.Environment
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.R
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.enums.AlbumSwipeAction
 import it.fast4x.riplay.enums.PlaylistSwipeAction
@@ -43,7 +42,6 @@ import it.fast4x.riplay.ui.components.themed.SmartMessage
 import it.fast4x.riplay.utils.mediaItemToggleLike
 import kotlinx.coroutines.flow.distinctUntilChanged
 import it.fast4x.riplay.utils.colorPalette
-import it.fast4x.riplay.enums.PopupType
 import it.fast4x.riplay.data.models.Queues
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
 import it.fast4x.riplay.ui.components.themed.QueuesDialog
@@ -223,6 +221,7 @@ fun SwipeableQueueItem(
 @Composable
 fun SwipeablePlaylistItem(
     mediaItem: MediaItem,
+    modifier: Modifier = Modifier,
     onPlayNext: (() -> Unit) = {},
     onEnqueue: ((Queues) -> Unit) = {},
     content: @Composable () -> Unit
@@ -298,7 +297,8 @@ fun SwipeablePlaylistItem(
         swipeToLeftIcon =  playlistSwipeLeftAction.icon,
         swipeToRightIcon =  playlistSwipeRightAction.icon,
         onSwipeToLeft = swipeLeftCallback,
-        onSwipeToRight = swipeRighCallback
+        onSwipeToRight = swipeRighCallback,
+        modifier = modifier
     ) {
         content()
     }
@@ -309,6 +309,7 @@ fun SwipeablePlaylistItem(
 @Composable
 fun SwipeableAlbumItem(
     albumItem: Environment.AlbumItem,
+    modifier: Modifier = Modifier,
     onPlayNext: () -> Unit,
     onEnqueue: () -> Unit,
     onBookmark: () -> Unit,
@@ -342,7 +343,8 @@ fun SwipeableAlbumItem(
         swipeToLeftIcon =  albumSwipeLeftAction.getStateIcon(bookmarkedAt),
         swipeToRightIcon =  albumSwipeRightAction.getStateIcon(bookmarkedAt),
         onSwipeToLeft = swipeLeftCallback,
-        onSwipeToRight = swipeRighCallback
+        onSwipeToRight = swipeRighCallback,
+        modifier = modifier
     ) {
         content()
     }

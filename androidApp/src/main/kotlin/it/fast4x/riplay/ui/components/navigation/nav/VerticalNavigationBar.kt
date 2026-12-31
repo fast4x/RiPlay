@@ -3,9 +3,14 @@ package it.fast4x.riplay.ui.components.navigation.nav
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +43,7 @@ import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.NavigationBarType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.ui.styling.Dimensions
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.utils.isLandscape
 import it.fast4x.riplay.ui.components.themed.Button
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
@@ -120,18 +126,38 @@ class VerticalNavigationBar(
         buttons { index, text, iconId, visible ->
             if (!visible) return@buttons
 
-            val textColor by transition.animateColor(label = "") {
+            val textColor by transition.animateColor(
+                transitionSpec = {
+                    Motion.enterTween(durationMillis = Motion.standard)
+                },
+                label = "navRailTextColor"
+            ) {
                 if (it == index)
                     colorPalette().text
                 else
                     colorPalette().textDisabled
             }
-            val dothAlpha by transition.animateFloat(label = "") {
+            val dothAlpha by transition.animateFloat(
+                transitionSpec = {
+                    Motion.smoothSpring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                },
+                label = "navRailDotAlpha"
+            ) {
                 if (it == index)
                     1f
                 else
                     0f
             }
+            val interactionSource = remember { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            val pressScale by animateFloatAsState(
+                targetValue = if (pressed) 0.94f else 1f,
+                animationSpec = Motion.smoothSpring(
+                    dampingRatio = 0.65f,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "navRailPressScale"
+            )
 
             val textContent: @Composable () -> Unit = {
                 if ( NavigationBarType.IconAndText.isCurrent() )
@@ -168,18 +194,26 @@ class VerticalNavigationBar(
             val button = Button( iconId, textColor, 0.dp, 0.dp, Dp.Unspecified, buttonModifier )
             // Ordine: clip → tvFocusRing (osservatore) → focusRequester (solo
             // per la prima voce visibile, usato dal focus recovery TV) → clickable
-            var contentModifier = Modifier.clip( getRoundnessShape() )
-                                          .tvFocusRing(
-                                              shape = getRoundnessShape(),
-                                              focusedScale = 1.06f
-                                          )
+            var contentModifier = Modifier
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .clip( getRoundnessShape() )
+                .tvFocusRing(
+                    shape = getRoundnessShape(),
+                    focusedScale = 1.06f
+                )
             if (isTv && !tvFirstAttached) {
                 tvFirstAttached = true
                 contentModifier = contentModifier.focusRequester( firstItemFocusRequester )
             }
             contentModifier = contentModifier
-                                          .clickable( onClick = { onTabChanged(index) } )
-                                          .padding( vertical = 8.dp )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current
+                ) { onTabChanged(index) }
+                .padding( vertical = 8.dp )
             val result: @Composable () -> Unit = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

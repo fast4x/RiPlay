@@ -167,9 +167,11 @@ fun NewAlbumsFromArtists(
                                 thumbnailSizePx = thumbnailSizePx,
                                 thumbnailSizeDp = thumbnailSizeDp,
                                 alternative = true,
-                                modifier = Modifier.clickable(onClick = {
-                                    navController.navigate(route = "${NavRoutes.album.name}/${it.key}")
-                                }),
+                                modifier = Modifier
+                                    .animateItem()
+                                    .clickable(onClick = {
+                                        navController.navigate(route = "${NavRoutes.album.name}/${it.key}")
+                                    }),
                                 disableScrollingText = disableScrollingText
                             )
                         }

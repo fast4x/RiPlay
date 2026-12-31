@@ -7,8 +7,14 @@ import androidx.compose.runtime.key
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import it.fast4x.riplay.ui.components.atelier.atelierShapes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +52,7 @@ import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.enums.NavigationBarType
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.ui.styling.Dimensions
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.ui.components.themed.Button
 import it.fast4x.riplay.ui.components.themed.TextIconButton
 import it.fast4x.riplay.utils.applyIf
@@ -53,8 +60,6 @@ import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.showSearchIconInNav
 import it.fast4x.riplay.utils.showStatsIconInNav
 import androidx.compose.animation.*
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -145,12 +150,32 @@ class HorizontalNavigationBar(
         buttons { index, text, iconId, visible ->
             if (!visible) return@buttons
 
-            val color by transition.animateColor(label = "") {
+            val color by transition.animateColor(
+                transitionSpec = {
+                    Motion.enterTween<Color>(durationMillis = Motion.standard)
+                },
+                label = "navTabColor"
+            ) {
                 if (it == index) colorPalette().accent else colorPalette().textDisabled
             }
-            val indicatorBackground by transition.animateColor(label = "") {
+            val indicatorBackground by transition.animateColor(
+                transitionSpec = {
+                    Motion.enterTween<Color>(durationMillis = Motion.standard)
+                },
+                label = "navTabIndicator"
+            ) {
                 if (it == index) colorPalette().accent.copy(alpha = 0.16f) else Color.Transparent
             }
+            val interactionSource = remember { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            val pressScale by animateFloatAsState(
+                targetValue = if (pressed) 0.93f else 1f,
+                animationSpec = Motion.smoothSpring(
+                    dampingRatio = 0.65f,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "navTabPressScale"
+            )
 
             val button: Button =
                 if (NavigationBarType.IconOnly.isCurrent())
@@ -160,6 +185,10 @@ class HorizontalNavigationBar(
 
             var contentModifier = Modifier
                 .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .clip(RoundedCornerShape(atelierShapes().artworkSmall))
                 .background(indicatorBackground, RoundedCornerShape(atelierShapes().artworkSmall))
                 .tvFocusRing(shape = getRoundnessShape(), focusedScale = 1.06f)
@@ -168,7 +197,10 @@ class HorizontalNavigationBar(
                 contentModifier = contentModifier.focusRequester(firstItemFocusRequester)
             }
             contentModifier = contentModifier
-                .clickable(onClick = { onTabChanged(index) })
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current
+                ) { onTabChanged(index) }
 
 
 
@@ -249,14 +281,14 @@ class HorizontalNavigationBar(
             val enterTransition = if (isNavbarBottom) {
                 slideInVertically(
                     initialOffsetY = { fullHeight -> fullHeight },
-                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(300))
+                    animationSpec = Motion.enterTween(durationMillis = Motion.emphasized)
+                ) + fadeIn(animationSpec = Motion.enterTween(durationMillis = Motion.emphasized))
             } else {
                 // Se è in alto, scende dall'alto
                 slideInVertically(
                     initialOffsetY = { fullHeight -> -fullHeight },
-                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(300))
+                    animationSpec = Motion.enterTween(durationMillis = Motion.emphasized)
+                ) + fadeIn(animationSpec = Motion.enterTween(durationMillis = Motion.emphasized))
             }
 
             AnimatedVisibility(

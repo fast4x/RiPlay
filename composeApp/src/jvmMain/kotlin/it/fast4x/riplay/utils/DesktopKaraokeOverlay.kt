@@ -56,6 +56,7 @@ import it.fast4x.riplay.player.lyrics.DesktopLyricsRepository
 import it.fast4x.riplay.player.lyrics.LyricWord
 import it.fast4x.riplay.player.lyrics.LyricsUiState
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
@@ -630,6 +631,11 @@ internal fun OverlayChip(
         fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(6.dp),
+                hoverColor = Color.White.copy(alpha = 0.10f),
+                hoverScale = 1.06f
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 2.dp)
     )

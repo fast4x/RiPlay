@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.pages
 
+import it.fast4x.riplay.ui.components.DesktopTextButton
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,13 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +39,7 @@ import it.fast4x.riplay.plugins.DesktopPluginInstaller
 import it.fast4x.riplay.plugins.DesktopPluginManifest
 import it.fast4x.riplay.plugins.DesktopPluginSettings
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.theme.RiPlayText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -342,7 +343,7 @@ internal fun PluginsTab() {
                 }
             },
             confirmButton = {
-                TextButton(
+                DesktopTextButton(
                     enabled = !busy,
                     onClick = {
                         scope.launch {
@@ -377,7 +378,7 @@ internal fun PluginsTab() {
                 ) { Text(ds("settings.plugins.confirm_install")) }
             },
             dismissButton = {
-                TextButton(
+                DesktopTextButton(
                     enabled = !busy,
                     onClick = {
                         confirmInstall = null
@@ -580,6 +581,10 @@ private fun ActionButton(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
             .background(background)
+            .desktopListItemHover(
+                shape = RoundedCornerShape(16.dp),
+                hoverScale = 1.04f
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )

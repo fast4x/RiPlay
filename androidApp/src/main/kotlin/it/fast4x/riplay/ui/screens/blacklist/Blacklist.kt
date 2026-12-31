@@ -270,6 +270,7 @@ fun Blacklist(
                         items(items = visibleEntries, key = { "entry_${it.id}" }) { entry ->
                             BlacklistItem(
                                 blacklistedItem = entry,
+                                modifier = Modifier.animateItem(),
                                 enabled = entry.isEnabled,
                                 onEnable = {
                                     scope.launch(Dispatchers.IO) {

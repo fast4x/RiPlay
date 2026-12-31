@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.artist
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import android.annotation.SuppressLint
@@ -546,7 +548,7 @@ fun ArtistOverview(
                         }
                     }
 
-                    HeaderActionsBar(
+                        HeaderActionsBar(
                         modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
                         primaryFocusRequester = playActionsFocusRequester,
                         primary = HeaderAction(
@@ -750,9 +752,11 @@ fun ArtistOverview(
                         // Sezione sempre visibile (niente più collapse): il titolo
                         // fa da header come "Songs"/"Library". La bio è clampata
                         // con "Leggi tutto" interno (ExpandableQuotedText).
-                        Title(
+                        StaggeredReveal(index = 2) {
+                            Title(
                             title = stringResource(R.string.title_info_and_community),
                         )
+                        }
                         Column(
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
@@ -890,12 +894,14 @@ fun ArtistOverview(
                  */
 
                 item {
-                    Title(
+                    StaggeredReveal(index = 3) {
+                        Title(
                         title = stringResource(R.string.library),
                         onClick = {
                             showArtistSongsInLibrary = true
                         },
                     )
+                    }
                 }
 
 
@@ -903,7 +909,8 @@ fun ArtistOverview(
                     //println("ArtistOverviewModern title: ${it.title} browseId: ${it.moreEndpoint?.browseId} params: ${it.moreEndpoint?.params}")
                     item {
                         if (it.items.firstOrNull() is Environment.SongItem) {
-                            Title(
+                            StaggeredReveal(index = 4) {
+                                Title(
                                 title = it.title,
                                 enableClick = it.moreEndpoint?.browseId != null,
                                 onClick = {
@@ -917,8 +924,10 @@ fun ArtistOverview(
 
                                 },
                             )
+                            }
                         } else {
-                            Title2Actions(
+                            StaggeredReveal(index = 5) {
+                                Title2Actions(
                                 title = it.title,
                                 enableClick = it.moreEndpoint?.browseId != null,
                                 onClick1 = {
@@ -948,10 +957,14 @@ fun ArtistOverview(
                                     navController.navigate(route = "${NavRoutes.album.name}/${idItem}")
                                 }
                             )
+                            }
                         }
                     }
                     if (it.items.firstOrNull() is Environment.SongItem) {
-                        items(it.items) { item ->
+                        items(
+                            items = it.items,
+                            key = { item -> item?.key ?: item.hashCode() }
+                        ) { item ->
                             when (item) {
                                 is Environment.SongItem -> {
                                     if (parentalControlEnabled && item.explicit) return@items
@@ -960,6 +973,7 @@ fun ArtistOverview(
 
                                     SwipeablePlaylistItem(
                                         mediaItem = item.asMediaItem,
+                                        modifier = Modifier.animateItem(),
                                         onPlayNext = {
                                             binder?.hybridPlayer?.addNext(
                                                 item.asMediaItem,
@@ -1047,7 +1061,10 @@ fun ArtistOverview(
                     } else {
                         item {
                             LazyRow(contentPadding = endPaddingValues) {
-                                items(it.items) { item ->
+                                items(
+                            items = it.items,
+                            key = { item -> item?.key ?: item.hashCode() }
+                        ) { item ->
                                     when (item) {
                                         is Environment.SongItem -> {}
 
@@ -1068,10 +1085,14 @@ fun ArtistOverview(
                                                 disableScrollingText = disableScrollingText,
                                                 isYoutubeAlbum = albumById?.isYoutubeAlbum == true,
                                                 modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
                                                     .tvFocusRing(focusedScale = 1f)
                                                     .clickable(onClick = {
-                                                    onNavigateTo()
-                                                    navController.navigate("${NavRoutes.album.name}/${item.key}")
+                                                        onNavigateTo()
+                                                        navController.navigate("${NavRoutes.album.name}/${item.key}")
                                                 })
 
                                             )
@@ -1097,10 +1118,14 @@ fun ArtistOverview(
                                                 disableScrollingText = disableScrollingText,
                                                 isYoutubeArtist = artistById?.isYoutubeArtist == true,
                                                 modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
                                                     .tvFocusRing(focusedScale = 1f)
                                                     .clickable(onClick = {
-                                                    onNavigateTo()
-                                                    navController.navigate("${NavRoutes.artist.name}/${item.key}")
+                                                        onNavigateTo()
+                                                        navController.navigate("${NavRoutes.artist.name}/${item.key}")
                                                 })
                                             )
                                         }
@@ -1127,10 +1152,14 @@ fun ArtistOverview(
                                                 disableScrollingText = disableScrollingText,
                                                 isYoutubePlaylist = playlistById?.isYoutubePlaylist == true,
                                                 modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
                                                     .tvFocusRing(focusedScale = 1f)
                                                     .clickable(onClick = {
-                                                    onNavigateTo()
-                                                    navController.navigate("${NavRoutes.playlist.name}/${item.key}")
+                                                        onNavigateTo()
+                                                        navController.navigate("${NavRoutes.playlist.name}/${item.key}")
                                                 })
                                             )
                                         }

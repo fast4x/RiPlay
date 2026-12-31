@@ -3,11 +3,11 @@ package it.fast4x.riplay.player.player
 import it.fast4x.riplay.i18n.ds
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import it.fast4x.riplay.styling.DesktopMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -614,8 +614,8 @@ private fun YoutubeKcefPane(
 
             AnimatedVisibility(
                 visible = controlsVisible,
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(220)) + fadeOut(tween(160))
+                enter = expandVertically(DesktopMotion.enterTween()) + fadeIn(DesktopMotion.enterTween()),
+                exit = shrinkVertically(DesktopMotion.exitTween()) + fadeOut(DesktopMotion.exitTween())
             ) {
                 DefaultBottomBar(
                     Modifier.fillMaxWidth(),
@@ -720,8 +720,8 @@ private fun LocalVlcjPane(
 
             AnimatedVisibility(
                 visible = controlsVisible,
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(220)) + fadeOut(tween(160))
+                enter = expandVertically(DesktopMotion.enterTween()) + fadeIn(DesktopMotion.enterTween()),
+                exit = shrinkVertically(DesktopMotion.exitTween()) + fadeOut(DesktopMotion.exitTween())
             ) {
                 DefaultBottomBar(
                     Modifier.fillMaxWidth(),

@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.home.homepages
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import androidx.compose.ui.text.style.TextAlign
 
 import it.fast4x.riplay.ui.components.atelier.AtelierType
@@ -187,7 +189,8 @@ fun HomePageMixedSections(
         )
 
         if (showTips) {
-            Title2Actions(
+            StaggeredReveal(index = 1) {
+                Title2Actions(
                 title = stringResource(R.string.quick_picks),
                 onClick1 = {
                     menuState.display {
@@ -228,6 +231,7 @@ fun HomePageMixedSections(
                 }
 
             )
+            }
 
             BasicText(
                 text = when (playEventType) {
@@ -428,7 +432,12 @@ fun HomePageMixedSections(
                                 thumbnailSizePx = albumThumbnailSizePx,
                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                 alternative = true,
-                                modifier = Modifier.clickable(onClick = {
+                                modifier = Modifier
+                                    .animateItem(
+                                        fadeInSpec = null,
+                                        fadeOutSpec = null
+                                    )
+                                    .clickable(onClick = {
                                     onAlbumClick(it.key)
                                 }),
                                 disableScrollingText = disableScrollingText
@@ -439,10 +448,12 @@ fun HomePageMixedSections(
                 }
 
             if (showNewAlbums) {
-                Title(
+                StaggeredReveal(index = 2) {
+                    Title(
                     title = stringResource(R.string.new_albums),
                     onClick = { navController.navigate(NavRoutes.newAlbums.name) },
                 )
+                }
 
                 // FIX FREEZE v1.3: filtro AI su Dispatchers.Default
                 val newReleaseAlbumsAiFiltered = rememberZoundHubAiFiltered(
@@ -459,7 +470,12 @@ fun HomePageMixedSections(
                             thumbnailSizePx = albumThumbnailSizePx,
                             thumbnailSizeDp = albumThumbnailSizeDp,
                             alternative = true,
-                            modifier = Modifier.clickable(onClick = {
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = null,
+                                    fadeOutSpec = null
+                                )
+                                .clickable(onClick = {
                                 onAlbumClick(it.key)
                             }),
                             disableScrollingText = disableScrollingText
@@ -488,6 +504,10 @@ fun HomePageMixedSections(
                             thumbnailSizeDp = albumThumbnailSizeDp,
                             alternative = true,
                             modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = null,
+                                    fadeOutSpec = null
+                                )
                                 .tvFocusRing(focusedScale = 1f)
                                 .clickable(onClick = { onAlbumClick(album.key) }),
                             disableScrollingText = disableScrollingText
@@ -515,6 +535,10 @@ fun HomePageMixedSections(
                             thumbnailSizeDp = artistThumbnailSizeDp,
                             alternative = true,
                             modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = null,
+                                    fadeOutSpec = null
+                                )
                                 .tvFocusRing(focusedScale = 1f)
                                 .clickable(onClick = { onArtistClick(artist.key) }),
                             disableScrollingText = disableScrollingText
@@ -545,6 +569,10 @@ fun HomePageMixedSections(
                             alternative = true,
                             showSongsCount = false,
                             modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = null,
+                                    fadeOutSpec = null
+                                )
                                 .tvFocusRing(focusedScale = 1f)
                                 .clickable(onClick = { onPlaylistClick(playlist.key) }),
                             disableScrollingText = disableScrollingText
@@ -651,9 +679,11 @@ fun MoodAndGenresPart(
         homePageInit?.let { page ->
 
             if (page.chips?.isNotEmpty() == true) {
-                Title(
+                StaggeredReveal(index = 3) {
+                    Title(
                     title = stringResource(R.string.mood),
                 )
+                }
 
 
 
@@ -687,11 +717,13 @@ fun MoodAndGenresPart(
 
                 if (page.moods.isNotEmpty()) {
 
-                    Title(
+                    StaggeredReveal(index = 4) {
+                        Title(
                         title = stringResource(R.string.moods_and_genres),
                         onClick = { navController.navigate(NavRoutes.moodsPage.name) },
                         //modifier = Modifier.fillMaxWidth(0.7f)
                     )
+                    }
 
                     LazyHorizontalGrid(
                         state = moodAngGenresLazyGridState,
@@ -769,7 +801,8 @@ fun MoodAndGenresPart(
 
             chartsPageInit?.let { page ->
 
-                Title(
+                StaggeredReveal(index = 5) {
+                    Title(
                     title = "${stringResource(R.string.charts)} (${selectedCountryCode.countryName})",
                     onClick = {
                         menuState.display {
@@ -789,6 +822,7 @@ fun MoodAndGenresPart(
                         }
                     },
                 )
+                }
 
                 page.playlists?.let { playlists ->
                     /*
@@ -813,6 +847,10 @@ fun MoodAndGenresPart(
                                 alternative = true,
                                 showSongsCount = false,
                                 modifier = Modifier
+                                    .animateItem(
+                                        fadeInSpec = null,
+                                        fadeOutSpec = null
+                                    )
                                     .tvFocusRing(focusedScale = 1f)
                                     .clickable(onClick = { onPlaylistClick(playlist.key) }),
                                 disableScrollingText = disableScrollingText
@@ -971,11 +1009,13 @@ fun ForYouPart(
             page.sections.forEach {
                 if (it.items.isEmpty() || it.items.firstOrNull()?.key == null) return@forEach
 
-                TitleMiniSection(
+                StaggeredReveal(index = 1) {
+                    TitleMiniSection(
                     it.label ?: "", modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .padding(top = 14.dp, bottom = 4.dp)
                 )
+                }
 
                 BasicText(
                     text = it.title,
@@ -991,9 +1031,12 @@ fun ForYouPart(
                 ) { item -> item?.zoundHubArtistNames() }
 
                 LazyRow(contentPadding = endPaddingValues) {
-                    items(sectionItemsAiFiltered.filter { item ->
-                        !blacklisted.value.isBlacklisted(item)
-                    }) { item ->
+                    items(
+                        items = sectionItemsAiFiltered.filter { item ->
+                            !blacklisted.value.isBlacklisted(item)
+                        },
+                        key = { item -> item?.key ?: item.hashCode() }
+                    ) { item ->
                         when (item) {
                             is Environment.SongItem -> {
                                 Timber.d("Environment homePage SongItem: ${item.info?.name}")
@@ -1003,7 +1046,12 @@ fun ForYouPart(
                                     thumbnailSizeDp = albumThumbnailSizeDp,
                                     //disableScrollingText = disableScrollingText,
                                     //isNowPlaying = false,
-                                    modifier = Modifier.clickable(onClick = {
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            fadeOutSpec = null
+                                        )
+                                        .clickable(onClick = {
                                         playOnline(binder, item.asMediaItem)
                                     })
                                 )
@@ -1017,7 +1065,12 @@ fun ForYouPart(
                                     thumbnailSizePx = albumThumbnailSizePx,
                                     thumbnailSizeDp = albumThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.clickable(onClick = {
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            fadeOutSpec = null
+                                        )
+                                        .clickable(onClick = {
                                         navigateOnline(navController, "${NavRoutes.album.name}/${item.key}")
                                     })
 
@@ -1031,7 +1084,12 @@ fun ForYouPart(
                                     thumbnailSizePx = artistThumbnailSizePx,
                                     thumbnailSizeDp = artistThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.clickable(onClick = {
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            fadeOutSpec = null
+                                        )
+                                        .clickable(onClick = {
                                         navigateOnline(navController, "${NavRoutes.artist.name}/${item.key}")
                                     })
                                 )
@@ -1045,7 +1103,12 @@ fun ForYouPart(
                                     thumbnailSizePx = playlistThumbnailSizePx,
                                     thumbnailSizeDp = playlistThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.clickable(onClick = {
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            fadeOutSpec = null
+                                        )
+                                        .clickable(onClick = {
                                         navigateOnline(navController, "${NavRoutes.playlist.name}/${item.key}")
                                     })
                                 )
@@ -1058,7 +1121,12 @@ fun ForYouPart(
                                     thumbnailHeightDp = playlistThumbnailSizeDp,
                                     thumbnailWidthDp = playlistThumbnailSizeDp,
                                     disableScrollingText = disableScrollingText,
-                                    modifier = Modifier.clickable(onClick = {
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            fadeOutSpec = null
+                                        )
+                                        .clickable(onClick = {
                                         binder?.stopRadio()
 //                                                if (isVideoEnabled())
 //                                                    binder?.player?.playOnline(binder, item.asMediaItem)

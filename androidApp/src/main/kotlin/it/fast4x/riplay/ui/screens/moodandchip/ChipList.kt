@@ -161,7 +161,10 @@ fun ChipList(
                         }
                         item {
                             LazyRow(contentPadding = endPaddingValues) {
-                                items(it.items) { item ->
+                                items(
+                                    items = it.items,
+                                    key = { item -> item?.key ?: item.hashCode() }
+                                ) { item ->
                                     when (item) {
                                         is Environment.SongItem -> {
                                             println("Innertube homePage SongItem: ${item.info?.name}")
@@ -171,7 +174,12 @@ fun ChipList(
                                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                                 //disableScrollingText = disableScrollingText,
                                                 //isNowPlaying = false,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     binder?.hybridPlayer?.forcePlay(item.asMediaItem)
                                                 })
                                             )
@@ -185,7 +193,12 @@ fun ChipList(
                                                 thumbnailSizePx = albumThumbnailSizePx,
                                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     navController.navigate("${NavRoutes.album.name}/${item.key}")
                                                 })
 
@@ -199,7 +212,12 @@ fun ChipList(
                                                 thumbnailSizePx = artistThumbnailSizePx,
                                                 thumbnailSizeDp = artistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     navController.navigate("${NavRoutes.artist.name}/${item.key}")
                                                 })
                                             )
@@ -213,7 +231,12 @@ fun ChipList(
                                                 thumbnailSizePx = playlistThumbnailSizePx,
                                                 thumbnailSizeDp = playlistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     navController.navigate("${NavRoutes.playlist.name}/${item.key}")
                                                 })
                                             )
@@ -226,7 +249,12 @@ fun ChipList(
                                                 thumbnailHeightDp = playlistThumbnailSizeDp,
                                                 thumbnailWidthDp = playlistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     binder?.stopRadio()
 //                                                else
                                                     binder?.hybridPlayer?.forcePlay(item.asMediaItem)

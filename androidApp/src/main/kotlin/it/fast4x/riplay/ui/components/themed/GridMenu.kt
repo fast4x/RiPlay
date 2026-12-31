@@ -2,8 +2,10 @@ package it.fast4x.riplay.ui.components.themed
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -20,11 +22,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -103,11 +107,24 @@ fun LazyGridScope.GridMenuItem(
     onClick: () -> Unit,
 ) {
     item {
+        val interactionSource = remember { MutableInteractionSource() }
+        val pressScale = rememberAndroidPressScale(
+            interactionSource = interactionSource,
+            enabled = enabled,
+            pressedScale = 0.95f
+        )
         Column(
             modifier = modifier
+                .animateItem()
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .clip(ShapeDefaults.Large)
                 .height(GridMenuItemHeight)
                 .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
                     enabled = enabled,
                     onClick = onClick
                 )

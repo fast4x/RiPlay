@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +20,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.R
 import it.fast4x.riplay.ui.components.LocalGlobalSheetState
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.globalContext
 
@@ -73,6 +80,41 @@ enum class HeaderActionsVariant {
  * legge questo valore e si porta a 44dp; fuori dalla barra resta invariato.
  */
 val LocalHeaderActionsActionSize = staticCompositionLocalOf<Dp?> { null }
+
+/**
+ * Entrata progressiva di una singola azione dell'header: parte da alpha 0 e
+ * scala 0.9 e raggiunge 1 con un ritardo proporzionale all'indice. Usa
+ * graphicsLayer cosi' il layout non salta e non ci sono recomposizioni per
+ * frame.
+ */
+@Composable
+private fun StaggeredActionSlot(
+    index: Int,
+    content: @Composable () -> Unit
+) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = Motion.standard,
+                delayMillis = index.coerceAtMost(8) * 26,
+                easing = Motion.decelerateEasing
+            )
+        )
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.graphicsLayer {
+            alpha = progress.value
+            val s = 0.9f + 0.1f * progress.value
+            scaleX = s
+            scaleY = s
+        }
+    ) {
+        content()
+    }
+}
 
 /** Contenitore comune (surface) delle due overload di [HeaderActionsBar]. */
 @Composable
@@ -131,63 +173,69 @@ fun HeaderActionsBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (primaryContent != null) {
-            primaryContent()
+            StaggeredActionSlot(index = 0) { primaryContent() }
         } else primary?.let { action ->
-            PrimaryActionPill(
-                action = action,
-                modifier = primaryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
-            )
+            StaggeredActionSlot(index = 0) {
+                PrimaryActionPill(
+                    action = action,
+                    modifier = primaryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
+                )
+            }
         }
 
-        secondary.forEach { action ->
+        secondary.forEachIndexed { index, action ->
             val color = when {
                 !action.enabled -> palette.textDisabled
                 action.active -> palette.accent
                 else -> palette.text
             }
-            HeaderIconButton(
-                icon = action.icon,
-                color = color,
-                enabled = action.enabled,
-                modifier = Modifier
-                    .size(44.dp)
-                    .semantics { contentDescription = action.label },
-                onClick = action.onClick,
-                onLongClick = action.hint?.let { hint ->
-                    { SmartMessage(hint, context = globalContext()) }
-                }
-            )
+            StaggeredActionSlot(index = index + 1) {
+                HeaderIconButton(
+                    icon = action.icon,
+                    color = color,
+                    enabled = action.enabled,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .semantics { contentDescription = action.label },
+                    onClick = action.onClick,
+                    onLongClick = action.hint?.let { hint ->
+                        { SmartMessage(hint, context = globalContext()) }
+                    }
+                )
+            }
         }
 
         if (!isFloating) Spacer(modifier = Modifier.weight(1f))
 
         if (hasOverflow) {
-            HeaderIconButton(
-                icon = R.drawable.ellipsis_horizontal,
-                color = palette.text,
-                modifier = Modifier.size(44.dp),
-                onClick = {
-                    menuState.display {
-                        if (overflowContent != null) {
-                            overflowContent()
-                        } else {
-                            Menu {
-                                overflow.forEach { action ->
-                                    MenuEntry(
-                                        icon = action.icon,
-                                        text = action.label,
-                                        enabled = action.enabled,
-                                        onClick = {
-                                            menuState.hide()
-                                            action.onClick()
-                                        }
-                                    )
+            StaggeredActionSlot(index = secondary.size + 1) {
+                HeaderIconButton(
+                    icon = R.drawable.ellipsis_horizontal,
+                    color = palette.text,
+                    modifier = Modifier.size(44.dp),
+                    onClick = {
+                        menuState.display {
+                            if (overflowContent != null) {
+                                overflowContent()
+                            } else {
+                                Menu {
+                                    overflow.forEach { action ->
+                                        MenuEntry(
+                                            icon = action.icon,
+                                            text = action.label,
+                                            enabled = action.enabled,
+                                            onClick = {
+                                                menuState.hide()
+                                                action.onClick()
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            )
+                )
+            }
         }
     }
 }
@@ -220,59 +268,65 @@ fun HeaderActionsBar(
         horizontalArrangement = horizontalArrangement
     ) {
         primary?.let { action ->
-            PrimaryActionPill(
-                action = action,
-                modifier = primaryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
-            )
+            StaggeredActionSlot(index = 0) {
+                PrimaryActionPill(
+                    action = action,
+                    modifier = primaryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
+                )
+            }
         }
-        secondary.forEach { action ->
+        secondary.forEachIndexed { index, action ->
             val color = when {
                 !action.enabled -> palette.textDisabled
                 action.active -> palette.accent
                 else -> palette.text
             }
-            HeaderIconButton(
-                icon = action.icon,
-                color = color,
-                enabled = action.enabled,
-                modifier = Modifier
-                    .size(44.dp)
-                    .semantics { contentDescription = action.label },
-                onClick = action.onClick,
-                onLongClick = action.hint?.let { hint ->
-                    { SmartMessage(hint, context = globalContext()) }
-                }
-            )
+            StaggeredActionSlot(index = index + 1) {
+                HeaderIconButton(
+                    icon = action.icon,
+                    color = color,
+                    enabled = action.enabled,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .semantics { contentDescription = action.label },
+                    onClick = action.onClick,
+                    onLongClick = action.hint?.let { hint ->
+                        { SmartMessage(hint, context = globalContext()) }
+                    }
+                )
+            }
         }
         content()
 
         if (hasOverflow) {
-            HeaderIconButton(
-                icon = R.drawable.ellipsis_horizontal,
-                color = palette.text,
-                modifier = Modifier.size(44.dp),
-                onClick = {
-                    menuState.display {
-                        if (overflowContent != null) {
-                            overflowContent()
-                        } else {
-                            Menu {
-                                overflow.forEach { action ->
-                                    MenuEntry(
-                                        icon = action.icon,
-                                        text = action.label,
-                                        enabled = action.enabled,
-                                        onClick = {
-                                            menuState.hide()
-                                            action.onClick()
-                                        }
-                                    )
+            StaggeredActionSlot(index = secondary.size + 2) {
+                HeaderIconButton(
+                    icon = R.drawable.ellipsis_horizontal,
+                    color = palette.text,
+                    modifier = Modifier.size(44.dp),
+                    onClick = {
+                        menuState.display {
+                            if (overflowContent != null) {
+                                overflowContent()
+                            } else {
+                                Menu {
+                                    overflow.forEach { action ->
+                                        MenuEntry(
+                                            icon = action.icon,
+                                            text = action.label,
+                                            enabled = action.enabled,
+                                            onClick = {
+                                                menuState.hide()
+                                                action.onClick()
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            )
+                )
+            }
         }
     }
 }

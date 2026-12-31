@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.album
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
@@ -795,7 +797,7 @@ fun AlbumDetails(
                             key = "actions",
                             contentType = 0
                         ) {
-                            HeaderActionsBar(
+                                HeaderActionsBar(
                                 modifier = Modifier.padding(top = 10.dp),
                                 primaryFocusRequester = playActionsFocusRequester,
                                 primary = HeaderAction(
@@ -1222,7 +1224,9 @@ fun AlbumDetails(
                         item(
                             key = "songsTitle"
                         ) {
-                            Title(title = stringResource(R.string.songs),)
+                            StaggeredReveal(index = 2) {
+                                Title(title = stringResource(R.string.songs),)
+                            }
                         }
                         itemsIndexed(
                             items = songs,
@@ -1231,6 +1235,7 @@ fun AlbumDetails(
 
                             SwipeablePlaylistItem(
                                 mediaItem = song.asMediaItem,
+                                modifier = Modifier.animateItem(),
                                 onPlayNext = {
                                     binder?.hybridPlayer?.addNext(
                                         song.asMediaItem,
@@ -1326,7 +1331,9 @@ fun AlbumDetails(
                         }
 
                         item(key = "alternateVersionsTitle") {
-                            Title(title = stringResource(R.string.album_alternative_versions),)
+                            StaggeredReveal(index = 3) {
+                                Title(title = stringResource(R.string.album_alternative_versions),)
+                            }
 //                            BasicText(
 //                                text = stringResource(R.string.album_alternative_versions),
 //                                style = AtelierType.section.copy(color = colorPalette().text),

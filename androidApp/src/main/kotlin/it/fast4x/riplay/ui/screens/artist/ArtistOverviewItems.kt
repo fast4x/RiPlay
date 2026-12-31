@@ -383,14 +383,16 @@ fun ArtistOverviewItems(
                             )
                         }
                     }
-                    items(artistSongs ?: emptyList()) { item ->
-
-                        println("ArtistOverviewItems item: ${item}")
+                    items(
+                        items = artistSongs ?: emptyList(),
+                        key = { item -> item.mediaId }
+                    ) { item ->
 
                         if (parentalControlEnabled && item.isExplicit) return@items
 
                         SwipeablePlaylistItem(
                             mediaItem = item,
+                            modifier = Modifier.animateItem(),
                             onPlayNext = {
                                 binder?.hybridPlayer?.addNext(
                                     item,
@@ -565,7 +567,8 @@ fun ArtistOverviewItems(
                     }
 
                     items(
-                        items = items ?: emptyList()
+                        items = items ?: emptyList(),
+                        key = { item -> item?.key ?: item.hashCode() }
                     ) { item ->
                         when (item) {
 

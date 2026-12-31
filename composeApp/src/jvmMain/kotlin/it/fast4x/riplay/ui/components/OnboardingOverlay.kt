@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -143,6 +142,11 @@ private fun OnboardingWelcome(onStart: () -> Unit) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(RiPlayAccent)
+                    .desktopListItemHover(
+                        shape = RoundedCornerShape(14.dp),
+                        hoverColor = Color.White.copy(alpha = 0.16f),
+                        hoverScale = 1.03f
+                    )
                     .clickable(onClick = onStart)
                     .padding(horizontal = 22.dp, vertical = 10.dp)
             ) {
@@ -225,7 +229,7 @@ private fun OnboardingSetup(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
-            TextButton(onClick = onBack) {
+            DesktopTextButton(onClick = onBack) {
                 Text(ds("common.back"), color = RiPlayText.copy(alpha = 0.65f))
             }
             Row(
@@ -233,6 +237,11 @@ private fun OnboardingSetup(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(RiPlayAccent.copy(alpha = 0.16f))
+                    .desktopListItemHover(
+                        shape = RoundedCornerShape(14.dp),
+                        hoverColor = RiPlayAccent.copy(alpha = 0.16f),
+                        hoverScale = 1.03f
+                    )
                     .clickable(onClick = onSkip)
                     .padding(horizontal = 18.dp, vertical = 9.dp)
             ) {
@@ -261,6 +270,11 @@ private fun OnboardingChoice(
             .clip(RoundedCornerShape(14.dp))
             .background(RiPlayText.copy(alpha = 0.06f))
             .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(14.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.08f),
+                hoverScale = 1.02f
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {

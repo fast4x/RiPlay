@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.home.homepages
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierSectionHeading
 
 import android.annotation.SuppressLint
@@ -378,7 +380,9 @@ fun HomePageOnline(
                     if (showMoodsAndGenres) {
                         if (page.chips?.isNotEmpty() == true) {
                             AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
-                                AtelierSectionHeading(title = stringResource(R.string.mood))
+                                StaggeredReveal(index = 1) {
+                                    AtelierSectionHeading(title = stringResource(R.string.mood))
+                                }
                             }
 
                             LazyHorizontalGrid(
@@ -411,10 +415,12 @@ fun HomePageOnline(
                             //Timber.d("HomePage discoverPage: genres ${page.moods.size}")
                             if (page.moods.isNotEmpty()) {
                                 AtelierTheme(atelierColorsFromApp(colorPalette()), atelierShapes()) {
-                                    AtelierSectionHeading(
+                                    StaggeredReveal(index = 2) {
+                                        AtelierSectionHeading(
                                         title = stringResource(R.string.genres),
                                         onClick = { navController.navigate(NavRoutes.moodsPage.name) },
                                     )
+                                    }
                                 }
 
                                 LazyHorizontalGrid(

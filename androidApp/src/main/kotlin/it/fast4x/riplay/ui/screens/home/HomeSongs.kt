@@ -1152,6 +1152,14 @@ fun HomeSongs(
                 }
                 SwipeablePlaylistItem(
                     mediaItem = song.song.asMediaItem,
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = tween(200),
+                        fadeOutSpec = tween(200),
+                        placementSpec = spring(
+                            stiffness = Spring.StiffnessMediumLow,
+                            dampingRatio = Spring.DampingRatioMediumBouncy
+                        )
+                    ),
                     onPlayNext = { if (isPlayable) binder?.hybridPlayer?.addNext(song.song.asMediaItem, queue = selectedQueue ?: defaultQueue()) }
                 ) {
                     val checkedState = rememberSaveable { mutableStateOf(false) }
@@ -1249,14 +1257,6 @@ fun HomeSongs(
                                         binder?.hybridPlayer?.forcePlayAtIndex(itemsLimited, resolvedIndex)
                                     }
                                 }
-                            )
-                            .animateItem(
-                                fadeInSpec = tween(200),
-                                fadeOutSpec = tween(200),
-                                placementSpec = spring(
-                                    stiffness = Spring.StiffnessMediumLow,
-                                    dampingRatio = Spring.DampingRatioMediumBouncy
-                                )
                             )
                     )
                 }

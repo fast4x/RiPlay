@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -108,6 +109,11 @@ private fun DropdownMenuRow(action: ContextMenuAction, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .desktopListItemHover(
+                shape = RoundedCornerShape(10.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.08f),
+                hoverScale = 1.02f
+            )
             .clickable(enabled = action.enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp)
     ) {

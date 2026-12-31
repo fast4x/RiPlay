@@ -1,7 +1,8 @@
 package it.fast4x.riplay.ui.screens.ondevice
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
 
-import it.fast4x.riplay.data.update
+
 import it.fast4x.riplay.data.insert
 import it.fast4x.riplay.data.insertMediaItem
 import android.annotation.SuppressLint
@@ -469,18 +470,20 @@ fun OnDevicePlaylist(
                                 .fillMaxWidth()
                         ) {
 
-                            HeaderWithIcon(
-                                title = playlistPreview?.playlist?.name?.let { name ->
-                                    cleanPrefix(name).substringBeforeLast("/").cleanOnDeviceName()
-                                } ?: "Unknown",
-                                iconId = R.drawable.playlist,
-                                enabled = true,
-                                showIcon = false,
-                                modifier = Modifier
-                                    .padding(bottom = 8.dp),
-                                onClick = {},
-                                navController = navController
-                            )
+                            StaggeredReveal(index = 1) {
+                                HeaderWithIcon(
+                                    title = playlistPreview?.playlist?.name?.let { name ->
+                                        cleanPrefix(name).substringBeforeLast("/").cleanOnDeviceName()
+                                    } ?: "Unknown",
+                                    iconId = R.drawable.playlist,
+                                    enabled = true,
+                                    showIcon = false,
+                                    modifier = Modifier
+                                        .padding(bottom = 8.dp),
+                                    onClick = {},
+                                    navController = navController
+                                )
+                            }
 
                         }
 
@@ -570,7 +573,8 @@ fun OnDevicePlaylist(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        HeaderActionsBar(
+                        StaggeredReveal(index = 1) {
+                            HeaderActionsBar(
                             modifier = Modifier.padding(horizontal = 10.dp),
                             primary = HeaderAction(
                                 icon = R.drawable.play_now,
@@ -847,6 +851,7 @@ fun OnDevicePlaylist(
                                 }
                             )
 
+                        }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))

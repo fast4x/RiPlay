@@ -64,6 +64,7 @@ import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.LocalPlayerServiceBinder
 import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.cleanPrefix
+import it.fast4x.riplay.ui.screens.player.unified.components.AnimatedTrackText
 import it.fast4x.riplay.commonutils.setDisLikeState
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Info
@@ -116,7 +117,9 @@ fun UnifiedInfoAlbumAndArtistEssential(
     isExplicit: Boolean,
     onCollapse: () -> Unit,
     disableScrollingText: Boolean = false,
-    mediaItem: MediaItem
+    mediaItem: MediaItem,
+    titleSharedModifier: Modifier = Modifier,
+    artistSharedModifier: Modifier = Modifier
 ) {
     val appearanceSettingsManager = LocalAppearanceSettingsManager.current
     val appearanceSettings = appearanceSettingsManager.activeSettings.collectAsStateWithLifecycle().value
@@ -205,9 +208,11 @@ fun UnifiedInfoAlbumAndArtistEssential(
                             .width(5.dp)
                         )
                     }
-                    Box {
+                    Box(modifier = Modifier.then(titleSharedModifier)) {
+                        AnimatedTrackText(text = cleanPrefix(title ?: "")) { animatedTitle ->
+                            Box {
                         BasicText(
-                            text = cleanPrefix(title ?: ""),
+                            text = animatedTitle,
                             style = TextStyle(
                                 textAlign = TextAlign.Center,
                                 color = if (albumId == null)
@@ -229,7 +234,7 @@ fun UnifiedInfoAlbumAndArtistEssential(
                             maxLines = 1,
                         )
                         BasicText(
-                            text = cleanPrefix(title ?: ""),
+                            text = animatedTitle,
                             style = TextStyle(
                                 drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                                 textAlign = TextAlign.Center,
@@ -245,6 +250,8 @@ fun UnifiedInfoAlbumAndArtistEssential(
                             ),
                             maxLines = 1,
                         )
+                            }
+                        }
                     }
                 }
             }
@@ -362,11 +369,15 @@ fun UnifiedInfoAlbumAndArtistEssential(
 
             BoxWithConstraints(
                 modifier = Modifier
+                    .then(artistSharedModifier)
                     .applyIf(!disableScrollingText){horizontalfadingEdge2(0.025f)},
                 contentAlignment = Alignment.Center
             ) {
+                val artistHorizontalPadding = maxWidth * 0.025f
+                AnimatedTrackText(text = artist ?: "") { animatedArtist ->
+                    Box {
             BasicText(
-                text = artist ?: "",
+                text = animatedArtist,
                 style = TextStyle(
                     textAlign = TextAlign.Center,
                     color = if (artistIds?.isEmpty() == true)
@@ -378,11 +389,11 @@ fun UnifiedInfoAlbumAndArtistEssential(
                 ),
                 maxLines = 1,
                 modifier = modifierArtist
-                    .applyIf(!disableScrollingText){padding(horizontal = maxWidth*0.025f)}
+                    .applyIf(!disableScrollingText){padding(horizontal = artistHorizontalPadding)}
 
             )
             BasicText(
-                text = artist ?: "",
+                text = animatedArtist,
                 style = TextStyle(
                     drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                     textAlign = TextAlign.Center,
@@ -394,9 +405,11 @@ fun UnifiedInfoAlbumAndArtistEssential(
                 ),
                 maxLines = 1,
                 modifier = modifierArtist
-                    .applyIf(!disableScrollingText){padding(horizontal = maxWidth*0.025f)}
+                    .applyIf(!disableScrollingText){padding(horizontal = artistHorizontalPadding)}
 
             )
+                    }
+                }
         }
 
             AiArtistBadge(artistText = artist)

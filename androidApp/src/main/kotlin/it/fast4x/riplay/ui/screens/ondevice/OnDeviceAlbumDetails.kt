@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.ondevice
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import it.fast4x.riplay.data.insert
@@ -432,20 +434,22 @@ fun OnDeviceAlbumDetails(
                             item(
                                 key = "infoAlbum"
                             ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        //.padding(top = 10.dp)
-                                        .fillMaxWidth()
-                                ) {
-                                    BasicText(
-                                        text = "${album?.year} - " + songs.size.toString() + " "
-                                                + stringResource(R.string.songs)
-                                                + " - " + formatAsTime(totalPlayTimes),
-                                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
-                                        maxLines = 1
-                                    )
+                                StaggeredReveal(index = 2) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            //.padding(top = 10.dp)
+                                            .fillMaxWidth()
+                                    ) {
+                                        BasicText(
+                                            text = "${album?.year} - " + songs.size.toString() + " "
+                                                    + stringResource(R.string.songs)
+                                                    + " - " + formatAsTime(totalPlayTimes),
+                                            style = AtelierType.caption.copy(color = colorPalette().textSecondary),
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
 
@@ -453,7 +457,8 @@ fun OnDeviceAlbumDetails(
                             key = "actions",
                             contentType = 0
                         ) {
-                            HeaderActionsBar(
+                            StaggeredReveal(index = 1) {
+                                HeaderActionsBar(
                                 modifier = Modifier.padding(top = 10.dp),
                                 primary = HeaderAction(
                                     icon = R.drawable.play_now,
@@ -646,17 +651,20 @@ fun OnDeviceAlbumDetails(
                                 )
 
                             }
+                            }
                         }
 
                         item(
                             key = "songsTitle"
                         ) {
-                            BasicText(
+                            StaggeredReveal(index = 2) {
+                                BasicText(
                                 text = stringResource(R.string.songs),
                                 style = AtelierType.section.copy(color = colorPalette().text, textAlign = TextAlign.Start),
                                 modifier = sectionTextModifier
                                     .fillMaxWidth()
                             )
+                            }
                         }
                         itemsIndexed(
                             items = songs,
@@ -666,6 +674,7 @@ fun OnDeviceAlbumDetails(
 
                             SwipeablePlaylistItem(
                                 mediaItem = song.asMediaItem,
+                                modifier = Modifier.animateItem(),
                                 onPlayNext = {
                                     binder?.hybridPlayer?.addNext(
                                         song.asMediaItem,

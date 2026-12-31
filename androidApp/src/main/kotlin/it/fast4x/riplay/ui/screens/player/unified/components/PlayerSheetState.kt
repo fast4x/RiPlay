@@ -6,7 +6,6 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.Composable
@@ -27,7 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+import it.fast4x.riplay.ui.styling.Motion
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 @Stable
@@ -85,11 +86,11 @@ class LocalPlayerSheetState(
     }
 
     fun collapseSoft() {
-        collapse(tween(300))
+        collapse(Motion.enterTween(durationMillis = Motion.emphasized, easing = Motion.emphasizedEasing))
     }
 
     fun expandSoft() {
-        expand(tween(300))
+        expand(Motion.enterTween(durationMillis = Motion.emphasized, easing = Motion.emphasizedEasing))
     }
 
     fun dismiss(animationSpec: AnimationSpec<Dp> = SpringSpec()) {
@@ -99,7 +100,7 @@ class LocalPlayerSheetState(
         }
     }
 
-    fun dismissSoft() = dismiss(tween(300))
+    fun dismissSoft() = dismiss(Motion.exitTween())
 
     fun snapTo(value: Dp) {
         coroutineScope.launch {
@@ -228,7 +229,9 @@ fun rememberPlayerSheetState(
 
         LocalPlayerSheetState(
             draggableState = DraggableState { delta ->
-                coroutineScope.launch {
+                // UNDISPATCHED: snapTo parte in modo sincrono sul thread del
+                // gesto (niente ritardo di un frame durante il drag).
+                coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     animatable.snapTo(animatable.value - with(density) { delta.toDp() })
                 }
             },

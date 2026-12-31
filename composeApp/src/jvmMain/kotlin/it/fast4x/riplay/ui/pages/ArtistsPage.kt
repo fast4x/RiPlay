@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Artist
 import it.fast4x.riplay.enums.ArtistSortBy
-import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.items.ArtistItem
 import it.fast4x.riplay.items.filterHiddenZoundHubAiDesktop
 import it.fast4x.riplay.ui.components.DesktopControlBar
@@ -166,7 +165,9 @@ fun ArtistsPage(
             ) { index, artist ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
                 ) {
                     ArtistItem(
                         thumbnailUrl = artist.thumbnailUrl,

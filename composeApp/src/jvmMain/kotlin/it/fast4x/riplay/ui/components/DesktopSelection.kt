@@ -1,10 +1,16 @@
 package it.fast4x.riplay.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -48,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.i18n.ds
+import it.fast4x.riplay.styling.DesktopMotion
 import it.fast4x.riplay.ui.theme.RiPlayText
 
 /**
@@ -88,11 +95,38 @@ fun DesktopActionButton(
     onClick: () -> Unit
 ) {
     val tint = if (enabled) accent else accent.copy(alpha = 0.35f)
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale = rememberDesktopPressScale(
+        interactionSource = interactionSource,
+        enabled = enabled,
+        hoverScale = 1.02f,
+        pressedScale = 0.95f
+    )
+    val background by animateColorAsState(
+        targetValue = when {
+            !enabled -> Color.Transparent
+            pressed -> accent.copy(alpha = 0.16f)
+            hovered -> accent.copy(alpha = 0.08f)
+            else -> Color.Transparent
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "desktopActionButtonBg"
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .clickable(enabled = enabled, onClick = onClick)
+            .desktopScale(scale)
             .clip(RoundedCornerShape(10.dp))
+            .background(background)
+            .hoverable(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick
+            )
             .padding(horizontal = 9.dp, vertical = 7.dp)
     ) {
         Icon(
@@ -211,6 +245,40 @@ fun <T> DesktopSortControl(
         targetValue = if (sortOrder == SortOrder.Ascending) 0f else 180f,
         label = "sort-order-rotation"
     )
+    val sortInteraction = remember { MutableInteractionSource() }
+    val sortHovered by sortInteraction.collectIsHoveredAsState()
+    val sortPressed by sortInteraction.collectIsPressedAsState()
+    val sortScale = rememberDesktopPressScale(
+        interactionSource = sortInteraction,
+        hoverScale = 1.02f,
+        pressedScale = 0.96f
+    )
+    val sortBackground by animateColorAsState(
+        targetValue = when {
+            sortPressed -> RiPlayText.copy(alpha = 0.12f)
+            sortHovered -> RiPlayText.copy(alpha = 0.07f)
+            else -> Color.Transparent
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "desktopSortChipBg"
+    )
+    val toggleInteraction = remember { MutableInteractionSource() }
+    val toggleHovered by toggleInteraction.collectIsHoveredAsState()
+    val togglePressed by toggleInteraction.collectIsPressedAsState()
+    val toggleScale = rememberDesktopPressScale(
+        interactionSource = toggleInteraction,
+        hoverScale = 1.10f,
+        pressedScale = 0.88f
+    )
+    val toggleBackground by animateColorAsState(
+        targetValue = when {
+            togglePressed -> RiPlayText.copy(alpha = 0.14f)
+            toggleHovered -> RiPlayText.copy(alpha = 0.08f)
+            else -> Color.Transparent
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "desktopSortToggleBg"
+    )
 
     Box(modifier = modifier) {
         Row(
@@ -223,7 +291,14 @@ fun <T> DesktopSortControl(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .height(34.dp)
-                    .clickable { expanded = true }
+                    .desktopScale(sortScale)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(sortBackground)
+                    .hoverable(sortInteraction)
+                    .clickable(
+                        interactionSource = sortInteraction,
+                        indication = LocalIndication.current
+                    ) { expanded = true }
                     .padding(horizontal = 8.dp)
             ) {
                 Icon(
@@ -244,7 +319,15 @@ fun <T> DesktopSortControl(
             Box(
                 modifier = Modifier
                     .height(34.dp)
-                    .clickable(onClick = onToggleOrder)
+                    .desktopScale(toggleScale)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(toggleBackground)
+                    .hoverable(toggleInteraction)
+                    .clickable(
+                        interactionSource = toggleInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onToggleOrder
+                    )
                     .padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -340,13 +423,39 @@ fun DesktopActionPill(
         RiPlayText.copy(alpha = if (enabled) 0.08f else 0.04f)
     }
     val tint = if (enabled) contentColor else contentColor.copy(alpha = 0.35f)
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale = rememberDesktopPressScale(
+        interactionSource = interactionSource,
+        enabled = enabled,
+        hoverScale = 1.03f,
+        pressedScale = 0.95f
+    )
+    val animatedBackground by animateColorAsState(
+        targetValue = when {
+            !enabled -> background
+            pressed -> contentColor.copy(alpha = if (primary) 0.24f else 0.16f)
+            hovered -> contentColor.copy(alpha = if (primary) 0.20f else 0.13f)
+            else -> background
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "desktopActionPillBg"
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .desktopScale(scale)
             .height(34.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(background)
-            .clickable(enabled = enabled, onClick = onClick)
+            .background(animatedBackground)
+            .hoverable(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick
+            )
             .padding(horizontal = 10.dp)
     ) {
         Icon(

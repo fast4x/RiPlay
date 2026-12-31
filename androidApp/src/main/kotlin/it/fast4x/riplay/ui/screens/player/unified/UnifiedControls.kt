@@ -39,7 +39,6 @@ import it.fast4x.riplay.ui.screens.player.unified.components.controls.UnifiedInf
 import it.fast4x.riplay.utils.applyIf
 import it.fast4x.riplay.utils.isLandscape
 import kotlinx.coroutines.flow.distinctUntilChanged
-import timber.log.Timber
 
 @ExperimentalMaterial3Api
 @ExperimentalTextApi
@@ -64,6 +63,8 @@ fun UnifiedControls(
     albumId: String?,
     isExplicit: Boolean,
     modifier: Modifier = Modifier,
+    titleSharedModifier: Modifier = Modifier,
+    artistSharedModifier: Modifier = Modifier,
     onPlay: () -> Unit = {},
     onPause: () -> Unit = {},
     onSeekTo: (Float) -> Unit = {},
@@ -121,6 +122,8 @@ fun UnifiedControls(
                 if (!isShowingLyrics || titleExpanded) {
                     if (playerInfoType == PlayerInfoType.Modern)
                         UnifiedInfoAlbumAndArtistModern(
+                            titleSharedModifier = titleSharedModifier,
+                            artistSharedModifier = artistSharedModifier,
                             navController = navController,
                             media = media,
                             title = title,
@@ -136,6 +139,8 @@ fun UnifiedControls(
 
                     if (playerInfoType == PlayerInfoType.Essential)
                         UnifiedInfoAlbumAndArtistEssential(
+                            titleSharedModifier = titleSharedModifier,
+                            artistSharedModifier = artistSharedModifier,
                             navController = navController,
                             albumId = albumId,
                             title = title,
@@ -237,6 +242,8 @@ fun UnifiedControls(
 
                 if (playerInfoType == PlayerInfoType.Modern)
                     UnifiedInfoAlbumAndArtistModern(
+                        titleSharedModifier = titleSharedModifier,
+                        artistSharedModifier = artistSharedModifier,
                         navController = navController,
                         media = media,
                         title = title,
@@ -252,6 +259,8 @@ fun UnifiedControls(
 
                 if (playerInfoType == PlayerInfoType.Essential)
                     UnifiedInfoAlbumAndArtistEssential(
+                        titleSharedModifier = titleSharedModifier,
+                        artistSharedModifier = artistSharedModifier,
                         navController = navController,
                         title = title,
                         albumId = albumId,
@@ -342,6 +351,8 @@ fun UnifiedControls(
 
             if (playerInfoType == PlayerInfoType.Modern)
                 UnifiedInfoAlbumAndArtistModern(
+                    titleSharedModifier = titleSharedModifier,
+                    artistSharedModifier = artistSharedModifier,
                     navController = navController,
                     media = media,
                     title = title,
@@ -357,6 +368,8 @@ fun UnifiedControls(
 
             if (playerInfoType == PlayerInfoType.Essential)
                 UnifiedInfoAlbumAndArtistEssential(
+                    titleSharedModifier = titleSharedModifier,
+                    artistSharedModifier = artistSharedModifier,
                     navController = navController,
                     title = title,
                     albumId = albumId,

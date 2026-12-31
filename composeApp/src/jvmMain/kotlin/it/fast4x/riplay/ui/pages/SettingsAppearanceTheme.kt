@@ -34,6 +34,7 @@ import it.fast4x.riplay.styling.DesktopAppearance
 import it.fast4x.riplay.styling.DesktopThemeMode
 import it.fast4x.riplay.styling.DesktopThemePreset
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.theme.RiPlayText
 
 /**
@@ -92,6 +93,11 @@ fun ThemeModeSection() {
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                        .desktopListItemHover(
+                            shape = RoundedCornerShape(10.dp),
+                            hoverColor = if (active) Color.White.copy(alpha = 0.16f) else RiPlayText.copy(alpha = 0.12f),
+                            hoverScale = 1.03f
+                        )
                         .clickable { DesktopAppearance.setMode(mode) }
                         .padding(vertical = 8.dp, horizontal = 4.dp)
                 ) {
@@ -162,6 +168,10 @@ private fun PresetCard(preset: DesktopThemePreset, modifier: Modifier = Modifier
                 width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) RiPlayAccent else RiPlayText.copy(alpha = 0.12f),
                 shape = RoundedCornerShape(10.dp)
+            )
+            .desktopListItemHover(
+                shape = RoundedCornerShape(10.dp),
+                hoverScale = 1.02f
             )
             .clickable { DesktopAppearance.applyPreset(preset) }
             .padding(8.dp)
@@ -249,6 +259,10 @@ fun RoundnessSection() {
                             color = if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.12f),
                             shape = RoundedCornerShape(10.dp)
                         )
+                        .desktopListItemHover(
+                            shape = RoundedCornerShape(10.dp),
+                            hoverScale = 1.03f
+                        )
                         .clickable { DesktopAppearance.setRoundness(roundness) }
                         .padding(vertical = 8.dp)
                 ) {
@@ -285,6 +299,11 @@ fun DynamicCoverAccentSection() {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(RiPlayText.copy(alpha = 0.06f))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(12.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.09f),
+                hoverScale = 1.01f
+            )
             .clickable { DesktopAppearance.setDynamicCoverAccent(!enabled) }
             .padding(12.dp)
     ) {

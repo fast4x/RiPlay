@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.userchannel
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import android.annotation.SuppressLint
@@ -639,9 +641,11 @@ fun UserChannelOverview(
                         // Sezione sempre visibile (niente più collapse): il titolo
                         // fa da header come "Songs"/"Library". La bio è clampata
                         // con "Leggi tutto" interno (ExpandableQuotedText).
-                        Title(
+                        StaggeredReveal(index = 2) {
+                            Title(
                             title = stringResource(R.string.title_info_and_community),
                         )
+                        }
                         Column(
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
@@ -732,12 +736,14 @@ fun UserChannelOverview(
                  */
 
                 item {
-                    Title(
+                    StaggeredReveal(index = 3) {
+                        Title(
                         title = stringResource(R.string.library),
                         onClick = {
                             showArtistSongsInLibrary = true
                         },
                     )
+                    }
                 }
 
 
@@ -745,7 +751,8 @@ fun UserChannelOverview(
                     //println("ArtistOverviewModern title: ${it.title} browseId: ${it.moreEndpoint?.browseId} params: ${it.moreEndpoint?.params}")
                     item {
                         if (it.items.firstOrNull() is Environment.SongItem) {
-                            Title(
+                            StaggeredReveal(index = 4) {
+                                Title(
                                 title = it.title,
                                 enableClick = it.moreEndpoint?.browseId != null,
                                 onClick = {
@@ -759,8 +766,10 @@ fun UserChannelOverview(
 
                                 },
                             )
+                            }
                         } else {
-                            Title2Actions(
+                            StaggeredReveal(index = 5) {
+                                Title2Actions(
                                 title = it.title,
                                 enableClick = it.moreEndpoint?.browseId != null,
                                 onClick1 = {
@@ -790,10 +799,14 @@ fun UserChannelOverview(
                                     navController.navigate(route = "${NavRoutes.album.name}/${idItem}")
                                 }
                             )
+                            }
                         }
                     }
                     if (it.items.firstOrNull() is Environment.SongItem) {
-                        items(it.items) { item ->
+                        items(
+                            items = it.items,
+                            key = { item -> item?.key ?: item.hashCode() }
+                        ) { item ->
                             when (item) {
                                 is Environment.SongItem -> {
                                     if (parentalControlEnabled && item.explicit) return@items
@@ -802,6 +815,7 @@ fun UserChannelOverview(
 
                                     SwipeablePlaylistItem(
                                         mediaItem = item.asMediaItem,
+                                        modifier = Modifier.animateItem(),
                                         onPlayNext = {
                                             binder?.hybridPlayer?.addNext(
                                                 item.asMediaItem,
@@ -890,7 +904,10 @@ fun UserChannelOverview(
                     } else {
                         item {
                             LazyRow(contentPadding = endPaddingValues) {
-                                items(it.items) { item ->
+                                items(
+                                    items = it.items,
+                                    key = { item -> item?.key ?: item.hashCode() }
+                                ) { item ->
                                     when (item) {
                                         is Environment.SongItem -> {}
 
@@ -910,7 +927,12 @@ fun UserChannelOverview(
                                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 isYoutubeAlbum = albumById?.isYoutubeAlbum == true,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     onNavigateTo()
                                                     navController.navigate("${NavRoutes.album.name}/${item.key}")
                                                 })
@@ -937,7 +959,12 @@ fun UserChannelOverview(
                                                 thumbnailSizeDp = artistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 isYoutubeArtist = artistById?.isYoutubeArtist == true,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     onNavigateTo()
                                                     navController.navigate("${NavRoutes.artist.name}/${item.key}")
                                                 })
@@ -965,7 +992,12 @@ fun UserChannelOverview(
                                                 thumbnailSizeDp = playlistThumbnailSizeDp,
                                                 disableScrollingText = disableScrollingText,
                                                 isYoutubePlaylist = playlistById?.isYoutubePlaylist == true,
-                                                modifier = Modifier.clickable(onClick = {
+                                                modifier = Modifier
+                                                    .animateItem(
+                                                        fadeInSpec = null,
+                                                        fadeOutSpec = null
+                                                    )
+                                                    .clickable(onClick = {
                                                     onNavigateTo()
                                                     navController.navigate("${NavRoutes.playlist.name}/${item.key}")
                                                 })

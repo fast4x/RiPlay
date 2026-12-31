@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.ondevice
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import android.annotation.SuppressLint
@@ -336,7 +338,8 @@ fun OnDeviceArtistDetails(
                 }
 
                 item {
-                    Title2Actions(
+                    StaggeredReveal(index = 2) {
+                        Title2Actions(
                         title = stringResource(R.string.songs),
                         enableClick = topSongs.isNotEmpty(),
                         onClick1 = {
@@ -355,14 +358,17 @@ fun OnDeviceArtistDetails(
                             //fastPlay(item.asMediaItem, binder)
                         }
                     )
+                    }
                 }
                 items(
-                    count = topSongs.size
+                    count = topSongs.size,
+                    key = { index -> topSongs[index].id }
                 ) { index ->
                     val item = topSongs[index]
                     if (parentalControlEnabled && item.asMediaItem.isExplicit) return@items
                     SwipeablePlaylistItem(
                         mediaItem = item.asMediaItem,
+                        modifier = Modifier.animateItem(),
                         onPlayNext = {
                             binder?.hybridPlayer?.addNext(
                                 item.asMediaItem,
@@ -408,7 +414,8 @@ fun OnDeviceArtistDetails(
                     }
                 }
                 item {
-                    Title2Actions(
+                    StaggeredReveal(index = 3) {
+                        Title2Actions(
                         title = stringResource(R.string.albums),
                         enableClick = albums.isNotEmpty(),
                         onClick1 = {
@@ -426,10 +433,11 @@ fun OnDeviceArtistDetails(
                             navController.navigate(route = "${NavRoutes.onDeviceAlbum.name}/${idItem}")
                         }
                     )
+                    }
                 }
                 item {
                     LazyRow(contentPadding = endPaddingValues) {
-                        items(albums.size) { index ->
+                        items(albums.size, key = { index -> albums[index].id }) { index ->
                             val item = albums[index]
                             AlbumItem(
                                 album = item,

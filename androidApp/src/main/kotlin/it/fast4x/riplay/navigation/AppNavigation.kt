@@ -1,18 +1,6 @@
 package it.fast4x.riplay.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.ExperimentalMaterialApi
@@ -25,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,13 +29,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.github.doyaaaaaken.kotlincsv.client.KotlinCsvExperimental
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import it.fast4x.environment.Environment
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.data.models.Chip
 import it.fast4x.riplay.enums.NavRoutes
 import it.fast4x.riplay.enums.StatisticsType
-import it.fast4x.riplay.enums.TransitionEffect
 import it.fast4x.riplay.data.models.Mood
 import it.fast4x.riplay.enums.QueueType
 import it.fast4x.riplay.extensions.appviewmodel.rememberIsNetworkConnected
@@ -84,6 +69,7 @@ import timber.log.Timber
 import it.fast4x.riplay.ui.screens.ondevice.OnDevicePlaylistScreen
 import it.fast4x.riplay.utils.MusicIdentifier
 import it.fast4x.riplay.utils.colorPalette
+import it.fast4x.riplay.ui.styling.LocalReduceMotion
 import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 
@@ -109,6 +95,7 @@ fun AppNavigation(
     val appearanceSettings = appearanceSettingsManager.activeSettings.collectAsStateWithLifecycle().value
 
     val transitionEffect = appSettings.transitionEffect
+    val reduceMotion = LocalReduceMotion.current
     val queueType = appearanceSettings.queueType
 
     @Composable
@@ -164,96 +151,16 @@ fun AppNavigation(
         navController = navController,
         startDestination = startDestination,
         enterTransition = {
-            when (transitionEffect) {
-                TransitionEffect.None -> EnterTransition.None
-                TransitionEffect.Expand -> expandIn(
-                    animationSpec = tween(350, easing = LinearOutSlowInEasing),
-                    expandFrom = Alignment.TopStart
-                )
-                TransitionEffect.Fade -> fadeIn(animationSpec = tween(350))
-                TransitionEffect.Scale -> scaleIn(
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    initialScale = 0.92f
-                ) + fadeIn(animationSpec = tween(350))
-                TransitionEffect.SlideVertical -> slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Up,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing)
-                )
-                TransitionEffect.SlideHorizontal -> slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(350))
-            }
+            riPlayEnter(transitionEffect, forward = true, reduceMotion = reduceMotion)
         },
         exitTransition = {
-            when (transitionEffect) {
-                TransitionEffect.None -> ExitTransition.None
-                TransitionEffect.Expand -> shrinkOut(
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    shrinkTowards = Alignment.TopStart
-                )
-                TransitionEffect.Fade -> fadeOut(animationSpec = tween(350))
-                TransitionEffect.Scale -> scaleOut(
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    targetScale = 0.92f
-                ) + fadeOut(animationSpec = tween(350))
-                TransitionEffect.SlideVertical -> slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Down,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing)
-                )
-                TransitionEffect.SlideHorizontal -> slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    targetOffset = { it / 3 }
-                ) + fadeOut(animationSpec = tween(350))
-            }
+            riPlayExit(transitionEffect, forward = true, reduceMotion = reduceMotion)
         },
         popEnterTransition = {
-            when (transitionEffect) {
-                TransitionEffect.None -> EnterTransition.None
-                TransitionEffect.Expand -> expandIn(
-                    animationSpec = tween(350, easing = LinearOutSlowInEasing),
-                    expandFrom = Alignment.TopStart
-                )
-                TransitionEffect.Fade -> fadeIn(animationSpec = tween(350))
-                TransitionEffect.Scale -> scaleIn(
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    initialScale = 0.92f
-                ) + fadeIn(animationSpec = tween(350))
-                // Speculare rispetto a exitTransition
-                TransitionEffect.SlideVertical -> slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Up,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing)
-                )
-                TransitionEffect.SlideHorizontal -> slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    initialOffset = { it / 3 }
-                ) + fadeIn(animationSpec = tween(350))
-            }
+            riPlayEnter(transitionEffect, forward = false, reduceMotion = reduceMotion)
         },
         popExitTransition = {
-            when (transitionEffect) {
-                TransitionEffect.None -> ExitTransition.None
-                TransitionEffect.Expand -> shrinkOut(
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    shrinkTowards = Alignment.TopStart
-                )
-                TransitionEffect.Fade -> fadeOut(animationSpec = tween(350))
-                TransitionEffect.Scale -> scaleOut(
-                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                    targetScale = 0.92f
-                ) + fadeOut(animationSpec = tween(350))
-                // Speculare rispetto a enterTransition
-                TransitionEffect.SlideVertical -> slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Down,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing)
-                )
-                TransitionEffect.SlideHorizontal -> slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(350, easing = FastOutSlowInEasing)
-                ) + fadeOut(animationSpec = tween(350))
-            }
+            riPlayExit(transitionEffect, forward = false, reduceMotion = reduceMotion)
         }
     ) {
         val navigateToAlbum =

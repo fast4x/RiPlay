@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.pages
+
+import it.fast4x.riplay.ui.components.DesktopTextButton
 import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.ui.components.rememberSongContextActions
 
@@ -41,7 +43,6 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.typography
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -478,7 +479,9 @@ fun LocalSongsPage(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
                 ) {
                     // in selezione la spunta per riga al posto del cestino
                     if (selectMode) {
@@ -573,7 +576,9 @@ fun LocalSongsPage(
                 ) { _, song ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem()
                     ) {
                         SongItem(
                             songEntity = SongEntity(song = song),
@@ -627,19 +632,19 @@ fun LocalSongsPage(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { performDelete(candidate, false) }) {
+                DesktopTextButton(onClick = { performDelete(candidate, false) }) {
                     Text(ds("local.delete_keep_library"), color = RiPlayText)
                 }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { performDelete(candidate, true) }) {
+                    DesktopTextButton(onClick = { performDelete(candidate, true) }) {
                         Text(
                             ds("local.delete_also_file"),
                             color = androidx.compose.material3.MaterialTheme.colorScheme.error
                         )
                     }
-                    TextButton(onClick = { deleteCandidate = null }) {
+                    DesktopTextButton(onClick = { deleteCandidate = null }) {
                         Text(ds("local.delete_cancel"), color = RiPlayText.copy(alpha = 0.6f))
                     }
                 }
@@ -663,19 +668,19 @@ fun LocalSongsPage(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { performBatchDelete(false) }) {
+                DesktopTextButton(onClick = { performBatchDelete(false) }) {
                     Text(ds("local.delete_keep_library"), color = RiPlayText)
                 }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { performBatchDelete(true) }) {
+                    DesktopTextButton(onClick = { performBatchDelete(true) }) {
                         Text(
                             ds("local.delete_also_file"),
                             color = androidx.compose.material3.MaterialTheme.colorScheme.error
                         )
                     }
-                    TextButton(onClick = { multiDeleteOpen = false }) {
+                    DesktopTextButton(onClick = { multiDeleteOpen = false }) {
                         Text(ds("local.delete_cancel"), color = RiPlayText.copy(alpha = 0.6f))
                     }
                 }

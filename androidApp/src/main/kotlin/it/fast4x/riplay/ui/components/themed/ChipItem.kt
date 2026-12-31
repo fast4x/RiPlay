@@ -3,6 +3,8 @@ package it.fast4x.riplay.ui.components.themed
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import it.fast4x.riplay.ui.components.atelier.AtelierType
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,14 +46,26 @@ fun ChipItemColored(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(atelierShapes().artwork)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberAndroidPressScale(
+        interactionSource = interactionSource,
+        pressedScale = 0.96f
+    )
     Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .width(160.dp)
             .height(50.dp)
             .clip(shape)
             .background(colorPalette().background1)
             .border(1.dp, colorPalette().text.copy(alpha = 0.08f), shape)
-            .clickable { onClick() }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current
+            ) { onClick() }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -80,13 +95,25 @@ fun ChipGridItemColored(
 
     val chipColor by remember { derivedStateOf { stripeColor } }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberAndroidPressScale(
+        interactionSource = interactionSource,
+        pressedScale = 0.95f
+    )
     Column (
         verticalArrangement = Arrangement.SpaceAround,
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .size(thumbnailSizeDp,thumbnailSizeDp)
             .padding(5.dp)
-            .clickable { onClick() }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current
+            ) { onClick() }
 
     ) {
         Row(

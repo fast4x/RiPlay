@@ -57,6 +57,7 @@ import androidx.navigation.NavController
 import it.fast4x.riplay.LocalAppearanceSettingsManager
 import it.fast4x.riplay.R
 import it.fast4x.riplay.commonutils.cleanPrefix
+import it.fast4x.riplay.ui.screens.player.unified.components.AnimatedTrackText
 import it.fast4x.riplay.commonutils.setDisLikeState
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Info
@@ -441,7 +442,9 @@ fun UnifiedInfoAlbumAndArtistModern(
     isExplicit: Boolean,
     artist: String?,
     onCollapse: () -> Unit,
-    disableScrollingText: Boolean = false
+    disableScrollingText: Boolean = false,
+    titleSharedModifier: Modifier = Modifier,
+    artistSharedModifier: Modifier = Modifier
 ) {
     val appearanceSettingsManager = LocalAppearanceSettingsManager.current
     val appearanceSettings = appearanceSettingsManager.activeSettings.collectAsStateWithLifecycle().value
@@ -526,10 +529,12 @@ fun UnifiedInfoAlbumAndArtistModern(
                             .size(18.dp)
                     )
                 Box(
-
+                    modifier = Modifier.then(titleSharedModifier)
                 ){
+                    AnimatedTrackText(text = cleanPrefix(title ?: "")) { animatedTitle ->
+                        Box {
                     BasicText(
-                        text = cleanPrefix(title ?: ""),
+                        text = animatedTitle,
                         style = TextStyle(
                             color = if (albumId == null)
                             /*if (showthumbnail) colorPalette().textDisabled else if (colorPaletteMode == ColorPaletteMode.Light) colorPalette().textDisabled.copy(0.35f).compositeOver(Color.Black) else colorPalette().textDisabled.copy(0.35f).compositeOver(Color.White)
@@ -546,7 +551,7 @@ fun UnifiedInfoAlbumAndArtistModern(
                         modifier = modifierTitle
                     )
                     BasicText(
-                        text = cleanPrefix(title ?: ""),
+                        text = animatedTitle,
                         style = TextStyle(
                             drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                             color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(0.5f)
@@ -560,6 +565,8 @@ fun UnifiedInfoAlbumAndArtistModern(
                         maxLines = 1,
                         modifier = modifierTitle
                     )
+                        }
+                    }
                 }
             }
 
@@ -697,10 +704,12 @@ fun UnifiedInfoAlbumAndArtistModern(
         ) {
 
             Box(
-
+                modifier = Modifier.then(artistSharedModifier)
             ) {
+                AnimatedTrackText(text = artist ?: "") { animatedArtist ->
+                    Box {
             BasicText(
-                text = artist ?: "",
+                text = animatedArtist,
                 style = TextStyle(
                     color = if (albumId == null)
                     /*if (showthumbnail) colorPalette().textDisabled else if (colorPaletteMode == ColorPaletteMode.Light) colorPalette().textDisabled.copy(0.35f).compositeOver(Color.Black) else colorPalette().textDisabled.copy(0.35f).compositeOver(Color.White)
@@ -717,7 +726,7 @@ fun UnifiedInfoAlbumAndArtistModern(
 
             )
             BasicText(
-                text = artist ?: "",
+                text = animatedArtist,
                 style = TextStyle(
                     drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                     color = if (!textoutline) Color.Transparent else if (colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))) Color.White.copy(0.5f)
@@ -731,6 +740,8 @@ fun UnifiedInfoAlbumAndArtistModern(
                 modifier = modifierArtist
 
             )
+                    }
+                }
         }
 
             AiArtistBadge(artistText = artist)

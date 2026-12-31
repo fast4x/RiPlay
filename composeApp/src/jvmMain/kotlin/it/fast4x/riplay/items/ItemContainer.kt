@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.styling.Dimensions
+import it.fast4x.riplay.ui.components.desktopListItemHover
 
 @Composable
 inline fun ItemContainer(
@@ -30,6 +31,7 @@ inline fun ItemContainer(
             horizontalAlignment = horizontalAlignment,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
+                .desktopListItemHover()
                 .padding(vertical = Dimensions.itemsVerticalPadding, horizontal = 16.dp)
                 .width(thumbnailSizeDp)
         ) {
@@ -47,6 +49,7 @@ inline fun ItemContainer(
             verticalAlignment = verticalAlignment,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
+                .desktopListItemHover()
                 .padding(vertical = Dimensions.itemsVerticalPadding, horizontal = 16.dp)
                 .fillMaxWidth()
         ) {

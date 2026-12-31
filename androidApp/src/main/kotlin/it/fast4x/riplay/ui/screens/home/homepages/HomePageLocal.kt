@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.home.homepages
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import android.annotation.SuppressLint
@@ -498,7 +500,8 @@ fun HomePageLocal(
 
 
                 if (showTips) {
-                    Title2Actions(
+                    StaggeredReveal(index = 1) {
+                        Title2Actions(
                         title = stringResource(R.string.quick_picks),
                         onClick1 = {
                             menuState.display {
@@ -541,6 +544,7 @@ fun HomePageLocal(
 
                         //modifier = Modifier.fillMaxWidth(0.7f)
                     )
+                    }
 
                     BasicText(
                         text = when (playEventType) {
@@ -762,7 +766,12 @@ fun HomePageLocal(
                                         thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         alternative = true,
-                                        modifier = Modifier.clickable(onClick = {
+                                        modifier = Modifier
+                                            .animateItem(
+                                                fadeInSpec = null,
+                                                fadeOutSpec = null
+                                            )
+                                            .clickable(onClick = {
                                             onAlbumClick(it.key)
                                         }),
                                         disableScrollingText = disableScrollingText
@@ -774,10 +783,12 @@ fun HomePageLocal(
                     }
 
                     if (showNewAlbums) {
-                        Title(
+                        StaggeredReveal(index = 2) {
+                            Title(
                             title = stringResource(R.string.new_albums),
                             onClick = { navController.navigate(NavRoutes.newAlbums.name) },
                         )
+                        }
 
                         // FIX FREEZE v1.3: filtro AI su Dispatchers.Default
                         val newReleaseAlbumsAiFiltered = rememberZoundHubAiFiltered(
@@ -794,7 +805,12 @@ fun HomePageLocal(
                                     thumbnailSizePx = albumThumbnailSizePx,
                                     thumbnailSizeDp = albumThumbnailSizeDp,
                                     alternative = true,
-                                    modifier = Modifier.clickable(onClick = {
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            fadeOutSpec = null
+                                        )
+                                        .clickable(onClick = {
                                         onAlbumClick(it.key)
                                     }),
                                     disableScrollingText = disableScrollingText
@@ -809,15 +825,19 @@ fun HomePageLocal(
                     page.sections.forEach {
                         if (it.items.isEmpty() || it.items.firstOrNull()?.key == null) return@forEach
 
-                        TitleMiniSection(
+                        StaggeredReveal(index = 1) {
+                            TitleMiniSection(
                             it.label ?: "", modifier = Modifier
                                 .padding(horizontal = 16.dp)
                                 .padding(top = 8.dp, bottom = 4.dp)
                         )
+                        }
 
-                        Title(
+                        StaggeredReveal(index = 3) {
+                            Title(
                             title = it.title,
                         )
+                        }
 //                        BasicText(
 //                            text = it.title,
 //                            style = AtelierType.hero.bold.color(colorPalette().text),
@@ -832,9 +852,12 @@ fun HomePageLocal(
                         ) { item -> item?.zoundHubArtistNames() }
 
                         LazyRow(contentPadding = endPaddingValues) {
-                            items(sectionItemsAiFiltered.filter { item ->
-                                !blacklisted.value.isBlacklisted(item)
-                            }) { item ->
+                            items(
+                                items = sectionItemsAiFiltered.filter { item ->
+                                    !blacklisted.value.isBlacklisted(item)
+                                },
+                                key = { item -> item?.key ?: item.hashCode() }
+                            ) { item ->
                                 when (item) {
                                     is Environment.SongItem -> {
                                         Timber.d("Environment homePage SongItem: ${item.info?.name}")
@@ -842,7 +865,12 @@ fun HomePageLocal(
                                             song = item,
                                             thumbnailSizePx = albumThumbnailSizePx,
                                             thumbnailSizeDp = albumThumbnailSizeDp,
-                                            modifier = Modifier.clickable(onClick = {
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = null,
+                                                    fadeOutSpec = null
+                                                )
+                                                .clickable(onClick = {
                                                 binder?.hybridPlayer?.forcePlay(item.asMediaItem)
                                             })
                                         )
@@ -856,7 +884,12 @@ fun HomePageLocal(
                                             thumbnailSizePx = albumThumbnailSizePx,
                                             thumbnailSizeDp = albumThumbnailSizeDp,
                                             disableScrollingText = disableScrollingText,
-                                            modifier = Modifier.clickable(onClick = {
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = null,
+                                                    fadeOutSpec = null
+                                                )
+                                                .clickable(onClick = {
                                                 navController.navigate("${NavRoutes.album.name}/${item.key}")
                                             })
 
@@ -870,7 +903,12 @@ fun HomePageLocal(
                                             thumbnailSizePx = artistThumbnailSizePx,
                                             thumbnailSizeDp = artistThumbnailSizeDp,
                                             disableScrollingText = disableScrollingText,
-                                            modifier = Modifier.clickable(onClick = {
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = null,
+                                                    fadeOutSpec = null
+                                                )
+                                                .clickable(onClick = {
                                                 navController.navigate("${NavRoutes.artist.name}/${item.key}")
                                             })
                                         )
@@ -884,7 +922,12 @@ fun HomePageLocal(
                                             thumbnailSizePx = playlistThumbnailSizePx,
                                             thumbnailSizeDp = playlistThumbnailSizeDp,
                                             disableScrollingText = disableScrollingText,
-                                            modifier = Modifier.clickable(onClick = {
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = null,
+                                                    fadeOutSpec = null
+                                                )
+                                                .clickable(onClick = {
                                                 navController.navigate("${NavRoutes.playlist.name}/${item.key}")
                                             })
                                         )
@@ -897,7 +940,12 @@ fun HomePageLocal(
                                             thumbnailHeightDp = playlistThumbnailSizeDp,
                                             thumbnailWidthDp = playlistThumbnailSizeDp,
                                             disableScrollingText = disableScrollingText,
-                                            modifier = Modifier.clickable(onClick = {
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = null,
+                                                    fadeOutSpec = null
+                                                )
+                                                .clickable(onClick = {
                                                 binder?.stopRadio()
                                                 binder?.hybridPlayer?.forcePlay(item.asMediaItem)
                                             })
@@ -913,11 +961,13 @@ fun HomePageLocal(
 
                     if (showMoodsAndGenres) {
                         if (page.chips?.isNotEmpty() == true) {
-                            Title(
+                            StaggeredReveal(index = 4) {
+                                Title(
                                 title = stringResource(R.string.mood),
                                 //onClick = { navController.navigate(NavRoutes.moodsPage.name) },
                                 //modifier = Modifier.fillMaxWidth(0.7f)
                             )
+                            }
 
                             LazyHorizontalGrid(
                                 state = chipsLazyGridState,
@@ -950,10 +1000,12 @@ fun HomePageLocal(
 
                             if (page.moods.isNotEmpty()) {
 
-                                Title(
+                                StaggeredReveal(index = 5) {
+                                    Title(
                                     title = stringResource(R.string.genres),
                                     onClick = { navController.navigate(NavRoutes.moodsPage.name) },
                                 )
+                                }
 
                                 LazyHorizontalGrid(
                                     state = moodAngGenresLazyGridState,

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.utils.DesktopEqualizer
 import it.fast4x.riplay.utils.DesktopEqualizerPreset
@@ -68,6 +69,11 @@ fun PlayerTab() {
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(10.dp),
+                                hoverColor = if (active) Color.White.copy(alpha = 0.16f) else RiPlayText.copy(alpha = 0.12f),
+                                hoverScale = 1.03f
+                            )
                             .clickable { DesktopPlayerSettings.setRepeatMode(mode) }
                             .padding(vertical = 8.dp)
                     ) {
@@ -95,6 +101,11 @@ fun PlayerTab() {
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(10.dp),
+                                hoverColor = if (active) Color.White.copy(alpha = 0.16f) else RiPlayText.copy(alpha = 0.12f),
+                                hoverScale = 1.03f
+                            )
                             .clickable { DesktopPlayerSettings.setMaxQueueItems(option) }
                             .padding(vertical = 8.dp)
                     ) {
@@ -135,6 +146,11 @@ fun PlayerTab() {
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                                    .desktopListItemHover(
+                                        shape = RoundedCornerShape(10.dp),
+                                        hoverColor = if (active) Color.White.copy(alpha = 0.16f) else RiPlayText.copy(alpha = 0.12f),
+                                        hoverScale = 1.03f
+                                    )
                                     .clickable { DesktopEqualizer.setPreset(preset) }
                                     .padding(vertical = 8.dp, horizontal = 4.dp)
                             ) {
@@ -171,6 +187,11 @@ private fun PlayerSwitchCard(
             .clip(RoundedCornerShape(14.dp))
             .background(RiPlayText.copy(alpha = 0.06f))
             .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(14.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.08f),
+                hoverScale = 1.01f
+            )
             .clickable { onChecked(!checked) }
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {

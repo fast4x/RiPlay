@@ -1,6 +1,8 @@
 package it.fast4x.riplay.ui.pages
 import it.fast4x.riplay.ui.theme.RiPlayText
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -55,7 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.styling.DesktopAccent
+import it.fast4x.riplay.styling.DesktopMotion
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 
 /**
  * TAB "ASPETTO" delle impostazioni desktop (richiesta utente:
@@ -198,6 +206,11 @@ private fun AccentSection() {
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .background(RiPlayText.copy(alpha = 0.16f))
+                    .desktopListItemHover(
+                        shape = RoundedCornerShape(16.dp),
+                        hoverColor = RiPlayText.copy(alpha = 0.10f),
+                        hoverScale = 1.04f
+                    )
                     .clickable { DesktopAccent.resetToDefault() }
                     .padding(horizontal = 12.dp, vertical = 7.dp)
             )
@@ -220,6 +233,11 @@ private fun AccentSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
                 width = if (selected) 2.dp else 1.dp,
                 color = if (selected) RiPlayText else RiPlayText.copy(alpha = 0.25f),
                 shape = CircleShape
+            )
+            .desktopListItemHover(
+                shape = CircleShape,
+                hoverColor = Color.Transparent,
+                hoverScale = 1.14f
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -250,29 +268,60 @@ private fun SatValBox(
 ) {
     val currentOnChange by rememberUpdatedState(onChange)
     val currentOnCommit by rememberUpdatedState(onCommit)
+    var isDragging by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val scale by animateFloatAsState(
+        targetValue = when {
+            isDragging -> 0.99f
+            hovered -> 1.005f
+            else -> 1f
+        },
+        animationSpec = DesktopMotion.smoothSpring(dampingRatio = 0.85f, stiffness = 320f),
+        label = "satValScale"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isDragging -> RiPlayAccent
+            hovered -> RiPlayAccent.copy(alpha = 0.5f)
+            else -> RiPlayText.copy(alpha = 0.15f)
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "satValBorder"
+    )
 
     Box(
         modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .fillMaxWidth()
             .height(130.dp)
             .clip(RoundedCornerShape(10.dp))
-            .border(1.dp, RiPlayText.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
+            .hoverable(interactionSource)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    fun update(pos: Offset) {
-                        val w = size.width.toFloat().coerceAtLeast(1f)
-                        val h = size.height.toFloat().coerceAtLeast(1f)
-                        val s = (pos.x / w).coerceIn(0f, 1f)
-                        val v = 1f - (pos.y / h).coerceIn(0f, 1f)
-                        currentOnChange(s, v)
+                    isDragging = true
+                    try {
+                        fun update(pos: Offset) {
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            val h = size.height.toFloat().coerceAtLeast(1f)
+                            val s = (pos.x / w).coerceIn(0f, 1f)
+                            val v = 1f - (pos.y / h).coerceIn(0f, 1f)
+                            currentOnChange(s, v)
+                        }
+                        update(down.position)
+                        drag(down.id) { change ->
+                            update(change.position)
+                            change.consume()
+                        }
+                    } finally {
+                        isDragging = false
+                        currentOnCommit()
                     }
-                    update(down.position)
-                    drag(down.id) { change ->
-                        update(change.position)
-                        change.consume()
-                    }
-                    currentOnCommit()
                 }
             }
     ) {
@@ -307,27 +356,58 @@ private fun HueBar(
 ) {
     val currentOnChange by rememberUpdatedState(onChange)
     val currentOnCommit by rememberUpdatedState(onCommit)
+    var isDragging by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val scale by animateFloatAsState(
+        targetValue = when {
+            isDragging -> 1.10f
+            hovered -> 1.05f
+            else -> 1f
+        },
+        animationSpec = DesktopMotion.smoothSpring(dampingRatio = 0.85f, stiffness = 380f),
+        label = "hueBarScale"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isDragging -> RiPlayAccent
+            hovered -> RiPlayAccent.copy(alpha = 0.5f)
+            else -> RiPlayText.copy(alpha = 0.15f)
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "hueBarBorder"
+    )
 
     Box(
         modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .fillMaxWidth()
             .height(18.dp)
             .clip(RoundedCornerShape(9.dp))
-            .border(1.dp, RiPlayText.copy(alpha = 0.15f), RoundedCornerShape(9.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(9.dp))
+            .hoverable(interactionSource)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    fun update(pos: Offset) {
-                        val w = size.width.toFloat().coerceAtLeast(1f)
-                        val hue = (pos.x / w).coerceIn(0f, 1f) * 360f
-                        currentOnChange(hue)
+                    isDragging = true
+                    try {
+                        fun update(pos: Offset) {
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            val hue = (pos.x / w).coerceIn(0f, 1f) * 360f
+                            currentOnChange(hue)
+                        }
+                        update(down.position)
+                        drag(down.id) { change ->
+                            update(change.position)
+                            change.consume()
+                        }
+                    } finally {
+                        isDragging = false
+                        currentOnCommit()
                     }
-                    update(down.position)
-                    drag(down.id) { change ->
-                        update(change.position)
-                        change.consume()
-                    }
-                    currentOnCommit()
                 }
             }
     ) {

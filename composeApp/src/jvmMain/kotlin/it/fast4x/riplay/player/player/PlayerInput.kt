@@ -1,5 +1,7 @@
 package player
 
+import it.fast4x.riplay.ui.components.DesktopTextButton
+
 import it.fast4x.riplay.i18n.ds
 
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,7 +134,7 @@ fun PlayerInputDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    TextButton(onClick = { browse() }) {
+                    DesktopTextButton(onClick = { browse() }) {
                         Icon(
                             imageVector = Icons.Filled.FolderOpen,
                             contentDescription = null,
@@ -152,7 +153,7 @@ fun PlayerInputDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DesktopTextButton(
                 onClick = {
                     val target = url.trim()
                     if (target.isNotEmpty()) onPlay(target)
@@ -169,7 +170,7 @@ fun PlayerInputDialog(
         dismissButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (hasActiveManualInput) {
-                    TextButton(onClick = onClearManual) {
+                    DesktopTextButton(onClick = onClearManual) {
                         Text(
                             text = ds("player.open_media.clear_manual"),
                             color = Color(0xFFFF6B6B),
@@ -177,7 +178,7 @@ fun PlayerInputDialog(
                         )
                     }
                 }
-                TextButton(onClick = onDismiss) {
+                DesktopTextButton(onClick = onDismiss) {
                     Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
                 }
             }

@@ -1,6 +1,8 @@
 package it.fast4x.riplay.ui.bars
 
 import it.fast4x.riplay.i18n.ds
+import it.fast4x.riplay.ui.components.desktopScale
+import it.fast4x.riplay.ui.components.rememberDesktopPressScale
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -157,6 +159,11 @@ private fun RailItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
+    val scale = rememberDesktopPressScale(
+        interactionSource = interactionSource,
+        hoverScale = 1.04f,
+        pressedScale = 0.95f
+    )
 
     val iconRes: DrawableResource? = when (section) {
         DesktopSection.HOME -> Res.drawable.home
@@ -183,6 +190,7 @@ private fun RailItem(
         modifier = Modifier
             .padding(horizontal = 4.dp, vertical = 3.dp)
             .fillMaxWidth()
+            .desktopScale(scale)
             .clip(RoundedCornerShape(14.dp))
             .background(pill)
             .hoverable(interactionSource)

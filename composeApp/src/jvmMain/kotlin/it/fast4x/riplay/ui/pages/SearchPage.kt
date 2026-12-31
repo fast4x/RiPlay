@@ -87,6 +87,7 @@ import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.styling.Dimensions.playlistThumbnailSize
 import it.fast4x.riplay.ui.components.Loader
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.utils.asSong
 import it.fast4x.riplay.utils.completed
 import kotlinx.coroutines.Dispatchers
@@ -502,6 +503,10 @@ fun SearchPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
+                                .desktopListItemHover(
+                                    shape = RoundedCornerShape(10.dp),
+                                    hoverScale = 1.01f
+                                )
                                 .clickable { submit(entry.query) }
                                 .padding(horizontal = 6.dp, vertical = 8.dp)
                         ) {
@@ -538,6 +543,10 @@ fun SearchPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
+                                .desktopListItemHover(
+                                    shape = RoundedCornerShape(10.dp),
+                                    hoverScale = 1.01f
+                                )
                                 .clickable { submit(suggestion) }
                                 .padding(horizontal = 6.dp, vertical = 8.dp)
                         ) {
@@ -587,6 +596,12 @@ fun SearchPage(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(16.dp),
+                                hoverColor = if (active) Color.White.copy(alpha = 0.16f)
+                                else RiPlayText.copy(alpha = 0.12f),
+                                hoverScale = 1.04f
+                            )
                             .clickable { activeTab = tab }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     )
@@ -613,6 +628,7 @@ fun SearchPage(
                             SongItem(
                                 song = songItem,
                                 modifier = Modifier
+                                    .animateItem()
                                     .combinedClickable(
                                         onLongClick = {},
                                         onClick = { onPlayCollection(songsInResults, clickedSong) }
@@ -645,6 +661,7 @@ fun SearchPage(
                                     albumTitle = null
                                 ),
                                 modifier = Modifier
+                                    .animateItem()
                                     .combinedClickable(
                                         onLongClick = {},
                                         onClick = { onPlayCollection(videosInResults, videoSong) }
@@ -670,6 +687,7 @@ fun SearchPage(
                             thumbnailSizeDp = albumThumbnailSize,
                             alternative = true,
                             modifier = Modifier
+                                .animateItem()
                                 .clickable { onAlbumClick(albumItem.key) }
                         )
                     }
@@ -683,6 +701,7 @@ fun SearchPage(
                             thumbnailSizeDp = artistThumbnailSize,
                             alternative = true,
                             modifier = Modifier
+                                .animateItem()
                                 .clickable { onArtistClick(artistItem.key) }
                         )
                     }
@@ -694,7 +713,10 @@ fun SearchPage(
                         // STEP 3ac: PREFERITI sulla riga (come il bookmark del
                         // dettaglio): un click salva in libreria, l'altro toglie
                         val saved = playlistItem.key in savedPlaylistIds
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.animateItem()
+                        ) {
                             PlaylistItem(
                                 playlist = playlistItem,
                                 thumbnailSizeDp = playlistThumbnailSize,
@@ -731,7 +753,10 @@ fun SearchPage(
                         key = { it.key }
                     ) { podcastItem ->
                         val saved = podcastItem.key in savedPlaylistIds
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.animateItem()
+                        ) {
                             PlaylistItem(
                                 playlist = podcastItem,
                                 thumbnailSizeDp = playlistThumbnailSize,
@@ -800,8 +825,15 @@ fun SearchPage(
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(RiPlayAccent.copy(alpha = 0.13f))
+                                        .background(
+                                            RiPlayAccent.copy(alpha = 0.13f),
+                                            RoundedCornerShape(18.dp)
+                                        )
+                                        .desktopListItemHover(
+                                            shape = RoundedCornerShape(18.dp),
+                                            hoverColor = RiPlayAccent.copy(alpha = 0.20f),
+                                            hoverScale = 1.04f
+                                        )
                                         .clickable { loadMore() }
                                         .padding(horizontal = 22.dp, vertical = 9.dp)
                                 )

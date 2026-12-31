@@ -596,10 +596,20 @@ fun formatMillis(millis: Long): String {
 }
 
 const val PLAYER_ARTWORK_KEY = "riplay-player-artwork"
+const val PLAYER_TITLE_KEY = "riplay-player-title"
+const val PLAYER_ARTIST_KEY = "riplay-player-artist"
 
 fun playerArtworkKey(routeSuffix: String?): String =
     if (routeSuffix.isNullOrBlank()) PLAYER_ARTWORK_KEY
     else "$PLAYER_ARTWORK_KEY-$routeSuffix"
+
+fun playerTitleKey(routeSuffix: String?): String =
+    if (routeSuffix.isNullOrBlank()) PLAYER_TITLE_KEY
+    else "$PLAYER_TITLE_KEY-$routeSuffix"
+
+fun playerArtistKey(routeSuffix: String?): String =
+    if (routeSuffix.isNullOrBlank()) PLAYER_ARTIST_KEY
+    else "$PLAYER_ARTIST_KEY-$routeSuffix"
 
 @Composable
 fun rememberPlayerArtworkRequest(artworkUri: String): ImageRequest {

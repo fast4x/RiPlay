@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -29,6 +30,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -250,8 +252,10 @@ import it.fast4x.riplay.ui.components.themed.animateBrushRotation
 import it.fast4x.riplay.ui.screens.player.common.Lyrics
 import it.fast4x.riplay.ui.screens.player.common.NextVisualizer
 import it.fast4x.riplay.ui.screens.player.common.StatsForNerds
+import it.fast4x.riplay.ui.screens.player.unified.components.rememberPlayerSharedTextModifier
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.ui.styling.Dimensions
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.ui.styling.collapsedPlayerProgressBar
 import it.fast4x.riplay.ui.styling.dynamicColorPaletteOf
 import it.fast4x.riplay.ui.styling.favoritesIcon
@@ -295,7 +299,9 @@ import it.fast4x.riplay.utils.seamlessPlay
 import it.fast4x.riplay.utils.setQueueLoopState
 import it.fast4x.riplay.utils.shuffleQueue
 import it.fast4x.riplay.utils.origin
+import it.fast4x.riplay.utils.playerArtistKey
 import it.fast4x.riplay.utils.playerArtworkKey
+import it.fast4x.riplay.utils.playerTitleKey
 import it.fast4x.riplay.utils.rememberPlayerPositionAndDurationState
 import it.fast4x.riplay.utils.verticalfadingEdge2
 import kotlinx.coroutines.CoroutineScope
@@ -349,7 +355,20 @@ fun UnifiedPlayer(
 
     val coroutineScope = rememberCoroutineScope()
 
-    val artworkKey = playerArtworkKey(navController.currentDestination?.route)
+    val routeKeySuffix = navController.currentDestination?.route
+    val artworkKey = playerArtworkKey(routeKeySuffix)
+    val titleSharedModifier = rememberPlayerSharedTextModifier(
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
+        key = playerTitleKey(routeKeySuffix),
+        animationType = appearanceSettings.value.playerTransitionAnimation
+    )
+    val artistSharedModifier = rememberPlayerSharedTextModifier(
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
+        key = playerArtistKey(routeKeySuffix),
+        animationType = appearanceSettings.value.playerTransitionAnimation
+    )
     var isExiting by remember { mutableStateOf(false) }
 
     var openingFlight by remember { mutableStateOf(false) }
@@ -394,7 +413,7 @@ fun UnifiedPlayer(
     // Da applicare alle sezioni testuali o altri blocchi ma non alla cover
     val contentAlpha by animateFloatAsState(
         targetValue = if (sharedTransitionScope?.isTransitionActive == true) 0f else 1f,
-        animationSpec = tween(250, delayMillis = 120),
+        animationSpec = Motion.enterTween(delayMillis = 80),
         label = "playerContentAlpha",
     )
 
@@ -1671,6 +1690,8 @@ fun UnifiedPlayer(
         modifier: Modifier
     ) -> Unit = { modifierValue ->
         UnifiedControls(
+            titleSharedModifier = titleSharedModifier,
+            artistSharedModifier = artistSharedModifier,
             navController = navController,
             onCollapse = onDismiss,
             expandedplayer = expandedplayer,
@@ -2928,15 +2949,6 @@ fun UnifiedPlayer(
                                     }
                                 }
                             } else {
-                                val request = remember(mediaItem.mediaId) {
-                                    ImageRequest.Builder(context)
-                                        .data(mediaItem.mediaMetadata.artworkUri.toString().toThumbnail(1200))
-                                        .size(1200, 1200)
-                                        .transformations(LandscapeToSquareTransformation(1200))
-                                        .build()
-                                }
-
-                                val coverPainter = rememberAsyncImagePainter(model = request)
                                 val shadowShape = if (showCoverThumbnailAnimation && !mediaItem.isVideo)
                                     CircleShape else RoundedCornerShape(atelierShapes().hero)
                                 val coverModifier = Modifier
@@ -2955,13 +2967,35 @@ fun UnifiedPlayer(
                                     .clip(shadowShape)
                                     .graphicsLayer { alpha = contentAlpha }
 
-                                if (!mediaItem.isVideo)
-                                    Image(
-                                        painter = coverPainter,
-                                        contentDescription = "",
-                                        contentScale = ContentScale.Fit,
-                                        modifier = coverModifier
-                                    )
+                                if (!mediaItem.isVideo) {
+                                    AnimatedContent(
+                                        targetState = mediaItem.mediaMetadata.artworkUri.toString(),
+                                        transitionSpec = {
+                                            fadeIn(
+                                                Motion.enterTween(durationMillis = Motion.standard)
+                                            ) togetherWith
+                                                    fadeOut(
+                                                        Motion.exitTween(durationMillis = Motion.quick)
+                                                    )
+                                        },
+                                        label = "playerCoverCrossfadeModern"
+                                    ) { targetArtworkUri ->
+                                        val request = remember(targetArtworkUri) {
+                                            ImageRequest.Builder(context)
+                                                .data(targetArtworkUri.toThumbnail(1200))
+                                                .size(1200, 1200)
+                                                .transformations(LandscapeToSquareTransformation(1200))
+                                                .build()
+                                        }
+                                        val coverPainter = rememberAsyncImagePainter(model = request)
+                                        Image(
+                                            painter = coverPainter,
+                                            contentDescription = "",
+                                            contentScale = ContentScale.Fit,
+                                            modifier = coverModifier
+                                        )
+                                    }
+                                }
                             }
 
                         }
@@ -2989,6 +3023,8 @@ fun UnifiedPlayer(
                                 if (!(index < (binder.hybridPlayer.mediaItemCount ?: 0) && index >= 0)) return
 
                                 UnifiedControls(
+                                    titleSharedModifier = titleSharedModifier,
+                                    artistSharedModifier = artistSharedModifier,
                                     navController = navController,
                                     onCollapse = onDismiss,
                                     onBlurScaleChange = {
@@ -3110,7 +3146,6 @@ fun UnifiedPlayer(
                 modifier = Modifier
                     // Modalità nuova con anchorable
                     .offset {
-                        Timber.d("UnifiedPlayer PORTRAIT PLACEMENT offset=${collapseState.offset}")
                         val backPx = backProgressFraction() * collapseDistance * 0.35f
                         IntOffset(0, (collapseState.offset + backPx).roundToInt())
                     }
@@ -3120,7 +3155,6 @@ fun UnifiedPlayer(
                         enabled = dragEnabled,
                     )
                     .graphicsLayer {
-                        Timber.d("UnifiedPlayer PORTRAIT PLACEMENT graphicsLayer offset=${collapseState.offset}")
                         val progress = (collapseState.offset / collapseDistance).coerceIn(0f, 1f)
                         val s = 1f - 0.04f * progress
                         scaleX = s; scaleY = s
@@ -3402,6 +3436,8 @@ fun UnifiedPlayer(
                                             }
                                     ) {
                                         UnifiedControls(
+                                            titleSharedModifier = titleSharedModifier,
+                                            artistSharedModifier = artistSharedModifier,
                                             navController = navController,
                                             onCollapse = onDismiss,
                                             onBlurScaleChange = {
@@ -3917,15 +3953,6 @@ fun UnifiedPlayer(
                                 } else {
                                     // playerType=Essential in PORTRAIT MODE
 
-                                    val request = remember(mediaItem.mediaId) {
-                                        ImageRequest.Builder(context)
-                                            .data(mediaItem.mediaMetadata.artworkUri.toString().toThumbnail(1200))
-                                            .size(1200, 1200)
-                                            .transformations(LandscapeToSquareTransformation(1200))
-                                            .build()
-                                    }
-
-                                    val coverPainter = rememberAsyncImagePainter(model = request)
                                     val shadowShape = if (showCoverThumbnailAnimation && !mediaItem.isVideo)
                                         CircleShape else RoundedCornerShape(atelierShapes().hero)
                                     val coverModifier = Modifier
@@ -3947,14 +3974,33 @@ fun UnifiedPlayer(
                                         .clip(shadowShape)
                                         .graphicsLayer { alpha = contentAlpha }
 
-
-                                    //if (!mediaItem.isVideo)
+                                    AnimatedContent(
+                                        targetState = mediaItem.mediaMetadata.artworkUri.toString(),
+                                        transitionSpec = {
+                                            fadeIn(
+                                                Motion.enterTween(durationMillis = Motion.standard)
+                                            ) togetherWith
+                                                    fadeOut(
+                                                        Motion.exitTween(durationMillis = Motion.quick)
+                                                    )
+                                        },
+                                        label = "playerCoverCrossfadeEssential"
+                                    ) { targetArtworkUri ->
+                                        val request = remember(targetArtworkUri) {
+                                            ImageRequest.Builder(context)
+                                                .data(targetArtworkUri.toThumbnail(1200))
+                                                .size(1200, 1200)
+                                                .transformations(LandscapeToSquareTransformation(1200))
+                                                .build()
+                                        }
+                                        val coverPainter = rememberAsyncImagePainter(model = request)
                                         Image(
                                             painter = coverPainter,
                                             contentDescription = "",
                                             contentScale = ContentScale.Fit,
                                             modifier = coverModifier
                                         )
+                                    }
                                 }
                             }
 
@@ -4218,6 +4264,8 @@ fun UnifiedPlayer(
                                 )
 
                                 UnifiedControls(
+                                    titleSharedModifier = titleSharedModifier,
+                                    artistSharedModifier = artistSharedModifier,
                                     navController = navController,
                                     onCollapse = onDismiss,
                                     onBlurScaleChange = {

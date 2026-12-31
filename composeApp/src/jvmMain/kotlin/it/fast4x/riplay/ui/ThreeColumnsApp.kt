@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import it.fast4x.riplay.styling.DesktopAccent
 import it.fast4x.riplay.styling.DesktopAppearance
+import it.fast4x.riplay.styling.DesktopMotion
 import it.fast4x.riplay.styling.DesktopThemeMode
 import it.fast4x.riplay.utils.DesktopEqualizer
 import it.fast4x.riplay.utils.DesktopOnboarding
@@ -120,6 +121,8 @@ import it.fast4x.riplay.ui.bars.DesktopNavigationBar
 import it.fast4x.riplay.ui.components.PlayQueuePanel
 import it.fast4x.riplay.items.LocalQueuedSongIds
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopScale
+import it.fast4x.riplay.ui.components.rememberDesktopPressScale
 import it.fast4x.riplay.ui.pages.AlbumsPage
 import it.fast4x.riplay.ui.pages.ArtistsPage
 import it.fast4x.riplay.ui.pages.HomePageOnline
@@ -955,8 +958,10 @@ fun ThreeColumnsApp(
                 if (!videoWidened) {
                     AnimatedVisibility(
                         visible = queuePanelOpen,
-                        enter = slideInHorizontally(tween(220)) { it } + fadeIn(tween(220)),
-                        exit = slideOutHorizontally(tween(180)) { it } + fadeOut(tween(180))
+                        enter = slideInHorizontally(DesktopMotion.enterTween()) { it } +
+                                fadeIn(DesktopMotion.enterTween()),
+                        exit = slideOutHorizontally(DesktopMotion.exitTween()) { it } +
+                                fadeOut(DesktopMotion.exitTween())
                     ) {
                         Row {
                             VerticalDivider(
@@ -1237,15 +1242,26 @@ private fun QueueButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
+    val scale = rememberDesktopPressScale(
+        interactionSource = interactionSource,
+        hoverScale = 1.05f,
+        pressedScale = 0.94f
+    )
     val hasItems = count > 0
     val accent = if (hasItems) RiPlayAccent else RiPlayText.copy(alpha = if (hovered) 0.85f else 0.6f)
+    val queueBg by androidx.compose.animation.animateColorAsState(
+        targetValue = if (hovered) RiPlayPanel else RiPlaySurface,
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "queueButtonBg"
+    )
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .desktopScale(scale)
             .shadow(10.dp, RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
-            .background(if (hovered) RiPlayPanel else RiPlaySurface)
+            .background(queueBg)
             .border(
                 1.dp,
                 if (hasItems) RiPlayAccent.copy(alpha = 0.35f) else RiPlayDivider.copy(alpha = 0.6f),
@@ -1352,8 +1368,10 @@ fun DestinationPanel(
             AnimatedContent(
                 targetState = detail to currentSection,
                 transitionSpec = {
-                    (fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 28 }) togetherWith
-                            fadeOut(tween(120))
+                    (fadeIn(DesktopMotion.enterTween()) +
+                            slideInHorizontally(DesktopMotion.enterTween()) { it / 24 }) togetherWith
+                            (fadeOut(DesktopMotion.exitTween()) +
+                                    slideOutHorizontally(DesktopMotion.exitTween()) { -it / 40 })
                 },
                 label = "destination-content"
             ) { (detail, section) ->

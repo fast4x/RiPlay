@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.pages
+
+import it.fast4x.riplay.ui.components.DesktopTextButton
 import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
@@ -6,7 +8,6 @@ import it.fast4x.riplay.i18n.ds
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +37,6 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -212,7 +212,10 @@ fun PlaylistsPage(
                         )
                     }
                 }
-                RiPlayContextMenu(actions = actions) {
+                RiPlayContextMenu(
+                    actions = actions,
+                    modifier = Modifier.animateItem()
+                ) {
                     PlaylistItem(
                         thumbnailContent = {
                             PlaylistThumbnail(playlistId = preview.playlist.id)
@@ -299,7 +302,7 @@ fun PlaylistsPage(
                 )
             },
             confirmButton = {
-                TextButton(
+                DesktopTextButton(
                     onClick = {
                         deleteTarget = null
                         scope.launch(Dispatchers.IO) {
@@ -314,7 +317,7 @@ fun PlaylistsPage(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) {
+                DesktopTextButton(onClick = { deleteTarget = null }) {
                     Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
                 }
             }
@@ -364,7 +367,7 @@ internal fun PlaylistNameDialog(
             )
         },
         confirmButton = {
-            TextButton(
+            DesktopTextButton(
                 onClick = { onConfirm(name.trim()) },
                 enabled = name.isNotBlank()
             ) {
@@ -372,7 +375,7 @@ internal fun PlaylistNameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            DesktopTextButton(onClick = onDismiss) {
                 Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
             }
         }

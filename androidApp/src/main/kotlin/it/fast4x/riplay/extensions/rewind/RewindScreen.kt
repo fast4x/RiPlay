@@ -1,5 +1,13 @@
 package it.fast4x.riplay.extensions.rewind
 
+import it.fast4x.riplay.ui.components.themed.rememberAndroidPressScale
+
+import androidx.compose.ui.graphics.graphicsLayer
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+
+import androidx.compose.foundation.LocalIndication
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -367,7 +375,7 @@ fun HomepageRewind(
     endPaddingValues: PaddingValues,
     disableScrollingText: Boolean,
 ) {
-    if (showIfEndOfYear && (Calendar.getInstance()[Calendar.MONTH] < 11)) return
+    if (showIfEndOfYear && (Calendar.getInstance()[Calendar.MONTH] in 3..<11)) return
 
     getRewindYears().let { years ->
         if (years.isEmpty()) return@let
@@ -383,6 +391,11 @@ fun HomepageRewind(
                 items = years,
                 key = { it },
             ) { year ->
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressScale = rememberAndroidPressScale(
+                    interactionSource = interactionSource,
+                    pressedScale = 0.95f
+                )
                 RewindItem(
                     name = year.toString(),
                     showName = false,
@@ -395,9 +408,16 @@ fun HomepageRewind(
                             fadeInSpec = null,
                             fadeOutSpec = null,
                         )
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
                         .clickable(
-                            onClick = { navController.navigate(route = "${NavRoutes.rewind.name}/$year") }
-                        ),
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current
+                        ) {
+                            navController.navigate(route = "${NavRoutes.rewind.name}/$year")
+                        },
                     disableScrollingText = disableScrollingText,
                     alternative = true,
                 )

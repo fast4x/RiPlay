@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -16,8 +17,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -77,7 +80,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -152,6 +159,7 @@ import it.fast4x.riplay.ui.items.SongItem
 import it.fast4x.riplay.ui.screens.player.unified.UnifiedMiniPlayer
 import it.fast4x.riplay.ui.screens.settings.isYtSyncEnabled
 import it.fast4x.riplay.ui.styling.Dimensions
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.ui.styling.px
 import it.fast4x.riplay.utils.DisposableListener
 import it.fast4x.riplay.utils.addNext
@@ -988,6 +996,33 @@ fun Queue(
                                 label = "dragScale"
                             )
 
+                            val rowBackgroundColor by animateColorAsState(
+                                targetValue = when {
+                                    isPlayingThisMediaItem -> colorPalette().accent.copy(alpha = 0.09f)
+                                    queueType == QueueType.Modern -> Color.Transparent
+                                    else -> colorPalette().background0
+                                },
+                                animationSpec = Motion.enterTween<Color>(
+                                    durationMillis = Motion.standard
+                                ),
+                                label = "queuePlayingRowBg"
+                            )
+                            val rowStartPadding by animateDpAsState(
+                                targetValue = if (isPlayingThisMediaItem) 4.dp else 0.dp,
+                                // Critically damped: nessun overshoot sotto 0 (padding negativo)
+                                animationSpec = Motion.smoothSpring(dampingRatio = 1f),
+                                label = "queuePlayingRowPadding"
+                            )
+                            val accentBarProgress by animateFloatAsState(
+                                targetValue = if (isPlayingThisMediaItem) 1f else 0f,
+                                animationSpec = Motion.smoothSpring(
+                                    dampingRatio = 0.85f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
+                                label = "queueAccentBar"
+                            )
+                            val accentBarColor = colorPalette().accent
+
                             Column(                                              // ← L'IMPILATORE
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1042,6 +1077,25 @@ fun Queue(
                                                 scaleX = itemScale; scaleY = itemScale
                                             }
                                             .background(colorPalette().background0)
+                                            .drawBehind {
+                                                val progress = accentBarProgress.coerceIn(0f, 1f)
+                                                if (progress > 0.001f) {
+                                                    val barWidth = 3.dp.toPx() * progress
+                                                    val barHeight = size.height * 0.62f * progress
+                                                    drawRoundRect(
+                                                        color = accentBarColor,
+                                                        topLeft = Offset(
+                                                            x = 0f,
+                                                            y = (size.height - barHeight) / 2f
+                                                        ),
+                                                        size = Size(barWidth, barHeight),
+                                                        cornerRadius = CornerRadius(
+                                                            barWidth / 2f,
+                                                            barWidth / 2f
+                                                        )
+                                                    )
+                                                }
+                                            }
                                     ) {
                                         Box(modifier = Modifier.weight(1f)) {
                                             SwipeableQueueItem(
@@ -1079,8 +1133,16 @@ fun Queue(
                                                     onThumbnailContent = {
                                                         musicBarsTransition.AnimatedVisibility(
                                                             visible = { it == window.firstPeriodIndex },
-                                                            enter = fadeIn(tween(800)),
-                                                            exit = fadeOut(tween(800)),
+                                                            enter = fadeIn(
+                                                                Motion.enterTween(
+                                                                    durationMillis = Motion.standard
+                                                                )
+                                                            ),
+                                                            exit = fadeOut(
+                                                                Motion.exitTween(
+                                                                    durationMillis = Motion.quick
+                                                                )
+                                                            ),
                                                         ) {
                                                             Box(
                                                                 contentAlignment = Alignment.Center,
@@ -1164,25 +1226,28 @@ fun Queue(
                                                             }
                                                         )
                                                         // Now playing: accent tint background; others: standard
-                                                        .background(
-                                                            color = when {
-                                                                isPlayingThisMediaItem -> colorPalette().accent.copy(
-                                                                    alpha = 0.09f
-                                                                )
-
-                                                                queueType == QueueType.Modern -> Color.Transparent
-                                                                else -> colorPalette().background0
-                                                            }
-                                                        )
+                                                        .background(color = rowBackgroundColor)
                                                         // Left padding to clear the accent bar
-                                                        .padding(start = if (isPlayingThisMediaItem) 4.dp else 0.dp)
+                                                        .padding(start = rowStartPadding.coerceAtLeast(0.dp))
 
                                                 )
                                             }
                                         }
 
                                         // ── Drag handle ──────────────────────────────────────
-                                        if (!isPlayingThisMediaItem) {
+                                        AnimatedVisibility(
+                                            visible = !isPlayingThisMediaItem,
+                                            enter = expandHorizontally(
+                                                Motion.enterTween(durationMillis = Motion.standard)
+                                            ) + fadeIn(
+                                                Motion.enterTween(durationMillis = Motion.standard)
+                                            ),
+                                            exit = shrinkHorizontally(
+                                                Motion.exitTween(durationMillis = Motion.quick)
+                                            ) + fadeOut(
+                                                Motion.exitTween(durationMillis = Motion.quick)
+                                            )
+                                        ) {
                                             Box(
                                                 contentAlignment = Alignment.Center,
                                                 modifier = Modifier

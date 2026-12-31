@@ -1,5 +1,15 @@
 package it.fast4x.riplay.extensions.rewind
 
+import androidx.compose.runtime.remember
+
+import it.fast4x.riplay.ui.components.themed.rememberAndroidPressScale
+
+import androidx.compose.ui.graphics.graphicsLayer
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+
+import androidx.compose.foundation.LocalIndication
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -113,6 +123,11 @@ fun RewindListScreen(
                             items = years,
                             key = { it }
                         ) { year ->
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val pressScale = rememberAndroidPressScale(
+                                interactionSource = interactionSource,
+                                pressedScale = 0.95f
+                            )
                             RewindItem(
                                 name = year.toString(),
                                 showName = false,
@@ -125,7 +140,14 @@ fun RewindListScreen(
                                         fadeInSpec = null,
                                         fadeOutSpec = null
                                     )
-                                    .clickable {
+                                    .graphicsLayer {
+                                        scaleX = pressScale
+                                        scaleY = pressScale
+                                    }
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = LocalIndication.current
+                                    ) {
                                         navController.navigate(route = "${NavRoutes.rewind.name}/$year")
                                     },
                                 disableScrollingText = disableScrollingText,

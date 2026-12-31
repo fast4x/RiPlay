@@ -26,7 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -231,10 +230,10 @@ fun AddToPlaylistDialog() {
                         horizontalArrangement = Arrangement.End,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        TextButton(onClick = { creating = false; newName = "" }) {
+                        DesktopTextButton(onClick = { creating = false; newName = "" }) {
                             Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
                         }
-                        TextButton(onClick = { createAndAdd() }, enabled = newName.isNotBlank()) {
+                        DesktopTextButton(onClick = { createAndAdd() }, enabled = newName.isNotBlank()) {
                             Text(ds("playlist.add.create"), color = RiPlayAccent, fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -245,6 +244,11 @@ fun AddToPlaylistDialog() {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .border(1.dp, RiPlayAccent.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(10.dp),
+                                hoverColor = RiPlayAccent.copy(alpha = 0.12f),
+                                hoverScale = 1.02f
+                            )
                             .clickable { creating = true }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
@@ -295,7 +299,7 @@ fun AddToPlaylistDialog() {
         },
         confirmButton = {
             if (!creating) {
-                TextButton(onClick = { DesktopPlaylistUi.cancel() }) {
+                DesktopTextButton(onClick = { DesktopPlaylistUi.cancel() }) {
                     Text(ds("common.close"), color = RiPlayText.copy(alpha = 0.7f))
                 }
             }
@@ -311,6 +315,11 @@ private fun PlaylistPickRow(preview: PlaylistPreview, onPick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(RiPlayText.copy(alpha = 0.06f))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(10.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.09f),
+                hoverScale = 1.01f
+            )
             .clickable(onClick = onPick)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {

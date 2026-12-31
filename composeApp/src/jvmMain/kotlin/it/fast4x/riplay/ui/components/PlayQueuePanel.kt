@@ -4,8 +4,14 @@ import it.fast4x.riplay.ui.theme.RiPlayText
 
 import it.fast4x.riplay.i18n.ds
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +37,8 @@ import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.List
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.styling.DesktopMotion
 import it.fast4x.riplay.ui.QueuedSong
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -187,6 +196,27 @@ fun PlayQueuePanel(
                     // STEP 3ac: il brano marcato e' quello IN RIPRODUZIONE:
                     // riga evidenziata + titolo accentato + equalizzatore
                     val isPlaying = queued.uid == playingUid
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val hovered by interactionSource.collectIsHoveredAsState()
+                    val pressed by interactionSource.collectIsPressedAsState()
+                    val rowScale = rememberDesktopPressScale(
+                        interactionSource = interactionSource,
+                        hoverScale = 1.01f,
+                        pressedScale = 0.99f
+                    )
+                    val rowBackground by animateColorAsState(
+                        targetValue = when {
+                            isPlaying && (hovered || pressed) -> RiPlayAccent.copy(alpha = 0.14f)
+                            isPlaying -> RiPlayAccent.copy(alpha = 0.08f)
+                            pressed -> RiPlayText.copy(alpha = 0.10f)
+                            hovered -> RiPlayText.copy(alpha = 0.06f)
+                            else -> Color.Transparent
+                        },
+                        animationSpec = DesktopMotion.enterTween<Color>(
+                            durationMillis = DesktopMotion.quick
+                        ),
+                        label = "queueRowBg"
+                    )
                     ReorderableItem(
                         state = reorderableState,
                         key = queued.uid
@@ -196,15 +226,18 @@ fun PlayQueuePanel(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .animateItem()
+                                .desktopScale(rowScale)
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    when {
-                                        isDragging -> RiPlayAccent.copy(alpha = 0.12f)
-                                        isPlaying -> RiPlayAccent.copy(alpha = 0.08f)
-                                        else -> Color.Transparent
-                                    },
+                                    if (isDragging) RiPlayAccent.copy(alpha = 0.12f)
+                                    else rowBackground,
                                     RoundedCornerShape(10.dp)
                                 )
-                                .clickable { onPlay(queued.song) }
+                                .hoverable(interactionSource)
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = LocalIndication.current
+                                ) { onPlay(queued.song) }
                                 .padding(horizontal = 4.dp, vertical = 6.dp)
                         ) {
                             // maniglia di trascinamento (riordino)
@@ -254,9 +287,11 @@ fun PlayQueuePanel(
                                 )
                                 Spacer(Modifier.width(6.dp))
                             }
-                            IconButton(
+                            DesktopIconButton(
                                 onClick = { onRemove(queued.song) },
-                                modifier = Modifier.size(28.dp)
+                                size = 28.dp,
+                                hoverScale = 1.12f,
+                                pressedScale = 0.88f
                             ) {
                                 Icon(
                                     Icons.Filled.Close,

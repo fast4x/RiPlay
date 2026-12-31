@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.podcast
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 import it.fast4x.riplay.ui.components.themed.HeaderAction
 import it.fast4x.riplay.ui.components.themed.HeaderActionsBar
 
@@ -332,32 +334,38 @@ fun Podcast(
                                             )
                                     )
 
-                                AutoResizeText(
-                                    text = podcastPage?.title ?: "",
-                                    style = AtelierType.hero,
-                                    fontSizeRange = FontSizeRange(32.sp, 38.sp),
-                                    fontWeight = AtelierType.hero.fontWeight,
-                                    fontFamily = AtelierType.hero.fontFamily,
-                                    color = colorPalette().text,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
+                                StaggeredReveal(
+                                    index = 2,
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
-                                        .padding(horizontal = 30.dp)
                                         .padding(bottom = 20.dp)
-                                )
+                                ) {
+                                    AutoResizeText(
+                                        text = podcastPage?.title ?: "",
+                                        style = AtelierType.hero,
+                                        fontSizeRange = FontSizeRange(32.sp, 38.sp),
+                                        fontWeight = AtelierType.hero.fontWeight,
+                                        fontFamily = AtelierType.hero.fontFamily,
+                                        color = colorPalette().text,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .padding(horizontal = 30.dp)
+                                    )
+                                }
 
-                                BasicText(
-                                    text = podcastPage?.listEpisode?.size.toString()
-                                            + " " + stringResource(R.string.podcast_episodes),
-                                            //+ " - " + formatAsTime(totalPlayTimes),
-                                    style = AtelierType.caption.copy(color = colorPalette().textSecondary),
-                                    maxLines = 1,
-                                    modifier = Modifier
-                                        //.padding(top = 10.dp)
-                                        .align(Alignment.BottomCenter)
-                                )
+                                StaggeredReveal(
+                                    index = 3,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                ) {
+                                    BasicText(
+                                        text = podcastPage?.listEpisode?.size.toString()
+                                                + " " + stringResource(R.string.podcast_episodes),
+                                        style = AtelierType.caption.copy(color = colorPalette().textSecondary),
+                                        maxLines = 1
+                                    )
+                                }
 
 
                                 HeaderIconButton(
@@ -414,7 +422,8 @@ fun Podcast(
                         key = "actions",
                         contentType = 0
                     ) {
-                        HeaderActionsBar(
+                        StaggeredReveal(index = 1) {
+                            HeaderActionsBar(
                             modifier = Modifier.padding(top = 10.dp),
                             primary = if (podcastPage != null) HeaderAction(
                                 icon = R.drawable.play_now,
@@ -608,6 +617,7 @@ fun Podcast(
                                 )
                             }
                         }
+                        }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.Bottom,
@@ -699,6 +709,7 @@ fun Podcast(
                     }
 
                     itemsIndexed(
+                        key = { _, song -> song.videoId },
                         items = podcastPage?.listEpisode?.filter { item ->
                             if (!filter.isNullOrBlank()) {
                                 item.asMediaItem.mediaMetadata.title?.contains(
@@ -715,6 +726,7 @@ fun Podcast(
 
                         SwipeablePlaylistItem(
                             mediaItem = song.asMediaItem,
+                            modifier = Modifier.animateItem(),
                             onPlayNext = {
                                 binder?.hybridPlayer?.addNext(
                                     song.asMediaItem,

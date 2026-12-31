@@ -11,9 +11,15 @@ import androidx.compose.material.icons.outlined.Language
 
 import it.fast4x.riplay.i18n.ds
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -26,7 +32,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -42,16 +47,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowScope
+import it.fast4x.riplay.styling.DesktopMotion
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopScale
+import it.fast4x.riplay.ui.components.rememberDesktopPressScale
 import it.fast4x.riplay.ui.theme.RiPlaySurface
 import org.jetbrains.compose.resources.painterResource
 import riplay.composeapp.generated.resources.Res
@@ -189,24 +195,47 @@ private fun WindowControlButton(
     danger: Boolean = false,
     onClick: () -> Unit
 ) {
-    var hover by remember { mutableStateOf(false) }
-    val bg = when {
-        danger && hover -> Color(0xFFE81123)
-        hover -> RiPlayText.copy(alpha = 0.10f)
-        else -> Color.Transparent
-    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale = rememberDesktopPressScale(
+        interactionSource = interactionSource,
+        hoverScale = 1f,
+        pressedScale = 0.94f
+    )
+    val bg by animateColorAsState(
+        targetValue = when {
+            danger && (hovered || pressed) -> Color(0xFFE81123)
+            pressed -> RiPlayText.copy(alpha = 0.16f)
+            hovered -> RiPlayText.copy(alpha = 0.10f)
+            else -> Color.Transparent
+        },
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "windowControlBg"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = RiPlayText.copy(alpha = if (danger && (hovered || pressed)) 1f else 0.72f),
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "windowControlTint"
+    )
     Box(
         Modifier
             .fillMaxHeight()
             .width(46.dp)
+            .desktopScale(scale)
             .background(bg)
-            .clickable(onClick = onClick),
+            .hoverable(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             icon,
             contentDescription = label,
-            tint = RiPlayText.copy(alpha = if (danger && hover) 1f else 0.72f),
+            tint = iconTint,
             modifier = Modifier.size(15.dp)
         )
     }
@@ -321,12 +350,34 @@ private fun LanguageSelectorButton() {
     var open by remember { mutableStateOf(false) }
     val current = DesktopI18n.languageState.value
     Box {
+        val langInteraction = remember { MutableInteractionSource() }
+        val langHovered by langInteraction.collectIsHoveredAsState()
+        val langPressed by langInteraction.collectIsPressedAsState()
+        val langScale = rememberDesktopPressScale(
+            interactionSource = langInteraction,
+            hoverScale = 1f,
+            pressedScale = 0.94f
+        )
+        val langBg by animateColorAsState(
+            targetValue = when {
+                open || langPressed -> RiPlayText.copy(alpha = 0.16f)
+                langHovered -> RiPlayText.copy(alpha = 0.10f)
+                else -> Color.Transparent
+            },
+            animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+            label = "titleBarLanguageBg"
+        )
         Box(
             Modifier
                 .fillMaxHeight()
                 .width(38.dp)
-                .background(if (open) RiPlayText.copy(alpha = 0.10f) else Color.Transparent)
-                .clickable { open = !open },
+                .desktopScale(langScale)
+                .background(langBg)
+                .hoverable(langInteraction)
+                .clickable(
+                    interactionSource = langInteraction,
+                    indication = LocalIndication.current
+                ) { open = !open },
             contentAlignment = Alignment.Center
         ) {
             Icon(

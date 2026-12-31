@@ -1,5 +1,6 @@
 package it.fast4x.riplay.ui.screens.playlist
 
+
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
@@ -611,7 +612,7 @@ fun PlaylistSongList(
                         key = "actions",
                         contentType = 0
                     ) {
-                        HeaderActionsBar(
+                            HeaderActionsBar(
                             modifier = Modifier.padding(top = 10.dp),
                             primary = HeaderAction(
                                 icon = R.drawable.play_now,
@@ -1159,12 +1160,16 @@ fun PlaylistSongList(
                         }
                     }
 
-                    itemsIndexed(items = playlistPage?.songs ?: emptyList()) { index, song ->
+                    itemsIndexed(
+                        items = playlistPage?.songs ?: emptyList(),
+                        key = { _, song -> song.key }
+                    ) { index, song ->
 
                         val isLocal by remember { derivedStateOf { song.asMediaItem.isLocal } }
 
                         SwipeablePlaylistItem(
                             mediaItem = song.asMediaItem,
+                            modifier = Modifier.animateItem(),
                             onPlayNext = {
                                 binder?.hybridPlayer?.addNext(
                                     song.asMediaItem,

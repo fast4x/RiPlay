@@ -19,11 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +53,7 @@ import it.fast4x.riplay.i18n.DesktopI18n
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.ui.components.EmptyState
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.components.RiPlayContextMenu
 import it.fast4x.riplay.ui.components.SkeletonList
 import it.fast4x.riplay.ui.components.rememberSongContextActions
@@ -231,7 +230,10 @@ fun StatisticsPage(
                         onAddToQueue = { onAddToQueue(song) },
                         songForPlaylist = song
                     )
-                    RiPlayContextMenu(actions = actions) {
+                    RiPlayContextMenu(
+                        actions = actions,
+                        modifier = Modifier.animateItem()
+                    ) {
                         StatLeaderRow(
                             rank = data.songs.indexOf(listened) + 1,
                             imageUrl = song.thumbnailUrl,
@@ -247,6 +249,7 @@ fun StatisticsPage(
                 item(key = "artists-title") { StatisticsSectionTitle(ds("stats.top.artists")) }
                 items(data.artists, key = { "artist-${it.artist.id}" }) { listened ->
                     StatLeaderRow(
+                        modifier = Modifier.animateItem(),
                         rank = data.artists.indexOf(listened) + 1,
                         imageUrl = listened.artist.thumbnailUrl,
                         title = listened.artist.name ?: "",
@@ -260,6 +263,7 @@ fun StatisticsPage(
                 item(key = "albums-title") { StatisticsSectionTitle(ds("stats.top.albums")) }
                 items(data.albums, key = { "album-${it.album.id}" }) { listened ->
                     StatLeaderRow(
+                        modifier = Modifier.animateItem(),
                         rank = data.albums.indexOf(listened) + 1,
                         imageUrl = listened.album.thumbnailUrl,
                         title = listened.album.title ?: "",
@@ -273,6 +277,7 @@ fun StatisticsPage(
                 item(key = "playlists-title") { StatisticsSectionTitle(ds("stats.top.playlists")) }
                 items(data.playlists, key = { "playlist-${it.playlist.id}" }) { listened ->
                     StatLeaderRow(
+                        modifier = Modifier.animateItem(),
                         rank = data.playlists.indexOf(listened) + 1,
                         imageUrl = null,
                         title = listened.playlist.name ?: "",
@@ -444,12 +449,14 @@ private fun StatLeaderRow(
     title: String,
     subtitle: String?,
     trailing: String,
+    modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .desktopListItemHover(shape = RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(horizontal = 6.dp, vertical = 6.dp)

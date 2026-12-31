@@ -1,5 +1,7 @@
 package it.fast4x.riplay.ui.screens.localplaylist
 
+import it.fast4x.riplay.ui.components.StaggeredReveal
+
 
 import it.fast4x.riplay.ui.components.tv.tvFocusRing
 import it.fast4x.riplay.data.insert
@@ -152,7 +154,6 @@ import it.fast4x.riplay.commonutils.cleanPrefix
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.PIPED_PREFIX
-import it.fast4x.riplay.utils.appContext
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.enums.PlaylistSongsTypeFilter
 import it.fast4x.riplay.extensions.fastshare.FastShare
@@ -1136,7 +1137,8 @@ fun LocalPlaylistSongs(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        HeaderActionsBar(
+                        StaggeredReveal(index = 1) {
+                            HeaderActionsBar(
                             modifier = Modifier.padding(horizontal = 10.dp),
                             primary = HeaderAction(
                                 icon = R.drawable.play_now,
@@ -1587,6 +1589,7 @@ fun LocalPlaylistSongs(
                                 }
                             )
 
+                        }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))

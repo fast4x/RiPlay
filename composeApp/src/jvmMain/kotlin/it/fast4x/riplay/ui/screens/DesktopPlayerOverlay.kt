@@ -1,18 +1,23 @@
 package it.fast4x.riplay.ui.screens
 
+import it.fast4x.riplay.ui.components.DesktopIconButton
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.items.AiArtistBadgeDesktop
+import it.fast4x.riplay.styling.DesktopAppearance
+import it.fast4x.riplay.styling.DesktopMotion
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +29,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
@@ -76,6 +79,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -94,6 +98,7 @@ import it.fast4x.riplay.player.lyrics.DesktopLyricsRepository
 import it.fast4x.riplay.player.lyrics.LyricsUiState
 import it.fast4x.riplay.ui.components.PremiumSlider
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.components.AudioVisualizer
 import it.fast4x.riplay.ui.components.LyricsPanel
 import it.fast4x.riplay.ui.components.VisualizerStyle
@@ -167,6 +172,24 @@ fun DesktopPlayerOverlay(
     // SPETTRO; il pulsante in alto CICLA gli stili (spettro -> livello -> off).
     var visualizerStyle by remember { mutableStateOf(VisualizerStyle.SPECTRUM) }
 
+    val queuePillBg by animateColorAsState(
+        targetValue = Color.White.copy(alpha = if (queueOpen) 0.16f else 0.08f),
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "overlayQueuePillBg"
+    )
+    val lyricsPillBg by animateColorAsState(
+        targetValue = Color.White.copy(alpha = if (lyricsOpen) 0.16f else 0.08f),
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "overlayLyricsPillBg"
+    )
+    val visualizerPillBg by animateColorAsState(
+        targetValue = Color.White.copy(
+            alpha = if (visualizerStyle != VisualizerStyle.NONE) 0.16f else 0.08f
+        ),
+        animationSpec = DesktopMotion.enterTween<Color>(durationMillis = DesktopMotion.quick),
+        label = "overlayVisualizerPillBg"
+    )
+
     // Stato del testo del brano corrente, osservato dal repository
     // (fetch cache db -> LRCLIB -> KuGou attivato quando il pannello si apre).
     // Il flow di fallback (Idle) serve quando l'overlay e' composto senza brano.
@@ -184,13 +207,25 @@ fun DesktopPlayerOverlay(
         if (lyricsOpen && song != null) DesktopLyricsRepository.load(song)
     }
 
+    // Sfondo ambient: parte dai toni scuri fissi e si tinge lentamente del
+    // colore accent (manuale o estratto dalla copertina) con transizione
+    // morbida quando cambia brano.
+    val ambientAccent by animateColorAsState(
+        targetValue = DesktopAppearance.effectiveAccent,
+        animationSpec = DesktopMotion.enterTween(
+            durationMillis = 700,
+            easing = DesktopMotion.emphasizedEasing
+        ),
+        label = "overlayAmbientAccent"
+    )
+
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(280)) +
-                fadeIn(tween(280)) +
-                scaleIn(initialScale = 0.96f, animationSpec = tween(280)),
-        exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(200)) +
-                fadeOut(tween(200)),
+        enter = slideInVertically(initialOffsetY = { it }, animationSpec = DesktopMotion.enterTween()) +
+                fadeIn(DesktopMotion.enterTween()) +
+                scaleIn(initialScale = 0.96f, animationSpec = DesktopMotion.enterTween()),
+        exit = slideOutVertically(targetOffsetY = { it }, animationSpec = DesktopMotion.exitTween()) +
+                fadeOut(DesktopMotion.exitTween()),
         modifier = Modifier.fillMaxSize()
     ) {
         Box(
@@ -199,7 +234,11 @@ fun DesktopPlayerOverlay(
                 // Sfumatura sottile invece del nero piatto
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF060606), Color(0xFF0E100D), Color(0xFF050505))
+                        listOf(
+                            lerp(Color(0xFF060606), ambientAccent, 0.10f),
+                            lerp(Color(0xFF0E100D), ambientAccent, 0.22f),
+                            lerp(Color(0xFF050505), ambientAccent, 0.08f)
+                        )
                     )
                 )
                 .focusRequester(focusRequester)
@@ -230,7 +269,7 @@ fun DesktopPlayerOverlay(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    DesktopIconButton(
                         onClick = onCollapse,
                         modifier = Modifier
                             .size(48.dp)
@@ -262,9 +301,14 @@ fun DesktopPlayerOverlay(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clickable { if (!radioLoading) onAddRadio() }
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color.White.copy(alpha = 0.08f))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(16.dp),
+                                hoverColor = Color.White.copy(alpha = 0.12f),
+                                hoverScale = 1.04f
+                            )
+                            .clickable { if (!radioLoading) onAddRadio() }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         if (radioLoading) {
@@ -294,9 +338,14 @@ fun DesktopPlayerOverlay(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clickable { queueOpen = !queueOpen }
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = if (queueOpen) 0.16f else 0.08f))
+                            .background(queuePillBg)
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(16.dp),
+                                hoverColor = Color.White.copy(alpha = 0.12f),
+                                hoverScale = 1.04f
+                            )
+                            .clickable { queueOpen = !queueOpen }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Icon(
@@ -319,9 +368,14 @@ fun DesktopPlayerOverlay(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clickable { lyricsOpen = !lyricsOpen }
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = if (lyricsOpen) 0.16f else 0.08f))
+                            .background(lyricsPillBg)
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(16.dp),
+                                hoverColor = Color.White.copy(alpha = 0.12f),
+                                hoverScale = 1.04f
+                            )
+                            .clickable { lyricsOpen = !lyricsOpen }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Icon(
@@ -344,9 +398,14 @@ fun DesktopPlayerOverlay(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clickable { visualizerStyle = visualizerStyle.next() }
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = if (visualizerStyle != VisualizerStyle.NONE) 0.16f else 0.08f))
+                            .background(visualizerPillBg)
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(16.dp),
+                                hoverColor = Color.White.copy(alpha = 0.12f),
+                                hoverScale = 1.04f
+                            )
+                            .clickable { visualizerStyle = visualizerStyle.next() }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Icon(
@@ -380,14 +439,13 @@ fun DesktopPlayerOverlay(
                 // non e' un video). Con il video attivo la cover resta come
                 // sfondo d'arte attenuata + nota sulla posizione del video.
                 if (song?.thumbnailUrl != null) {
-                    val hiResCover = remember(song.id) { song.thumbnailUrl?.hiResCoverUrl() }
                     val coverScale = remember { Animatable(0.88f) }
                     LaunchedEffect(visible, song.id) {
                         if (visible) {
                             coverScale.snapTo(0.88f)
                             coverScale.animateTo(
                                 1f,
-                                spring(dampingRatio = 0.78f, stiffness = 340f)
+                                DesktopMotion.smoothSpring(dampingRatio = 0.78f, stiffness = 340f)
                             )
                         }
                     }
@@ -395,20 +453,32 @@ fun DesktopPlayerOverlay(
                         contentAlignment = Alignment.Center
                     ) {
                         val coverSize = minOf(maxWidth * 0.52f, maxHeight * 0.52f)
-                        AsyncImage(
-                            model = hiResCover,
-                            contentDescription = ds("player.song_cover"),
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = coverScale.value
-                                    scaleY = coverScale.value
-                                }
-                                .shadow(28.dp, RoundedCornerShape(22.dp))
-                                .size(coverSize)
-                                .clip(RoundedCornerShape(22.dp))
-                                .alpha(if (videoVisible) 0.35f else 1f)
-                        )
+                        AnimatedContent(
+                            targetState = song,
+                            transitionSpec = {
+                                fadeIn(DesktopMotion.enterTween()) togetherWith
+                                        fadeOut(DesktopMotion.exitTween())
+                            },
+                            label = "overlayCoverCrossfade"
+                        ) { targetSong ->
+                            val targetCover = remember(targetSong?.id) {
+                                targetSong?.thumbnailUrl?.hiResCoverUrl()
+                            }
+                            AsyncImage(
+                                model = targetCover,
+                                contentDescription = ds("player.song_cover"),
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        scaleX = coverScale.value
+                                        scaleY = coverScale.value
+                                    }
+                                    .shadow(28.dp, RoundedCornerShape(22.dp))
+                                    .size(coverSize)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .alpha(if (videoVisible) 0.35f else 1f)
+                            )
+                        }
                     }
                     if (videoVisible) {
                         Spacer(Modifier.height(10.dp))
@@ -436,34 +506,47 @@ fun DesktopPlayerOverlay(
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
+                // Titolo + artista: crossfade con un leggero scorrimento
+                // verticale quando cambia il brano.
+                AnimatedContent(
+                    targetState = song,
+                    transitionSpec = {
+                        (fadeIn(DesktopMotion.enterTween()) +
+                                slideInVertically(DesktopMotion.enterTween()) { it / 14 }) togetherWith
+                                (fadeOut(DesktopMotion.exitTween()) +
+                                        slideOutVertically(DesktopMotion.exitTween()) { -it / 14 })
+                    },
+                    label = "overlayTrackInfo"
+                ) { targetSong ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            targetSong?.title ?: ds("overlay.no_song"),
+                            color = Color.White,
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        targetSong?.artistsText?.takeIf { it.isNotBlank() }?.let {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                it,
+                                color = Color.White.copy(alpha = 0.55f),
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
 
-                // Titolo + artista
-                Text(
-                    song?.title ?: ds("overlay.no_song"),
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                song?.artistsText?.takeIf { it.isNotBlank() }?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        it,
-                        color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // ZoundHub: badge AI dell'artista in riproduzione (click = dettagli)
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        AiArtistBadgeDesktop(artistText = song?.artistsText)
+                            // ZoundHub: badge AI dell'artista in riproduzione (click = dettagli)
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                AiArtistBadgeDesktop(artistText = it)
+                            }
+                        }
                     }
                 }
 
@@ -520,7 +603,7 @@ fun DesktopPlayerOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Shuffle globale: il prossimo brano e' scelto a caso in coda
-                    IconButton(onClick = onToggleShuffle) {
+                    DesktopIconButton(onClick = onToggleShuffle) {
                         Icon(
                             Icons.Filled.Shuffle,
                             contentDescription = ds("player.shuffle"),
@@ -529,7 +612,7 @@ fun DesktopPlayerOverlay(
                         )
                     }
 
-                    IconButton(
+                    DesktopIconButton(
                         onClick = onPrevious,
                         enabled = canGoPrevious
                     ) {
@@ -541,14 +624,16 @@ fun DesktopPlayerOverlay(
                     }
 
                     // SPlay/pausa dentro un cerchio d'accento
-                    IconButton(
+                    DesktopIconButton(
                         onClick = {
                             if (state.isPlaying) controller?.pause() else controller?.play()
                         },
                         enabled = controller != null,
-                        modifier = Modifier
-                            .size(76.dp)
-                            .background(RiPlayAccent.copy(alpha = 0.13f), CircleShape)
+                        size = 76.dp,
+                        hoverScale = 1.05f,
+                        pressedScale = 0.92f,
+                        hoverBackground = RiPlayAccent.copy(alpha = 0.18f),
+                        pressedBackground = RiPlayAccent.copy(alpha = 0.26f)
                     ) {
                         if (state.isPlaying) {
                             Icon(
@@ -565,7 +650,7 @@ fun DesktopPlayerOverlay(
                         }
                     }
 
-                    IconButton(
+                    DesktopIconButton(
                         onClick = onNext,
                         enabled = canGoNext
                     ) {
@@ -577,7 +662,7 @@ fun DesktopPlayerOverlay(
                     }
 
                     // Repeat globale: Off -> Tutto -> Brano (ciclo)
-                    IconButton(onClick = onCycleRepeat) {
+                    DesktopIconButton(onClick = onCycleRepeat) {
                         Icon(
                             imageVector = if (repeatMode == DesktopRepeatMode.One)
                                 Icons.Filled.RepeatOne else Icons.Filled.Repeat,
@@ -596,7 +681,7 @@ fun DesktopPlayerOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    IconButton(
+                    DesktopIconButton(
                         onClick = { controller?.toggleSound() },
                         enabled = controller != null
                     ) {
@@ -642,7 +727,7 @@ fun DesktopPlayerOverlay(
                             }
                         }
                     }
-                    IconButton(onClick = { sleepMenuOpen = true }) {
+                    DesktopIconButton(onClick = { sleepMenuOpen = true }) {
                         Icon(
                             Icons.Filled.Bedtime, ds("sleeptimer.title"),
                             tint = if (sleepEndsAt != null) RiPlayAccent

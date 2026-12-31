@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,6 +47,7 @@ import it.fast4x.riplay.extensions.webdav.DesktopWebDavManager
 import it.fast4x.riplay.extensions.webdav.WebDavBackupInfo
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.utils.DesktopAccountsStore
 import it.fast4x.riplay.utils.DesktopCryptoManager
 import it.fast4x.riplay.utils.DesktopScrobbleType
@@ -111,6 +111,10 @@ private fun AccountSwitchRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(RiPlayText.copy(alpha = 0.05f))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(12.dp),
+                hoverScale = 1.01f
+            )
             .clickable { onChecked(!checked) }
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -170,6 +174,10 @@ private fun AccountActionButton(
                     emphasized -> RiPlayAccent
                     else -> RiPlayText.copy(alpha = 0.16f)
                 }
+            )
+            .desktopListItemHover(
+                shape = RoundedCornerShape(14.dp),
+                hoverScale = 1.04f
             )
             .clickable(enabled = enabled) { onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -244,6 +252,11 @@ private fun ScrobbleTypeChips(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                        .desktopListItemHover(
+                            shape = RoundedCornerShape(12.dp),
+                            hoverColor = if (active) Color.White.copy(alpha = 0.16f) else RiPlayText.copy(alpha = 0.12f),
+                            hoverScale = 1.04f
+                        )
                         .clickable { onSelect(type) }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                 )
@@ -309,6 +322,11 @@ fun WebDavAccountsSection() {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(RiPlayText.copy(alpha = 0.07f))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(10.dp),
+                                hoverColor = RiPlayText.copy(alpha = 0.09f),
+                                hoverScale = 1.01f
+                            )
                             .clickable {
                                 editingAccount = account
                                 DesktopWebDavManager.resetTestState()
@@ -861,6 +879,10 @@ fun ListenBrainzAccountsSection() {
                                 fontSize = 11.sp,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
+                                    .desktopListItemHover(
+                                        shape = RoundedCornerShape(8.dp),
+                                        hoverScale = 1.04f
+                                    )
                                     .clickable { showToken = !showToken }
                                     .padding(horizontal = 6.dp, vertical = 4.dp)
                             )

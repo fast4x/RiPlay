@@ -32,6 +32,7 @@ import it.fast4x.riplay.extensions.zoundhub.DesktopZoundHub
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.environment.Environment
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.zoundhub.ZoundHubCatalogState
 import it.fast4x.zoundhub.ZoundHubMatch
 import it.fast4x.zoundhub.ZoundHubService
@@ -228,6 +229,11 @@ fun AiBadgeDesktop(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
+                .desktopListItemHover(
+                    shape = RoundedCornerShape(6.dp),
+                    hoverColor = Color.White.copy(alpha = 0.10f),
+                    hoverScale = 1.08f
+                )
                 .clickable(onClick = onClick)
                 .padding(horizontal = 5.dp, vertical = 2.dp)
         ) {
@@ -400,6 +406,11 @@ fun AiInfoDialogDesktop(
                 ),
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
+                    .desktopListItemHover(
+                        shape = RoundedCornerShape(10.dp),
+                        hoverColor = Color.White.copy(alpha = 0.08f),
+                        hoverScale = 1.04f
+                    )
                     .clickable { openZoundHubPageDesktop(artist.slug) }
                     .padding(6.dp)
             )

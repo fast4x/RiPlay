@@ -13,7 +13,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,7 +131,10 @@ fun AlbumsPage(
                         }
                     )
                 )
-                RiPlayContextMenu(actions = actions) {
+                RiPlayContextMenu(
+                    actions = actions,
+                    modifier = Modifier.animateItem()
+                ) {
                     AlbumItem(
                         album = album,
                         alternative = false,

@@ -61,6 +61,7 @@ import it.fast4x.environment.models.responses.CachedAccountProfile
 import it.fast4x.riplay.player.kcef.KcefEngine
 import it.fast4x.riplay.player.kcef.KcefState
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.zoundhub.ZoundHubCatalogState
 import it.fast4x.riplay.items.formatZoundHubDateDesktop
 import it.fast4x.riplay.extensions.zoundhub.DesktopZoundHub
@@ -167,6 +168,12 @@ fun SettingsPage(initialTab: SettingsTab = SettingsTab.GENERAL) {
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (active) RiPlayAccent else Color.Transparent)
+                        .desktopListItemHover(
+                            shape = RoundedCornerShape(12.dp),
+                            hoverColor = if (active) Color.White.copy(alpha = 0.16f)
+                            else RiPlayText.copy(alpha = 0.07f),
+                            hoverScale = 1.02f
+                        )
                         .clickable { activeTab = tab }
                         .padding(vertical = 9.dp)
                 ) {
@@ -301,6 +308,11 @@ private fun GeneralSwitchCard(
             .clip(RoundedCornerShape(14.dp))
             .background(RiPlayText.copy(alpha = 0.06f))
             .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(14.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.08f),
+                hoverScale = 1.01f
+            )
             .clickable { onChecked(!checked) }
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
@@ -395,6 +407,12 @@ private fun CacheLimitCard() {
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (active) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                        .desktopListItemHover(
+                            shape = RoundedCornerShape(12.dp),
+                            hoverColor = if (active) Color.White.copy(alpha = 0.16f)
+                            else RiPlayText.copy(alpha = 0.12f),
+                            hoverScale = 1.04f
+                        )
                         .clickable {
                             if (limitMb != mb) {
                                 limitMb = mb
@@ -414,6 +432,12 @@ private fun CacheLimitCard() {
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (offActive) RiPlayAccent else RiPlayText.copy(alpha = 0.08f))
+                    .desktopListItemHover(
+                        shape = RoundedCornerShape(12.dp),
+                        hoverColor = if (offActive) Color.White.copy(alpha = 0.16f)
+                        else RiPlayText.copy(alpha = 0.12f),
+                        hoverScale = 1.04f
+                    )
                     .clickable {
                         if (limitMb != 0) {
                             limitMb = 0
@@ -632,6 +656,10 @@ private fun RelayAddressRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(8.dp),
+                hoverScale = 1.01f
+            )
             .clickable { onCopy() }
             .padding(horizontal = 4.dp, vertical = 6.dp)
     ) {
@@ -1519,6 +1547,10 @@ private fun AccountsTab() {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(RiPlayText.copy(alpha = 0.08f))
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(12.dp),
+                                hoverScale = 1.01f
+                            )
                             .clickable {
                                 showSelector = false
                                 switchedOnce = true
@@ -1757,6 +1789,11 @@ private fun AboutTab() {
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
                 .background(RiPlayText.copy(alpha = 0.06f))
+                .desktopListItemHover(
+                    shape = RoundedCornerShape(12.dp),
+                    hoverColor = RiPlayText.copy(alpha = 0.09f),
+                    hoverScale = 1.01f
+                )
                 .clickable { DesktopOnboarding.replay() }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
@@ -1924,6 +1961,11 @@ private fun AboutEntry(title: String, subtitle: String, url: String) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(RiPlayText.copy(alpha = 0.06f))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(12.dp),
+                hoverColor = RiPlayText.copy(alpha = 0.09f),
+                hoverScale = 1.01f
+            )
             .clickable { openInBrowser(url) }
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {

@@ -235,10 +235,14 @@ fun OnlineSearch(
                         }
                     }
 
-                    items(items = suggestions.queries) { query ->
+                    items(
+                        items = suggestions.queries,
+                        key = { query -> query }
+                    ) { query ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
+                                .animateItem()
                                 .clickable(
                                     onClick = {
                                         onSearch(query.replace("/", "", true))
@@ -316,6 +320,7 @@ fun OnlineSearch(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .animateItem()
                             .clickable(onClick = {
                                 onSearch(searchQuery.query.replace("/", "", true))
                             })

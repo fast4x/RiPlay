@@ -1,4 +1,6 @@
 package it.fast4x.riplay.ui.pages
+
+import it.fast4x.riplay.ui.components.DesktopTextButton
 import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.ui.components.ContextMenuAction
 import it.fast4x.riplay.ui.components.DesktopActionBar
@@ -43,7 +45,6 @@ import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -306,6 +307,7 @@ fun PlaylistSongsPage(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animateItem()
                             .background(
                                 if (isDragging) RiPlayAccent.copy(alpha = 0.10f)
                                 else Color.Transparent,
@@ -402,7 +404,7 @@ fun PlaylistSongsPage(
                 )
             },
             confirmButton = {
-                TextButton(
+                DesktopTextButton(
                     onClick = {
                         showDelete = false
                         scope.launch(Dispatchers.IO) {
@@ -418,7 +420,7 @@ fun PlaylistSongsPage(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDelete = false }) {
+                DesktopTextButton(onClick = { showDelete = false }) {
                     Text(ds("common.cancel"), color = RiPlayText.copy(alpha = 0.7f))
                 }
             }

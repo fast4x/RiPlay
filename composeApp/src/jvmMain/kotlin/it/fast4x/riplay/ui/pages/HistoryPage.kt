@@ -39,6 +39,7 @@ import it.fast4x.riplay.items.SongItem
 import it.fast4x.riplay.items.SongTypeBadge
 import it.fast4x.riplay.ui.components.EmptyState
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.components.rememberSongContextActions
 import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.utils.LoadImage
@@ -183,6 +184,7 @@ fun HistoryPage(
                         duration = if (entry.plays > 1) "${song.durationText} · ×${entry.plays}" else song.durationText,
                         thumbnailSizeDp = 50.dp,
                         modifier = Modifier
+                            .animateItem()
                             .padding(horizontal = 8.dp)
                             .padding(vertical = 3.dp)
                             .combinedClickable(
@@ -212,8 +214,15 @@ fun HistoryPage(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(RiPlayAccent.copy(alpha = 0.13f))
+                            .background(
+                                RiPlayAccent.copy(alpha = 0.13f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .desktopListItemHover(
+                                shape = RoundedCornerShape(16.dp),
+                                hoverColor = RiPlayAccent.copy(alpha = 0.20f),
+                                hoverScale = 1.04f
+                            )
                             .combinedClickable(
                                 onLongClick = {},
                                 onClick = { windowDays += HISTORY_STEP_DAYS }

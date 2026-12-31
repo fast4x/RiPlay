@@ -3,8 +3,14 @@ package it.fast4x.riplay.ui.components.themed
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 import it.fast4x.riplay.ui.components.atelier.atelierShapes
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -29,12 +35,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.utils.colorPalette
 
 /** Voce del menu [ChoiceMenu]: valore + etichetta + icona. */
@@ -79,12 +89,37 @@ fun ControlChip(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val palette = colorPalette()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = Motion.smoothSpring(
+            dampingRatio = 0.65f,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "controlChipScale"
+    )
+    val chipBackground by animateColorAsState(
+        targetValue = if (pressed) palette.text.copy(alpha = 0.12f) else Color.Transparent,
+        animationSpec = Motion.enterTween<Color>(durationMillis = Motion.quick),
+        label = "controlChipBg"
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .height(36.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(RoundedCornerShape(atelierShapes().artworkSmall))
-            .clickable(onClick = onClick)
+            .background(chipBackground, RoundedCornerShape(atelierShapes().artworkSmall))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 8.dp)
     ) {
         Icon(
@@ -135,11 +170,36 @@ fun <T> ChoiceMenu(
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             options.forEach { option ->
                 val isSelected = option.value == selected
+                val rowInteraction = remember { MutableInteractionSource() }
+                val rowPressed by rowInteraction.collectIsPressedAsState()
+                val rowScale by animateFloatAsState(
+                    targetValue = if (rowPressed) 0.985f else 1f,
+                    animationSpec = Motion.smoothSpring(
+                        dampingRatio = 0.7f,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    label = "choiceRowScale"
+                )
+                val rowBackground by animateColorAsState(
+                    targetValue = if (rowPressed) colorPalette.text.copy(alpha = 0.10f)
+                    else Color.Transparent,
+                    animationSpec = Motion.enterTween<Color>(durationMillis = Motion.quick),
+                    label = "choiceRowBg"
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
-                        .clickable {
+                        .graphicsLayer {
+                            scaleX = rowScale
+                            scaleY = rowScale
+                        }
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(rowBackground, RoundedCornerShape(10.dp))
+                        .clickable(
+                            interactionSource = rowInteraction,
+                            indication = LocalIndication.current
+                        ) {
                             onDismiss()
                             onSelect(option.value)
                         }

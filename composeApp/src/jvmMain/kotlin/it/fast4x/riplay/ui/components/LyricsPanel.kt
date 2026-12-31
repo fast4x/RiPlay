@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lyrics
@@ -108,9 +107,9 @@ fun LyricsPanel(
             }
             // ricarica: utile quando il match LRCLIB era sbagliato
             if (state is LyricsUiState.Synced || state is LyricsUiState.Fixed || state is LyricsUiState.NotFound) {
-                IconButton(
+                DesktopIconButton(
                     onClick = onReload,
-                    modifier = Modifier.size(30.dp)
+                    size = 30.dp
                 ) {
                     Icon(
                         Icons.Filled.Refresh,
@@ -120,9 +119,9 @@ fun LyricsPanel(
                     )
                 }
             }
-            IconButton(
+            DesktopIconButton(
                 onClick = onClose,
-                modifier = Modifier.size(30.dp)
+                size = 30.dp
             ) {
                 Icon(
                     Icons.Filled.Close,
@@ -265,6 +264,11 @@ private fun SyncedLyricsList(
             val lineModifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
+                .desktopListItemHover(
+                    shape = RoundedCornerShape(10.dp),
+                    hoverColor = Color.White.copy(alpha = 0.06f),
+                    hoverScale = 1.01f
+                )
                 // click sulla riga = SEEK a quell'istante
                 .clickable(enabled = line.timeMs > 0) { onSeek(line.timeMs) }
                 .padding(horizontal = 8.dp, vertical = 6.dp)

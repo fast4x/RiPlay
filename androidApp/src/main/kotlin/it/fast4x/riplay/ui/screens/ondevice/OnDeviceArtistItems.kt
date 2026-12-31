@@ -297,14 +297,16 @@ fun OnDeviceArtistItems(
                             )
                         }
                     }
-                    items(songs.mapNotNull { it?.asMediaItem }) { item ->
-
-                        println("ArtistOverviewItems item: ${item}")
+                    items(
+                        items = songs.mapNotNull { it?.asMediaItem },
+                        key = { item -> item.mediaId }
+                    ) { item ->
 
                         if (parentalControlEnabled && item.isExplicit) return@items
 
                         SwipeablePlaylistItem(
                             mediaItem = item,
+                            modifier = Modifier.animateItem(),
                             onPlayNext = {
                                 binder?.hybridPlayer?.addNext(
                                     item,
@@ -394,7 +396,7 @@ fun OnDeviceArtistItems(
                         }
 
                     }
-                    items(items = albums) { item ->
+                    items(items = albums, key = { album -> album?.id ?: album.hashCode() }) { item ->
                         if (item == null) return@items
                         AlbumItem(
                             album = item,
@@ -403,9 +405,11 @@ fun OnDeviceArtistItems(
                             alternative = true,
                             yearCentered = true,
                             showAuthors = true,
-                            modifier = Modifier.clickable(onClick = {
-                                navController.navigate(route = "${NavRoutes.onDeviceAlbum.name}/${item.id}")
-                            }),
+                            modifier = Modifier
+                                .animateItem()
+                                .clickable(onClick = {
+                                    navController.navigate(route = "${NavRoutes.onDeviceAlbum.name}/${item.id}")
+                                }),
                             disableScrollingText = disableScrollingText
                         )
 

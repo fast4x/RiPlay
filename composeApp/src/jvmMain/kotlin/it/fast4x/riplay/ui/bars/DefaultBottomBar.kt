@@ -1,4 +1,7 @@
 package it.fast4x.riplay.ui.bars
+
+import it.fast4x.riplay.ui.components.DesktopIconButton
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.theme.RiPlayText
 
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -189,7 +191,7 @@ fun DefaultBottomBar(
             // STEP 3o: brano precedente (nascosto se nessuna navigazione
             // e' stata passata: compatibilita' con il comportamento v32)
             if (onPrevious != null) {
-                IconButton(onClick = onPrevious, enabled = canGoPrevious) {
+                DesktopIconButton(onClick = onPrevious, enabled = canGoPrevious) {
                     Icon(
                         Icons.Filled.SkipPrevious, ds("player.previous"),
                         tint = RiPlayText.copy(alpha = if (canGoPrevious) 0.9f else 0.3f),
@@ -199,7 +201,7 @@ fun DefaultBottomBar(
             }
 
             if (state.isPlaying) {
-                IconButton(controller::pause) {
+                DesktopIconButton(controller::pause) {
                     Icon(
                         Icons.Filled.Pause, ds("player.pause"),
                         tint = Color.Green.copy(alpha = 0.6f),
@@ -207,7 +209,7 @@ fun DefaultBottomBar(
                     )
                 }
             } else {
-                IconButton(controller::play) {
+                DesktopIconButton(controller::play) {
                     Icon(
                         Icons.Rounded.PlayArrow, ds("player.play"),
                         tint = Color.Green.copy(alpha = 0.6f),
@@ -218,7 +220,7 @@ fun DefaultBottomBar(
 
             // STEP 3o: brano successivo (cronologia esaurita = parte la coda)
             if (onNext != null) {
-                IconButton(onClick = onNext, enabled = canGoNext) {
+                DesktopIconButton(onClick = onNext, enabled = canGoNext) {
                     Icon(
                         Icons.Filled.SkipNext, ds("player.next"),
                         tint = RiPlayText.copy(alpha = if (canGoNext) 0.9f else 0.3f),
@@ -232,7 +234,7 @@ fun DefaultBottomBar(
             // STEP 3k n.1: switch audio/video come nel player full
             // (videocamera = guarda il video, immagine = torna alla cover)
             if (onToggleVideo != null) {
-                IconButton(onClick = onToggleVideo) {
+                DesktopIconButton(onClick = onToggleVideo) {
                     Icon(
                         if (videoVisible) Icons.Filled.Image else Icons.Filled.Videocam,
                         contentDescription = if (videoVisible)
@@ -251,7 +253,7 @@ fun DefaultBottomBar(
             // TORNARE alla larghezza iniziale. Nascosto in modalita' cover
             // (non c'e' un video da espandere).
             if (onToggleWiden != null && (videoVisible || widened)) {
-                IconButton(onClick = onToggleWiden) {
+                DesktopIconButton(onClick = onToggleWiden) {
                     Icon(
                         if (widened) Icons.Filled.FullscreenExit
                         else Icons.Filled.Fullscreen,
@@ -267,7 +269,7 @@ fun DefaultBottomBar(
 
             // Apri media: URL/ID YouTube, file locale o stream (dialog)
             if (onOpenMedia != null) {
-                IconButton(onClick = onOpenMedia) {
+                DesktopIconButton(onClick = onOpenMedia) {
                     Icon(
                         Icons.Filled.Link, ds("player.open_media"),
                         tint = RiPlayText.copy(alpha = 0.75f),
@@ -279,7 +281,7 @@ fun DefaultBottomBar(
             // STEP 3k n.2: espandi il player full screen (l'unico ingresso
             // quando la cover e' coperta dal video in riproduzione)
             if (onExpand != null) {
-                IconButton(onClick = onExpand) {
+                DesktopIconButton(onClick = onExpand) {
                     Icon(
                         Icons.Filled.OpenInFull, ds("player.open_fullscreen"),
                         tint = RiPlayText.copy(alpha = 0.75f),
@@ -301,9 +303,14 @@ fun DefaultBottomBar(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .clickable { if (!radioLoading) onAddRadio() }
                         .clip(RoundedCornerShape(14.dp))
                         .background(RiPlayText.copy(alpha = 0.08f))
+                        .desktopListItemHover(
+                            shape = RoundedCornerShape(14.dp),
+                            hoverColor = RiPlayText.copy(alpha = 0.12f),
+                            hoverScale = 1.04f
+                        )
+                        .clickable { if (!radioLoading) onAddRadio() }
                         .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     if (radioLoading) {
@@ -367,17 +374,17 @@ fun DefaultBottomBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (state.isMuted || state.volume == 0f) IconButton(controller::toggleSound) {
+            if (state.isMuted || state.volume == 0f) DesktopIconButton(controller::toggleSound) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeOff, ds("player.volume_off"),
                     tint = RiPlayText,
                     modifier = Modifier.size(26.dp))
             }
             else {
-                if (state.volume < .5f) IconButton(controller::toggleSound) {
+                if (state.volume < .5f) DesktopIconButton(controller::toggleSound) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeDown, ds("player.volume_low"),
                         tint = RiPlayText,
                         modifier = Modifier.size(26.dp))
-                } else IconButton(controller::toggleSound) {
+                } else DesktopIconButton(controller::toggleSound) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, ds("player.volume_high"),
                         tint = RiPlayText,
                         modifier = Modifier.size(26.dp))

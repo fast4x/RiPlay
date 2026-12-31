@@ -169,7 +169,9 @@ fun SongsPage(
                 val song = entity.song
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
                 ) {
                     if (selectMode) {
                         SelectionCheck(

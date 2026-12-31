@@ -2,7 +2,13 @@ package it.fast4x.riplay.ui.components.themed
 
 import it.fast4x.riplay.ui.components.atelier.AtelierType
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,16 +26,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import it.fast4x.riplay.enums.GenericMenuItem
+import it.fast4x.riplay.ui.styling.Motion
 import it.fast4x.riplay.utils.colorPalette
 import it.fast4x.riplay.utils.drawCircle
 
@@ -72,16 +83,39 @@ fun EnumsMenu(
                 .verticalScroll(rememberScrollState())
         ) {
             values.forEach { value ->
+                val rowInteraction = remember { MutableInteractionSource() }
+                val rowPressed by rowInteraction.collectIsPressedAsState()
+                val rowScale by animateFloatAsState(
+                    targetValue = if (rowPressed) 0.985f else 1f,
+                    animationSpec = Motion.smoothSpring(
+                        dampingRatio = 0.7f,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    label = "enumRowScale"
+                )
+                val rowBackground by animateColorAsState(
+                    targetValue = if (rowPressed) colorPalette.text.copy(alpha = 0.10f)
+                    else Color.Transparent,
+                    animationSpec = Motion.enterTween<Color>(durationMillis = Motion.quick),
+                    label = "enumRowBg"
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = rowScale
+                            scaleY = rowScale
+                        }
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(rowBackground, RoundedCornerShape(10.dp))
                         .clickable(
-                            onClick = {
-                                onDismiss()
-                                onValueSelected(value)
-                            }
-                        )
+                            interactionSource = rowInteraction,
+                            indication = LocalIndication.current
+                        ) {
+                            onDismiss()
+                            onValueSelected(value)
+                        }
                         .padding(vertical = 12.dp, horizontal = 24.dp)
                         .fillMaxWidth()
                 ) {

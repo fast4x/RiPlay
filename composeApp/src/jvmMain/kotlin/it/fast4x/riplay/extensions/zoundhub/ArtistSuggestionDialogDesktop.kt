@@ -33,6 +33,7 @@ import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.spotifymeta.SpotifyArtistMeta
 import it.fast4x.spotifymeta.SpotifyArtistResolver
 import it.fast4x.spotifymeta.SpotifyMeta
@@ -304,6 +305,11 @@ private fun ColumnScope.DialogActionText(text: String, onClick: () -> Unit) {
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
             .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
+            .desktopListItemHover(
+                shape = RoundedCornerShape(8.dp),
+                hoverColor = Color.White.copy(alpha = 0.10f),
+                hoverScale = 1.03f
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .clickable(onClick = onClick)
     )

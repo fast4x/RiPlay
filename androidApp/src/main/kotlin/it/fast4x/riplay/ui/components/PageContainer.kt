@@ -1,25 +1,13 @@
 package it.fast4x.riplay.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Spring.StiffnessMediumLow
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +52,6 @@ import androidx.navigation.NavController
 import it.fast4x.riplay.LocalAppSettingsManager
 import it.fast4x.riplay.enums.NavigationBarPosition
 import it.fast4x.riplay.enums.PlayerPosition
-import it.fast4x.riplay.enums.TransitionEffect
 import it.fast4x.riplay.enums.UiType
 import it.fast4x.riplay.ui.components.navigation.header.AppHeader
 import it.fast4x.riplay.ui.components.tv.LocalIsTv
@@ -91,7 +78,6 @@ fun PageContainer(
     val appSettingsManager = LocalAppSettingsManager.current
     val appSettings = appSettingsManager.activeSettings.collectAsStateWithLifecycle().value
 
-    val transitionEffect = appSettings.transitionEffect
     val playerPosition = appSettings.playerPosition
 
     var topBarHeightPx by remember { mutableFloatStateOf(0f) }
@@ -213,72 +199,25 @@ fun PageContainer(
             ) {
                 val topPadding = if ( UiType.ViMusic.isCurrent() ) 30.dp else 0.dp
 
-                AnimatedContent(
-                    targetState = 0,
-                    transitionSpec = {
-                        when (transitionEffect) {
-                            TransitionEffect.None -> EnterTransition.None togetherWith ExitTransition.None
-                            TransitionEffect.Expand -> expandIn(
-                                animationSpec = tween(
-                                    350,
-                                    easing = LinearOutSlowInEasing
-                                ), expandFrom = Alignment.BottomStart
-                            ).togetherWith(
-                                shrinkOut(
-                                    animationSpec = tween(
-                                        350,
-                                        easing = FastOutSlowInEasing
-                                    ), shrinkTowards = Alignment.CenterStart
-                                )
-                            )
-
-                            TransitionEffect.Fade -> fadeIn(animationSpec = tween(350)).togetherWith(
-                                fadeOut(animationSpec = tween(350))
-                            )
-
-                            TransitionEffect.Scale -> scaleIn(animationSpec = tween(350)).togetherWith(
-                                scaleOut(animationSpec = tween(350))
-                            )
-
-                            TransitionEffect.SlideHorizontal, TransitionEffect.SlideVertical -> {
-                                val slideDirection = when (targetState > initialState) {
-                                    true -> {
-                                        if (transitionEffect == TransitionEffect.SlideHorizontal)
-                                            AnimatedContentTransitionScope.SlideDirection.Left
-                                        else AnimatedContentTransitionScope.SlideDirection.Up
-                                    }
-
-                                    false -> {
-                                        if (transitionEffect == TransitionEffect.SlideHorizontal)
-                                            AnimatedContentTransitionScope.SlideDirection.Right
-                                        else AnimatedContentTransitionScope.SlideDirection.Down
-                                    }
-                                }
-
-                                val animationSpec = spring(
-                                    dampingRatio = 0.9f,
-                                    stiffness = Spring.StiffnessLow,
-                                    visibilityThreshold = IntOffset.VisibilityThreshold
-                                )
-
-                                slideIntoContainer(slideDirection, animationSpec) togetherWith
-                                        slideOutOfContainer(slideDirection, animationSpec)
-                            }
-                        }
-                    },
-                    label = "",
+                // Le transizioni tra pagine sono gestite dal NavHost
+                // (riPlayEnter/riPlayExit): qui serve solo fornire
+                // l'AnimatedVisibilityScope richiesto dal contenuto.
+                // Il vecchio AnimatedContent aveva targetState fisso a 0 e
+                // non animava mai nulla.
+                AnimatedVisibility(
+                    visible = true,
+                    enter = EnterTransition.None,
+                    exit = ExitTransition.None,
                     modifier = Modifier
-                        //.fillMaxWidth()
                         .fillMaxHeight()
-                        .padding(top = topPadding),
-                    content = { index ->
-                        // Le pagine possono leggere quanto la top bar copre ancora
-                        // il contenuto (es. per gli header sticky).
-                        CompositionLocalProvider(LocalContentTopInset provides topPaddingDp) {
-                            content(index)
-                        }
+                        .padding(top = topPadding)
+                ) {
+                    // Le pagine possono leggere quanto la top bar copre ancora
+                    // il contenuto (es. per gli header sticky).
+                    CompositionLocalProvider(LocalContentTopInset provides topPaddingDp) {
+                        content(0)
                     }
-                )
+                }
             }
             //**
             // Miniplayer subito sopra l'header/toolbar inferiore, senza

@@ -1,14 +1,13 @@
 package player
 
+import it.fast4x.riplay.ui.components.DesktopIconButton
 import it.fast4x.riplay.i18n.ds
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
 import androidx.compose.material.Slider
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -49,13 +48,13 @@ fun DefaultControls(modifier: Modifier = Modifier, controller: PlayerController)
         ) {
 
             if (state.isPlaying) {
-                IconButton(controller::pause) {
+                DesktopIconButton(controller::pause) {
                     Icon(Icons.Filled.Pause, ds("player.pause"),
                         tint = Color.Green,
                         modifier = Modifier.size(36.dp))
                 }
             } else {
-                IconButton(controller::play) {
+                DesktopIconButton(controller::play) {
                     Icon(Icons.Rounded.PlayArrow, ds("player.play"),
                         tint = Color.Green,
                         modifier = Modifier.size(36.dp))
@@ -68,17 +67,17 @@ fun DefaultControls(modifier: Modifier = Modifier, controller: PlayerController)
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (state.isMuted || state.volume == 0f) IconButton(controller::toggleSound) {
+                    if (state.isMuted || state.volume == 0f) DesktopIconButton(controller::toggleSound) {
                         Icon(Icons.AutoMirrored.Rounded.VolumeOff, ds("player.volume_off"),
                             tint = Color.White,
                             modifier = Modifier.size(28.dp))
                     }
                     else {
-                        if (state.volume < .5f) IconButton(controller::toggleSound) {
+                        if (state.volume < .5f) DesktopIconButton(controller::toggleSound) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeDown, ds("player.volume_low"),
                                 tint = Color.White,
                                 modifier = Modifier.size(28.dp))
-                        } else IconButton(controller::toggleSound) {
+                        } else DesktopIconButton(controller::toggleSound) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, ds("player.volume_high"),
                                 tint = Color.White,
                                 modifier = Modifier.size(28.dp))
@@ -117,7 +116,7 @@ fun DefaultControls(modifier: Modifier = Modifier, controller: PlayerController)
                 ) {
 
                     if (state.isPlaying) {
-                        IconButton(controller::pause) {
+                        DesktopIconButton(controller::pause) {
                             Icon(
                                 Icons.Filled.Pause, ds("player.pause"),
                                 tint = Color.Green,
@@ -125,7 +124,7 @@ fun DefaultControls(modifier: Modifier = Modifier, controller: PlayerController)
                             )
                         }
                     } else {
-                        IconButton(controller::play) {
+                        DesktopIconButton(controller::play) {
                             Icon(
                                 Icons.Rounded.PlayArrow, ds("player.play"),
                                 tint = Color.Green,
@@ -155,7 +154,7 @@ fun DefaultControls(modifier: Modifier = Modifier, controller: PlayerController)
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (state.isMuted || state.volume == 0f) IconButton(controller::toggleSound) {
+                        if (state.isMuted || state.volume == 0f) DesktopIconButton(controller::toggleSound) {
                             Icon(
                                 Icons.AutoMirrored.Rounded.VolumeOff, ds("player.volume_off"),
                                 tint = Color.White,
@@ -163,13 +162,13 @@ fun DefaultControls(modifier: Modifier = Modifier, controller: PlayerController)
                             )
                         }
                         else {
-                            if (state.volume < .5f) IconButton(controller::toggleSound) {
+                            if (state.volume < .5f) DesktopIconButton(controller::toggleSound) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.VolumeDown, ds("player.volume_low"),
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp)
                                 )
-                            } else IconButton(controller::toggleSound) {
+                            } else DesktopIconButton(controller::toggleSound) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.VolumeUp, ds("player.volume_high"),
                                     tint = Color.White,

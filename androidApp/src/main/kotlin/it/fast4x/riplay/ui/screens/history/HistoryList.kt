@@ -368,6 +368,7 @@ fun HistoryList(
                                         navController = navController,
                                         menuState = menuState,
                                         disableScrollingText = disableScrollingText,
+                                        modifier = Modifier.animateItem(),
                                     )
                                 }
                             }
@@ -443,6 +444,7 @@ fun HistoryList(
                                 navController = navController,
                                 menuState = menuState,
                                 disableScrollingText = disableScrollingText,
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
@@ -481,6 +483,7 @@ fun HistoryItemRow(
     navController: NavController,
     menuState: GlobalSheetState,
     disableScrollingText: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val palette = colorPalette()
 
@@ -537,6 +540,7 @@ fun HistoryItemRow(
             )
             .background(color = palette.background0)
             .animateContentSize()
+            .then(modifier)
     )
 }
 
