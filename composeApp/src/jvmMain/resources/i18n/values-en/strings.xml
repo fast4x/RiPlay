@@ -183,6 +183,11 @@
     <string name="local.delete_multi_title">Remove selected songs</string>
     <string name="local.delete_multi_text">{n} songs will be removed from the RiPlay library. You can also delete the audio files from your computer.</string>
     <string name="local.delete_multi_done">Removed {n} songs</string>
+    <string name="local.tab_local">Local files</string>
+    <string name="local.tab_vault">Music Vault</string>
+    <string name="local.vault_title">Music Vault ({n})</string>
+    <string name="local.vault_empty_hint">No songs saved in Music Vault yet.\n\nUse \"Save to Music Vault\" from a song\'s context menu to save it; saved songs appear here and play offline.</string>
+    <string name="local.vault_delete">Remove from Music Vault</string>
     <string name="podcast.episodes">episodes</string>
     <string name="podcast.description">Description</string>
     <string name="nav.settings">Settings</string>
@@ -609,6 +614,13 @@
     <string name="action.musicvault_save">Save to Music Vault</string>
     <string name="action.musicvault_cancel">Cancel Music Vault download</string>
     <string name="action.musicvault_delete">Remove from Music Vault</string>
+    <string name="action.musicvault_queued">Waiting to save in Music Vault</string>
+    <string name="action.musicvault_downloading">Save in progress</string>
+    <string name="action.musicvault_saved">Saved in Music Vault</string>
+    <string name="action.musicvault_missing">Music Vault file missing</string>
+    <string name="action.musicvault_failed">Music Vault save failed</string>
+    <string name="action.song_local">Local file</string>
+    <string name="action.song_webdav">WebDAV</string>
     <string name="settings.plugins.info">Manage desktop plugins installed in ~/.riplay/plugins. Plugins run as isolated sidecar processes and are verified with SHA-256 when installed from the catalog.</string>
     <string name="settings.plugins.installed_title">Installed plugins</string>
     <string name="settings.plugins.none">No plugins installed. Install Music Vault from its desktop folder, a ZIP file, or the online catalog.</string>
