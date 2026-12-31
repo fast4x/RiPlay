@@ -183,6 +183,11 @@
     <string name="local.delete_multi_title">Supprimer les morceaux sélectionnés</string>
     <string name="local.delete_multi_text">{n} titres seront supprimés de la bibliothèque RiPlay. Vous pouvez également supprimer les fichiers audio de votre ordinateur.</string>
     <string name="local.delete_multi_done">{n} titres ont été supprimés</string>
+    <string name="local.tab_local">Local files</string>
+    <string name="local.tab_vault">Music Vault</string>
+    <string name="local.vault_title">Music Vault ({n})</string>
+    <string name="local.vault_empty_hint">No songs saved in Music Vault yet.\n\nUse \"Save to Music Vault\" from a song\'s context menu to save it; saved songs appear here and play offline.</string>
+    <string name="local.vault_delete">Remove from Music Vault</string>
     <string name="podcast.episodes">épisodes</string>
     <string name="podcast.description">Description</string>
     <string name="nav.settings">Paramètres</string>
@@ -609,6 +614,13 @@
     <string name="action.musicvault_save">Enregistrer dans Music Vault</string>
     <string name="action.musicvault_cancel">Annuler le téléchargement de Music Vault</string>
     <string name="action.musicvault_delete">Supprimer de Music Vault</string>
+    <string name="action.musicvault_queued">Waiting to save in Music Vault</string>
+    <string name="action.musicvault_downloading">Save in progress</string>
+    <string name="action.musicvault_saved">Saved in Music Vault</string>
+    <string name="action.musicvault_missing">Music Vault file missing</string>
+    <string name="action.musicvault_failed">Music Vault save failed</string>
+    <string name="action.song_local">Local file</string>
+    <string name="action.song_webdav">WebDAV</string>
     <string name="settings.plugins.info">Gérer les plugins de bureau installés dans ~/.riplay/plugins. Les plugins s\'exécutent sous forme de processus « sidecar » isolés et sont vérifiés à l\'aide de l\'algorithme SHA-256 lorsqu\'ils sont installés à partir du catalogue.</string>
     <string name="settings.plugins.installed_title">Plugins installés</string>
     <string name="settings.plugins.none">Aucun plugin n\'est installé. Installez Music Vault à partir de son dossier sur le bureau, d\'un fichier ZIP ou du catalogue en ligne.</string>
