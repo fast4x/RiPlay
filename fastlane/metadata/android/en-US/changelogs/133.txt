@@ -1,0 +1,3 @@
+* Fix non-Latin names in album, artist and playlist
+* Fix equalizer enable/disable
+* Update translations
