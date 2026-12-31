@@ -718,6 +718,31 @@ sealed interface KcefState {
  *     Il launcher (build.gradle.kts) continua a impostare i 4 flag base su
  *     TUTTE le piattaforme: i pacchetti ufficiali (msi/deb/dmg) restano
  *     allineati al README jcefmaven anche su Windows/Linux.
+ *
+ * 38. v51 (FIX "nessun audio su Linux/Ubuntu" - issue #646, brani online
+ *     KCEF: UI in riproduzione, slider volume ~75% non muto, meter GNOME
+ *     Sound grigio/zero). CAUSA RADICE: Chromium/CEF con audio service
+ *     OUT-OF-PROCESS crea il nodo PipeWire con identita' GENERICA
+ *     application.name=Chromium (module-stream-restore.id=
+ *     sink-input-by-application-name:Chromium). WirePlumber persiste il
+ *     volume SCALARE del nodo (Props.volume) per application.name: un
+ *     valore residuo 0.0 o molto basso (es. 0.0625) viene ripristinato su
+ *     ogni stream Chromium-embedded, mentre channelVolumes resta [1,1],
+ *     mute=false e mixer/UI mostrano 100%: il nodo e' attivo e instradato
+ *     ma il segnale in uscita e' ZERO. Confermato su Ubuntu 26.04.1 /
+ *     PipeWire 1.6.2 / WirePlumber 0.5.13-1.6.x con CEF/Chromium
+ *     (Grayjay#1061, Codex#65100/#58704/#60537): `pw-cli set-param <id>
+ *     Props '{ volume: 1.0 }'` ripristina subito l'audio; disabilitare
+ *     AudioServiceOutOfProcess fa cambiare l'identita' dello stream
+ *     dall'app generica "Chromium" al processo reale e risolve.
+ *     Il volume lato app NON e' la causa: lo slider desktop legge
+ *     state.volume, che KCEF polla da YouTube player.getVolume() (vale ~75
+ *     nello screenshot); il visualizer e' sintetico e non e' un meter audio.
+ *     FIX: su Linux aggiungere --disable-features=AudioServiceOutOfProcess
+ *     agli argomenti CEF (stessa command line condivisa con i subprocess):
+ *     l'audio service gira nel processo browser, lo stream PipeWire non usa
+ *     piu' l'identita' condivisa "Chromium" e non eredita lo stato scalare
+ *     persistito/avvelenato. Su Windows/macOS nessun cambiamento.
  */
 object KcefEngine {
 
@@ -725,7 +750,7 @@ object KcefEngine {
      * Marker di versione del bootstrap: SE NEI LOG NON APPARE QUESTA RIGA,
      * il processo sta eseguendo una build NON aggiornata.
      */
-    const val BOOTSTRAP_VERSION = "v50 (platform-aware-jpms-gate)"
+    const val BOOTSTRAP_VERSION = "v51 (linux-cef-audio-inprocess)"
 
     private const val TAG = "[RiPlay-KCEF]"
 
@@ -2636,12 +2661,23 @@ object KcefEngine {
                         log("v47: sessione grafica [${graphicsSessionDescription()}] " +
                                 "(wayland=${isWaylandSession()}) -> aggiunto --ozone-platform=x11 " +
                                 "(embed del browser su X11/XWayland, stessa sessione X della finestra AWT)")
+                        // v51 (issue #646): audio service IN-PROCESS su Linux.
+                        // Con l'audio service out-of-process lo stream PipeWire
+                        // nasce con application.name=Chromium e WirePlumber gli
+                        // ripristina un volume scalare (Props.volume) residuo a 0
+                        // mentre il mixer mostra 100%: nodo attivo ma segnale 0.
+                        // In-process l'identita' dello stream non e' piu' quella
+                        // generica condivisa "Chromium": niente stato avvelenato.
+                        builder.addJcefArgs("--disable-features=AudioServiceOutOfProcess")
+                        log("v51: Linux -> aggiunto --disable-features=AudioServiceOutOfProcess " +
+                                "(audio service nel processo browser: evita il volume scalare " +
+                                "PipeWire/WirePlumber a 0 sull'identita' generica Chromium, issue #646)")
                     }
                     log("builder args: --disable-gpu --disable-gpu-compositing --no-sandbox " +
                             "--autoplay-policy=no-user-gesture-required --disable-quic " +
                             "--app-user-model-id=" + WindowsAppIdentity.AUMID +
                             (if (isMacosTahoeOrLater) " --disable-features=Fontations,FontationsAll" else "") +
-                            if (isLinuxOS) " --ozone-platform=x11" else "")
+                            if (isLinuxOS) " --ozone-platform=x11 --disable-features=AudioServiceOutOfProcess" else "")
                     val s = builder.getCefSettings()
                     s.cache_path = cacheDir.absolutePath
                     // v48: root_cache_path esplicito (jcefmaven avvisa con
