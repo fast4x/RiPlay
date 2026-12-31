@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T17:10:22Z",
+  "generatedAt": "2026-12-31T17:22:57Z",
   "plugins": [
     {
       "schemaVersion": 1,
@@ -18,7 +18,7 @@
       "repo_url": "https://github.com/fast4x/MusicVault",
       "apk": {
         "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault.apk",
-        "sha256": "sha256:14f8e4eb2ca702713d9cd8c3a2aa0dc9b52c8c30574ddbe797793829e38c2f92",
+        "sha256": "sha256:4cf161073edff68e79b69e5314356c20ceff812344fc40839fe4bcaf1108a1bb",
         "sizeBytes": 53182464
       },
       "desktop": {
