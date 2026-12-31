@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T15:31:03Z",
+  "generatedAt": "2026-12-31T17:10:22Z",
   "plugins": [
     {
       "schemaVersion": 1,
@@ -13,8 +13,8 @@
       "protocolVersion": 1,
       "package": "com.musicvault.app",
       "minAndroidSdk": 24,
-      "version": "0.0.4",
-      "versionCode": 4,
+      "version": "0.0.5",
+      "versionCode": 5,
       "repo_url": "https://github.com/fast4x/MusicVault",
       "apk": {
         "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault.apk",
@@ -24,17 +24,17 @@
       "desktop": {
         "windows": {
           "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault-desktop-{version}.zip",
-          "sha256": "sha256:3a90f0871505b10bbadf4cafb76b0fe827ccc212ae8f5b25b64a5aaa96899633",
+          "sha256": "sha256:4b6cd5c8519f6822c52ea8f4e2c69f808d6a24685382a349b1e8932df1148351",
           "sizeBytes": 27246
         },
         "linux": {
           "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault-desktop-{version}.zip",
-          "sha256": "sha256:3a90f0871505b10bbadf4cafb76b0fe827ccc212ae8f5b25b64a5aaa96899633",
+          "sha256": "sha256:4b6cd5c8519f6822c52ea8f4e2c69f808d6a24685382a349b1e8932df1148351",
           "sizeBytes": 27246
         },
         "macos": {
           "url": "https://github.com/fast4x/MusicVault/releases/download/v{version}/MusicVault-desktop-{version}.zip",
-          "sha256": "sha256:3a90f0871505b10bbadf4cafb76b0fe827ccc212ae8f5b25b64a5aaa96899633",
+          "sha256": "sha256:4b6cd5c8519f6822c52ea8f4e2c69f808d6a24685382a349b1e8932df1148351",
           "sizeBytes": 27246
         }
       },

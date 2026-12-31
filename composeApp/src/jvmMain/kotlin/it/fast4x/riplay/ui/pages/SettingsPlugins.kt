@@ -67,6 +67,7 @@ internal fun PluginsTab() {
     var confirmInstall by remember {
         mutableStateOf<Pair<DesktopPluginManifest, it.fast4x.riplay.plugins.DesktopPluginArtifact>?>(null)
     }
+    var confirmError by remember { mutableStateOf<String?>(null) }
 
     suspend fun refresh(force: Boolean = true) {
         plugins = withContext(Dispatchers.IO) {
@@ -245,6 +246,7 @@ internal fun PluginsTab() {
                         onInstall = { artifact ->
                             // Consenso esplicito: l'installazione remota parte
                             // solo dopo la conferma nel dialogo con URL/SHA.
+                            confirmError = null
                             confirmInstall = manifest to artifact
                         }
                     )
@@ -296,7 +298,12 @@ internal fun PluginsTab() {
             DesktopPluginInstaller.resolveArtifactUrl(manifest, artifact)
         }.getOrDefault(artifact.url)
         AlertDialog(
-            onDismissRequest = { if (!busy) confirmInstall = null },
+            onDismissRequest = {
+                if (!busy) {
+                    confirmInstall = null
+                    confirmError = null
+                }
+            },
             title = { Text(ds("settings.plugins.confirm_title")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -324,6 +331,14 @@ internal fun PluginsTab() {
                         fontSize = 11.sp,
                         lineHeight = 16.sp
                     )
+                    confirmError?.let { error ->
+                        Text(
+                            text = error,
+                            color = Color(0xFFFFC107),
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -333,26 +348,42 @@ internal fun PluginsTab() {
                         scope.launch {
                             busy = true
                             status = null
+                            confirmError = null
                             val result = withContext(Dispatchers.IO) {
                                 DesktopPluginInstaller.installFromArtifact(manifest, artifact)
                             }
                             result.fold(
                                 onSuccess = { id ->
                                     report(true, ds("settings.plugins.installed_ok", "id" to id))
+                                    confirmError = null
+                                    confirmInstall = null
                                     refresh()
                                 },
                                 onFailure = { e ->
-                                    report(false, ds("settings.plugins.operation_failed", "error" to (e.message ?: e.javaClass.simpleName)))
+                                    // Il dialogo resta aperto mostrando l'errore
+                                    // (es. SHA-256 non corrispondente) cosi'
+                                    // il fallimento e' sempre visibile.
+                                    val message = ds(
+                                        "settings.plugins.operation_failed",
+                                        "error" to (e.message ?: e.javaClass.simpleName)
+                                    )
+                                    report(false, message)
+                                    confirmError = message
                                 }
                             )
                             busy = false
-                            confirmInstall = null
                         }
                     }
                 ) { Text(ds("settings.plugins.confirm_install")) }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { confirmInstall = null }) {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        confirmInstall = null
+                        confirmError = null
+                    }
+                ) {
                     Text(ds("settings.plugins.cancel"))
                 }
             }
