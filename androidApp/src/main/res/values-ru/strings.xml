@@ -79,7 +79,7 @@
     <string name="stats_source_direct_url">Прямая ссылка</string>
     <string name="stats_preferred_quality">Предпочитаемое качество</string>
     <string name="stats_audio">Аудио</string>
-    <string name="stats_location">Расположение</string>
+    <string name="stats_location">Путь</string>
     <string name="stats_vault_file">Файл хранилища</string>
     <string name="stats_channel_mono">Моно</string>
     <string name="stats_channel_stereo">Стерео</string>
@@ -1828,12 +1828,12 @@
     <string name="homepage_online">Online</string>
     <string name="homepage_mixed">Mixed</string>
     <string name="homepage_local">Local</string>
-    <string name="homepage_online_summary">The same sections as the YouTube Music home</string>
+    <string name="homepage_online_summary">Те же разделы, что и на главной YouTube Music</string>
     <string name="homepage_mixed_summary">A mix of online and local sections, customizable</string>
     <string name="homepage_local_summary">Your library only, no remote content</string>
-    <string name="homepage_online_description">The home feed is generated entirely from YouTube Music data: sections, content, and order match the official app. Sections cannot be customized.</string>
-    <string name="homepage_mixed_description">The home feed combines YouTube Music sections with blocks built from your local content. Any section can be removed, leaving only what you actually use.</string>
-    <string name="homepage_local_description">The home feed is built exclusively from your library: songs, albums, and playlists stored on your device. No section comes from YouTube Music.</string>
+    <string name="homepage_online_description">Главная лента формируется полностью из данных YouTube Music: разделы, контент и порядок задаёт сервис. Разделы нельзя настроить.</string>
+    <string name="homepage_mixed_description">Главная лента сочетает разделы YouTube Music с блоками из вашего локального контента. Любой раздел можно убрать, оставив только то, чем вы реально пользуетесь.</string>
+    <string name="homepage_local_description">Главная лента строится исключительно из вашей библиотеки: треков, альбомов и плейлистов, хранящихся на устройстве. Разделов из YouTube Music нет.</string>
     <string name="homepage_local_hint">Tip: pair with Offline mode for a fully disconnected experience</string>
     <string name="show_upnext_in_miniplayer">Show up next in the mini player</string>
     <string name="spectralaura">Спектральная аура</string>
