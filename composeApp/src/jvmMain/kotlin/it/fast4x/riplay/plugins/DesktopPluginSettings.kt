@@ -44,6 +44,9 @@ object DesktopPluginSettings {
 
     /** Abilitazione plugin (default: abilitato se installato, disabilitabile dalla UI). */
     fun isEnabled(id: String): Boolean {
+        // Lettura osservabile: i composable che mostrano lo Switch si
+        // ricompongono quando setEnabled incrementa la revisione.
+        revisionState.value
         val raw = load().getProperty("enabled.$id")?.trim()
         return raw.isNullOrEmpty() || !raw.equals("false", ignoreCase = true)
     }

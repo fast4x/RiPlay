@@ -421,8 +421,9 @@ private fun InstalledPluginCard(
                     fontSize = 11.sp
                 )
             }
+            val enabled = DesktopPluginSettings.revision.let { DesktopPluginSettings.isEnabled(plugin.id) }
             Switch(
-                checked = DesktopPluginSettings.isEnabled(plugin.id),
+                checked = enabled,
                 onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = RiPlayAccent,

@@ -3,8 +3,11 @@ import it.fast4x.riplay.ui.theme.RiPlayText
 import it.fast4x.riplay.ui.components.rememberSongContextActions
 
 import it.fast4x.riplay.i18n.ds
+import it.fast4x.riplay.enums.SongSortBy
+import it.fast4x.riplay.enums.SortOrder
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +65,15 @@ import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongEntity
 import it.fast4x.riplay.items.SongItem
 import it.fast4x.riplay.items.filterHiddenZoundHubAiDesktop
+import it.fast4x.riplay.musicvault.DesktopMusicVaultRepository
+import it.fast4x.riplay.musicvault.DesktopMusicVaultService
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
+import it.fast4x.riplay.ui.components.DesktopControlBar
+import it.fast4x.riplay.ui.components.DesktopSortControl
 import it.fast4x.riplay.ui.components.RiPlayAccent
+import it.fast4x.riplay.commonutils.durationTextToMillis
+import it.fast4x.riplay.utils.DesktopSortSettings
+import it.fast4x.riplay.utils.desktopLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import upload.LOCAL_AUDIO_EXTENSIONS
@@ -80,10 +90,20 @@ fun LocalSongsPage(
 ) {
 
     val songs = remember { SnapshotStateList<Song>() }
+    // Scheda della pagina: 0 = file locali importati, 1 = brani scaricati
+    // in Music Vault (cartella gestita dal plugin desktop).
+    var activeTab by remember { mutableStateOf(0) }
+    val vaultSongs = remember { SnapshotStateList<Song>() }
 
     // Filtro "nascondi contenuti AI" (ZoundHub): attivo solo con catalogo pronto.
     // Da usare nei punti NON composable (LazyListScope) come lista filtrata.
     val visibleSongs = songs.filterHiddenZoundHubAiDesktop { it.artistsText }
+
+    // Ordinamento condiviso con la pagina Brani (criterio + direzione persistiti).
+    val sortBy = DesktopSortSettings.songSortByState.value
+    val sortOrder = DesktopSortSettings.songSortOrderState.value
+    val sortedVisibleSongs = sortLocalSongs(visibleSongs, sortBy, sortOrder)
+    val sortedVaultSongs = sortLocalSongs(vaultSongs, sortBy, sortOrder)
 
 
     var deleteCandidate by remember { mutableStateOf<Song?>(null) }
@@ -179,6 +199,15 @@ fun LocalSongsPage(
         }
     }
 
+    // Brani salvati in Music Vault: osserva le righe COMPLETED del database e
+    // tiene solo quelli il cui file locale esiste ancora.
+    LaunchedEffect(Unit) {
+        Database.musicVaultSongs().collect { list ->
+            vaultSongs.clear()
+            vaultSongs += list.filter { DesktopMusicVaultRepository.isPlayable(it) }
+        }
+    }
+
     fun importSong(file: File): Song = Song(
         id = LOCAL_KEY_PREFIX + file.absolutePath,
         mediaId = file.absolutePath,
@@ -251,7 +280,8 @@ fun LocalSongsPage(
                 .fillMaxWidth()
         ) {
             Text(
-                text = ds("page.local", "n" to visibleSongs.size),
+                text = if (activeTab == 0) ds("page.local", "n" to visibleSongs.size)
+                       else ds("local.vault_title", "n" to vaultSongs.size),
                 style = TextStyle(
                     fontSize = typography.titleSmall.fontSize,
                     color = RiPlayText,
@@ -260,6 +290,67 @@ fun LocalSongsPage(
             )
         }
 
+        // ControlBar: ordinamento come nella pagina Brani
+        DesktopControlBar(modifier = Modifier.padding(bottom = 4.dp)) {
+            DesktopSortControl(
+                selected = sortBy,
+                options = SongSortBy.entries.map { it to it.desktopLabel() },
+                sortOrder = sortOrder,
+                onSelect = {
+                    DesktopSortSettings.setSongSortBy(it)
+                    selectMode = false
+                    selected.clear()
+                },
+                onToggleOrder = {
+                    DesktopSortSettings.toggleSongSortOrder()
+                    selectMode = false
+                    selected.clear()
+                }
+            )
+        }
+
+        // Schede: File locali | Music Vault (brani salvati dal plugin)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(RiPlayText.copy(alpha = 0.06f))
+                .border(1.dp, RiPlayText.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                .padding(4.dp)
+        ) {
+            listOf(ds("local.tab_local"), ds("local.tab_vault")).forEachIndexed { index, label ->
+                val active = activeTab == index
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) RiPlayAccent else Color.Transparent)
+                        .clickable {
+                            activeTab = index
+                            if (index == 0) {
+                                // uscendo dalla scheda Vault la selezione locale non serve
+                            } else {
+                                selectMode = false
+                                selected.clear()
+                            }
+                        }
+                        .padding(vertical = 7.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = if (active) Color.Black else RiPlayText.copy(alpha = 0.8f),
+                        fontSize = 12.sp,
+                        style = TextStyle(fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal)
+                    )
+                }
+            }
+        }
+
+        if (activeTab == 0) {
         if (selectMode) {
             // Toolbar di selezione: conteggio, selezione/deselezione totale,
             // cancellazione dei brani selezionati, uscita dalla modalita'
@@ -381,7 +472,7 @@ fun LocalSongsPage(
             modifier = Modifier.weight(1f)
         ) {
             itemsIndexed(
-                items = visibleSongs,
+                items = sortedVisibleSongs,
                 key = { _, song -> song.id }
             ) { index, song ->
 
@@ -424,7 +515,7 @@ fun LocalSongsPage(
                                 },
                                 onClick = {
                                     if (selectMode) toggleSelected(song)
-                                    else onPlayCollection(songs.toList(), song)
+                                    else onPlayCollection(sortedVisibleSongs, song)
                                 }
                             ),
                         // in selezione il "+" coda sposta solo l'attenzione: nascosto
@@ -433,7 +524,7 @@ fun LocalSongsPage(
                             title = song.title,
                         songForPlaylist = song,
                             videoId = song.id,
-                            onPlay = { onPlayCollection(songs.toList(), song) },
+                            onPlay = { onPlayCollection(sortedVisibleSongs, song) },
                             onAddToQueue = { onAddToQueue(song) }
                         )
                     )
@@ -457,6 +548,67 @@ fun LocalSongsPage(
 
             item(key = "bottom") {
                 Spacer(modifier = Modifier.height(layoutColumnBottomSpacer))
+            }
+        }
+        } else {
+            // ---- SCHEDA MUSIC VAULT ----------------------------------------
+            // Tutti i brani scaricati in Music Vault: click = riproduzione
+            // offline della copia locale, "+" = coda, cestino/context menu =
+            // rimozione dalla Vault.
+            if (vaultSongs.isEmpty()) {
+                Text(
+                    ds("local.vault_empty_hint"),
+                    color = RiPlayText.copy(alpha = 0.4f),
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    modifier = Modifier.padding(top = 12.dp, end = 8.dp)
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f)
+            ) {
+                itemsIndexed(
+                    items = sortedVaultSongs,
+                    key = { _, song -> "vault:${song.id}" }
+                ) { _, song ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SongItem(
+                            songEntity = SongEntity(song = song),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 12.dp)
+                                .padding(vertical = 4.dp)
+                                .clickable { onPlayCollection(sortedVaultSongs, song) },
+                            onAddToQueue = { onAddToQueue(song) },
+                            contextActions = rememberSongContextActions(
+                                title = song.title,
+                                songForPlaylist = song,
+                                videoId = song.id,
+                                onPlay = { onPlayCollection(sortedVaultSongs, song) },
+                                onAddToQueue = { onAddToQueue(song) }
+                            )
+                        )
+                        IconButton(
+                            onClick = { DesktopMusicVaultService.deleteSong(song) },
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(34.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = ds("local.vault_delete"),
+                                tint = RiPlayText.copy(alpha = 0.5f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                item(key = "vault_bottom") {
+                    Spacer(modifier = Modifier.height(layoutColumnBottomSpacer))
+                }
             }
         }
     }
@@ -530,6 +682,44 @@ fun LocalSongsPage(
             }
         )
     }
+}
+
+/**
+ * Ordinamento in memoria dei brani locali/Vault con gli stessi criteri
+ * della pagina Brani (i brani locali non passano dalla query SQL di Songs).
+ */
+private fun sortLocalSongs(
+    songs: List<Song>,
+    sortBy: SongSortBy,
+    order: SortOrder
+): List<Song> {
+    if (songs.size <= 1) return songs
+    val comparator: Comparator<Song> = when (sortBy) {
+        SongSortBy.Title -> compareBy<Song> { it.title.lowercase() }
+        SongSortBy.Artist -> compareBy<Song> { it.artistsText.orEmpty().lowercase() }
+        SongSortBy.Duration -> compareBy<Song> { durationTextToMillis(it.durationText.orEmpty()) }
+        SongSortBy.PlayTime -> compareBy<Song> { it.totalPlayTimeMs }
+        SongSortBy.RelativePlayTime -> compareBy<Song> { it.relativePlayTime() }
+        SongSortBy.DateAdded -> compareBy<Song> { localSongAddedTime(it) }
+        SongSortBy.DatePlayed -> compareBy<Song> { it.totalPlayTimeMs }
+        SongSortBy.DateLiked -> compareBy<Song> { it.likedAt ?: 0L }
+        SongSortBy.AlbumName -> compareBy<Song> { it.albumId.orEmpty().lowercase() }
+    }.thenBy { it.title.lowercase() }
+    return if (order == SortOrder.Ascending) songs.sortedWith(comparator)
+    else songs.sortedWith(comparator.reversed())
+}
+
+/** Data indicativa di aggiunta: ultima modifica del file locale o del file Vault. */
+private fun localSongAddedTime(song: Song): Long {
+    val raw = (song.mediaId ?: song.id).trim().removePrefix(LOCAL_KEY_PREFIX).trim()
+    if (raw.isNotEmpty() && !raw.startsWith("http", true) &&
+        !raw.startsWith("rtsp", true) && !raw.startsWith("content://")
+    ) {
+        runCatching { File(raw).takeIf { it.isFile }?.lastModified() }.getOrNull()?.let { return it }
+    }
+    return runCatching {
+        DesktopMusicVaultRepository.resolveFile(song.musicVaultFileName)?.lastModified()
+    }.getOrNull() ?: 0L
 }
 
 /**

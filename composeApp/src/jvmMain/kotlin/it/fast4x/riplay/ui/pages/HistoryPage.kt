@@ -36,6 +36,7 @@ import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.extensions.history.data.HistoryTotals
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.items.SongItem
+import it.fast4x.riplay.items.SongTypeBadge
 import it.fast4x.riplay.ui.components.EmptyState
 import it.fast4x.riplay.ui.components.RiPlayAccent
 import it.fast4x.riplay.ui.components.rememberSongContextActions
@@ -193,7 +194,8 @@ fun HistoryPage(
                         },
                         onAddToQueue = { onAddToQueue(song) },
                         songId = song.id,
-                        contextActions = actions
+                        contextActions = actions,
+                        metadataBadge = { SongTypeBadge(song) }
                     )
                 }
             }

@@ -45,6 +45,7 @@ import it.fast4x.environment.requests.podcastPage
 import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Playlist
 import it.fast4x.riplay.data.models.Song
+import it.fast4x.riplay.items.EnvironmentSongTypeBadge
 import it.fast4x.riplay.items.SongItem
 import it.fast4x.riplay.styling.Dimensions.fadeSpacingBottom
 import it.fast4x.riplay.styling.Dimensions.fadeSpacingTop
@@ -336,7 +337,8 @@ fun PodcastScreen(
                             // STEP 3n: spunta accentata se l'episodio e'
                             // gia' in coda
                             songId = episodeSong.id,
-                            onAddToQueue = { onAddToQueue?.invoke(episodeSong) }
+                            onAddToQueue = { onAddToQueue?.invoke(episodeSong) },
+                            metadataBadge = { EnvironmentSongTypeBadge(episodeSong.id) }
                         )
                     }
                 } else if (loading) {

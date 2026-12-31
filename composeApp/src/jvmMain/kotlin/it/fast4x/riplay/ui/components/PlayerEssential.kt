@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import extension.formatTimestamp
 import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.items.SongItem
+import it.fast4x.riplay.items.SongTypeBadge
 import it.fast4x.riplay.utils.LoadImage
 import org.jetbrains.compose.resources.painterResource
 import player.PlayerController
@@ -116,7 +117,8 @@ fun MiniPlayer(
                     duration = song?.durationText,
                     title = song?.title,
                     thumbnailSizeDp = 80.dp,
-                    modifier = Modifier.fillMaxWidth(0.2f)
+                    modifier = Modifier.fillMaxWidth(0.2f),
+                    metadataBadge = song?.let { current -> { SongTypeBadge(current) } }
                 )
             }
 

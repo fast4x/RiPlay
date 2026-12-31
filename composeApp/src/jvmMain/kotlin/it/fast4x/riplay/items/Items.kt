@@ -27,10 +27,15 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,9 +47,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import it.fast4x.riplay.data.Database
 import it.fast4x.riplay.data.models.Album
+import it.fast4x.riplay.data.models.Song
 import it.fast4x.riplay.data.models.SongEntity
+import it.fast4x.riplay.enums.MusicVaultState
 import it.fast4x.environment.Environment
+import it.fast4x.riplay.commonutils.LOCAL_KEY_PREFIX
 import it.fast4x.riplay.commonutils.MONTHLY_PREFIX
 import it.fast4x.riplay.commonutils.PINNED_PREFIX
 import it.fast4x.riplay.commonutils.PIPED_PREFIX
@@ -56,10 +65,21 @@ import it.fast4x.riplay.ui.components.ContextMenuAction
 import it.fast4x.riplay.ui.components.RiPlayAccent
 import it.fast4x.riplay.ui.components.RiPlayContextMenu
 import it.fast4x.riplay.ui.theme.RiPlayText
+import it.fast4x.riplay.utils.DesktopLocalArtwork
+import it.fast4x.riplay.utils.WEBDAV_KEY_PREFIX
 import it.fast4x.riplay.utils.LoadImage
+import it.fast4x.riplay.utils.LocalArtworkPlaceholder
+import it.fast4x.riplay.utils.LocalFileImage
 import it.fast4x.riplay.utils.getTitleMonthlyPlaylist
 import org.jetbrains.compose.resources.painterResource
 import riplay.composeapp.generated.resources.Res
+import riplay.composeapp.generated.resources.cloud
+import riplay.composeapp.generated.resources.folder
+import riplay.composeapp.generated.resources.ic_musicvault_completed
+import riplay.composeapp.generated.resources.ic_musicvault_downloading
+import riplay.composeapp.generated.resources.ic_musicvault_failed
+import riplay.composeapp.generated.resources.ic_musicvault_missing
+import riplay.composeapp.generated.resources.ic_musicvault_queued
 import riplay.composeapp.generated.resources.pin
 import riplay.composeapp.generated.resources.piped_logo
 import riplay.composeapp.generated.resources.stat_month
@@ -95,6 +115,8 @@ fun SongItem(
     songId: String? = null,
     // Azioni del menu contestuale (tasto destro): lista vuota = nessun menu
     contextActions: List<ContextMenuAction> = emptyList(),
+    // Badge di stato MusicVault (icona nella riga autore/durata)
+    metadataBadge: @Composable (() -> Unit)? = null,
 ) {
     // il "+" coda viene renderizzato nel trailingContent se la lista non
     // ne fornisce uno proprio
@@ -199,6 +221,8 @@ fun SongItem(
                             .padding(top = 4.dp)
                     )
                 }
+
+                metadataBadge?.invoke()
             }
         }
     }
@@ -234,7 +258,8 @@ fun SongItem(
         // STEP 3n: per la spunta "gia' in coda" (id = videoId, la STESSA chiave
         // con cui il brano viene aggiunto alla coda come Song.id)
         songId = song.key,
-        contextActions = contextActions
+        contextActions = contextActions,
+        metadataBadge = { EnvironmentSongTypeBadge(song.key) }
     )
 }
 
@@ -248,28 +273,129 @@ fun SongItem(
     onAddToQueue: (() -> Unit)? = null,
     contextActions: List<ContextMenuAction> = emptyList()
 ) {
+    val song = songEntity.song
     SongItem(
-        title = songEntity.song.title,
-        authors = songEntity.song.artistsText,
-        duration = songEntity.song.durationText,
+        title = song.title,
+        authors = song.artistsText,
+        duration = song.durationText,
         thumbnailSizeDp = thumbnailSizeDp,
         modifier = modifier,
         thumbnailContent = {
 
             // Se il brano e' stato salvato nel Music Vault locale, preferisce
             // la copia locale della copertina (funziona anche offline).
-            val localThumbnail = DesktopMusicVaultRepository.thumbnailFile(songEntity.song)
-            val remoteThumbnail = songEntity.song.thumbnailUrl
+            val localThumbnail = DesktopMusicVaultRepository.thumbnailFile(song)
+            val remoteThumbnail = song.thumbnailUrl
             when {
-                localThumbnail != null -> LoadImage(localThumbnail.toURI().toString())
+                localThumbnail != null -> LocalFileImage(localThumbnail)
                 remoteThumbnail != null -> LoadImage(remoteThumbnail)
+                song.id.startsWith(LOCAL_KEY_PREFIX) -> LocalSongArtwork(song)
             }
             //onThumbnailContent?.invoke(this)
         },
         onAddToQueue = onAddToQueue,
         // STEP 3n: per la spunta "gia' in coda"
-        songId = songEntity.song.id,
-        contextActions = contextActions
+        songId = song.id,
+        contextActions = contextActions,
+        metadataBadge = { SongTypeBadge(song) }
+    )
+}
+
+/**
+ * Icona di tipo del brano (file locale / WebDAV / MusicVault), stessa
+ * priorita' di Android. Non disegna nulla se il brano e' solo online.
+ */
+@Composable
+fun SongTypeBadge(song: Song) {
+    SongTypeBadgeById(song.id, DesktopMusicVaultRepository.effectiveState(song))
+}
+
+@Composable
+fun SongTypeBadgeById(songId: String, vaultState: MusicVaultState) {
+    when {
+        songId.startsWith(LOCAL_KEY_PREFIX) ->
+            SongOriginIcon(Res.drawable.folder, ds("action.song_local"))
+        songId.startsWith(WEBDAV_KEY_PREFIX) ->
+            SongOriginIcon(Res.drawable.cloud, ds("action.song_webdav"))
+        vaultState != MusicVaultState.NONE ->
+            MusicVaultStateIcon(vaultState)
+    }
+}
+
+/**
+ * Badge per i brani di provenienza online (Environment.SongItem): controlla
+ * i prefissi local/WebDAV e osserva il database per lo stato MusicVault, cosi'
+ * l'icona compare anche dentro playlist/album/artista.
+ */
+@Composable
+fun EnvironmentSongTypeBadge(songId: String) {
+    if (songId.startsWith(LOCAL_KEY_PREFIX) || songId.startsWith(WEBDAV_KEY_PREFIX)) {
+        SongTypeBadgeById(songId, MusicVaultState.NONE)
+        return
+    }
+    val dbSong by Database.song(songId).collectAsState(initial = null)
+    SongTypeBadgeById(songId, DesktopMusicVaultRepository.effectiveState(dbSong))
+}
+
+/** Icona di origine del brano (file locale / WebDAV), come su Android. */
+@Composable
+private fun SongOriginIcon(
+    resource: org.jetbrains.compose.resources.DrawableResource,
+    description: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 17.dp
+) {
+    androidx.compose.material.Icon(
+        painter = painterResource(resource),
+        contentDescription = description,
+        tint = RiPlayAccent,
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .size(size)
+    )
+}
+
+/** Copertina di un brano locale: immagine affiancata o artwork incorporato. */
+@Composable
+private fun LocalSongArtwork(song: it.fast4x.riplay.data.models.Song) {
+    val artwork by produceState<File?>(initialValue = null, song.id, song.mediaId) {
+        value = withContext(Dispatchers.IO) { DesktopLocalArtwork.artworkFile(song) }
+    }
+    val file = artwork
+    if (file != null) LocalFileImage(file) else LocalArtworkPlaceholder()
+}
+
+/**
+ * Icona identificativa MusicVault nella riga del brano (stessa semantica
+ * del pulsante Android: stato del salvataggio nel Vault).
+ */
+@Composable
+fun MusicVaultStateIcon(
+    state: it.fast4x.riplay.enums.MusicVaultState,
+    modifier: Modifier = Modifier,
+    size: Dp = 17.dp
+) {
+    val (res, description, tint) = when (state) {
+        MusicVaultState.QUEUED ->
+            Triple(Res.drawable.ic_musicvault_queued, ds("action.musicvault_queued"), RiPlayAccent)
+        MusicVaultState.RUNNING,
+        MusicVaultState.DOWNLOADING ->
+            Triple(Res.drawable.ic_musicvault_downloading, ds("action.musicvault_downloading"), RiPlayAccent)
+        MusicVaultState.COMPLETED ->
+            Triple(Res.drawable.ic_musicvault_completed, ds("action.musicvault_saved"), RiPlayAccent)
+        MusicVaultState.FILE_MISSING ->
+            Triple(Res.drawable.ic_musicvault_missing, ds("action.musicvault_missing"), Color(0xFFFFC107))
+        MusicVaultState.FAILED ->
+            Triple(Res.drawable.ic_musicvault_failed, ds("action.musicvault_failed"), Color(0xFFFF5252))
+        MusicVaultState.NONE -> return
+    }
+    androidx.compose.material.Icon(
+        painter = painterResource(res),
+        contentDescription = description,
+        tint = tint,
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .size(size)
     )
 }
 

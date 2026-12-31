@@ -47,6 +47,7 @@ import it.fast4x.environment.requests.albumPage
 import it.fast4x.riplay.commonutils.MODIFIED_PREFIX
 import it.fast4x.riplay.items.AlbumItem
 import it.fast4x.riplay.items.SongItem
+import it.fast4x.riplay.items.SongTypeBadge
 import it.fast4x.riplay.styling.Dimensions.albumThumbnailSize
 import it.fast4x.riplay.styling.Dimensions.fadeSpacingBottom
 import it.fast4x.riplay.styling.Dimensions.fadeSpacingTop
@@ -638,7 +639,8 @@ fun AlbumScreen(
                                 },
                                 contextActions = if (selectMode) emptyList() else baseActions + extraActions,
                                 // per la spunta "gia' in coda" (STEP 3n)
-                                songId = song.id
+                                songId = song.id,
+                                metadataBadge = { SongTypeBadge(song) }
                             )
                         }
                     }

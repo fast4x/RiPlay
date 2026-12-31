@@ -314,7 +314,7 @@ object DesktopMusicVaultService {
             DesktopMusicVaultRequestStore.clear(songId)
             return
         }
-        val message = event.errorMessage.ifBlank { "Download MusicVault non riuscito" }
+        val message = event.errorMessage.ifBlank { "Salvataggio in Music Vault non riuscito" }
         log("FAILED $songId request=${event.requestId}: $message")
         Database.updateMusicVaultState(songId, MusicVaultState.FAILED)
         DesktopMusicVaultRequestStore.clear(songId)

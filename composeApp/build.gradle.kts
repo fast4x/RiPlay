@@ -1221,6 +1221,7 @@ kotlin {
 
             implementation(libs.material.icon.desktop)
             implementation(libs.vlcj)
+            implementation(libs.jaudiotagger)
 
             // STEP 3ao: modulo listenbrainz (kotlin("jvm") puro, usato da
             // androidApp) per la connessione ListenBrainz della tab Account

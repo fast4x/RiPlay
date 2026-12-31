@@ -69,6 +69,7 @@ import it.fast4x.riplay.enums.PlaylistSongSortBy
 import it.fast4x.riplay.enums.SortOrder
 import it.fast4x.riplay.i18n.ds
 import it.fast4x.riplay.items.SongItem
+import it.fast4x.riplay.items.SongTypeBadge
 import it.fast4x.riplay.items.filterHiddenZoundHubAiDesktop
 import it.fast4x.riplay.styling.Dimensions.layoutColumnBottomSpacer
 import it.fast4x.riplay.utils.DesktopSortSettings
@@ -355,7 +356,8 @@ fun PlaylistSongsPage(
                                 song.thumbnailUrl?.let { LoadImage(it) }
                             },
                             onAddToQueue = if (selectMode) null else ({ onAddToQueue(song) }),
-                            contextActions = if (selectMode) emptyList() else baseActions + extraActions
+                            contextActions = if (selectMode) emptyList() else baseActions + extraActions,
+                            metadataBadge = { SongTypeBadge(song) }
                         )
                     }
                 }
