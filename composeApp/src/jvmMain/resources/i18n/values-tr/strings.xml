@@ -639,6 +639,7 @@
     <string name="settings.plugins.catalog_error">Katalog mevcut değil: {error}</string>
     <string name="settings.plugins.catalog_empty">Katalogda eklenti yok.</string>
     <string name="settings.plugins.catalog_install">Yükle</string>
+    <string name="settings.plugins.catalog_all_installed">All catalog plugins are already installed.</string>
     <string name="settings.plugins.catalog_no_artifact">Bu platform için herhangi bir eser yok</string>
     <string name="settings.plugins.vault_title">Müzik Arşivi klasörü</string>
     <string name="settings.plugins.vault_dir">Arşiv: {path}</string>
@@ -648,6 +649,10 @@
     <string name="settings.plugins.removed_ok">“{id}” eklentisi kaldırıldı</string>
     <string name="settings.plugins.operation_failed">İşlem başarısız oldu: {error}</string>
     <string name="settings.plugins.safety_note">Yalnızca izin verilen ana bilgisayarlardan (GitHub / fast4x.github.io) gelen ve SHA-256 değeri eşleşen HTTPS yapıları kabul edilir.</string>
+    <string name="settings.plugins.update">Update</string>
+    <string name="settings.plugins.update_available">Update available: version {version}</string>
+    <string name="settings.plugins.update_confirm_title">Update plugin?</string>
+    <string name="settings.plugins.updated_ok">Plugin \"{id}\" updated</string>
     <string name="settings.plugins.confirm_title">Eklenti yüklensin mi?</string>
     <string name="settings.plugins.confirm_install">Yükle</string>
     <string name="settings.plugins.cancel">İptal</string>
