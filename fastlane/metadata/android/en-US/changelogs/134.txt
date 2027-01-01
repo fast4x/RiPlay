@@ -1,0 +1,3 @@
+* Fix android auto startup
+* Add smoother motion, transitions, list animations and press/hover feedback across Android and desktop
+* Update translations
