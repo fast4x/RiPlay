@@ -639,6 +639,7 @@
     <string name="settings.plugins.catalog_error">Catalogue indisponible : {error}</string>
     <string name="settings.plugins.catalog_empty">Aucun plugin dans le catalogue.</string>
     <string name="settings.plugins.catalog_install">Installer</string>
+    <string name="settings.plugins.catalog_all_installed">All catalog plugins are already installed.</string>
     <string name="settings.plugins.catalog_no_artifact">Aucun artefact n\'est disponible pour cette plateforme</string>
     <string name="settings.plugins.vault_title">Dossier « Music Vault »</string>
     <string name="settings.plugins.vault_dir">Vault : {path}</string>
@@ -648,6 +649,10 @@
     <string name="settings.plugins.removed_ok">Plugin « {id} » supprimé</string>
     <string name="settings.plugins.operation_failed">Échec de l\'opération : {error}</string>
     <string name="settings.plugins.safety_note">Seuls les artefacts HTTPS provenant d\'hôtes autorisés (GitHub / fast4x.github.io) et dont la valeur SHA-256 correspond sont acceptés.</string>
+    <string name="settings.plugins.update">Update</string>
+    <string name="settings.plugins.update_available">Update available: version {version}</string>
+    <string name="settings.plugins.update_confirm_title">Update plugin?</string>
+    <string name="settings.plugins.updated_ok">Plugin \"{id}\" updated</string>
     <string name="settings.plugins.confirm_title">Installer le plugin ?</string>
     <string name="settings.plugins.confirm_install">Installer</string>
     <string name="settings.plugins.cancel">Annuler</string>
