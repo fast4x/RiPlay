@@ -379,6 +379,7 @@ private val PLAYER_HTML = """
     lastTick: 0
   };
   function recReset(startSec) {
+    lastErr = 0;
     rec.pos = startSec || 0; rec.seekTarget = -1; rec.played = false; rec.paused = false;
     rec.att = 0; rec.resumeAt = startSec || 0; rec.count = 0; rec.capBe = 0; rec.cap = 0;
     rec.suspectLogged = false; rec.beMax = 0; rec.beSince = Date.now();
@@ -428,6 +429,9 @@ private val PLAYER_HTML = """
     if (lastRequested && lastRequested.id) return lastRequested.id;
     return bakedVideoId || null;
   }
+  function recHasVideo() {
+    return !!recVideoId();
+  }
   function recShouldRecover() {
     if (!rec.played || rec.paused) return false;            // avvio a freddo e pausa: invariati
     if (rec.att >= REC_MAX_ATTEMPTS) return false;
@@ -435,14 +439,24 @@ private val PLAYER_HTML = """
     if (rec.capBe > 0 && rec.pos >= rec.capBe - 3) return false; // al tetto: stessa iframe inutile
     return true;
   }
+  // Recupero per un errore arrivato PRIMA di PLAYING (es. code=2/5 transitorio
+  // all'avvio del brano): stesso budget limitato, solo se un video e' stato
+  // richiesto e il player non e' in pausa.
+  function recShouldRecoverStart() {
+    if (rec.paused || !recHasVideo()) return false;
+    return rec.att < REC_MAX_ATTEMPTS;
+  }
   function recTryRecover(why) {
     var id = recVideoId();
     if (!id || !player || !player.loadVideoById) return false;
-    var resume = Math.max(0, rec.pos - 1);
+    var resume = rec.played
+      ? Math.max(0, rec.pos - 1)
+      : Math.max(0, (lastRequested && lastRequested.start) || rec.pos || 0);
     rec.att++; rec.count++; rec.resumeAt = resume; rec.seekTarget = -1;
-    rec.cap = 0; rec.suspectLogged = false;
+    rec.cap = 0; rec.capBe = 0; rec.suspectLogged = false;
     rec.beMax = 0; rec.beSince = Date.now(); rec.ctAtBeSince = resume;
     lastRequested = { id: id, start: resume };
+    lastErr = 0;
     console.log('[RiPlay-YT][REC] RECOVER ' + why + ' video=' + id + ' resume=' + resume.toFixed(1)
       + ' att=' + rec.att + '/' + REC_MAX_ATTEMPTS);
     try { player.loadVideoById({ videoId: id, startSeconds: resume }); } catch (e) {
@@ -623,20 +637,40 @@ private val PLAYER_HTML = """
               + '  (-1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued)');
             lastState = e.data;
           }
+          if (e.data === 1) lastErr = 0; // la riproduzione riparte: errore precedente superato
           recNoteState(e.data);
         },
         onError: function(e) {
+          var code = e.data || 0;
+          // code=2 senza alcun video richiesto/caricato e' un artefatto del
+          // player vuoto (play/seeking prima di un brano): NON e' un errore
+          // della riproduzione e non deve arrivare alla UI.
+          if (code === 2 && !recHasVideo()) {
+            console.warn('[RiPlay-YT] ERRORE PLAYER YT code=2 ignorato: nessun video caricato/richiesto');
+            return;
+          }
+          // code=2 con un video valido ma non ancora partito: un solo/bounded
+          // retry di loadVideoById prima di inoltrarlo (parametro transitorio
+          // dell'iframe al primo load).
+          if (code === 2 && recShouldRecoverStart()) {
+            console.error('[RiPlay-YT] ERRORE PLAYER YT code=2 prima di PLAYING: recupero in pagina');
+            if (recTryRecover('error2')) return;
+          }
           // recupero in pagina dell'errore 5 dopo PLAYING (limitato): l'errore
           // viene INGHIOTTITO e Kotlin non lo vede; se il budget e' finito, se
           // la pausa e' dell'utente o se la posizione e' al tetto, passa
           // invariato a Kotlin, che ricrea il browser.
-          if ((e.data || 0) === 5 && rec.played) { recSyncPos(); recCapAtError(); }
-          if ((e.data || 0) === 5 && recShouldRecover()) {
+          if (code === 5 && rec.played) { recSyncPos(); recCapAtError(); }
+          if (code === 5 && recShouldRecover()) {
             console.error('[RiPlay-YT] ERRORE PLAYER YT code=5 dopo PLAYING a ct=' + rec.pos.toFixed(1)
               + ': recupero in pagina');
             if (recTryRecover('error5')) return;
           }
-          lastErr = e.data || 0;
+          if (code === 5 && !rec.played && recShouldRecoverStart()) {
+            console.error('[RiPlay-YT] ERRORE PLAYER YT code=5 prima di PLAYING: recupero in pagina');
+            if (recTryRecover('error5-start')) return;
+          }
+          lastErr = code;
           console.error('[RiPlay-YT] ERRORE PLAYER YT code=' + lastErr
             + ' (2=parametro invalido, 5=errore html5/codec/rete, 100=video inesistente/privato,'
             + ' 101/150=incorporamento vietato, 152/153=contesto embed rifiutato)'
@@ -671,6 +705,7 @@ private val PLAYER_HTML = """
   function riplayCue(id, start) {
     lastRequested = { id: id, start: start || 0 };
     recReset(start || 0);
+    lastErr = 0;
     console.log('[RiPlay-YT] cue videoId=' + id + ' start=' + (start || 0));
     if (!apiReady) { pendingCue = { id: id, start: start || 0 }; return; }
     if (!player) { createPlayer(id, false); return; }
@@ -694,6 +729,26 @@ private val PLAYER_HTML = """
       } catch (e) {}
     }
     rec.paused = false;
+    var loadedId = '';
+    try {
+      var vd = player && player.getVideoData ? player.getVideoData() : null;
+      loadedId = vd && vd.video_id ? vd.video_id : '';
+    } catch (e) {}
+    // Nessun video nel player (app in attesa/segnaposto): playVideo() su un
+    // player vuoto genera l'errore 2 di YouTube. Se c'e' un video richiesto
+    // lo carichiamo, altrimenti non facciamo nulla.
+    if (player && !loadedId) {
+      if (lastRequested) {
+        console.log('[RiPlay-YT] play su player senza video: ricarico il video richiesto');
+        var lr = lastRequested;
+        pendingLoad = null;
+        pendingCue = null;
+        riplayLoad(lr.id, lr.start || 0);
+      } else {
+        console.log('[RiPlay-YT] play senza video caricato/richiesto: ignorato');
+      }
+      return;
+    }
     if (player && player.playVideo) { player.playVideo(); return; }
     console.log('[RiPlay-YT] play senza player attivo: recupero con il video richiesto in precedenza');
     if (lastRequested) {
@@ -737,12 +792,16 @@ private val PLAYER_HTML = """
     } catch (e) {}
     recPosUpdate(t);
     recTick();
+    var vid = recVideoId() || '';
+    // errore 2 del player vuoto non deve restare nello stato dopo un load
+    if (lastErr === 2 && !vid) lastErr = 0;
     // campi di recupero (ignorati dai Kotlin che non li conoscono):
     // p = ancora di posizione, sk = seek in sospeso (-1 nessuno), be = buffer
     // in secondi, cap = tetto ~60 s rilevato, pl = questo caricamento ha
-    // riprodotto, pa = pausa host, rc = recuperi in pagina eseguiti
+    // riprodotto, pa = pausa host, rc = recuperi in pagina eseguiti,
+    // vid = videoId corrente (per scartare errori stale di un altro brano)
     return JSON.stringify({ s: lastState, t: t, d: d, v: v, m: m, err: lastErr,
-      p: rec.pos, sk: rec.seekTarget, be: rec.be, cap: rec.cap,
+      vid: vid, p: rec.pos, sk: rec.seekTarget, be: rec.be, cap: rec.cap,
       pl: rec.played ? 1 : 0, pa: rec.paused ? 1 : 0, rc: rec.count });
   }
 </script>

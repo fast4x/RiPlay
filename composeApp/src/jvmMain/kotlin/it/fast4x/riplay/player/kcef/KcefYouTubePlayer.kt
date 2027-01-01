@@ -26,6 +26,10 @@ private data class KcefJsState(
     val m: Boolean = false,
     // Ultimo codice onError del player YT (0 = nessun errore)
     val err: Int = 0,
+    // VideoId attualmente caricato nella pagina (vuoto = nessun video):
+    // serve a scartare errori stale di un brano precedente / errori del
+    // player vuoto (code 2).
+    val vid: String = "",
     // Campi del RECUPERO STALL (pagina con rilevatore; default = pagina vecchia):
     // p = ancora di posizione (s, consapevole dei seek), sk = seek in sospeso
     // (-1 nessuno), be = buffer in secondi, cap = tetto ~60 s rilevato,
@@ -80,6 +84,7 @@ class KcefYouTubePlayer(
     val ytError: StateFlow<Int> = _ytError.asStateFlow()
 
     @Volatile private var lastLoggedYtErr = 0
+    @Volatile private var lastIgnoredYtErrKey = ""
 
     /**
      * v47: TRUE = il browser e' REALMENTE creato e attaccato al pannello
@@ -518,6 +523,13 @@ class KcefYouTubePlayer(
     }
 
     override fun play() {
+        val id = lastVideoId
+        if (id.isNullOrBlank()) {
+            // Player vuoto (nessun brano caricato): playVideo() sull'iframe
+            // vuoto produce l'errore YouTube 2. Ignora la richiesta.
+            KcefEngine.logKcef("play: nessun brano caricato, richiesta ignorata (nessun video da avviare)")
+            return
+        }
         val raw = lastRawYtState
         if (raw == 3) {
             // buffering: la riproduzione e' GIA' partita (la policy e' stata
@@ -537,8 +549,7 @@ class KcefYouTubePlayer(
         }
 
         val st = _state.value
-        val id = lastVideoId
-        if (id != null && !st.isPlaying && _ytError.value == 0 && raw != 2) {
+        if (!st.isPlaying && _ytError.value == 0 && raw != 2) {
             KcefEngine.logKcef(
                 "play: nessun video attivo nel player (stato YT=$raw durata=${st.duration}): " +
                         "armo il recupero per '$id'"
@@ -683,6 +694,7 @@ class KcefYouTubePlayer(
     /** azzera l'errore corrente quando parte un nuovo video. */
     private fun resetYtError() {
         lastLoggedYtErr = 0
+        lastIgnoredYtErrKey = ""
         _ytError.value = 0
     }
 
@@ -753,9 +765,31 @@ class KcefYouTubePlayer(
         if (!request.startsWith("st:")) return
         val cleaned = cleanResult(request.substring(3)) ?: return
         val s = runCatching { json.decodeFromString<KcefJsState>(cleaned) }.getOrNull() ?: return
-        // STEP 2i: nuovo codice errore del player YT -> log con significato +
-        // esposizione alla UI (una sola volta per codice).
-        if (s.err != 0 && s.err != lastLoggedYtErr) {
+        // Errori stale/del player vuoto:
+        //  - code=2 senza videoId (player senza brano) e' un artefatto di
+        //    playVideo/load su player vuoto: non e' un errore di riproduzione;
+        //  - un errore riferito a un videoId diverso da quello corrente e'
+        //    arrivato tardi dal brano precedente (es. durante un cambio).
+        val hasCurrentVideo = !s.vid.isNullOrBlank()
+        val staleVideoError = s.err != 0 && hasCurrentVideo &&
+                !lastVideoId.isNullOrBlank() && s.vid != lastVideoId
+        val emptyPlayerInvalidParam = s.err == 2 && !hasCurrentVideo
+        val ignoredPlayerError = staleVideoError || emptyPlayerInvalidParam
+        if (ignoredPlayerError) {
+            // dedup separato: un errore ignorato NON deve consumare
+            // lastLoggedYtErr e nascondere un errore vero dello stesso codice
+            val key = "${s.err}|${s.vid}"
+            if (key != lastIgnoredYtErrKey) {
+                lastIgnoredYtErrKey = key
+                KcefEngine.logKcef(
+                    "YouTube player errore ignorato code=${s.err} " +
+                            "(${if (emptyPlayerInvalidParam) "player senza video" else "video stale"})" +
+                            " vid='${s.vid}' corrente='${lastVideoId.orEmpty()}'"
+                )
+            }
+        } else if (s.err != 0 && s.err != lastLoggedYtErr) {
+            // STEP 2i: nuovo codice errore del player YT -> log con significato +
+            // esposizione alla UI (una sola volta per codice).
             lastLoggedYtErr = s.err
             KcefEngine.logKcef(
                 "YouTube player ERROR code=${s.err} (${KcefEngine.ytErrorMeaning(s.err)})" +
@@ -812,7 +846,11 @@ class KcefYouTubePlayer(
 
     private fun f1(x: Float): String = String.format(java.util.Locale.ROOT, "%.1f", x)
 
-    private fun stallMaxRecreates(): Int = if (KcefEngine.stallResetClearsCookies) 3 else 1
+    // Piu' ricreazioni disponibili: l'errore 5 sul tetto ~60 s puo' ripresentarsi
+    // dopo la prima ricreazione; il budget si rinnova dopo 30 s di riproduzione
+    // continua riuscita (v. stallTick), quindi il limite protegge solo dai loop
+    // rapidi, non dai brani lunghi.
+    private fun stallMaxRecreates(): Int = 3
 
     private fun resetStallState(id: String) {
         stallVideoId = id
@@ -831,10 +869,18 @@ class KcefYouTubePlayer(
         lastAdvanceTs = -1L
     }
 
-    /** L'errore 5 puo' essere gestito dal recupero (dopo PLAYING, non in pausa, budget residuo). */
+    /**
+     * L'errore 5 puo' essere gestito dal recupero (riproduzione gia' iniziata,
+     * non in pausa, budget residuo). "Gia' iniziata" usa anche il clock/stato
+     * Kotlin perche' una ricreazione o un ri-invio del load puo' azzerare il
+     * flag pl della pagina mentre l'audio stava andando.
+     */
     private fun stallRecoveryEligible(s: KcefJsState): Boolean =
-        s.pl == 1 && s.pa == 0 && !stallGaveUp && lastVideoId != null &&
+        playbackStarted(s) && s.pa == 0 && !stallGaveUp && lastVideoId != null &&
                 stallVideoId == lastVideoId && stallL2 < stallMaxRecreates()
+
+    private fun playbackStarted(s: KcefJsState): Boolean =
+        s.pl == 1 || s.t > 0f || lastRawYtState == 1 || _state.value.timestamp > 0L
 
     /**
      * Osservazione dello stato pushato: avanzamento del timestamp (per il
@@ -875,6 +921,8 @@ class KcefYouTubePlayer(
             )
             recoveryAt = 0L
             stallOkAt = now
+            // un eventuale errore mostrato prima del recupero e' superato
+            if (_ytError.value != 0) _ytError.value = 0
         }
     }
 
@@ -897,8 +945,9 @@ class KcefYouTubePlayer(
         val now = System.currentTimeMillis()
         val st = _state.value
 
-        // il budget si rinnova dopo 90 s di riproduzione continua dopo un successo
-        if (recoveryAt == 0L && stallOkAt != 0L && lastRawYtState == 1 && now - stallOkAt >= 90_000L) {
+        // il budget si rinnova dopo 30 s di riproduzione continua dopo un successo
+        // (il tetto ~60 s puo' colpire piu' volte nello stesso brano lungo)
+        if (recoveryAt == 0L && stallOkAt != 0L && lastRawYtState == 1 && now - stallOkAt >= 30_000L) {
             stallL1 = 0
             stallL2 = 0
             stallOkAt = 0L
@@ -920,14 +969,18 @@ class KcefYouTubePlayer(
         // il poll deve essere vivo (a finestra nascosta il poll muore: niente
         // stime) e non in pausa
         if (now - lastPollOkAt >= 3_000L) return
-        if (pagePaused || lastRawYtState == 2 || !pagePlayed) return
+        if (pagePaused || lastRawYtState == 2) return
 
-        // errore 5 dopo PLAYING inoltrato dalla pagina
+        // errore 5 durante la riproduzione inoltrato dalla pagina: va gestito
+        // anche se il flag pl della pagina si e' azzerato (es. load ri-inviato)
         if (pageErr == 5) {
             pageErr = 0
-            runStallRecovery("errore5", id)
-            return
+            if (pagePlayed || lastRawYtState == 1 || _state.value.timestamp > 0L) {
+                runStallRecovery("errore5", id)
+                return
+            }
         }
+        if (!pagePlayed) return
         val dur = st.duration
         val ts = st.timestamp
         if (dur <= 0L || ts >= dur - 3_000L) return
@@ -953,6 +1006,8 @@ class KcefYouTubePlayer(
      */
     private fun runStallRecovery(trigger: String, id: String) {
         val now = System.currentTimeMillis()
+        // durante il recupero l'overlay d'errore non deve coprire il brano
+        if (_ytError.value != 0) _ytError.value = 0
         val anchor = if (pageAnchor > 0f) pageAnchor else (_state.value.timestamp / 1000f)
         val resume = if (pageSeek >= 0f && stallL1 == 0 && stallL2 == 0 && trigger == "timestamp-fermo")
             pageSeek else (anchor - 1f).coerceAtLeast(0f)
