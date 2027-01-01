@@ -786,32 +786,75 @@ class PlayerService : MediaLibraryService(),
             .build()
         setMediaNotificationProvider(mediaNotificationProvider)
 
-        // Se il servizio nasce prima che l'Activity abbia atteso l'inizializzazione
-        // (es. dopo un aggiornamento il receiver lo avvia subito), non possiamo
-        // usare runBlocking sul main: bloccherebbe il looper per tutta la durata
-        // delle query/migrazioni Room. Lasciamo completare onCreate e riprendiamo
-        // sul main appena l'avvio dell'Application ha completato il gate.
+        // Il player e la MediaLibrarySession devono esistere SEMPRE già al
+        // termine di onCreate: Media3 chiama onGetSession() in modo sincrono
+        // durante il bind (es. Android Auto all'avvio a freddo) e un ritorno
+        // null fa fallire la connessione, lasciando l'auto sul loader per sempre.
+        // Non possiamo però usare runBlocking sul main per attendere le
+        // impostazioni (bloccherebbe il looper per query/migrazioni Room):
+        // creiamo subito il core con i valori correnti/default e applichiamo
+        // le impostazioni persistite appena il gate d'avvio è pronto.
         val mainApplication = application as MainApplication
+        loadInitialSettingsFromDatabase()
+        super.onCreate()
+        initializePlayerCore()
+
         if (!mainApplication.isSettingsStartupCompleted) {
-            super.onCreate()
             serviceScope.launch {
                 mainApplication.awaitSettingsStartupCompleted()
                 withContext(Dispatchers.Main) {
                     appSettings = appSettingsManager.activeSettings.value
+                    applyResolvedSettingsToPlayerCore()
                     initializePlayerRuntime()
                 }
             }
             return
         }
 
-        loadInitialSettingsFromDatabase()
-        super.onCreate()
         initializePlayerRuntime()
     }
 
     /**
-     * Crea player, sessione Media3 e WebView. Va eseguita sul main thread,
-     * dopo che le impostazioni persistite sono state caricate.
+     * Crea il cuore del servizio: player, sessione Media3 e stato del media
+     * corrente. Va eseguita sul main thread dentro onCreate, PRIMA che il
+     * sistema possa consegnare il bind a un client (Android Auto, notifiche).
+     * Può girare con le impostazioni di default se il DB non è ancora pronto:
+     * [applyResolvedSettingsToPlayerCore] allinea poi il player ai valori reali.
+     */
+    private fun initializePlayerCore() {
+        if (::hybridPlayer.isInitialized && mediaLibrarySession != null) return
+
+        // Inizializzo l'hardware audio e la sessione Media3
+        runCatching { initializeBitmapProvider() }
+            .onFailure { Timber.e("PlayerService.onCreate initializeBitmapProvider failed: $it") }
+        // Cuore del player: volutamente NON isolato, senza questo l'app non
+        // può funzionare ed è meglio un crash esplicito che uno stato impair.
+        initializeHybridPlayerAndSession()
+        runCatching { initializeMediaItemState() }
+            .onFailure { Timber.e("PlayerService.onCreate initializeMediaItemState failed: $it") }
+    }
+
+    /** Allinea il player creato con i default alle impostazioni persistite caricate. */
+    private fun applyResolvedSettingsToPlayerCore() {
+        if (!::exoPlayer.isInitialized) return
+        runCatching {
+            exoPlayer.repeatMode = appSettings.queueLoopType.type
+            exoPlayer.skipSilenceEnabled = appSettings.skipSilenceEnabled
+            exoPlayer.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                appSettings.handleAudioFocusEnabled
+            )
+            updateExoPauseAtEndOfMediaItems()
+        }.onFailure { Timber.e("PlayerService applyResolvedSettingsToPlayerCore failed: $it") }
+    }
+
+    /**
+     * Avvia il resto del runtime (WebView YouTube, osservatori, effetti, ecc.).
+     * Va eseguita sul main thread, dopo che le impostazioni persistite sono
+     * state caricate; il core player/sessione esiste già da [initializePlayerCore].
      */
     private fun initializePlayerRuntime() {
         // Se il servizio è già stato distrutto (onDestroy) mentre attendevamo il
@@ -829,14 +872,8 @@ class PlayerService : MediaLibraryService(),
         // sempre o — peggio — il processo muore e dal launcher l'app
         // "lampeggia" a ciclo infinito).
 
-        // Inizializzo l'hardware audio e la sessione Media3
-        runCatching { initializeBitmapProvider() }
-            .onFailure { Timber.e("PlayerService.onCreate initializeBitmapProvider failed: $it") }
-        // Cuore del player: volutamente NON isolato, senza questo l'app non
-        // può funzionare ed è meglio un crash esplicito che uno stato impair.
-        initializeHybridPlayerAndSession()
-        runCatching { initializeMediaItemState() }
-            .onFailure { Timber.e("PlayerService.onCreate initializeMediaItemState failed: $it") }
+        // Difensivo: normalmente il core è già stato creato in onCreate.
+        initializePlayerCore()
 
         // Uso il Main Looper per accodare la creazione di YouTube.
         // In questo modo la l'inizializzazione della webview e del player di youtube vengono fatte appena il servizio è pronto e non prima
@@ -1196,8 +1233,8 @@ class PlayerService : MediaLibraryService(),
 
 
     fun loadInitialSettingsFromDatabase() {
-        // Chiamata solo quando il manager è già inizializzato, oppure
-        // dopo waitForInitialization() nel ramo asincrono.
+        // Se il manager non ha ancora finito il caricamento restituisce i
+        // default; [initializePlayerRuntime] riallinea poi ai valori persistiti.
         appSettings = appSettingsManager.activeSettings.value
     }
 

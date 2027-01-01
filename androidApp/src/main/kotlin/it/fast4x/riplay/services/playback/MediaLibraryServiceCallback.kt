@@ -97,7 +97,9 @@ class MediaLibraryServiceCallback(
 
     var currentSongsListContext: List<Song> = emptyList()
 
-    val appSettings = playerService.appSettings
+    // Getter dinamico: la sessione può essere creata prima che le impostazioni
+    // persistite siano caricate, quindi non va catturato lo snapshot iniziale.
+    private val appSettings get() = playerService.appSettings
     private val androidAutoPackages = setOf(
         "com.google.android.projection.gearhead",   // Android Auto
         "com.google.android.gms", // Android Auto
