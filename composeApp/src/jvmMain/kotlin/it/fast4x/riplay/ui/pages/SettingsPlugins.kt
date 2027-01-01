@@ -36,8 +36,11 @@ import it.fast4x.riplay.plugins.DesktopInstalledPlugin
 import it.fast4x.riplay.plugins.DesktopPluginCatalog
 import it.fast4x.riplay.plugins.DesktopPluginDiscovery
 import it.fast4x.riplay.plugins.DesktopPluginInstaller
+import it.fast4x.riplay.plugins.DesktopPluginArtifact
 import it.fast4x.riplay.plugins.DesktopPluginManifest
+import it.fast4x.riplay.plugins.DesktopPluginProtocols
 import it.fast4x.riplay.plugins.DesktopPluginSettings
+import it.fast4x.riplay.plugins.DesktopPluginVersions
 import it.fast4x.riplay.ui.components.RiPlayAccent
 import it.fast4x.riplay.ui.components.desktopListItemHover
 import it.fast4x.riplay.ui.theme.RiPlayText
@@ -66,8 +69,9 @@ internal fun PluginsTab() {
     var status by remember { mutableStateOf<String?>(null) }
     var statusOk by remember { mutableStateOf(false) }
     var confirmInstall by remember {
-        mutableStateOf<Pair<DesktopPluginManifest, it.fast4x.riplay.plugins.DesktopPluginArtifact>?>(null)
+        mutableStateOf<Pair<DesktopPluginManifest, DesktopPluginArtifact>?>(null)
     }
+    var confirmUpdate by remember { mutableStateOf(false) }
     var confirmError by remember { mutableStateOf<String?>(null) }
 
     suspend fun refresh(force: Boolean = true) {
@@ -172,9 +176,24 @@ internal fun PluginsTab() {
             )
         } else {
             plugins.forEach { plugin ->
+                // Aggiornamento dal catalogo: stessa logica Android
+                // (versione catalogo > versione installata).
+                val availableUpdate: Pair<DesktopPluginManifest, DesktopPluginArtifact>? =
+                    catalog?.plugins?.firstOrNull { it.id == plugin.id }?.let { candidate ->
+                        val artifact = DesktopPluginCatalog.artifactFor(candidate)
+                        if (artifact != null && DesktopPluginVersions.isUpdateAvailable(plugin.manifest, candidate)) {
+                            candidate to artifact
+                        } else null
+                    }
                 InstalledPluginCard(
                     plugin = plugin,
                     busy = busy,
+                    availableUpdate = availableUpdate,
+                    onUpdate = { candidate, artifact ->
+                        confirmError = null
+                        confirmUpdate = true
+                        confirmInstall = candidate to artifact
+                    },
                     onToggle = { enabled ->
                         DesktopPluginSettings.setEnabled(plugin.id, enabled)
                     },
@@ -232,14 +251,22 @@ internal fun PluginsTab() {
                     fontSize = 12.sp
                 )
             }
+            val installedIds = plugins.map { it.id }.toSet()
+            val available = snapshot.plugins.filterNot { it.id in installedIds }
             if (snapshot.plugins.isEmpty()) {
                 Text(
                     text = ds("settings.plugins.catalog_empty"),
                     color = RiPlayText.copy(alpha = 0.55f),
                     fontSize = 12.sp
                 )
+            } else if (available.isEmpty()) {
+                Text(
+                    text = ds("settings.plugins.catalog_all_installed"),
+                    color = RiPlayText.copy(alpha = 0.55f),
+                    fontSize = 12.sp
+                )
             } else {
-                snapshot.plugins.forEach { manifest ->
+                available.forEach { manifest ->
                     CatalogPluginCard(
                         manifest = manifest,
                         platformKey = DesktopPluginCatalog.currentPlatformKey(),
@@ -248,6 +275,7 @@ internal fun PluginsTab() {
                             // Consenso esplicito: l'installazione remota parte
                             // solo dopo la conferma nel dialogo con URL/SHA.
                             confirmError = null
+                            confirmUpdate = false
                             confirmInstall = manifest to artifact
                         }
                     )
@@ -255,43 +283,6 @@ internal fun PluginsTab() {
             }
         }
 
-        SectionTitle(ds("settings.plugins.vault_title"))
-        var vaultPath by remember(revision) { mutableStateOf(DesktopMusicVaultRepository.vaultDir().absolutePath) }
-        Text(
-            text = ds("settings.plugins.vault_dir", "path" to vaultPath),
-            color = RiPlayText.copy(alpha = 0.55f),
-            fontSize = 12.sp
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionButton(
-                label = ds("settings.plugins.vault_change"),
-                enabled = !busy,
-                primary = false
-            ) {
-                scope.launch {
-                    val dir = withContext(Dispatchers.Main) { chooseDirectory(ds("settings.plugins.vault_change")) }
-                        ?: return@launch
-                    DesktopPluginSettings.setVaultDir(dir)
-                    vaultPath = dir.absolutePath
-                }
-            }
-            ActionButton(
-                label = ds("settings.plugins.vault_open"),
-                enabled = true,
-                primary = false
-            ) {
-                runCatching {
-                    val dir = DesktopMusicVaultRepository.vaultDir()
-                    if (!dir.exists()) dir.mkdirs()
-                    if (java.awt.Desktop.isDesktopSupported()) {
-                        java.awt.Desktop.getDesktop().open(dir)
-                    } else {
-                        println("[RiPlay-Plugins] apertura cartella non supportata: ${dir.absolutePath}")
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(4.dp))
     }
 
     confirmInstall?.let { (manifest, artifact) ->
@@ -303,9 +294,17 @@ internal fun PluginsTab() {
                 if (!busy) {
                     confirmInstall = null
                     confirmError = null
+                    confirmUpdate = false
                 }
             },
-            title = { Text(ds("settings.plugins.confirm_title")) },
+            title = {
+                Text(
+                    ds(
+                        if (confirmUpdate) "settings.plugins.update_confirm_title"
+                        else "settings.plugins.confirm_title"
+                    )
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -346,6 +345,7 @@ internal fun PluginsTab() {
                 DesktopTextButton(
                     enabled = !busy,
                     onClick = {
+                        val wasUpdate = confirmUpdate
                         scope.launch {
                             busy = true
                             status = null
@@ -355,9 +355,17 @@ internal fun PluginsTab() {
                             }
                             result.fold(
                                 onSuccess = { id ->
-                                    report(true, ds("settings.plugins.installed_ok", "id" to id))
+                                    report(
+                                        true,
+                                        ds(
+                                            if (wasUpdate) "settings.plugins.updated_ok"
+                                            else "settings.plugins.installed_ok",
+                                            "id" to id
+                                        )
+                                    )
                                     confirmError = null
                                     confirmInstall = null
+                                    confirmUpdate = false
                                     refresh()
                                 },
                                 onFailure = { e ->
@@ -375,7 +383,14 @@ internal fun PluginsTab() {
                             busy = false
                         }
                     }
-                ) { Text(ds("settings.plugins.confirm_install")) }
+                ) {
+                    Text(
+                        ds(
+                            if (confirmUpdate) "settings.plugins.update"
+                            else "settings.plugins.confirm_install"
+                        )
+                    )
+                }
             },
             dismissButton = {
                 DesktopTextButton(
@@ -383,6 +398,7 @@ internal fun PluginsTab() {
                     onClick = {
                         confirmInstall = null
                         confirmError = null
+                        confirmUpdate = false
                     }
                 ) {
                     Text(ds("settings.plugins.cancel"))
@@ -396,6 +412,8 @@ internal fun PluginsTab() {
 private fun InstalledPluginCard(
     plugin: DesktopInstalledPlugin,
     busy: Boolean,
+    availableUpdate: Pair<DesktopPluginManifest, DesktopPluginArtifact>?,
+    onUpdate: (DesktopPluginManifest, DesktopPluginArtifact) -> Unit,
     onToggle: (Boolean) -> Unit,
     onUninstall: () -> Unit
 ) {
@@ -464,6 +482,74 @@ private fun InstalledPluginCard(
                 color = RiPlayText.copy(alpha = 0.55f),
                 fontSize = 11.sp
             )
+        }
+        if (availableUpdate != null) {
+            val (candidate, artifact) = availableUpdate
+            Text(
+                text = ds(
+                    "settings.plugins.update_available",
+                    "version" to (candidate.version ?: "?")
+                ),
+                color = RiPlayAccent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            ActionButton(
+                label = ds("settings.plugins.update"),
+                enabled = !busy,
+                primary = true,
+                onClick = { onUpdate(candidate, artifact) }
+            )
+        }
+        // La cartella Music Vault fa parte della card del plugin (come su
+        // Android), non di una sezione separata della pagina.
+        if (manifest.protocol == DesktopPluginProtocols.MUSIC_VAULT) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = ds("settings.plugins.vault_title"),
+                color = RiPlayText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            val scope = rememberCoroutineScope()
+            var vaultPath by remember(manifest.version) {
+                mutableStateOf(DesktopMusicVaultRepository.vaultDir().absolutePath)
+            }
+            Text(
+                text = ds("settings.plugins.vault_dir", "path" to vaultPath),
+                color = RiPlayText.copy(alpha = 0.55f),
+                fontSize = 12.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionButton(
+                    label = ds("settings.plugins.vault_change"),
+                    enabled = !busy,
+                    primary = false
+                ) {
+                    scope.launch {
+                        val dir = withContext(Dispatchers.Main) {
+                            chooseDirectory(ds("settings.plugins.vault_change"))
+                        } ?: return@launch
+                        DesktopPluginSettings.setVaultDir(dir)
+                        vaultPath = dir.absolutePath
+                    }
+                }
+                ActionButton(
+                    label = ds("settings.plugins.vault_open"),
+                    enabled = true,
+                    primary = false
+                ) {
+                    runCatching {
+                        val dir = DesktopMusicVaultRepository.vaultDir()
+                        if (!dir.exists()) dir.mkdirs()
+                        if (java.awt.Desktop.isDesktopSupported()) {
+                            java.awt.Desktop.getDesktop().open(dir)
+                        } else {
+                            println("[RiPlay-Plugins] apertura cartella non supportata: ${dir.absolutePath}")
+                        }
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(2.dp))
         ActionButton(

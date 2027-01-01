@@ -639,6 +639,7 @@
     <string name="settings.plugins.catalog_error">Catalogo non disponibile: {error}</string>
     <string name="settings.plugins.catalog_empty">Nessun plugin nel catalogo.</string>
     <string name="settings.plugins.catalog_install">Installa</string>
+    <string name="settings.plugins.catalog_all_installed">Tutti i plugin del catalogo sono già installati.</string>
     <string name="settings.plugins.catalog_no_artifact">Nessun artefatto per questa piattaforma</string>
     <string name="settings.plugins.vault_title">Cartella Music Vault</string>
     <string name="settings.plugins.vault_dir">Vault: {path}</string>
@@ -648,6 +649,10 @@
     <string name="settings.plugins.removed_ok">Plugin “{id}” rimosso</string>
     <string name="settings.plugins.operation_failed">Operazione non riuscita: {error}</string>
     <string name="settings.plugins.safety_note">Sono accettati solo artefatti HTTPS da host consentiti (GitHub / fast4x.github.io) con SHA-256 corrispondente.</string>
+    <string name="settings.plugins.update">Aggiorna</string>
+    <string name="settings.plugins.update_available">Aggiornamento disponibile: versione {version}</string>
+    <string name="settings.plugins.update_confirm_title">Aggiornare il plugin?</string>
+    <string name="settings.plugins.updated_ok">Plugin "{id}" aggiornato</string>
     <string name="settings.plugins.confirm_title">Installare il plugin?</string>
     <string name="settings.plugins.confirm_install">Installa</string>
     <string name="settings.plugins.cancel">Annulla</string>
