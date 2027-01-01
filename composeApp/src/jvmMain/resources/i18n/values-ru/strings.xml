@@ -640,6 +640,7 @@
     <string name="settings.plugins.catalog_error">Каталог недоступен: {error}</string>
     <string name="settings.plugins.catalog_empty">В каталоге нет плагинов.</string>
     <string name="settings.plugins.catalog_install">Установить</string>
+    <string name="settings.plugins.catalog_all_installed">All catalog plugins are already installed.</string>
     <string name="settings.plugins.catalog_no_artifact">Нет сборки для этой платформы</string>
     <string name="settings.plugins.vault_title">Папка Music Vault</string>
     <string name="settings.plugins.vault_dir">Хранилище: {path}</string>
@@ -649,6 +650,10 @@
     <string name="settings.plugins.removed_ok">Плагин \"{id}\" удалён</string>
     <string name="settings.plugins.operation_failed">Ошибка операции: {error}</string>
     <string name="settings.plugins.safety_note">Принимаются только HTTPS-сборки с разрешённых узлов (GitHub / fast4x.github.io) с совпадающим SHA-256.</string>
+    <string name="settings.plugins.update">Update</string>
+    <string name="settings.plugins.update_available">Update available: version {version}</string>
+    <string name="settings.plugins.update_confirm_title">Update plugin?</string>
+    <string name="settings.plugins.updated_ok">Plugin \"{id}\" updated</string>
     <string name="settings.plugins.confirm_title">Установить плагин?</string>
     <string name="settings.plugins.confirm_install">Установить</string>
     <string name="settings.plugins.cancel">Отмена</string>
