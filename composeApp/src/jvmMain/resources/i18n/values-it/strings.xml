@@ -186,7 +186,7 @@
     <string name="local.tab_local">File locali</string>
     <string name="local.tab_vault">Music Vault</string>
     <string name="local.vault_title">Music Vault ({n})</string>
-    <string name="local.vault_empty_hint">Nessun brano salvato in Music Vault.\n\nUsa "Salva in Music Vault" dal menu contestuale di un brano per salvarlo; i brani salvati compaiono qui e si riproducono offline.</string>
+    <string name="local.vault_empty_hint">Nessun brano salvato in Music Vault.\n\nUsa \"Salva in Music Vault\" dal menu contestuale di un brano per salvarlo; i brani salvati compaiono qui e si riproducono offline.</string>
     <string name="local.vault_delete">Rimuovi da Music Vault</string>
     <string name="podcast.episodes">episodi</string>
     <string name="podcast.description">Descrizione</string>

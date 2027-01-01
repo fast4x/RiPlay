@@ -183,6 +183,11 @@
     <string name="local.delete_multi_title">Удалить выбранные песни</string>
     <string name="local.delete_multi_text">Песен будет удалено из библиотеки RiPlay: {n}. Вы также можете удалить аудиофайлы с компьютера.</string>
     <string name="local.delete_multi_done">Удалено песен: {n}</string>
+    <string name="local.tab_local">Локальные файлы</string>
+    <string name="local.tab_vault">Music Vault</string>
+    <string name="local.vault_title">Music Vault ({n})</string>
+    <string name="local.vault_empty_hint">В Music Vault пока нет сохранённых треков.\n\nВыберите «Сохранить в Music Vault» в контекстном меню трека, чтобы сохранить его; сохранённые треки появятся здесь и будут воспроизводиться офлайн.</string>
+    <string name="local.vault_delete">Удалить из Music Vault</string>
     <string name="podcast.episodes">эпизодов</string>
     <string name="podcast.description">Описание</string>
     <string name="nav.settings">Настройки</string>
@@ -467,7 +472,7 @@
     <string name="settings.player.maxqueue.desc">Максимальное число треков, добавляемых в очередь при запуске подборки (альбома, плейлиста, поиска).</string>
     <string name="settings.about.replay_onboarding">Повторить приветственный тур</string>
     <string name="onboarding.tagline">Ваша музыка везде — v{version} для ПК</string>
-    <string name="onboarding.feature.online">Ищите и включайте из YouTube Music или продолжайте слушать офлайн</string>
+    <string name="onboarding.feature.online">Ищите и включайте из онлайн-каталога или продолжайте слушать офлайн</string>
     <string name="onboarding.feature.queue">Умная очередь с авторадио, перемешиванием и повтором</string>
     <string name="onboarding.feature.lyrics">Синхронизированные тексты песен и режим караоке</string>
     <string name="onboarding.feature.local">Локальные файлы на движке VLC, а также WebDAV и потоковый сервер</string>
@@ -515,7 +520,7 @@
     <string name="nav.new_releases">Новинки</string>
     <string name="palette.hint">Введите команду или найдите…</string>
     <string name="palette.search">Искать &quot;{query}&quot;</string>
-    <string name="palette.search.subtitle">Искать этот текст в YouTube Music</string>
+    <string name="palette.search.subtitle">Искать этот текст в онлайн-каталоге</string>
     <string name="palette.empty">Подходящих команд нет</string>
     <string name="palette.footer">↑ ↓ навигация · Enter выполнить · Esc закрыть · Ctrl+K переключить</string>
     <string name="palette.group.navigation">Перейти к</string>
@@ -608,8 +613,15 @@
     <string name="settings.session.rule_skip_desc">Когда проголосует достаточно гостей, текущий трек пропускается. Выкл.: пропускать можете только вы.</string>
     <string name="settings.tab.plugins">Плагины</string>
     <string name="action.musicvault_save">Сохранить в Music Vault</string>
-    <string name="action.musicvault_cancel">Отменить загрузку в Music Vault</string>
+    <string name="action.musicvault_cancel">Отменить сохранение в Music Vault</string>
     <string name="action.musicvault_delete">Удалить из Music Vault</string>
+    <string name="action.musicvault_queued">Ожидание сохранения в Music Vault</string>
+    <string name="action.musicvault_downloading">Сохранение…</string>
+    <string name="action.musicvault_saved">Сохранено в Music Vault</string>
+    <string name="action.musicvault_missing">Файл Music Vault отсутствует</string>
+    <string name="action.musicvault_failed">Не удалось сохранить в Music Vault</string>
+    <string name="action.song_local">Локальный файл</string>
+    <string name="action.song_webdav">WebDAV</string>
     <string name="settings.plugins.info">Управление десктопными плагинами, установленными в ~/.riplay/plugins. Плагины запускаются как изолированные sidecar-процессы и при установке из каталога проверяются по SHA-256.</string>
     <string name="settings.plugins.installed_title">Установленные плагины</string>
     <string name="settings.plugins.none">Плагины не установлены. Установите Music Vault из его папки для ПК, ZIP-файла или YouTube Music.</string>
