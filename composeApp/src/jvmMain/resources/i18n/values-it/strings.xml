@@ -652,7 +652,7 @@
     <string name="settings.plugins.update">Aggiorna</string>
     <string name="settings.plugins.update_available">Aggiornamento disponibile: versione {version}</string>
     <string name="settings.plugins.update_confirm_title">Aggiornare il plugin?</string>
-    <string name="settings.plugins.updated_ok">Plugin "{id}" aggiornato</string>
+    <string name="settings.plugins.updated_ok">Plugin \"{id}\" aggiornato</string>
     <string name="settings.plugins.confirm_title">Installare il plugin?</string>
     <string name="settings.plugins.confirm_install">Installa</string>
     <string name="settings.plugins.cancel">Annulla</string>
